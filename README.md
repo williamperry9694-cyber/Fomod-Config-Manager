@@ -118,6 +118,13 @@ Scans run in the background and results are cached, so the window opens instantl
 
 ---
 
+## Where updates come out
+
+- **GitHub gets live updates:** fixes and new features land here as soon as they're ready, so this repo always has the newest version.
+- **Nexus gets batch updates:** once a set of changes has been tested, they're bundled into one numbered release on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
+
+Want the latest fix right away? Grab it from GitHub. Prefer stable, tested releases? Stay with Nexus.
+
 ## Install
 
 1. Close MO2.
