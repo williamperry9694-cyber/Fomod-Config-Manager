@@ -60,11 +60,14 @@ def validate(path, text):
 
 
 # --------------------------------------------------------------------------- backups
+def safe(x):
+    return re.sub(r'[<>:"|?*]', '_', x)
+
+
 class Backups:
     """Versions of one file, kept in <data>/backups/<mod>/<path with __>/  with index.json."""
 
     def __init__(self, data_dir, mod, rel):
-        safe = lambda x: re.sub(r'[<>:"|?*]', '_', x)
         self.dir = os.path.join(data_dir, 'backups', safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
         self.index_path = os.path.join(self.dir, 'index.json')
         self.ext = os.path.splitext(rel)[1] or '.txt'

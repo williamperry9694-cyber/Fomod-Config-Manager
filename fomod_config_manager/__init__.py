@@ -839,6 +839,103 @@ class PatchWatch(mobase.IPluginTool):
                 shutil.rmtree(tmp['dir'], ignore_errors=True)
                 engine.io_seen('delete', tmp['dir'])
 
+    # ------------------------------------------------------------- Swap / Merge (mod already installed)
+    def old_plan(self, mod, rec, archive, module, names, prefix):
+        """Files your previous choices installed: from the download the mod was installed from (its file
+        list is kept in the index even after the download is deleted). None = can't tell."""
+        if not rec or patcher.has_unsure(rec):
+            return None
+        from .installer import make_env, find_fomod
+        try:
+            meta = engine.read_meta(os.path.join(self._org.modsPath(), mod))
+            old = os.path.basename(meta['general'].get('installationFile', '').strip().strip('"').replace('\\', '/'))
+            if old and old.lower() != os.path.basename(archive or '').lower():
+                ent = next((v for k, v in self._store.cache.items()
+                            if k.lower().startswith(old.lower() + '|') and v.get('xml') and v.get('names')), None)
+                if ent is None:
+                    return None
+                onames = [n.replace('\\', '/') for n in ent['names']]
+                omod = fm.parse(ent['xml'].encode('utf-8'))
+                return patcher.plan_map(patcher.session_from_record(omod, make_env(self._org), rec), onames,
+                                        find_fomod(onames)[0] or '')
+            return patcher.plan_map(patcher.session_from_record(module, make_env(self._org), rec), names, prefix)
+        except Exception:
+            return None
+
+    def _edited_files(self, mod):
+        """Files of the mod you changed in the config editor (they have editor backups)."""
+        base = os.path.join(self._data_dir, 'backups', cfg_editor.safe(mod))
+        try:
+            return {d.replace('__', '/').lower() for d in os.listdir(base)}
+        except OSError:
+            return set()
+
+    def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, lines=(), parent=None,
+                      archive='', version=''):
+        """Swap: write only files that really differ, delete only what the old version/choices had.
+        Merge: write every differing file, delete nothing. Both backed up and revertable."""
+        parent = parent or self._dialog or self._parentWidget()
+        mdir = os.path.join(self._org.modsPath(), mod)
+        got = fetch([src for src, _ in new_map.values()])
+        add, same = {}, 0
+        for k, (src, tgt) in new_map.items():
+            lp = got.get(src)
+            if not lp:
+                continue
+            dst = os.path.join(mdir, *tgt.split('/'))
+            if os.path.exists(dst) and patcher._same(dst, lp):
+                same += 1
+                continue
+            add[k] = (src, tgt)
+        edited = self._edited_files(mod)
+        clash = [v[1] for k, v in add.items() if k in edited and os.path.exists(os.path.join(mdir, *v[1].split('/')))]
+        clash += [v for k, v in remove.items() if k in edited]
+        if clash:
+            box = QMessageBox(parent)
+            box.setIcon(QMessageBox.Icon.Question)
+            box.setWindowTitle(kind)
+            box.setText('You edited these files in the config editor, and the new files are different:\n'
+                        + '\n'.join(f'  • {c}' for c in clash[:15])
+                        + '\n\nKeep your versions, or take the new ones? (The other copy is backed up either way.)')
+            keep = box.addButton('Keep mine', QMessageBox.ButtonRole.AcceptRole)
+            box.addButton('Take the new ones', QMessageBox.ButtonRole.DestructiveRole)
+            box.exec()
+            if box.clickedButton() is keep:
+                low = {c.lower() for c in clash}
+                add = {k: v for k, v in add.items() if k not in low}
+                remove = {k: v for k, v in remove.items() if k not in low}
+        try:
+            change = patcher.apply(mdir, mod, add, remove, lambda srcs: got, self._changes, kind, prev_rec,
+                                   new_rec, lines)
+        except Exception as e:
+            self._history.add(f'{kind} failed: {mod}', [str(e)])
+            QMessageBox.warning(parent, kind, f'Couldn\'t {kind.lower()}:\n{e}')
+            return False
+        self._save_record(mod, new_rec)
+        m = self._org.modList().getMod(mod)
+        for fn, val in (('setVersion', version), ('setInstallationFile', archive)):
+            try:
+                if val and m is not None and hasattr(m, fn):
+                    getattr(m, fn)(mobase.VersionInfo(val) if fn == 'setVersion' else val)
+            except Exception:
+                pass
+        if change is None:
+            self._history.add(f'{kind}: {mod}', list(lines) + [f'Nothing to change: all {same} files already match.'])
+            QMessageBox.information(parent, kind, f'{mod} already has these exact files. Nothing changed.')
+            self._after_patch(mod, [], on=True)
+            return True
+
+        def listing(sign, items):
+            return [f'{sign} {x}' for x in items[:25]] + ([f'{sign} … and {len(items) - 25} more'] if len(items) > 25 else [])
+        self._history.add(f'{kind}: {mod}' + (f' {version}' if version else ''), list(lines) + [
+            f'{len(change["added"])} added, {len(change["replaced"])} updated (old copies backed up), '
+            f'{len(change["removed"])} removed (backed up), {same} unchanged and left alone. No reinstall.']
+            + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
+            + ([f'Plugins switched on: {", ".join(change["plugins"])}'] if change['plugins'] else [])
+            + ['Undo: FOMODs tab → Changes to this mod → Revert change.'])
+        self._after_patch(mod, change.get('plugins', []), on=True)
+        return True
+
     @staticmethod
     def _ask_patch(parent, msg):
         """Yes / Open in installer / No -> 'yes' | 'open' | 'no'."""
@@ -850,7 +947,7 @@ class PatchWatch(mobase.IPluginTool):
         yes.setToolTip('Add just these files to the mod now (no reinstall)')
         op = box.addButton('Open in installer', QMessageBox.ButtonRole.ActionRole)
         op.setToolTip('Open the mod\'s installer on the page with this patch, to look or change more first.\n'
-                      'Finish there with "Apply changes only" to still skip the reinstall.')
+                      'Finish there with Install → Swap to put in just the change.')
         no = box.addButton(QMessageBox.StandardButton.No)
         no.setToolTip('Change nothing')
         box.setDefaultButton(yes)
@@ -886,8 +983,11 @@ class PatchWatch(mobase.IPluginTool):
         self._save_record(mod, new_rec)
         self._history.add(f'Patch-only change: {mod}', list(lines) + [
             f'{len(change["added"])} added, {len(change["replaced"])} replaced (backed up), '
-            f'{len(change["removed"])} removed (backed up). No reinstall.'] +
-            ([f'Plugins switched on: {", ".join(change["plugins"])}'] if change['plugins'] else []))
+            f'{len(change["removed"])} removed (backed up). No reinstall.']
+            + [f'➕ {x}' for x in change['added'][:25]] + [f'↺ {x}' for x in change['replaced'][:25]]
+            + [f'➖ {x}' for x in change['removed'][:25]]
+            + ([f'Plugins switched on: {", ".join(change["plugins"])}'] if change['plugins'] else [])
+            + ['Undo: FOMODs tab → Changes to this mod → Revert change.'])
         self._after_patch(mod, change.get('plugins', []), on=True)
         return True
 
@@ -976,7 +1076,10 @@ class PatchWatch(mobase.IPluginTool):
             QMessageBox.warning(parent, 'Revert change', f'Couldn\'t revert:\n{e}')
             return
         self._save_record(mod, rec)
-        self._history.add(f'Reverted: {mod}', [f'↩ {c["time"]}: {c["label"]}' for c in todo])
+        self._history.add(f'Reverted: {mod}', [f'↩ {c["time"]}: {c["label"]} (removed {len(c.get("added", []))} added '
+                                               f'file(s), restored {len(c.get("replaced", [])) + len(c.get("removed", []))} '
+                                               'from backup)' for c in todo]
+                          + ['Your choices from before the change were restored.'])
         self._after_patch(mod, plugins, on=False)
 
     def reinstall(self, installer, prefs=False):
@@ -1004,7 +1107,7 @@ class PatchWatch(mobase.IPluginTool):
         if result is None and SHARED.pop('applied', None) == installer:
             if self._dialog is not None:
                 self._dialog.mark_mod(installer, 'done')
-            return                         # "Apply changes only": already done, logged and rescanned
+            return                         # Swap or Merge: already done, logged and rescanned
         if result is None:
             # cancelled or failed: nothing changed, so leave the lists exactly as they are
             self._history.add(f'Reinstall cancelled: {installer}', ['Nothing changed.'])

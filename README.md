@@ -78,7 +78,7 @@ Every file and folder the plugin reads or writes, with when and why, plus a full
 ![History](docs/images/history.png)
 
 ### Patch-only changes, with undo
-Adding a patch to a mod you already have no longer needs a reinstall (no *Merge / Replace* question): **Install needed patches** in the FOMODs tab, or **Apply changes only** in the installer, adds just the files that change and backs up anything it overwrites. Every change is listed per mod, and **Revert change** puts the mod back exactly as it was.
+Adding a patch to a mod you already have no longer needs a reinstall: **Install needed patches** in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's *Merge / Replace* question is replaced by the plugin's own **Swap / Merge / Rename**. **Swap** writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and **Revert change** puts the mod back exactly as it was.
 
 ### Paths: every folder in one place
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.

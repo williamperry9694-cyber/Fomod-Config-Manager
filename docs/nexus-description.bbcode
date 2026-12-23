@@ -45,7 +45,7 @@ Runs after each install and catches common "crashes on launch" and "mod does not
 Every file and folder Fomod & Config Manager reads or writes, when, and why, with a full activity log. Plus a plain-text history of every install, reinstall and choice change.
 
 [size=4][b]Patch-only changes, with undo[/b][/size]
-Adding a patch to a mod you already have no longer needs a reinstall (no Merge / Replace question): [b]Install needed patches[/b] in the FOMODs tab, or [b]Apply changes only[/b] in the installer, adds just the files that change and backs up anything it overwrites. Every change is listed per mod, and [b]Revert change[/b] puts the mod back exactly as it was.
+Adding a patch to a mod you already have no longer needs a reinstall: [b]Install needed patches[/b] in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's Merge / Replace question is replaced by the plugin's own [b]Swap / Merge / Rename[/b]. [b]Swap[/b] writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and [b]Revert change[/b] puts the mod back exactly as it was.
 
 [size=4][b]Paths: every folder in one place[/b][/size]
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game), each with an Open button, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.

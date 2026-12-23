@@ -12,7 +12,7 @@ import threading
 import mobase
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGroupBox, QHBoxLayout,
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
 
@@ -97,6 +97,78 @@ def make_env(org):
     except Exception:
         skse = True
     return fm.Env(plugin_state, gv, skse)
+
+
+class ExistsDialog(QDialog):
+    """The mod is already installed: Swap / Merge / Rename. The window's X cancels."""
+    SWAP, MERGE, RENAME = 11, 12, 13
+
+    def __init__(self, parent, mod, n_new, n_remove, can_remove, mods_path):
+        super().__init__(parent)
+        self.setWindowTitle(f'{mod} is already installed')
+        self.mods_path = mods_path
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel(f'<b>{html.escape(mod)}</b> is already installed. What should the installer do with your '
+                             'choices?'))
+        grid = QGridLayout()
+        grid.setColumnStretch(1, 1)
+
+        def row(r, label, tip, text, code):
+            b = QPushButton(label)
+            b.setToolTip(tip)
+            b.setMinimumWidth(90)
+            b.clicked.connect(lambda: self._pick(code))
+            grid.addWidget(b, r, 0, Qt.AlignmentFlag.AlignTop)
+            t = QLabel(text)
+            t.setWordWrap(True)
+            t.setMinimumWidth(470)
+            t.setMinimumHeight(t.heightForWidth(470))
+            grid.addWidget(t, r, 1)
+            return b
+        rem = (f'removes {n_remove} file{"s" * (n_remove != 1)} only the old version or your old choices had'
+               if can_remove else 'can\'t tell what you had before, so it only adds and updates')
+        self.b_swap = row(0, 'Swap', 'Change only what\'s different; leave everything else in the mod alone',
+                          f'Put in only what changed: checks {n_new} file{"s" * (n_new != 1)} and writes just the '
+                          f'ones that differ; {rem}. Everything else stays. <i>(recommended)</i>', self.SWAP)
+        row(1, 'Merge', 'Copy every file from your choices over the mod; delete nothing',
+            'Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.',
+            self.MERGE)
+        nb = QHBoxLayout()
+        self.new_name = QLineEdit(self._free(f'{mod} (2)'))
+        self.new_name.setToolTip('Name of the new, separate mod')
+        nb.addWidget(QLabel('Install as a separate mod:'))
+        nb.addWidget(self.new_name, 1)
+        w = QWidget()
+        w.setLayout(nb)
+        rb = QPushButton('Rename')
+        rb.setToolTip('Install as a new, separate mod with the name on the right; the existing mod is not touched')
+        rb.setMinimumWidth(90)
+        rb.clicked.connect(lambda: self._pick(self.RENAME))
+        grid.addWidget(rb, 2, 0)
+        grid.addWidget(w, 2, 1)
+        lay.addLayout(grid)
+        note = QLabel('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
+                      '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>')
+        note.setWordWrap(True)
+        lay.addWidget(note)
+        self.b_swap.setDefault(True)
+        self.setFixedWidth(640)
+        self.adjustSize()
+
+    def _free(self, name):
+        base, n = name, 2
+        while os.path.exists(os.path.join(self.mods_path, name)):
+            n += 1
+            name = f'{base.rsplit(" (", 1)[0]} ({n})'
+        return name
+
+    def _pick(self, code):
+        if code == self.RENAME:
+            n = self.new_name.text().strip()
+            if not n or os.path.exists(os.path.join(self.mods_path, n)):
+                QMessageBox.warning(self, 'Rename', 'That name is empty or already taken. Pick another one.')
+                return
+        self.done(code)
 
 
 # --------------------------------------------------------------------------- dialog
@@ -244,13 +316,7 @@ class InstallerDialog(QDialog):
         b_cancel = QPushButton('Cancel')
         b_cancel.setToolTip('Close the installer without installing or changing anything')
         b_cancel.clicked.connect(self.reject)
-        self.b_apply = QPushButton('Apply changes only')
-        self.b_apply.setToolTip('Add and remove only the files your changed choices need, right in the installed mod:\n'
-                                'no reinstall, no Merge/Replace question. Anything overwritten is backed up,\n'
-                                'and the FOMODs tab\'s Revert change undoes it.')
-        self.b_apply.clicked.connect(lambda: self.done(self.APPLY_ONLY))
-        self.b_apply.setVisible(False)
-        for b in (self.b_back, self.b_apply, self.b_next, b_cancel):
+        for b in (self.b_back, self.b_next, b_cancel):
             bb.addWidget(b)
         lay.addLayout(bb)
         from .engine import fill_missing_tips
@@ -377,7 +443,6 @@ class InstallerDialog(QDialog):
         self.stack.setCurrentIndex(0)
         self.b_back.setEnabled(self.pos > 0)
         self.b_next.setText('Next')
-        self.b_apply.setVisible(False)
         for b in (self.b_need, self.b_prev, self.b_clear):
             b.setVisible(True)
         self.b_prev.setEnabled(bool(self.s.previous))
@@ -532,7 +597,7 @@ class InstallerDialog(QDialog):
             self._preview(next(p for p in self.m.steps[i].groups[gi].plugins if p.name == b.text()), i, gi,
                           self.s.types(i)[(gi, b.text())])
             self.note.setText(f'<b>Here: "{html.escape(option)}".</b> Tick it, then finish with '
-                              '<b>Apply changes only</b> to skip the reinstall.')
+                              '<b>Install → Swap</b> to put in just this patch.')
 
     def _goto(self, k):
         """Jump to page k (k == number of pages: the summary). Going forward fills in each page
@@ -686,7 +751,6 @@ class InstallerDialog(QDialog):
         self.note.setText('')
         self.b_back.setEnabled(bool(self.order))
         self.b_next.setText('Install')
-        self.b_apply.setVisible(bool(self.ctx.get('apply_ok')))
         self.step_label.setText('<b>Summary</b>')
         self._refresh_dots()
         self._set_pix(self.p_img, self.m.image, 220)
@@ -806,6 +870,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
     # ---------------------------------------------------------------- install
     def install(self, name, tree, version, nexus_id):
+        self._version = str(version or '')
         try:
             return self._install(name, tree)
         except Exception as e:
@@ -991,9 +1056,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
         from . import patcher
         prev_rec = rec
-        apply_ok = bool(self._reinstall and tool and rec and not patcher.has_unsure(rec)
-                        and os.path.isdir(os.path.join(mods_path, mod_name)))
-        ctx = {'apply_ok': apply_ok, 'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
+        ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
         # open on top of whatever window started it (the tool window, a message box, or MO2 itself),
@@ -1014,25 +1077,6 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         res = dlg.exec()
         if res == InstallerDialog.USE_MO2:
             return mobase.InstallResult.NOT_ATTEMPTED
-        if res == InstallerDialog.APPLY_ONLY:
-            new_map = fm.expand(session.plan(), names, prefix)
-            new_rec = session.record(os.path.basename(self._archive or ''))
-            old_map = patcher.plan_map(patcher.session_from_record(module, make_env(self._org), prev_rec),
-                                       names, prefix)
-            add, remove = patcher.diff(old_map, new_map)
-
-            def fetch(srcs):
-                have = [x for x in srcs if x in files]
-                got = self._manager().extractFiles([files[x] for x in have], True) if have else []
-                return dict(zip(have, got))
-            lines = [f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}'
-                     for st, g, p, s in getattr(dlg, '_summary_changes', [])]
-            handled = tool.apply_patch_change(mod_name, add, remove, fetch, prev_rec, new_rec,
-                                              'Installer: changes only', lines, len(old_map), parent=parent)
-            if handled:
-                SHARED['applied'] = mod_name
-                return mobase.InstallResult.CANCELED
-            # too big: carry on with a normal install (MO2 asks Merge / Replace as usual)
         if res != QDialog.DialogCode.Accepted:
             return mobase.InstallResult.CANCELED
 
@@ -1042,6 +1086,46 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                 name.update(new_name, mobase.GuessQuality.USER)
             except Exception:
                 pass
+
+        # already installed: our own Swap / Merge / Rename instead of MO2's question
+        target = mod_name if self._reinstall else (new_name or str(name))
+        if tool and os.path.isdir(os.path.join(mods_path, target)):
+            if target != mod_name:              # installing a download over a mod of the same name
+                rec_t = SHARED['records'].get(target)
+                if rec_t is None:
+                    m_t = engine.read_meta(os.path.join(mods_path, target))
+                    rec_t = (m_t.get('choices') or {}).get('rec')
+                prev_rec = rec_t
+            new_map = fm.expand(session.plan(), names, prefix)
+            old_map = tool.old_plan(target, prev_rec, self._archive, module, names, prefix)
+            remove = {k: v[1] for k, v in old_map.items() if k not in new_map} if old_map is not None else {}
+            ex = ExistsDialog(parent, target, len(new_map), len(remove), old_map is not None, mods_path)
+            pick = ex.exec()
+            if pick == ExistsDialog.RENAME:
+                try:
+                    name.update(ex.new_name.text().strip(), mobase.GuessQuality.USER)
+                except Exception:
+                    pass
+                tool._history.add(f'Install as a separate mod: {ex.new_name.text().strip()}',
+                                  [f'"{target}" is already installed and was left untouched.'])
+            elif pick in (ExistsDialog.SWAP, ExistsDialog.MERGE):
+                swap = pick == ExistsDialog.SWAP
+
+                def fetch(srcs):
+                    have = [x for x in srcs if x in files]
+                    got = self._manager().extractFiles([files[x] for x in have], True) if have else []
+                    return dict(zip(have, got))
+                new_rec = session.record(os.path.basename(self._archive or ''))
+                lines = [f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}'
+                         for st, g, p, s in getattr(dlg, '_summary_changes', [])]
+                ok = tool.swap_or_merge(target, new_map, remove if swap else {}, fetch, prev_rec, new_rec,
+                                        'Swap' if swap else 'Merge', lines, parent=parent,
+                                        archive=self._archive, version=getattr(self, '_version', ''))
+                if ok:
+                    SHARED['applied'] = target
+                return mobase.InstallResult.CANCELED
+            else:
+                return mobase.InstallResult.CANCELED          # closed with X
 
         plan = session.plan()
         mapping = fm.expand(plan, names, prefix)

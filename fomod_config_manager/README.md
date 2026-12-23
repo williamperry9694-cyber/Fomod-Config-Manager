@@ -197,9 +197,20 @@ Adding a patch to a mod you already have doesn't need a full reinstall, so MO2 n
 *Merge / Replace / Rename*.
 - **FOMODs tab → Install needed patches**: adds just the needed patches to the selected mod.
   It lists what it will add and how many files first; **Open in installer** there opens the
-  mod's installer on the page with that patch instead (finish with *Apply changes only*).
-- **Installer → Apply changes only** (on the summary page of a reinstall): adds and removes only
-  the files your changed choices need.
+  mod's installer on the page with that patch instead (finish with *Install → Swap*).
+- **Installing a mod that's already installed** (a reinstall, *Change choices*, or a new version
+  of the mod): instead of MO2's *Merge / Replace / Rename* question you get the plugin's own:
+  - **Swap** *(recommended)*: writes only the files that really differ (compared by content, so
+    an update's changed files are caught), deletes only files the old version or your old choices
+    had and the new ones don't (it remembers the old download's file list even after you delete
+    it), and leaves everything else in the folder alone, including your own files.
+  - **Merge**: copies every file from your choices over the mod; deletes nothing.
+  - **Rename**: installs as a separate mod under a free name you can edit; the existing mod
+    isn't touched.
+  - Closing the window (X) cancels.
+  If an update changes a file you edited in the config editor, you're asked whether to keep
+  yours or take the new one (the other copy is backed up). If the update makes a patch needed in
+  another mod, the usual "new patches available" notice tells you.
 
 Either way the plugin works out exactly which files change (using the installer's own rules,
 so options that depend on choices on other pages come out right), copies only those from the
