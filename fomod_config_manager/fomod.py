@@ -343,6 +343,11 @@ class Session:
 
     def defaults(self, i, use_previous=True):
         """Starting selection for each group of step i."""
+        self.sel.update(self.default_pick(i, use_previous))
+
+    def default_pick(self, i, use_previous=True):
+        """What defaults() would select on step i, without changing anything."""
+        out = {}
         types = self.types(i)
         for gi, g in enumerate(self.m.steps[i].groups):
             names = [p.name for p in g.plugins]
@@ -361,7 +366,8 @@ class Session:
                 pick = pick[:1]
             if g.type in ('SelectExactlyOne', 'SelectAtLeastOne') and not pick and usable:
                 pick = [usable[0]]
-            self.sel[(i, gi)] = pick
+            out[(i, gi)] = pick
+        return out
 
     def problems(self, i):
         out = []
@@ -428,14 +434,22 @@ def previous_from_record(rec):
     return out
 
 
+_IDX = {}
+
+
 def expand(ops, names, prefix=''):
     """Resolve FileOps against archive file names -> {target path (lower): (source path, target path)}.
     names: every file path in the archive (folders optional)."""
-    idx = {}
-    for n in names:
-        nn = npath(n)
-        if nn and not n.endswith(('/', '\\')):
-            idx[nn.lower()] = nn
+    key = (id(names), len(names))
+    idx = _IDX.get(key)
+    if idx is None:                       # the archive's file index, built once per file list
+        idx = {}
+        for n in names:
+            nn = npath(n)
+            if nn and not n.endswith(('/', '\\')):
+                idx[nn.lower()] = nn
+        _IDX.clear()
+        _IDX[key] = idx
     out = {}
     pre = npath(prefix)
     pre = pre + '/' if pre else ''

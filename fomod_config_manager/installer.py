@@ -34,9 +34,11 @@ FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none
 
 
 def chip_label(key, parent=None):
+    """Coloured status block. Styled by the dialog's one shared style sheet (PAGE_STYLE), not per
+    widget: hundreds of per-widget style sheets on a big page make Qt (and MO2's log) crawl."""
     label, bg, fg, tip = CHIPS[key]
     w = QLabel(label, parent)
-    w.setStyleSheet(f'background:{bg}; color:{fg}; border-radius:3px; padding:1px 6px; font-weight:bold;')
+    w.setProperty('pwchip', key)
     w.setToolTip(tip)
     return w
 
@@ -84,6 +86,28 @@ class _Hover(QObject):
 PREV_COLOR = '#8e44ad'   # purple: what you picked last time
 
 
+class _Dot(QLabel):
+    """A clickable page dot. A label, not a button: themes give buttons minimum sizes and
+    default-button frames that squash a small round dot."""
+    def __init__(self, text, size, cb):
+        super().__init__(text)
+        self._cb = cb
+        self.setFixedSize(size, size)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mousePressEvent(self, ev):
+        if ev.button() == Qt.MouseButton.LeftButton:
+            self._cb()
+
+PAGE_STYLE = ''.join(
+    f'QLabel[pwchip="{k}"] {{ background: {bg}; color: {fg}; border-radius: 3px; padding: 1px 6px; '
+    f'font-weight: bold; }}\n' for k, (_l, bg, fg, _t) in CHIPS.items()) + (
+    f'QLabel[pwprev="1"] {{ background: {PREV_COLOR}; color: white; border-radius: 3px; padding: 0px 6px; '
+    f'font-weight: bold; }}\n'
+    f'QAbstractButton[pwprev="1"] {{ color: {PREV_COLOR}; font-weight: bold; }}\n')
+
+
 class InstallerDialog(QDialog):
     USE_MO2 = 2
 
@@ -93,6 +117,7 @@ class InstallerDialog(QDialog):
         self.images = ctx.get('images', {})
         self._pix = {}                       # (image, height) -> scaled picture, loaded once
         self._expanded = {}                  # option -> files it installs, worked out once
+        self._dep_cache, self._look_cache = {}, {}
         self._pv_args = None
         self._pv_timer = QTimer(self)
         self._pv_timer.setSingleShot(True)
@@ -101,6 +126,7 @@ class InstallerDialog(QDialog):
         self._hovers = []
         self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
         self.resize(1150, 720)
+        self.setStyleSheet(PAGE_STYLE)
         lay = QVBoxLayout(self)
 
         head = QHBoxLayout()
@@ -124,7 +150,17 @@ class InstallerDialog(QDialog):
         lay.addLayout(head)
 
         self.step_label = QLabel()
-        lay.addWidget(self.step_label)
+        sl = QHBoxLayout()
+        sl.setSpacing(4)
+        sl.addWidget(self.step_label)
+        self.dot_box = QHBoxLayout()
+        self.dot_box.setSpacing(3)
+        sl.addLayout(self.dot_box)
+        sl.addStretch()
+        lay.addLayout(sl)
+        self._dot_timer = QTimer(self)
+        self._dot_timer.setSingleShot(True)
+        self._dot_timer.timeout.connect(self._refresh_dots)
 
         split = QSplitter(Qt.Orientation.Horizontal)
         self.stack = QStackedWidget()
@@ -238,8 +274,7 @@ class InstallerDialog(QDialog):
                 if types[(gi, p.name)] == fm.REQUIRED and p.name not in cur:
                     cur.append(p.name)
             self.s.sel[(i, gi)] = cur
-        self.step_label.setText(f'<b>Step {self.pos + 1} of {len(self.order)}: {html.escape(st.name)}</b>   '
-                                + ' '.join('●' if k <= self.pos else '○' for k in range(len(self.order) + 1)))
+        self.step_label.setText(f'<b>Step {self.pos + 1} of {len(self.order)}: {html.escape(st.name)}</b>')
         page = QWidget()
         pl = QVBoxLayout(page)
         self._buttons = {}
@@ -287,11 +322,10 @@ class InstallerDialog(QDialog):
                     row.addWidget(c)
                     b.setProperty('pw_chip', ck)
                 if prevl is not None and p.name.lower() in prevl:
-                    b.setStyleSheet(f'QAbstractButton {{ color: {PREV_COLOR}; font-weight: bold; }}')
+                    b.setProperty('pwprev', '1')
                     b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
                     r = QLabel('↺ last time')
-                    r.setStyleSheet(f'QLabel {{ background: {PREV_COLOR}; color: white; border-radius: 3px;'
-                                    ' padding: 0px 6px; font-weight: bold; }}')
+                    r.setProperty('pwprev', '1')
                     r.setToolTip('You picked this last time.')
                     row.addWidget(r)
                 row.addStretch()
@@ -312,6 +346,7 @@ class InstallerDialog(QDialog):
             b.setVisible(True)
         self.b_prev.setEnabled(bool(self.s.previous))
         self._update_note()
+        self._refresh_dots()
         if first:
             self._preview(*first)
         else:
@@ -329,6 +364,7 @@ class InstallerDialog(QDialog):
         elif not on and name in cur:
             cur.remove(name)
         self._update_note()
+        self._dot_timer.start(150)
 
     def _deps(self, i, gi, p):
         d = p.file_deps()
@@ -336,18 +372,151 @@ class InstallerDialog(QDialog):
             d = self.ctx.get('known_deps', {}).get((self.m.steps[i].groups[gi].name.lower(), p.name.lower()), [])
         return d
 
-    def _chip_key(self, i, gi, p):
-        deps = [d for d in self._deps(i, gi, p) if d.lower() not in self.ctx['baseline']
-                and d.lower() not in engine.BASE_PLUGINS]
-        if not deps and not engine.PATCHY.search(p.name):
-            return None
-        if not deps:
+    def _outside_deps(self, i, gi, p):
+        """Requirements on other mods: not the installer's baseline, the base game or its own family."""
+        key = (i, gi, p.name)
+        got = self._dep_cache.get(key)
+        if got is None:
+            origin = self.ctx.get('origin', lambda d: '')
+            got = self._dep_cache[key] = [
+                d for d in self._deps(i, gi, p) if d.lower() not in self.ctx['baseline']
+                and d.lower() not in engine.BASE_PLUGINS
+                and not engine.same_family(self.ctx['name'], d, origin(d))]
+        return got
+
+    def _is_look(self, i, gi, p):
+        key = (i, gi, p.name)
+        if key not in self._look_cache:
+            self._look_cache[key] = self._is_look_uncached(i, gi, p)
+        return self._look_cache[key]
+
+    def _is_look_uncached(self, i, gi, p):
+        st, g = self.m.steps[i], self.m.steps[i].groups[gi]
+        sib = [{'option': q.name, 'deps': self._deps(i, gi, q), 'files': [o.source for o in q.files] or [1]}
+               for q in g.plugins]
+        files = [x for o in p.files for x in (o.source, o.target())]
+        return engine.is_look_choice(g.type, p.name, files, sib, f'{st.name} {g.name}')
+
+    def _chip_key(self, i, gi, p, sel=None):
+        deps = self._outside_deps(i, gi, p)
+        if not deps or self._is_look(i, gi, p):
             return None
         if self.ctx['ignored'](p.name, self.m.steps[i].groups[gi].name):
             return 'skip'
         if all(self.s.env.plugin_state(d) == 'Active' for d in deps):
-            return 'patch' if p.name in self.s.sel.get((i, gi), []) else 'need'
+            sel = self.s.sel if sel is None else sel
+            return 'patch' if p.name in sel.get((i, gi), []) else 'need'
         return 'wait'
+
+    # ---------------------------------------------------------------- page dots
+    def _page_info(self, i):
+        """(kind, tooltip, needed): 'patch' when a patch on the page applies to mods you have,
+        'look' when the page is your own choices (looks, versions, options), else 'plain'."""
+        st = self.m.steps[i]
+        sel = self.s.sel if i in self.s.visited else self.s.default_pick(i)
+        try:
+            types = self.s.types(i)
+        except Exception:
+            types = {}
+        patches = need = choices = 0
+        for gi, g in enumerate(st.groups):
+            ch = 0
+            for p in g.plugins:
+                if types.get((gi, p.name)) == fm.NOT_USABLE:
+                    continue
+                ck = self._chip_key(i, gi, p, sel)
+                if ck in ('need', 'patch'):
+                    patches += 1
+                    need += ck == 'need'
+                elif ck is None and g.type != 'SelectAll' and types.get((gi, p.name)) != fm.REQUIRED \
+                        and not engine.PATCHY.search(p.name):
+                    ch += 1
+            if ch >= 2 or (ch and g.type not in ('SelectExactlyOne', 'SelectAtMostOne')) or \
+                    (ch and g.type == 'SelectAtMostOne'):
+                choices += ch
+        name = st.name or 'Page'
+        if patches:
+            tip = f'{name}: {patches} patch{"es" * (patches != 1)} for mods you have' + \
+                  (f', {need} not ticked' if need else ', all ticked')
+            return 'patch', tip, need
+        if choices:
+            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} for you to make', 0
+        return 'plain', f'{name}', 0
+
+    def _refresh_dots(self):
+        box = self.dot_box
+        while box.count():
+            w = box.takeAt(0).widget()
+            if w:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        summary = self.stack.currentIndex() == 1
+        if not summary:
+            self.order = self.s.visible_steps()
+        colours = {'patch': '#d4a017', 'look': '#4a90d9', 'plain': '#9a9a9a'}
+        for k, i in enumerate(self.order + [None]):
+            cur = (k == len(self.order)) if summary else (i is not None and k == self.pos)
+            if i is None:
+                kind, tip, need = 'plain', 'Summary: check your choices, then Install', 0
+            else:
+                kind, tip, need = self._page_info(i)
+            col = colours[kind]
+            seen = i is None and summary or (i in self.s.visited)
+            size = 18 if cur else 14
+            b = _Dot('!' if need else '', size, lambda k=k: self._goto(k))
+            b.setToolTip(f'Step {k + 1}: {tip}' if i is not None else tip)
+            b.setStyleSheet(
+                f'QLabel {{ border: {2 if cur else 1}px solid {"#ffffff" if cur else col}; '
+                f'border-radius: {size // 2}px; background: {col if (seen or cur or need) else "transparent"}; '
+                f'color: #1a1400; font-weight: bold; font-size: 8pt; padding: 0px; }}'
+                f'QLabel:hover {{ border: 2px solid #ffffff; }}')
+            if i is None:
+                sep = QLabel('│')
+                sep.setStyleSheet('color: #777;')
+                box.addWidget(sep)
+            box.addWidget(b)
+
+    def _goto(self, k):
+        """Jump to page k (k == number of pages: the summary). Going forward fills in each page
+        on the way and stops at one that still needs a pick."""
+        summary = self.stack.currentIndex() == 1
+        order = self.order
+        if not summary and k == self.pos:
+            return
+        if summary or k < self.pos:
+            self.order = self.s.visible_steps()
+            self.pos = min(k, len(self.order) - 1)
+            if self.pos >= 0:
+                self._last_action = ''
+                self._show_step()
+            return
+        target = order[k] if k < len(order) else None
+        while True:
+            i = self._cur()
+            if i not in self.s.visited:
+                self.s.defaults(i)
+                self.s.visited.add(i)
+            probs = self.s.problems(i)
+            if probs:
+                self._show_step()
+                QMessageBox.warning(self, 'Fomod & Config Manager Installer',
+                                    f'Stopped on "{self.m.steps[i].name}":\n' + '\n'.join(probs))
+                return
+            self.order = self.s.visible_steps()
+            nxt = self.order.index(i) + 1
+            if target is not None and target in self.order and self.order.index(target) <= nxt:
+                self.pos = self.order.index(target)
+                break
+            if nxt >= len(self.order):
+                self.pos = len(self.order)
+                break
+            self.pos = nxt
+        self._last_action = ''
+        if self.pos >= len(self.order):
+            self._show_summary()
+        else:
+            self._show_step()
 
     def _update_note(self):
         i = self._cur()
@@ -460,7 +629,8 @@ class InstallerDialog(QDialog):
         self.note.setText('')
         self.b_back.setEnabled(bool(self.order))
         self.b_next.setText('Install')
-        self.step_label.setText('<b>Summary</b>   ' + ' '.join('●' for _ in range(len(self.order) + 1)))
+        self.step_label.setText('<b>Summary</b>')
+        self._refresh_dots()
         self._set_pix(self.p_img, self.m.image, 220)
         self.p_text.setHtml('<i>Check your choices on the left, then press <b>Install</b>.</i>')
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
@@ -755,7 +925,13 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                     hits[(idx, m)] = n
             return [(m, n, idx < my_pos) for (idx, m), n in sorted(hits.items(), key=lambda kv: -kv[1])]
 
-        ctx = {'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
+        def origin(d):
+            try:
+                return pl.origin(d.strip())
+            except Exception:
+                return ''
+
+        ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
         # open on top of whatever window started it (the tool window, a message box, or MO2 itself),

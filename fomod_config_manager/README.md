@@ -111,6 +111,11 @@ recommended**: it reads big solid `.7z` files much faster.
 - **Blocks next to options:** 🟨 **Needs patch** (you have the mod, not selected) ·
   🟩 **Patch ✓** (selected) · ⬜ **Not needed yet** · 🔷 **Skipped** (ignore list).
   Notes like *(recommended)*, *(required)*, *(not usable)* come from the installer.
+- **Page dots** next to the step name: click one to jump to that page (the last one, after the bar,
+  is the summary). 🟡 **Yellow** = the page has a patch for a mod you have (a **!** means one isn't
+  ticked yet), 🔵 **blue** = your own choices (looks, versions, options), grey = everything else.
+  Filled = pages you've seen. Jumping ahead fills in each page on the way and stops at one that
+  still needs a pick. Hover a dot for what's on that page.
 - **Purple** text with a **↺ last time** tag marks what you picked last time. On a reinstall your previous choices are
   already selected. The header says whether they were saved by the installer
   or worked out from your files.
