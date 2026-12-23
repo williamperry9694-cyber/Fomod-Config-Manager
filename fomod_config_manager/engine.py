@@ -875,10 +875,11 @@ def parse_record(v):
             return None
     if not isinstance(rec, dict):
         return None
-    sel, same, unsure = set(), set(), set()
+    sel, same, unsure, groups = set(), set(), set(), set()
     for st in rec.get('steps', []):
         for g in st.get('groups', []):
             gn = (g.get('name') or '').lower()
+            groups.add(gn)
             for p in g.get('selected', []):
                 sel.add((gn, p.lower()))
             if g.get('identical'):
@@ -886,7 +887,7 @@ def parse_record(v):
             if g.get('unsure'):
                 unsure.add(gn)
     return {'selected': sel, 'deselected': set(), 'source': rec.get('source', ''), 'rec': rec, 'identical': same,
-            'unsure': unsure}
+            'unsure': unsure, 'groups': groups}
 
 
 def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
@@ -1333,6 +1334,9 @@ class Scanner:
                 if fp and k in fp['selected']:
                     installed[k] = True
                     continue
+                if fp and k[0] in fp.get('groups', ()) and k[0] not in fp.get('unsure', ()):
+                    installed[k] = False   # the record says what you picked in this group: trust it, not
+                    continue               # files another option happens to share
                 if files is None:
                     files = self._files(ctx.mods_path, mod)
                 d = [x for x in o.get('dests', []) if x]

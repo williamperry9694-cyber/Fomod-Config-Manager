@@ -63,7 +63,8 @@ TAGS = {
 }
 TAG_ORDER = list(TAGS)
 FAMILY = {'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
-          'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it'),
+          'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it. A page that also needs '
+                                   'you stays gold, with a purple ring'),
           'done': ('patches sorted', 'Patches for mods you have are all ticked (or covered / required)'),
           'look': ('looks', 'Choices about how things look'),
           'option': ('your choice', 'Settings, versions, extras, add-ons and other choices that are up to you'),
@@ -1028,12 +1029,15 @@ class InstallerDialog(QDialog):
                 looks += lk
                 choices += ch
         name = st.name or 'Page'
+        self._pi_red = red
         if gold:
             warn = len(gold) - need
             bits = ([f'{need} patch{"es" * (need != 1)} for mods you have not ticked'] if need else []) + \
                    ([f'{warn} warning{"s" * (warn != 1)} to read (' + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
                                                                                          for k in gold if k != 'need'})) + ')']
                     if warn else [])
+            if red:
+                bits.append(f'{red} ticked patch{"es" * (red != 1)} not needed (purple ring)')
             return 'patch', f'{name}: ' + ' · '.join(bits), len(gold)
         if red:
             return 'untick', (f'{name}: {red} ticked patch{"es" * (red != 1)} for mods you don\'t have active '
@@ -1066,14 +1070,17 @@ class InstallerDialog(QDialog):
             if i is None:
                 kind, tip, need = 'plain', 'Summary: check your choices, then Install', 0
             else:
+                self._pi_red = 0
                 kind, tip, need = self._page_info(i)
             col = colours[kind]
             seen = i is None and summary or (i in self.s.visited)
             size = 18 if cur else 14
             b = _Dot('' if need < 0 else ('!' if need else ''), size, lambda k=k: self._goto(k))
             b.setToolTip(f'Step {k + 1}: {tip}' if i is not None else tip)
+            red = i is not None and getattr(self, '_pi_red', 0) and kind != 'untick'
+            ring = DOT_COLOURS['untick'] if red else ('#ffffff' if cur else col)
             b.setStyleSheet(
-                f'QLabel {{ border: {2 if cur else 1}px solid {"#ffffff" if cur else col}; '
+                f'QLabel {{ border: {3 if red else (2 if cur else 1)}px solid {ring}; '
                 f'border-radius: {size // 2}px; background: {col if (seen or cur or need) else "transparent"}; '
                 f'color: {"#ffffff" if kind == "untick" else "#1a1400"}; font-weight: bold; font-size: 8pt; padding: 0px; }}'
                 f'QLabel:hover {{ border: 2px solid #ffffff; }}')
