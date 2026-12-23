@@ -24,6 +24,7 @@ PATCHY = re.compile(r'patch|compat|support|addon|add-on|integration', re.I)
 STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
 STATUS_ALT, STATUS_IGNORED, STATUS_INFO = 'alternative', 'ignored', 'info'
 STATUS_CHOICE = 'choice'
+STATUS_SETTING = 'setting'       # turns a feature of the mod itself on / off: your choice, not a patch
 STATUS_UNNEEDED = 'unneeded'     # installed, but the mod it patches isn't active
 
 _SUFFIX = re.compile(r'(patchhub|patchcollection|patches|patch|official|fomod)$')
@@ -171,6 +172,18 @@ VERSIONY = re.compile(r"\b(?:lite|light|full|performance|quality|potato|esl|esp-
 STANDALONE = re.compile(r"\bstandalone\s+(?:version|variant|mod|plugin|esp)\b|\bworks\s+as\s+a\s+standalone\b", re.I)
 
 
+# Option names that read as an action on the mod itself ("Enable Sheathed Dodge", "Forward dodge scurry fix").
+SETTINGY = re.compile(r'^\W*(?:enable|disable|allow|remove|cancel|hide|show|toggle|reduce|increase|prevent|old version)\b'
+                      r'|\b(?:fix|tweak|setting)(?:es|s)?\W*$', re.I)
+
+
+def is_setting(option, desc='', dests=()):
+    """A feature switch that only sits in a group called "…Patch": no plugin of its own, not called a patch, and
+    the name says what it does rather than which mod it's for. (The caller checks it needs no other mod.)"""
+    return bool(SETTINGY.search(option or '') and not PATCHY.search(option or '') and not MANUAL.search(desc or '')
+                and not any(d.lower().endswith(PLUGIN_EXTS) for d in dests))
+
+
 def conflict_with(desc, names):
     """The mod (from names: active mod / plugin names) the description says not to use this option with."""
     for m in CONFLICT.finditer(desc or ''):
@@ -182,13 +195,63 @@ def conflict_with(desc, names):
     return None
 
 
-def wrong_version(text, game_version=''):
-    """The option is made for another game version (LE / VR, or 1.5.97 on a 1.6 game)."""
-    m = WRONGVER.search(text or '')
-    if m:
-        return m.group(0)
-    if str(game_version).startswith('1.6'):
-        m = WRONGVER_OLDSE.search(text or '')
+_VER = r'v?(1\.[4-9])(?:\.(\d+|x+|\*))?(?!\.?\d)'
+_UP = r'\s*(?:\+|(?:and|or)\s+(?:up|above|newer|later|higher)\b|or\s+any\s+newer\b)'
+VER_ONE = re.compile(r'(?<![\d.])' + _VER + '(' + _UP + ')?', re.I)
+VER_RANGE = re.compile(r'(?<![\d.])' + _VER + r'\s*(?:-|–|—|~|to|through|thru|until)\s*' + _VER + '(' + _UP + ')?', re.I)
+VER_NOT = re.compile(r"(?:\b(?:pre|before|below|under|not|no|non|older\s+than|earlier\s+than|except)[\s-]*(?:for\s+)?|<\s*)$", re.I)
+AE_YES = re.compile(r'(?<!pre-)(?<!pre )(?<!non-)(?<!non )(?<!not )(?<!not for )(?<!no )\bAE\b', re.I)
+VR_ALONE = re.compile(r'\W*(?:skyrim\s*)?VR(?:\s+(?:version|edition|users?|files?))?\W*', re.I)
+
+
+def _ver(minor, build, top=False):
+    """(1.6, 1170) as numbers; a missing or .x build means the whole of that minor version."""
+    n = int(build) if build and build.isdigit() else (10 ** 6 if top else 0)
+    return int(minor.split('.')[1]), n
+
+
+def fits_version(text, game_version):
+    """The text names a game version, or a range of them, that takes in yours ("1.5.97-1.6+", "1.5.97 and up",
+    "1.6.x", "SE/AE" on a 1.6 game)."""
+    text = text or ''
+    m = re.match(r'1\.(\d+)(?:\.(\d+))?', str(game_version or ''))
+    if not m:
+        return False
+    mine = int(m.group(1)), int(m.group(2) or 0)
+    spans = []
+    for r in VER_RANGE.finditer(text):
+        spans.append(r.span())
+        if not VER_NOT.search(text[:r.start()]) and _ver(r.group(1), r.group(2)) <= mine and (
+                r.group(5) or mine <= _ver(r.group(3), r.group(4), True)):
+            return True
+    for r in VER_ONE.finditer(text):
+        if any(a <= r.start() < b for a, b in spans) or VER_NOT.search(text[:r.start()]):
+            continue
+        low = _ver(r.group(1), r.group(2))
+        if low <= mine and (r.group(3) or mine <= _ver(r.group(1), r.group(2), True)):
+            return True
+    return bool(mine[0] >= 6 and not VER_ONE.search(text) and AE_YES.search(text))
+
+
+def names_version(option):
+    """The option is a choice of game version ("1.5.97-1.6+", "1.6.1170", "SE", "AE")."""
+    return bool(VER_ONE.search(option or '') or VR_ALONE.fullmatch(option or '')
+                or re.fullmatch(r'\W*(?:SE|AE|SSE)(?:\W+(?:SE|AE|SSE|VR))*\W*', option or '', re.I))
+
+
+def wrong_version(option, game_version='', group=''):
+    """The option is made for another game version (LE / VR, or 1.5.97 on a 1.6 game). A range that takes in your
+    version is fine, and what the option itself says counts before what its group is called."""
+    for text in (option or '', group or ''):
+        if re.search(r'\bVR\s+only\b', text, re.I):
+            return 'VR only'
+        if fits_version(text, game_version):
+            return None
+        if text == option and VR_ALONE.fullmatch(text):
+            return 'VR'
+        m = WRONGVER.search(text)
+        if not m and str(game_version).startswith('1.6'):
+            m = WRONGVER_OLDSE.search(text)
         if m:
             return m.group(0)
     return None
@@ -204,7 +267,9 @@ def tag_status(tag):
         return STATUS_IGNORED
     if tag == 'wait':
         return STATUS_WAIT
-    if tag in ('look', 'setting', 'version', 'extra', 'language', 'addon', 'recommended', 'required'):
+    if tag == 'setting':
+        return STATUS_SETTING
+    if tag in ('look', 'version', 'extra', 'language', 'addon', 'recommended', 'required'):
         return STATUS_CHOICE
     return STATUS_INFO
 
@@ -1424,6 +1489,9 @@ class Scanner:
                     row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
                     row['reason'] = (f'An optional add-on to {", ".join(addon_to(o, shipped, depcount, shippers))} (another '
                                      f'patch from this installer). Tick it only if you want what it describes.')
+                elif not o['deps'] and is_setting(o['option'], o.get('desc', ''), o.get('dests', [])):
+                    row['status'] = STATUS_SETTING
+                    row['reason'] = 'Changes how the mod itself works, not a patch for another mod. Your choice.'
                 elif not o['deps'] or not outside:
                     row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
                     if o['deps'] and MANUAL.search(o.get('desc', '')):
@@ -1454,7 +1522,7 @@ class Scanner:
                     row['override'] = ovr
                     name = TAG_NAMES.get(ovr, ovr)
                     if ovr in PATCH_TAGS:
-                        if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_ALT):
+                        if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_SETTING, STATUS_ALT):
                             row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
                     elif row['status'] not in (STATUS_IGNORED,):
                         if row['status'] == STATUS_DONE and ovr == 'unneeded':

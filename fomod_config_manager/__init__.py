@@ -29,7 +29,7 @@ from . import editor as cfg_editor
 from . import fomod as fm
 from . import patcher
 
-VERSION = (2, 1, 0)
+VERSION = (2, 2, 0)
 # status -> (label, background, text colour, hover explanation)
 STATUS_STYLE = {
     engine.STATUS_TODO: ('Needs patch', '#d4a017', '#1a1400',
@@ -49,14 +49,17 @@ STATUS_STYLE = {
 STATUS_STYLE[engine.STATUS_UNNEEDED] = ('○ Not needed', '#8e6bbf', '#ffffff',
                                        'Installed, but the mod it patches isn\'t active, so you can untick it '
                                        '(reinstall).')
+STATUS_STYLE[engine.STATUS_SETTING] = ('Setting', '#26a69a', '#ffffff',
+                                      'Turns a feature of the mod on or off. Your choice, not a patch for another mod.')
 # scan status -> the installer tag it stands for (right-click "This should be…")
 STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STATUS_DONE: 'patch',
               engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
-              engine.STATUS_CHOICE: 'look', engine.STATUS_UNNEEDED: 'unneeded'}
+              engine.STATUS_CHOICE: 'look', engine.STATUS_UNNEEDED: 'unneeded',
+              engine.STATUS_SETTING: 'setting'}
 STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_WAIT, engine.STATUS_DONE, engine.STATUS_ALT,
-                engine.STATUS_IGNORED, engine.STATUS_INFO, engine.STATUS_CHOICE]
+                engine.STATUS_IGNORED, engine.STATUS_SETTING, engine.STATUS_INFO, engine.STATUS_CHOICE]
 STATUS_TEXT = {k: v[0] for k, v in STATUS_STYLE.items()}
-MOD_UPTODATE = ('Up to date', '#3c9a4a', '#ffffff', 'Nothing needed: every patch you can use is installed.')
+MOD_UPTODATE = ('Patched', '#3c9a4a', '#ffffff', 'Nothing needed: every patch you can use is installed.')
 MOD_NOPATCH = ('No patch options', '#6b6b6b', '#ffffff',
                'A FOMOD with only regular choices (textures, sizes, styles). Nothing to patch.')
 
@@ -126,6 +129,8 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
             mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
             mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
+            mobase.PluginSetting('content_icon', 'Show an F badge in MO2\'s Content column (and a "Contains FOMOD" filter) '
+                                 'for mods installed from a FOMOD', True),
             mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
 
@@ -272,6 +277,11 @@ class PatchWatch(mobase.IPluginTool):
         organizer.modList().onModInstalled(self._on_mod_installed)
         organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(1500, self._initial_scan))
+        try:
+            from . import content
+            self._content = content.register(self)
+        except Exception:
+            self._content = None
         return True
 
     def _game_version(self):
@@ -338,6 +348,18 @@ class PatchWatch(mobase.IPluginTool):
 
     def _save_results(self):
         """Save the last results so the window opens instantly next time MO2 starts."""
+        c = getattr(self, '_content', None)
+        if c is not None and c._fomod is not None:          # newly found FOMOD mods get their F badge
+            new = {m for m in (getattr(self._scanner, 'fomods', None) or {}) if m.lower() not in c._fomod}
+            if new:
+                c.reset()
+                for m in new:
+                    try:
+                        mi = self._org.modList().getMod(m)
+                        if mi is not None:
+                            self._org.modDataChanged(mi)
+                    except Exception:
+                        pass
         try:
             data = {'saved': self._results_time, 'date': __import__('datetime').date.today().isoformat(),
                     'rows': self._rows, 'problems': self._problems,
@@ -1844,6 +1866,8 @@ def why_text(r):
         return f'On your ignore list: {r.get("reason") or "no reason given"}'
     if st == engine.STATUS_INFO:
         return r.get('reason') or 'The installer doesn\'t say which mod this is for'
+    if st == engine.STATUS_SETTING:
+        return r.get('reason') or STATUS_STYLE[st][3]
     if st == engine.STATUS_CHOICE and r.get('reason'):
         return r['reason']
     if st == engine.STATUS_CHOICE:
@@ -1891,9 +1915,10 @@ class PatchWatchDialog(QDialog):
         self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
         self.fopts.itemDoubleClicked.connect(lambda it, c: self._show_option(it.data(0, MOD_ROLE)))
         self.fchanges = make_tree(['When', 'Change', 'Files', 'Status'], stretch=(1,), name='fom_changes',
-                                  mins={0: 120, 2: 110, 3: 170})
-        self.fchanges.setRootIsDecorated(False)
-        self.fchanges.setToolTip('Changes this plugin made to the mod. Patch-only changes can be reverted.')
+                                  mins={0: 165, 2: 190, 3: 150})
+        self.fchanges.setRootIsDecorated(True)
+        self.fchanges.setToolTip('Changes this plugin made to the mod. Click the arrow to see every file that was '
+                                 'added, replaced or removed.')
         self.fchanges.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
         fl.addWidget(self._pane(self.fmods, self.fopts, self.fchanges), 1)
         self.f_note = QLabel()
@@ -2568,8 +2593,8 @@ class PatchWatchDialog(QDialog):
             if c.get('kind') == 'full':
                 files, status = '—', 'Full reinstall: can\'t revert'
             else:
-                files = (f'+{len(c.get("added", []))}  ↺{len(c.get("replaced", []))}  '
-                         f'−{len(c.get("removed", []))}')
+                files = ' · '.join(f'{len(c.get(k) or [])} {k}' for k in ('added', 'replaced', 'removed')
+                                   if c.get(k)) or 'no files changed'
                 status = f'Reverted {c["reverted"]}' if c.get('reverted') else ''
             it = QTreeWidgetItem([c.get('time', ''), c.get('label', ''), files, status])
             it.setData(0, MOD_ROLE, c.get('id'))
@@ -2584,12 +2609,40 @@ class PatchWatchDialog(QDialog):
                 for col in range(4):
                     it.setForeground(col, QBrush(QColor('#888888')))
             t.addTopLevelItem(it)
+            self._add_change_files(it, c, first=t.topLevelItemCount() == 1)
+
+    @staticmethod
+    def _add_change_files(it, c, first):
+        """Under a change: every file it added, replaced or removed, by group. The newest change starts open."""
+        if c.get('kind') == 'full':
+            return
+        for key, sign, title, colour in (('replaced', '↺', 'Replaced', '#d4a017'), ('removed', '−', 'Removed', '#ff7b72'),
+                                         ('added', '✚', 'Added', '#5fd47a')):
+            names = sorted((x.replace('\\', '/') for x in c.get(key) or []), key=str.lower)
+            if not names:
+                continue
+            g = QTreeWidgetItem(['', f'{sign} {title}', f'{len(names)} file{"s" * (len(names) != 1)}', ''])
+            g.setForeground(1, QBrush(QColor(colour)))
+            it.addChild(g)
+            tip = {'replaced': 'The file was already in the mod and was overwritten with a different one '
+                               '(the old copy is backed up)',
+                   'removed': 'The file was taken out of the mod (backed up)',
+                   'added': 'The file wasn\'t in the mod before'}[key]
+            g.setToolTip(1, tip)
+            for x in names:
+                f = QTreeWidgetItem(['', x, '', ''])
+                f.setToolTip(1, f'{x}\n{tip}')
+                g.addChild(f)
+            g.setExpanded(first and (key != 'added' or len(names) <= 12))
+        it.setExpanded(first)
 
     def _sel_change(self):
         mod = self._sel(self.fmods)
         it = self.fchanges.currentItem()
         if not mod or it is None:
             return mod, None
+        while it.parent() is not None:          # a file or group row belongs to the change above it
+            it = it.parent()
         cid = it.data(0, MOD_ROLE)
         return mod, next((c for c in self.p._changes.list(mod) if c.get('id') == cid), None)
 

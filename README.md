@@ -18,6 +18,16 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ---
 
+## What's new in 2.2
+
+- **FOMOD badge and filter:** mods installed from a FOMOD get an orange F in MO2's Content column, and the Filter panel gets **Contains FOMOD Badge** (suggested by Andyg65; there's a setting to turn it off).
+- **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
+- **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
+- **Patched** replaces *Up to date* for mods with nothing waiting.
+- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
+
+![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
+
 ## What's new in 2.1
 
 - **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.

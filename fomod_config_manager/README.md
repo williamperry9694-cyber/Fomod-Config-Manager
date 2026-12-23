@@ -1,6 +1,6 @@
 # Fomod & Config Manager — MO2 plugin
 
-**Version 2.1.0** (formerly *Fomod & Config Manager* and *Patch Watch*) · for Mod Organizer 2.5.x (Skyrim SE / AE, tested layout: 1.6.1170)
+**Version 2.2.0** (formerly *Fomod & Config Manager* and *Patch Watch*) · for Mod Organizer 2.5.x (Skyrim SE / AE, tested layout: 1.6.1170)
 
 Fomod & Config Manager is a **FOMOD installer and patch manager** for MO2:
 
@@ -71,7 +71,7 @@ installing anything).
    <MO2 instance>\plugins\fomod_config_manager\README.md
    ```
    Repeat for every instance you use. Each instance loads its own plugins.
-   (Or unzip **Fomod and Config Manager 2.1.zip** into the instance folder: it contains
+   (Or unzip **Fomod and Config Manager 2.2.zip** into the instance folder: it contains
    `plugins\fomod_config_manager\`.)
 3. Start MO2. You get two things:
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.
@@ -201,9 +201,9 @@ Mod / option                        Patch for          Status
     ▶ B.O.O.B.I.E.S.                Asuras Guard.esp   [Needs patch · 1]   [Reinstall mod]
     ▶ JK's Skyrim Patch Collection  Clockwork.esp      [Needs patch · 1]   [Reinstall mod]
 ▼ Everything else (A–Z) (4)
-    ▶ AIT                                              [Up to date]        [Reinstall mod]
+    ▶ AIT                                              [Patched]           [Reinstall mod]
       Community Shaders                                [No patch options]  [Reinstall mod]
-    ▼ Lux                                              [Up to date]        [Reinstall mod]
+    ▼ Lux                                              [Patched]           [Reinstall mod]
         Lux - Aethernautics         —                  [Not needed yet]
         Lux - Clockwork             Clockwork          [Installed]
 ```
@@ -211,7 +211,7 @@ Mod / option                        Patch for          Status
 Both section headers fold away with ▼ / ▶ and remember how you left them while
 MO2 is running. Patched mods move from *Mods to patch* into their A–Z spot.
 
-Mod-level status: **Needs patch · N** (gold), **Up to date** (green — nothing
+Mod-level status: **Needs patch · N** (gold), **Patched** (green — nothing
 needed), **No patch options** (grey — only regular choices like textures or sizes).
 To skip an option, expand the mod, select the option row, press **Ignore selected…**.
 

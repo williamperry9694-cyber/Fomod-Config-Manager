@@ -25,6 +25,11 @@ SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
 VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits?|armou?rs?|cloth|body|bodies|'
                     r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
+# "Style" and the like are also used for how a mod behaves ("PreInput Style"), so on their own they only count as
+# looks when none of the group's options install behaviour, plugin-DLL, script or menu files.
+VAGUE_LOOK = re.compile(r'styles?|variants?|models?', re.I)
+NOT_LOOK_FILES = re.compile(r'(?:^|/)(?:nemesis_engine|pandora_engine|skse|scripts|mcm|interface|behaviou?rs)(?:/|$)'
+                            r'|\.(?:dll|pex|psc|ini|toml)$', re.I)
 ISSUES = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues'
 DOT_COLOURS = {'untick': '#8e6bbf', 'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#7d7d7d'}
 # Every tag belongs to one of the five page-dot colours, so a dot tells you what kind of tags its page has.
@@ -980,7 +985,7 @@ class InstallerDialog(QDialog):
                 tip = f'The author says not to use this with {w}, which you have.'
         if ck == 'wrongver':
             g = self.m.steps[i].groups[gi]
-            w = engine.wrong_version(f'{g.name} {p.name}', self.s.env.game_version)
+            w = engine.wrong_version(p.name, self.s.env.game_version, g.name)
             if w:
                 tip = f'Made for another version ("{w}"). Your game is {self.s.env.game_version or "unknown"}.'
         if ck == 'addon':
@@ -1089,7 +1094,12 @@ class InstallerDialog(QDialog):
     def _visual(self, i, gi, p):
         """For the page dots: is this a choice about how things look?"""
         st, g = self.m.steps[i], self.m.steps[i].groups[gi]
-        if VISUAL.search(f'{st.name} {g.name} {p.name}'):
+        words = [w.group(0) for w in VISUAL.finditer(f'{st.name} {g.name} {p.name}')]
+        if words and all(VAGUE_LOOK.fullmatch(w) for w in words) and any(
+                NOT_LOOK_FILES.search(x.replace('\\', '/'))
+                for q in g.plugins for o in q.files for x in (o.source, o.target())):
+            words = []
+        if words:
             return True
         srcs = [o.source.lower().replace('\\', '/') for o in p.files]
         return bool(srcs) and all(x.endswith(('.dds', '.nif', '.png', '.tga')) or '/textures' in x
@@ -1260,7 +1270,7 @@ class InstallerDialog(QDialog):
         if scan == engine.STATUS_UNNEEDED and ticked:
             return 'unneeded'
         deps = self._outside_deps(i, gi, p)
-        wrong = engine.wrong_version(f'{g.name} {p.name}', self.s.env.game_version)
+        wrong = engine.wrong_version(p.name, self.s.env.game_version, g.name)
         look = self._is_look(i, gi, p)
         if deps and not look:
             if self.ctx['ignored'](p.name, g.name):
@@ -1313,7 +1323,9 @@ class InstallerDialog(QDialog):
             return 'addon'
         if ty == fm.RECOMMENDED:
             return 'recommended'
-        if engine.VERSIONY.search(p.name):
+        if not self._deps(i, gi, p) and engine.is_setting(p.name, p.desc):
+            return 'setting'
+        if engine.VERSIONY.search(p.name) or engine.names_version(p.name):
             return 'version'
         if self._deps(i, gi, p):
             return 'extra'
@@ -1337,6 +1349,8 @@ class InstallerDialog(QDialog):
                     continue
                 ck = self._chip_key(i, gi, p, sel)
                 red += ck in RED
+                if ck == 'wrongver' and p.name not in sel.get((i, gi), []):
+                    continue                     # not picked, so there's nothing for you to do about it
                 if ck in GOLD:
                     gold.append(ck)
                     need += ck == 'need'
@@ -1684,7 +1698,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         return 'FOMOD installer that remembers your choices and shows which patches you need.'
 
     def version(self):
-        return mobase.VersionInfo(2, 1, 0, mobase.ReleaseType.FINAL)
+        return mobase.VersionInfo(2, 2, 0, mobase.ReleaseType.FINAL)
 
     def settings(self):
         return [mobase.PluginSetting('enabled', 'Use Fomod & Config Manager for FOMOD installers', True)]
