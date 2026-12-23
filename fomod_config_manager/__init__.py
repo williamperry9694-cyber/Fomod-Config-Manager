@@ -1444,8 +1444,9 @@ class bulk:
     """Fill a big tree fast: no auto column sizing or painting while adding rows, size columns once after.
     Keeps your place: scroll position, open/closed groups and the selected row survive the rebuild."""
 
-    def __init__(self, tree):
+    def __init__(self, tree, keep_current=True):
         self.t = tree
+        self.keep_current = keep_current
 
     def __enter__(self):
         t = self.t
@@ -1472,7 +1473,7 @@ class bulk:
             for it, path in _walk_items(t):
                 if path in self.state:
                     it.setExpanded(self.state[path])
-                if path == self.cur:
+                if path == self.cur and self.keep_current:
                     t.setCurrentItem(it)
         h = self.t.header()
         for i, m in enumerate(self.modes):
@@ -1954,6 +1955,8 @@ class PatchWatchDialog(QDialog):
         self.configs.itemDoubleClicked.connect(self._cfg_double)
         self.configs.itemClicked.connect(self._cfg_clicked)
         self.configs.currentItemChanged.connect(lambda cur, prev: self._cfg_buttons())
+        self.configs.setMouseTracking(True)
+        self.configs.itemEntered.connect(self._cfg_hover)
         csplit.addWidget(self.configs)
         csplit.setSizes([300, 900])
         cfl.addWidget(csplit, 1)
@@ -3182,7 +3185,7 @@ class PatchWatchDialog(QDialog):
                 self._cfg_gen = getattr(self.p, '_gen', 0)
                 self._fill_configs()
             self.p.build_configs(done)
-        with bulk(self.cmods):
+        with bulk(self.cmods, keep_current=False):      # the list picks its own row (_cfg_sel)
             self._fill_cfg_mods()
         self._fill_cfg_files()
 
@@ -3322,7 +3325,7 @@ class PatchWatchDialog(QDialog):
                 if c and c['wins']:
                     conf = '✓ wins over → ' + ', '.join(o for o, _ in c['over'])
                 elif c:
-                    conf = '✗ loses to → ' + c['to'][0]
+                    conf = f'✗ loses to → {c["to"][0]} ↗'
                 else:
                     conf = '—'
                 aff = ', '.join(a for a, w in r['affects']) or '—'
@@ -3340,12 +3343,13 @@ class PatchWatchDialog(QDialog):
                     it.setToolTip(3, ('This copy is the one the game uses. It replaces:\n' +
                                       '\n'.join(f'• {o}: {p_}' for o, p_ in c['over'])) if c['wins'] else
                                   f'Not used: {c["to"][0]}\'s copy replaces it:\n{c["to"][1]}'
-                                  + '\n\nClick to jump to the other half.')
+                                  + '\n\nClick to jump to the winning file.')
                     for col in range(7):
                         it.setBackground(col, QBrush(GREEN if c['wins'] else ORANGE))
                     f = QFont(it.font(3))
                     f.setUnderline(True)
                     it.setFont(3, f)
+                    it.setForeground(3, QBrush(QColor('#7cc4ff' if not c['wins'] else '#9be59b')))
                 t.addTopLevelItem(it)
                 if keep_file and os.path.normcase(r['rel']) == os.path.normcase(keep_file):
                     pick = it
@@ -3362,8 +3366,49 @@ class PatchWatchDialog(QDialog):
         r = it.data(0, MOD_ROLE) if it is not None else None
         return r if isinstance(r, dict) else None
 
+    def _cfg_hover(self, item, col):
+        r = item.data(0, MOD_ROLE) if item is not None else None
+        link = col == 3 and isinstance(r, dict) and r.get('conflict')
+        self.configs.viewport().setCursor(Qt.CursorShape.PointingHandCursor if link else Qt.CursorShape.ArrowCursor)
+
+    def _cfg_mark_other(self, r):
+        """Highlight the mod(s) on the other side of the selected file's conflict in the mod list."""
+        t = self.cmods
+        for it in getattr(self, '_cfg_marked', []):
+            try:
+                for col in range(t.columnCount()):
+                    it.setData(col, Qt.ItemDataRole.BackgroundRole, None)
+                f = QFont(it.font(1))
+                f.setBold(it.data(1, Qt.ItemDataRole.UserRole + 77) or False)
+                it.setFont(1, f)
+                it.setToolTip(1, it.data(0, MOD_ROLE))
+            except RuntimeError:
+                pass
+        self._cfg_marked = []
+        c = r.get('conflict') if r else None
+        if not c:
+            return
+        others = [o for o, _ in c['over']] if c['wins'] else [c['to'][0]]
+        col_ = QColor(224, 123, 26, 110) if c['wins'] else QColor(60, 154, 74, 120)
+        for i in range(t.topLevelItemCount()):
+            it = t.topLevelItem(i)
+            if it.data(0, MOD_ROLE) in others:
+                it.setData(1, Qt.ItemDataRole.UserRole + 77, it.font(1).bold())
+                for col in range(t.columnCount()):
+                    it.setBackground(col, QBrush(col_))
+                f = QFont(it.font(1))
+                f.setBold(True)
+                it.setFont(1, f)
+                it.setToolTip(1, f'{it.data(0, MOD_ROLE)}\n' + (f'Its copy of {r["rel"]} loses to the selected file'
+                                                               if c['wins'] else
+                                                               f'Its copy of {r["rel"]} wins: the game uses that one'))
+                self._cfg_marked.append(it)
+                if len(self._cfg_marked) == 1:
+                    t.scrollToItem(it)
+
     def _cfg_buttons(self):
         r = self._cfg_current()
+        self._cfg_mark_other(r)
         self.cf_edit.setEnabled(bool(r))
         self.cf_open.setEnabled(bool(r))
         self.cf_cmp.setEnabled(bool(r and r.get('conflict')))
