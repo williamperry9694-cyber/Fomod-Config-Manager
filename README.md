@@ -43,6 +43,9 @@ Every patch option inside every FOMOD you own, grouped by the mod it patches or 
 The choices that aren't patches: body type, armor style, texture size, physics presets.
 - See which of your picks are **overridden** by a mod lower in your list, file by file.
 - Your copy is shown next to the one the game actually loads.
+- **Used by** names the mods in your load order that read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed.
+- A **conflicts window** shows every copy of every file and lets you **make yours win**, **hide the other copy** or mark it **expected**, and edit, compare or open files in your own editor.
+- *Can't tell* choices are settled by comparing file contents in the background, or by **Set my choice**.
 - **Compare** them, **open BodySlide**, or **change your choices**.
 
 ![Preferences](docs/images/preferences.png)
@@ -113,7 +116,7 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 ## Known limits
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
-- Where two pick-one options install identical files, the plugin can't tell which one you chose and says *Can't tell*.
+- If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
 
 ---
 

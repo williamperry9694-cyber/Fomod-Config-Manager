@@ -97,7 +97,7 @@ GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|p
 
 
 def used_by(choices):
-    """What reads these files: BodySlide, CBPC physics or SMP physics (else None)."""
+    """What reads these files: BodySlide, CBPC/SMP physics, a skeleton or animations (else None)."""
     fs = [f for c in choices for f in c.get('files', [])]
     if any(f.startswith('calientetools/bodyslide/') for f in fs):
         return 'BodySlide'
@@ -105,7 +105,23 @@ def used_by(choices):
         return 'CBPC physics'
     if any(f.endswith('.xml') and (f.startswith('meshes/') or 'hdt' in f or 'smp' in f) for f in fs):
         return 'SMP physics'
+    if any(f.split('/')[-1].startswith('skeleton') and f.endswith(('.hkx', '.nif')) for f in fs):
+        return 'Skeleton'
+    if any('/animations/' in f and f.endswith('.hkx') for f in fs):
+        return 'Animations'
     return None
+
+
+# mods that read each kind of file, found by a file only they ship
+FRAMEWORKS = {
+    'SMP physics': ('skse/plugins/hdtsmp64.dll',),
+    'CBPC physics': ('skse/plugins/cbp.dll',),
+    'BodySlide': ('calientetools/bodyslide/bodyslide x64.exe', 'calientetools/bodyslide/bodyslide.exe'),
+    'Animations': ('skse/plugins/openanimationreplacer.dll', 'nemesis_engine/', 'tools/generatefnis_for_users/',
+                   'pandora_engine/', 'pandora behaviour engine+.exe', 'pandora behaviour engine.exe'),
+}
+FRAMEWORK_NEEDS = {'SMP physics': 'an SMP mod (FSMP / HDT-SMP)', 'CBPC physics': 'CBPC',
+                   'BodySlide': 'BodySlide', 'Animations': 'an animation engine (Pandora, Nemesis, FNIS or OAR)'}
 
 
 def guess_category(*names):
@@ -566,13 +582,18 @@ def parse_record(v):
             return None
     if not isinstance(rec, dict):
         return None
-    sel = set()
+    sel, same, unsure = set(), set(), set()
     for st in rec.get('steps', []):
         for g in st.get('groups', []):
             gn = (g.get('name') or '').lower()
             for p in g.get('selected', []):
                 sel.add((gn, p.lower()))
-    return {'selected': sel, 'deselected': set(), 'source': rec.get('source', ''), 'rec': rec}
+            if g.get('identical'):
+                same.add(gn)
+            if g.get('unsure'):
+                unsure.add(gn)
+    return {'selected': sel, 'deselected': set(), 'source': rec.get('source', ''), 'rec': rec, 'identical': same,
+            'unsure': unsure}
 
 
 def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
@@ -639,6 +660,115 @@ def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
     import datetime
     return ({'v': 1, 'source': 'scanned', 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
              'steps': steps, 'flags': {}}, unsure)
+
+
+def fomod_prefix(names):
+    """Folder inside the archive that holds fomod/ModuleConfig.xml ('' when it's at the top)."""
+    best = None
+    for n in names:
+        nn = n.replace('\\', '/')
+        if nn.lower().endswith('fomod/moduleconfig.xml'):
+            pre = nn[:-len('fomod/moduleconfig.xml')]
+            if best is None or len(pre) < len(best):
+                best = pre
+    return best or ''
+
+
+def _digest(path):
+    import hashlib
+    h = hashlib.md5()
+    try:
+        with open(path, 'rb') as f:
+            for chunk in iter(lambda: f.read(1 << 20), b''):
+                h.update(chunk)
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
+def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
+    """Settle "can't tell" pick-one groups by comparing the *contents* of the installed files with each
+    option's files in the download (options that install the same file names with different contents,
+    like XPMSSE's animation choices). Returns (new record, decided, identical, still_unsure)."""
+    import copy as _copy
+    from . import fomod as _fm
+    rec = _copy.deepcopy(rec)
+    m = _fm.parse(xml.encode('utf-8') if isinstance(xml, str) else xml)
+    names = [n.replace('\\', '/') for n in names]
+    prefix = fomod_prefix(names)
+    have = {}
+    for r, ds, fs in os.walk(mod_dir):
+        for x in fs:
+            full = os.path.join(r, x)
+            have[norm(os.path.relpath(full, mod_dir))] = full
+    jobs = []                                  # (record group, [(option, {target: source})], targets)
+    for st in rec.get('steps', []):
+        mst = next((x for x in m.steps if x.name.lower() == (st.get('name') or '').lower()), None)
+        for g in st.get('groups', []):
+            if not g.get('unsure') or mst is None:
+                continue
+            mg = next((x for x in mst.groups if x.name.lower() == (g.get('name') or '').lower()), None)
+            if mg is None:
+                continue
+            cands = []
+            for p in mg.plugins:
+                exp = _fm.expand(p.files, names, prefix)
+                if not exp:
+                    continue
+                present = {t: src for t, (src, tgt) in exp.items() if t in have}
+                if len(present) >= max(1, 0.9 * len(exp)):
+                    cands.append((p.name, present))
+            if not cands:
+                continue
+            if len(cands) == 1:
+                jobs.append((g, cands, []))
+                continue
+            common = set.intersection(*[set(c[1]) for c in cands])
+            diff = [t for t in sorted(common) if len({c[1][t] for c in cands}) > 1][:per_group]
+            jobs.append((g, cands, diff))
+    srcs = sorted({c[1][t] for g, cands, diff in jobs for c in cands for t in diff})
+    tmp, got = (None, {})
+    if srcs and archive and os.path.exists(archive):
+        tmp, got = extract_members(archive, srcs, extractors)
+    decided = identical = still = 0
+    try:
+        for g, cands, diff in jobs:
+            if len(cands) == 1:
+                g['selected'], decided = [cands[0][0]], decided + 1
+                g.pop('unsure', None)
+                continue
+            if not diff:                        # every option installs the very same files
+                g['selected'], g['identical'] = [cands[0][0]], [c[0] for c in cands]
+                g.pop('unsure', None)
+                identical += 1
+                continue
+            score, same_bytes = {c[0]: 0 for c in cands}, True
+            for t in diff:
+                mine = _digest(have[t])
+                dig = {c[0]: _digest(got.get(c[1][t], '')) if got.get(c[1][t]) else None for c in cands}
+                if len({v for v in dig.values() if v}) > 1:
+                    same_bytes = False
+                for o, d in dig.items():
+                    if d and d == mine:
+                        score[o] += 1
+            best = max(score.values())
+            top = [o for o, v in score.items() if v == best]
+            if best > 0 and len(top) == 1:
+                g['selected'], decided = top, decided + 1
+                g.pop('unsure', None)
+            elif same_bytes and got:
+                g['selected'], g['identical'] = [cands[0][0]], [c[0] for c in cands]
+                g.pop('unsure', None)
+                identical += 1
+            else:
+                still += 1
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+            io_seen('delete', tmp)
+    if decided or identical:
+        rec['source'] = 'resolved'
+    return rec, decided, identical, still
 
 
 def plugin_masters(path):
@@ -880,7 +1010,7 @@ class Scanner:
             ch = meta['choices']
             if mod in self.records:               # saved this session, meta.ini may not be written yet
                 ch = parse_record(self.records[mod])
-            fp = ch if ch and ch.get('source') == 'installer' else None   # trusted record
+            fp = ch if ch and ch.get('source') in ('installer', 'resolved') else None   # trusted record
             if res.get('groups'):
                 self.prefs[mod] = self._prefs_for(ctx, mod, res['groups'], fp)
             if not options:
@@ -981,9 +1111,13 @@ class Scanner:
             if not ch or (len(ch) == 1 and single):
                 continue
             picked, how = [], None
-            if fp:
+            identical = False
+            if fp and g['group'].lower() in fp.get('unsure', ()):
+                how = 'unknown'
+            elif fp:
                 how = 'record'
                 picked = [c['option'] for c in ch if (g['group'].lower(), c['option'].lower()) in fp['selected']]
+                identical = g['group'].lower() in fp.get('identical', ())
             else:
                 if files is None:
                     files = self._files(ctx.mods_path, mod)
@@ -1005,7 +1139,7 @@ class Scanner:
                         'category': used or next((c for c in (guess_category(g['group']), guess_category(g['step']),
                                                               guess_category(*[c['option'] for c in ch[:4]]))
                                                   if c != 'Other'), 'Other'),
-                        'overridden': None})
+                        'overridden': None, 'identical': identical})
         return out
 
     def _by_size(self, ctx, mod, cands):
@@ -1046,8 +1180,19 @@ class Scanner:
                     if '.' in f.split('/')[-1] and not f.startswith('fomod/') and f != 'meta.ini':
                         owner.setdefault(f, []).append(i)
             self._ov_key, self._ov_owner = key, owner
+        self._ov_order = order
+        flagged = self.store.cache.get('__expected__', {})
         pos = {m: i for i, m in enumerate(order)}
         generated = {i for i, m in enumerate(order) if GENERATED.search(m)}
+        fw = {}
+        for kind, marks in FRAMEWORKS.items():
+            hit = set()
+            for f, idx in owner.items():
+                if any(f == mk or (mk.endswith('/') and f.startswith(mk)) or f.endswith('/' + mk) for mk in marks):
+                    hit.update(order[i] for i in idx)
+            fw[kind] = sorted(hit, key=lambda m: pos[m])
+        fw['Skeleton'] = fw['Animations']
+        self.frameworks = fw
         for mod, groups in self.prefs.items():
             mine = self._files(ctx.mods_path, mod)
             for g in groups:
@@ -1061,16 +1206,57 @@ class Scanner:
                             if not later:
                                 continue
                             w = max(later)                       # highest priority wins
-                            exp = w in generated
+                            exp = w in generated or f in flagged.get(mod, ())
                             (expected if exp else over).setdefault(order[w], []).append(f)
                             if len(winners) < 25:
                                 winners.append({'file': f, 'real': self.real_case(order[w], f), 'mine': mod,
                                                 'mine_real': self.real_case(mod, f), 'winner': order[w],
                                                 'expected': exp})
+                kind = g.get('used_by')
+                users = list(fw.get(kind, [])) if kind else []
+                deps = {d.strip().lower() for c in g['choices'] if c['option'] in g['picked'] for d in c.get('deps', [])}
+                for d in sorted(deps):
+                    o = ctx.origin.get(d)
+                    who = o if o and o.lower() != 'data' else ('Base game / Creation Club' if is_always_active(d) else None)
+                    if who and who not in users:
+                        users.append(who)
+                g['used_mods'] = users
+                g['used_missing'] = bool(kind in FRAMEWORKS and not fw.get(kind))
+                g['all_files'] = sorted({f for c in g['choices'] if c['option'] in g['picked'] for f in c['files']
+                                         if f in mine})
                 g['overridden'] = {m: sorted(set(fs))[:5] for m, fs in over.items()}
                 g['expected'] = {m: sorted(set(fs))[:5] for m, fs in expected.items()}
                 g['winners'] = winners
         return self.prefs
+
+    def copies(self, f, mods_path):
+        """Every enabled mod's copy of file f, lowest priority first: [{mod, real, path, hidden}].
+        The last one that isn't hidden is the one that loads."""
+        order = getattr(self, '_ov_order', None) or []
+        owner = getattr(self, '_ov_owner', None) or {}
+        out = []
+        for key, hidden in ((f, False), (f + '.mohidden', True)):
+            for i in owner.get(key, []):
+                m = order[i]
+                real = self.real_case(m, key)
+                out.append({'mod': m, 'prio': i, 'real': real, 'hidden': hidden,
+                            'path': os.path.join(mods_path, m, *real.split('/'))})
+        out.sort(key=lambda c: (c['prio'], c['hidden']))
+        return out
+
+    def flag_expected(self, mod, f, on):
+        flagged = self.store.cache.setdefault('__expected__', {})
+        cur = set(flagged.get(mod, []))
+        (cur.add if on else cur.discard)(f)
+        if cur:
+            flagged[mod] = sorted(cur)
+        else:
+            flagged.pop(mod, None)
+        self._dirty = True
+        self.save_if_dirty()
+
+    def is_flagged(self, mod, f):
+        return f in self.store.cache.get('__expected__', {}).get(mod, ())
 
 
 # --------------------------------------------------------------------------- install checks

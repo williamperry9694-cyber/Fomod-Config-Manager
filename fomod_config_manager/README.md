@@ -254,9 +254,9 @@ texture size, colours, outfits, physics presets.
 | Page / group | Where it is in the installer (hover: group type and category) |
 | You picked | ● your choice. *Italic* = no saved choices for this mod: worked out from its files (or their **sizes**, when every option installs the same file names) |
 | Other options | ○ the alternatives (hover: their descriptions) |
-| Used by | 🟦 **BodySlide** (files in `CalienteTools\BodySlide\`) · 🟪 **CBPC physics** (CBPC config text) · 🟪 **SMP physics** (SMP/FSMP `.xml`) |
+| Used by | The kind of file and **the mods in your load order that read it**: 🟦 **BodySlide · BodySlide** · 🟪 **CBPC physics · CBPC** · 🟪 **SMP physics · FSMP** · **Skeleton / Animations · Pandora / Nemesis / OAR**, plus any plugin the option needs. Hover for the full list. 🟥 **… · not installed!** when nothing in your list can read these files. |
 | Status | see below |
-| Actual file | What really loads, e.g. *"1 file from CBPC Configs"* (hover for the list) |
+| Actual file | What really loads, e.g. *"1 file from CBPC Configs"*. **Double-click** (or **Conflicts…**) opens the conflicts window. |
 
 **Status:**
 🟩 **Active** — your pick loads ·
@@ -264,7 +264,27 @@ texture size, colours, outfits, physics presets.
 ⬜ **Replaced (expected)** — a tool output (BodySlide Output, Pandora…) replaces it, which is its job ·
 🩷 **Physics** — a physics preset (hover for what was picked) · 🟧 **Physics · overridden** ·
 ⬜ **Not chosen** — optional extra you skipped ·
-🟪 **Can't tell** — no saved choices and the files don't show which one.
+🟦 **Either (identical)** — the options install byte-for-byte identical files, so it doesn't matter ·
+🟪 **Can't tell** — not worked out yet.
+
+**Can't tell is settled automatically.** When the file names don't show which option you
+picked (XPMSSE's animation choices all install the same names), the plugin compares the
+*contents* of your installed files with each option's files in the download, in the
+background. The result is saved and only redone when the mod or its download changes. If
+that still can't decide, **Set my choice…** lets you say which one you picked: only the saved
+record changes, no files are touched. Once settled, **Install needed patches** and **Swap**
+work for the mod like for any other.
+
+**Conflicts window** (double-click a row or **Conflicts…**): every file of the choice, every
+mod's copy in priority order, and the one that loads.
+- **Make mine win** moves your mod just after the winner (shows the move first; the old
+  position is logged so you can move it back).
+- **Hide this copy** hides another mod's copy the MO2 way (`.mohidden`); **Unhide** undoes it.
+- **Expected: stop flagging** marks a file as meant to be replaced (saved; click again to undo).
+- **Edit yours / Edit winner** (config editor, backed up first), **Compare**, **Open in
+  external program** (the program set in the Paths tab, or the Windows default app; the file
+  is backed up first), **Open folder**.
+Every action is written to the history.
 
 **Overridden rows expand (▶) into one line per replaced file:**
 `yours: CBBE 3BA ✗ loses` → `actual: CBPC Configs ✓ wins`, with a **File** menu button:
@@ -368,8 +388,9 @@ Every folder the plugin uses, in one place.
   config backups) and the **History file** (the activity log sits next to it). Type a path or
   use **Change…**; **Default** goes back to the automatic location. On **Apply** you're asked
   whether to move your existing files to the new place.
-- **Tools:** the **7-Zip** program used for `.7z` / `.rar` downloads (**Auto** finds it), and
-  the MO2 executable **Open BodySlide** starts.
+- **Tools:** the **7-Zip** program used for `.7z` / `.rar` downloads (**Auto** finds it),
+  the MO2 executable **Open BodySlide** starts, and the **External program** used by *Open in
+  external program* (blank = the Windows default app).
 
 Nothing is saved until you press **Apply**. **Revert** throws away unsaved changes. The
 values are the same plugin settings MO2 shows under Settings → Plugins, so both always agree.

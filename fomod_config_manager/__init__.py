@@ -118,6 +118,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
             mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
+            mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
             mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
 
@@ -476,12 +477,43 @@ class PatchWatch(mobase.IPluginTool):
                 return exe, 'found'
         return '', ''
 
+    def open_external(self, path, parent=None):
+        """Back the file up, then open it in the chosen program (or the Windows default app)."""
+        if not path or not os.path.isfile(path):
+            return False
+        mods = self._org.modsPath()
+        rel = os.path.relpath(path, mods).replace('\\', '/')
+        mod, rel = (rel.split('/', 1) + [''])[:2] if not rel.startswith('..') else ('Other', os.path.basename(path))
+        try:
+            if os.path.getsize(path) <= 50 * 1024 * 1024:
+                cfg_editor.Backups(self._data_dir, mod, rel).add(path, 'Before opening in an external program')
+        except Exception:
+            pass
+        prog = (self._setting('external_editor') or '').strip()
+        try:
+            if prog and os.path.isfile(prog):
+                import subprocess
+                subprocess.Popen([prog, path], close_fds=True)
+            elif hasattr(os, 'startfile'):
+                os.startfile(path)
+            else:
+                return False
+        except Exception as e:
+            QMessageBox.warning(parent, 'Open in external program', f'Couldn\'t open it:\n{e}')
+            return False
+        engine.act('open', path, f'Opened in {os.path.basename(prog) if prog else "the default app"} (backed up first)')
+        self._history.add('Opened a file in an external program',
+                          [f'{mod}: {rel} → {prog or "Windows default app"} (backup kept in Config backups)'])
+        return True
+
     def default_paths(self):
         return self._paths('', '')
 
-    def set_tool_paths(self, sevenzip, bodyslide):
+    def set_tool_paths(self, sevenzip, bodyslide, editor=None):
         self._org.setPluginSetting(self.name(), 'sevenzip_path', sevenzip or '')
         self._org.setPluginSetting(self.name(), 'bodyslide_exe', bodyslide or '')
+        if editor is not None:
+            self._org.setPluginSetting(self.name(), 'external_editor', editor or '')
         engine.SEVENZIP = sevenzip or ''
         self._scanner.extractors = engine.find_extractors()
         engine.act('write', os.path.join(self._org.basePath(), 'ModOrganizer.ini'),
@@ -648,6 +680,86 @@ class PatchWatch(mobase.IPluginTool):
             self._dialog.show_scanning(False)
             if self._dialog.isVisible():
                 self._dialog.refresh()
+        if 'err' not in box:
+            QTimer.singleShot(500, self._start_resolve)
+
+    # ------------------------------------------------------------- settle "can't tell" by file contents
+    def _resolve_candidates(self):
+        """Mods whose earlier choices are partly unknown, not tried since their files or download changed."""
+        out = []
+        tried = self._store.cache.setdefault('__resolve__', {})
+        mods_path = self._org.modsPath()
+        for mod, arch in list((getattr(self._scanner, 'fomods', {}) or {}).items()):
+            if not arch or not os.path.exists(arch):
+                continue
+            rec = SHARED['records'].get(mod)
+            if rec is None:
+                meta = engine.read_meta(os.path.join(mods_path, mod))
+                rec = (meta.get('choices') or {}).get('rec')
+            unknown = {g['group'].lower() for g in getattr(self._scanner, 'prefs', {}).get(mod, [])
+                       if g.get('how') == 'unknown'}
+            if not rec or not (patcher.has_unsure(rec) or unknown):
+                continue
+            sig = f'{os.path.basename(arch)}|{os.path.getsize(arch)}|{len(self._scanner._files(mods_path, mod))}'
+            if tried.get(mod) == sig:
+                continue
+            out.append((mod, arch, rec, unknown, sig))
+        return out
+
+    def _start_resolve(self):
+        if getattr(self, '_resolving', False) or self.scanning():
+            return
+        todo = self._resolve_candidates()
+        if not todo:
+            return
+        self._resolving = True
+        mods_path = self._org.modsPath()
+
+        def work():
+            out = []
+            for mod, arch, rec, unknown, sig in todo:
+                try:
+                    rec = json.loads(json.dumps(rec))
+                    for st in rec.get('steps', []):
+                        for g in st.get('groups', []):
+                            if (g.get('name') or '').lower() in unknown:
+                                g['unsure'] = True
+                    res = self._scanner.index_archive(arch)
+                    if not res.get('xml') or not res.get('names'):
+                        out.append((mod, None, 0, 0, 0, sig))
+                        continue
+                    new, d, i, still = engine.resolve_unsure(rec, res['xml'], res['names'], arch,
+                                                             os.path.join(mods_path, mod), self._scanner.extractors)
+                    out.append((mod, new, d, i, still, sig))
+                except Exception as e:
+                    out.append((mod, None, 0, 0, -1, sig))
+            return out
+        self.run_bg(work, self._resolve_done)
+
+    def _resolve_done(self, out):
+        self._resolving = False
+        if not out:
+            return
+        tried = self._store.cache.setdefault('__resolve__', {})
+        changed, lines = [], []
+        for mod, new, d, i, still, sig in out:
+            tried[mod] = sig
+            if new is not None and (d or i):
+                self._save_record(mod, new)
+                changed.append(mod)
+                lines.append(f'{mod}: {d} worked out' + (f', {i} identical options' if i else '')
+                             + (f', {still} still can\'t tell' if still else ''))
+            elif still:
+                lines.append(f'{mod}: {still} still can\'t tell (use Set my choice in Preferences)')
+        self._scanner._dirty = True
+        try:
+            self._scanner.save_if_dirty()
+        except Exception:
+            pass
+        if lines:
+            self._history.add('Worked out earlier choices by comparing file contents', lines)
+        if changed:
+            self._rescan_async(changed=changed)
 
     def _rows_for(self, ctx, mods):
         fomods = getattr(self._scanner, 'fomods', {}) or {}
@@ -1239,7 +1351,10 @@ PREF_STYLE = {
     'overridden': ('Overridden', '#e07b1a', '#ffffff', 'Another mod later in your list replaces your pick.'),
     'notchosen': ('Not chosen', '#6b6b6b', '#ffffff', 'An optional extra you didn\'t install.'),
     'unknown': ('Can\'t tell', '#8e5cc4', '#ffffff',
-                'No saved choices for this mod, and its files don\'t show which option you picked.'),
+                'Not worked out yet: the installed files didn\'t settle which option you picked (the contents\n'
+                'check runs in the background). Set my choice tells the plugin yourself.'),
+    'either': ('Either (identical)', '#3a8f8f', '#ffffff',
+               'These options install byte-for-byte identical files, so it makes no difference which one you picked.'),
     'expected': ('Replaced (expected)', '#6b6b6b', '#ffffff',
                  'A tool output mod (BodySlide Output, Pandora…) replaces these files - that\'s its job.'),
     'physics': ('Physics', '#c2559a', '#ffffff', 'A physics preset (CBPC / SMP). Hover for what was picked.'),
@@ -1251,6 +1366,8 @@ USED_BY_STYLE = {
                   'slider projects, presets, groups. Build them in BodySlide.'),
     'CBPC physics': ('CBPC physics', '#c2559a', '#ffffff', 'CBPC physics config (text file read by CBPC).'),
     'SMP physics': ('SMP physics', '#9b4fb3', '#ffffff', 'SMP / FSMP physics .xml (read by HDT-SMP / FSMP).'),
+    'Skeleton': ('Skeleton', '#6d7f3a', '#ffffff', 'A skeleton (.nif / .hkx) that every animated body loads.'),
+    'Animations': ('Animations', '#2f8a7a', '#ffffff', 'Animation files (.hkx), read through the animation engine.'),
 }
 CHECK_OK = ('OK', '#3c9a4a', '#ffffff', 'Check passed.')
 CHECK_BAD = ('Problem', '#c0392b', '#ffffff', 'Check failed. See "What to do".')
@@ -1722,7 +1839,7 @@ class PatchWatchDialog(QDialog):
         pl.addLayout(row)
         leg = QHBoxLayout()
         leg.addWidget(QLabel('Legend:'))
-        for k in ('active', 'overridden', 'expected', 'physics', 'notchosen', 'unknown'):
+        for k in ('active', 'overridden', 'expected', 'physics', 'either', 'notchosen', 'unknown'):
             leg.addWidget(status_chip(None, style=PREF_STYLE[k]))
         leg.addStretch()
         pl.addLayout(leg)
@@ -1756,11 +1873,19 @@ class PatchWatchDialog(QDialog):
         self.pb_cfg = QPushButton('Edit config')
         self.pb_cfg.setToolTip('Open the physics/config file the game uses')
         self.pb_cfg.clicked.connect(self._pref_edit_config)
+        self.pb_conf = QPushButton('Conflicts…')
+        self.pb_conf.setToolTip('Every copy of this choice\'s files, which one loads, and ways to resolve it')
+        self.pb_conf.clicked.connect(self._pref_conflicts)
+        self.pb_set = QPushButton('Set my choice…')
+        self.pb_set.setToolTip('Tell the plugin which option you picked when it can\'t work it out. '
+                               'Only the saved record changes; no files are touched.')
+        self.pb_set.clicked.connect(self._pref_set_choice)
+        self.prefs.itemDoubleClicked.connect(lambda it, c: self._pref_conflicts())
         self.pb_change = QPushButton('Change choices')
         self.pb_change.setToolTip('Reopen this mod\'s installer with your choices restored')
         self.pb_change.clicked.connect(lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True))
         pl.addLayout(self._bar(self.p_note, self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder,
-                               self.pb_body, self.pb_cfg, self.pb_change))
+                               self.pb_body, self.pb_cfg, self.pb_conf, self.pb_set, self.pb_change))
         self.tabs.addTab(pw, 'Preferences')
 
         # ---- Config files (pick a mod on the left, its files on the right)
@@ -2327,7 +2452,9 @@ class PatchWatchDialog(QDialog):
             return 'physics_over' if physics else 'overridden'
         if physics:
             return 'physics'
-        return 'expected' if g.get('expected') else 'active'
+        if g.get('expected'):
+            return 'expected'
+        return 'either' if g.get('identical') else 'active'
 
     def _fill_prefs(self, check=False):
         sc = self.p._scanner
@@ -2433,8 +2560,22 @@ class PatchWatchDialog(QDialog):
                 it.setToolTip(0, f'Mod: {mod}\nInstaller page: {g["step"]}\nGroup: {g["group"]} '
                                  f'({engine.GROUP_TYPES.get(g["gtype"], g["gtype"])})\nCategory: {g["category"]}')
                 ub = g.get('used_by')
-                if ub:
-                    set_chip(it, 3, USED_BY_STYLE[ub])
+                users = g.get('used_mods') or []
+                if ub or users:
+                    base = USED_BY_STYLE.get(ub) or ('Needs', '#5a6b7d', '#ffffff', '')
+                    why = engine.FRAMEWORK_NEEDS.get(ub, '')
+                    if g.get('used_missing'):
+                        set_chip(it, 3, (f'{base[0]} · not installed!', '#c0392b', '#ffffff'),
+                                 f'{base[3]}\n\nNothing in your load order reads these files: install {why}.')
+                    else:
+                        label = base[0] + (' · ' + users[0] + (f' +{len(users) - 1}' if len(users) > 1 else '')
+                                           if users else '')
+                        tip = (base[3] + '\n\n' if base[3] else '') + ('Read by:\n' + '\n'.join(
+                            f'• {u}' for u in users) if users else 'Read by: (not checked yet)')
+                        if ub == 'Skeleton':
+                            tip += '\n\nA skeleton is used by everything animated; the animation engine rebuilds ' \
+                                   'behaviours against it.'
+                        set_chip(it, 3, (label, base[1], base[2]), tip)
                 tip = PREF_STYLE[st][3]
                 if st in OVER:
                     tip = 'Your pick is being replaced by:\n' + '\n'.join(
@@ -2448,7 +2589,10 @@ class PatchWatchDialog(QDialog):
                 set_chip(it, 4, PREF_STYLE[st], tip)
                 if wins:
                     it.setToolTip(5, '\n'.join(f'{w["real"]}: {w["winner"]} wins'
-                                               + (' (expected)' if w['expected'] else '') for w in wins[:12]))
+                                               + (' (expected)' if w['expected'] else '') for w in wins[:12])
+                                  + '\n\nDouble-click (or Conflicts…) for every copy and ways to resolve it.')
+                elif g['picked']:
+                    it.setToolTip(5, 'Double-click (or Conflicts…) to see every copy of these files.')
                 t.addTopLevelItem(it)
             if t.currentItem() is None and items:
                 t.setCurrentItem(t.topLevelItem(0))
@@ -2499,6 +2643,58 @@ class PatchWatchDialog(QDialog):
         self.pb_body.setEnabled(ub == 'BodySlide')
         self.pb_cfg.setEnabled(bool(ub and ub.endswith('physics')))
         self.pb_change.setEnabled(bool(self._pref_mod()))
+        self.pb_conf.setEnabled(bool(r and r['g']['picked']))
+        self.pb_set.setEnabled(bool(r and r['g']['gtype'] in engine.SINGLE and len(r['g']['choices']) > 1))
+        if r and r['st'] == 'unknown':
+            self.pb_set.setText('Set my choice… ⚠')
+        else:
+            self.pb_set.setText('Set my choice…')
+
+    def _pref_conflicts(self):
+        r = self._pref_cur()
+        if not r or not r['g']['picked']:
+            return
+        dlg = ConflictsDialog(self, r['mod'], r['g'])
+        dlg.exec()
+        self._fill_prefs(check=True)
+
+    def _pref_set_choice(self):
+        r = self._pref_cur()
+        if not r:
+            return
+        mod, g = r['mod'], r['g']
+        opts = [c['option'] for c in g['choices']]
+        cur = g['picked'][0] if g['picked'] else opts[0]
+        v, ok = QInputDialog.getItem(self, 'Set my choice',
+                                     f'{mod}\n{g["step"]} → {g["group"]}\n\nWhich option did you pick?\n'
+                                     '(Only the saved record changes. No files are touched.)',
+                                     opts, opts.index(cur) if cur in opts else 0, False)
+        if not ok or not v:
+            return
+        p = self.p
+        rec = SHARED['records'].get(mod)
+        if rec is None:
+            rec = (engine.read_meta(os.path.join(p._org.modsPath(), mod)).get('choices') or {}).get('rec')
+        rec = json.loads(json.dumps(rec)) if rec else {'v': 1, 'steps': []}
+        st = next((x for x in rec.setdefault('steps', []) if (x.get('name') or '').lower() == g['step'].lower()), None)
+        if st is None:
+            st = {'name': g['step'], 'groups': []}
+            rec['steps'].append(st)
+        gr = next((x for x in st.setdefault('groups', []) if (x.get('name') or '').lower() == g['group'].lower()), None)
+        if gr is None:
+            gr = {'name': g['group']}
+            st['groups'].append(gr)
+        old = gr.get('selected') or []
+        gr['selected'] = [v]
+        gr.pop('unsure', None)
+        gr.pop('identical', None)
+        gr['set_by_user'] = True
+        if rec.get('source') != 'installer':
+            rec['source'] = 'resolved'
+        p._save_record(mod, rec)
+        p._history.add('Set a choice by hand', [f'{mod}: {g["step"]} → {g["group"]}: '
+                                                f'{", ".join(old) or "unknown"} → {v} (record only, no files changed)'])
+        p._rescan_async(changed=[mod])
 
     def _pref_bodyslide(self):
         r = self._pref_cur()
@@ -2745,13 +2941,23 @@ class PatchWatchDialog(QDialog):
         g.addWidget(cb, r, 1)
         self._path_edits['body'] = cb
         r += 1
+        e = self._path_row(r, 'External program', p._setting('external_editor') or '',
+                           'Used by "Open in external program" in the conflicts window (Notepad++, VS Code, NifSkope…). '
+                           'The file is backed up first.',
+                           [('Change…', 'Pick a program', lambda: self._pick_path('ext')),
+                            ('Default', 'Use the Windows default app for each file type',
+                             lambda: self._path_edits['ext'].setText(''))],
+                           editable=True, placeholder='Default: the Windows default app for the file type')
+        self._path_edits['ext'] = e
+        r += 1
         self._paths_saved = self._path_state()
         self._paths_dirty()
         engine.fill_missing_tips(self)
 
     def _path_state(self):
         e = self._path_edits
-        return (e['data'].text().strip(), e['hist'].text().strip(), e['7z'].text().strip(), e['body'].currentData() or '')
+        return (e['data'].text().strip(), e['hist'].text().strip(), e['7z'].text().strip(), e['body'].currentData() or '',
+                e['ext'].text().strip() if 'ext' in e else '')
 
     def _path_value(self, key, resolved=False):
         v = self._path_edits[key].text().strip()
@@ -2761,7 +2967,7 @@ class PatchWatchDialog(QDialog):
         return data if key == 'data' else hist
 
     def _paths_dirty(self):
-        if not hasattr(self, '_paths_saved') or 'body' not in self._path_edits:
+        if not hasattr(self, '_paths_saved') or 'ext' not in self._path_edits:
             return
         dirty = self._path_state() != self._paths_saved
         self.path_apply.setEnabled(dirty)
@@ -2776,6 +2982,8 @@ class PatchWatchDialog(QDialog):
             v = QFileDialog.getExistingDirectory(self, 'Data folder', cur)
         elif key == 'hist':
             v, _ = QFileDialog.getSaveFileName(self, 'History file', cur, 'Markdown (*.md)')
+        elif key == 'ext':
+            v, _ = QFileDialog.getOpenFileName(self, 'External program', cur or 'C:/Program Files', 'Programs (*.exe)')
         else:
             v, _ = QFileDialog.getOpenFileName(self, '7-Zip program', cur or 'C:/Program Files/7-Zip',
                                                '7z.exe (7z.exe 7za.exe);;Programs (*.exe)')
@@ -2783,11 +2991,14 @@ class PatchWatchDialog(QDialog):
             self._path_edits[key].setText(os.path.normpath(v))
 
     def _apply_paths(self):
-        data_s, hist_s, z, body = self._path_state()
+        data_s, hist_s, z, body, ext = self._path_state()
         old = self._paths_saved
         p = self.p
         if z and not os.path.isfile(z):
             QMessageBox.warning(self, 'Paths', f'7-Zip not found:\n{z}')
+            return
+        if ext and not os.path.isfile(ext):
+            QMessageBox.warning(self, 'Paths', f'Program not found:\n{ext}')
             return
         if (data_s, hist_s) != old[:2]:
             if p.scanning():
@@ -2808,8 +3019,8 @@ class PatchWatchDialog(QDialog):
             except Exception as e:
                 QMessageBox.warning(self, 'Paths', f'Couldn\'t change the paths:\n{e}')
                 return
-        if (z, body) != old[2:]:
-            p.set_tool_paths(z, body)
+        if (z, body, ext) != old[2:]:
+            p.set_tool_paths(z, body, ext)
         self._fill_paths()
         self.path_note.setText('Saved.')
 
@@ -3344,3 +3555,286 @@ class PatchWatchDialog(QDialog):
 
 def createPlugins():
     return [PatchWatch(), PatchWatchInstaller()]
+
+
+# ============================================================================ conflicts window
+class ConflictsDialog(QDialog):
+    """Every file of one preference choice, every mod's copy in priority order, and the one that loads.
+    Resolve: make yours win (moves the mod), hide another copy (MO2 .mohidden, undoable) or mark it expected."""
+
+    def __init__(self, tool_dlg, mod, g):
+        super().__init__(tool_dlg)
+        self.d, self.p, self.mod, self.g = tool_dlg, tool_dlg.p, mod, g
+        self.sc = self.p._scanner
+        self.mods_path = self.p._org.modsPath()
+        self.setWindowTitle(f'Conflicts — {mod}: {g["group"]}')
+        self.resize(1050, 620)
+        l = QVBoxLayout(self)
+        picked = ', '.join(g['picked']) or '?'
+        self.head = QLabel()
+        self.head.setWordWrap(True)
+        l.addWidget(self.head)
+        self.only = QCheckBox('Only files another mod also has')
+        self.only.setToolTip('Hide the files no other mod touches')
+        self.only.setChecked(True)
+        self.only.toggled.connect(lambda _: self.fill())
+        l.addWidget(self.only)
+        self.tree = make_tree(['File / copy', 'Mod', 'Priority', 'Status'], stretch=(0, 1), name='conflicts')
+        self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.tree.currentItemChanged.connect(lambda c, p_: self.buttons())
+        self.tree.itemDoubleClicked.connect(lambda it, c: self._edit(self._cur_copy()))
+        l.addWidget(self.tree, 1)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+
+        def btn(text, tip, fn):
+            b = QPushButton(text)
+            b.setToolTip(tip)
+            b.clicked.connect(fn)
+            return b
+        self.b_win = btn('Make mine win', f'Move {mod} just after the mod that wins this file, so your copy loads. '
+                         'Shows the move first.', self.make_mine_win)
+        self.b_hide = btn('Hide this copy', 'Hide the selected copy the way MO2 does (renamed to .mohidden). '
+                          'Undo with Unhide.', self.toggle_hide)
+        self.b_exp = btn('Expected: stop flagging', 'This file is meant to be replaced: stop counting it as overridden '
+                         '(saved; click again to undo)', self.toggle_expected)
+        self.b_edit_mine = btn('Edit yours', 'Edit your copy in the config editor (backed up first). Text files only.',
+                               lambda: self._edit(self._copy_of(self.mod)))
+        self.b_edit_win = btn('Edit winner', 'Edit the copy that loads in the config editor (backed up first). '
+                              'Text files only.', lambda: self._edit(self._winner()))
+        self.b_cmp = btn('Compare', 'Your copy and the selected (or winning) copy side by side', self.compare)
+        self.b_ext = btn('Open in external program', 'Open the selected copy in the program set in the Paths tab '
+                         '(or the Windows default app). Backed up first.', self.external)
+        self.b_folder = btn('Open folder', 'Open the selected copy\'s folder in Explorer',
+                            lambda: self._cur_copy() and self.d._open_path(self._cur_copy()['path'], folder=True))
+        close = btn('Close', 'Close this window', self.accept)
+        r1 = QHBoxLayout()
+        r1.addWidget(QLabel('Resolve:'))
+        for b in (self.b_win, self.b_hide, self.b_exp):
+            r1.addWidget(b)
+        r1.addStretch(1)
+        r2 = QHBoxLayout()
+        r2.addWidget(QLabel('File:'))
+        for b in (self.b_edit_mine, self.b_edit_win, self.b_cmp, self.b_ext, self.b_folder):
+            r2.addWidget(b)
+        r2.addStretch(1)
+        r2.addWidget(close)
+        l.addWidget(self.note)
+        l.addLayout(r1)
+        l.addLayout(r2)
+        self.head.setText(f'<b>{html.escape(mod)}</b> · {html.escape(g["step"])} → {html.escape(g["group"])} · '
+                          f'your pick: <b>{html.escape(picked)}</b><br>Each file lists every mod that has a copy, lowest '
+                          'priority first. The <span style="color:#3c9a4a"><b>last one loads</b></span> in game.')
+        self.fill()
+
+    # ---- data
+    def _files(self):
+        fs = list(self.g.get('all_files') or [])
+        if not fs:
+            fs = sorted({w['file'] for w in self.g.get('winners') or []})
+        return fs
+
+    def fill(self, keep=None):
+        self.sc.check_overrides()             # cheap when nothing changed; picks up moves / hides
+        with bulk(self.tree):
+            t = self.tree
+            t.clear()
+            n_conf = 0
+            sel = None
+            for f in self._files():
+                cps = self.sc.copies(f, self.mods_path)
+                live = [c for c in cps if not c['hidden']]
+                if self.only.isChecked() and len(cps) < 2:
+                    continue
+                win = live[-1] if live else None
+                flagged = self.sc.is_flagged(self.mod, f)
+                mine_wins = bool(win and win['mod'] == self.mod)
+                if not mine_wins and len(live) > 1:
+                    n_conf += 1
+                top = QTreeWidgetItem([self.sc.real_case(self.mod, f), '', '',
+                                       'yours loads' if mine_wins else
+                                       (f'{win["mod"]} wins' + (' (expected)' if flagged else '') if win else 'hidden')])
+                top.setData(0, MOD_ROLE, {'file': f})
+                top.setForeground(3, QBrush(QColor('#3c9a4a' if mine_wins else '#888888' if flagged else '#e07b1a')))
+                for c in cps:
+                    st = ('hidden' if c['hidden'] else 'loads ✓' if c is win else 'loses')
+                    ch = QTreeWidgetItem([('★ ' if c['mod'] == self.mod else '') + c['real'], c['mod'],
+                                          str(c['prio'] + 1), st])
+                    ch.setData(0, MOD_ROLE, {'file': f, 'copy': c})
+                    ch.setToolTip(0, c['path'])
+                    col = '#888888' if c['hidden'] else '#3c9a4a' if c is win else '#e07b1a'
+                    ch.setForeground(3, QBrush(QColor(col)))
+                    top.addChild(ch)
+                    if keep and keep == (f, c['mod']):
+                        sel = ch
+                t.addTopLevelItem(top)
+                top.setExpanded(True)
+            if t.topLevelItemCount() == 0:
+                e = QTreeWidgetItem(['No other mod has a copy of these files.' if self.only.isChecked()
+                                     else 'No files found for this choice.'])
+                e.setFlags(Qt.ItemFlag.NoItemFlags)
+                t.addTopLevelItem(e)
+                e.setFirstColumnSpanned(True)
+            if sel is not None:
+                t.setCurrentItem(sel)
+            elif t.topLevelItem(0) is not None and t.topLevelItem(0).childCount():
+                t.setCurrentItem(t.topLevelItem(0).child(0))
+        self.note.setText(f'{n_conf} file{"s" * (n_conf != 1)} where another mod\'s copy loads instead of yours.'
+                          if n_conf else 'Your copies load for every file shown.')
+        self.buttons()
+
+    def _cur(self):
+        it = self.tree.currentItem()
+        d = it.data(0, MOD_ROLE) if it is not None else None
+        return d if isinstance(d, dict) else None
+
+    def _cur_copy(self):
+        d = self._cur()
+        if not d:
+            return None
+        if d.get('copy'):
+            return d['copy']
+        return self._winner()
+
+    def _copies(self):
+        d = self._cur()
+        return self.sc.copies(d['file'], self.mods_path) if d else []
+
+    def _winner(self):
+        live = [c for c in self._copies() if not c['hidden']]
+        return live[-1] if live else None
+
+    def _copy_of(self, mod):
+        return next((c for c in self._copies() if c['mod'] == mod and not c['hidden']), None)
+
+    def buttons(self):
+        d, c, w = self._cur(), self._cur_copy(), self._winner()
+        mine = self._copy_of(self.mod)
+        text = bool(c and c['path'].lower().endswith(engine.CONFIG_EXTS))
+        self.b_win.setEnabled(bool(w and mine and w['mod'] != self.mod))
+        self.b_hide.setEnabled(bool(d and d.get('copy') and d['copy']['mod'] != self.mod))
+        self.b_hide.setText('Unhide this copy' if d and d.get('copy') and d['copy']['hidden'] else 'Hide this copy')
+        fl = bool(d and self.sc.is_flagged(self.mod, d['file']))
+        self.b_exp.setEnabled(bool(d))
+        self.b_exp.setText('Expected: flag it again' if fl else 'Expected: stop flagging')
+        self.b_edit_mine.setEnabled(bool(mine and mine['path'].lower().endswith(engine.CONFIG_EXTS)))
+        self.b_edit_win.setEnabled(bool(w and w['path'].lower().endswith(engine.CONFIG_EXTS)))
+        self.b_cmp.setEnabled(bool(mine and c and c['path'] != mine['path']) or bool(mine and w and w is not mine
+                                                                                        and w['mod'] != self.mod))
+        self.b_ext.setEnabled(bool(c))
+        self.b_folder.setEnabled(bool(c))
+        _ = text
+
+    # ---- actions
+    def make_mine_win(self):
+        w, mine = self._winner(), self._copy_of(self.mod)
+        if not (w and mine) or w['mod'] == self.mod:
+            return
+        ml = self.p._org.modList()
+        try:
+            cur, target = ml.priority(self.mod), ml.priority(w['mod'])
+        except Exception:
+            cur, target = mine['prio'], w['prio']
+        f = self.sc.real_case(self.mod, self._cur()['file'])
+        others = [c['mod'] for c in self._copies() if not c['hidden'] and c['prio'] > mine['prio']
+                  and c['mod'] != w['mod']]
+        r = QMessageBox.question(
+            self, 'Make mine win',
+            f'Move "{self.mod}" from priority {cur} to {target}, just after "{w["mod"]}".\n\n'
+            f'Then your copy of {f} loads. The mods in between move up one place.\n'
+            + (f'\nOther mods with this file between them: {", ".join(others)}' if others else '')
+            + '\n\nThis can change which copy wins for other files too. Move it?',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if r != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            ok = ml.setPriority(self.mod, target)
+        except Exception as e:
+            ok, err = False, str(e)
+        else:
+            err = ''
+        if ok is False:
+            QMessageBox.warning(self, 'Make mine win', f'MO2 didn\'t move the mod. {err}')
+            return
+        engine.act('write', os.path.join(self.p._org.profilePath(), 'modlist.txt'),
+                   f'Moved {self.mod} from priority {cur} to {target} (after {w["mod"]})')
+        self.p._history.add('Made a preference win a file conflict',
+                            [f'{self.mod}: priority {cur} → {target}, now loads after {w["mod"]}',
+                             f'File: {f}', f'To undo: move {self.mod} back to priority {cur}'])
+        self._rescan_then_fill((self._cur()['file'], self.mod))
+
+    def _rescan_then_fill(self, keep):
+        """MO2's mod order / files changed: rescan in the background, then redraw (if still open)."""
+        self.note.setText('⏳ Updating…')
+
+        def done(_=None):
+            if self.isVisible():
+                self.fill(keep=keep)
+        self.p._rescan_async(then=done, full=True)
+
+    def toggle_hide(self):
+        d = self._cur()
+        if not d or not d.get('copy') or d['copy']['mod'] == self.mod:
+            return
+        c = d['copy']
+        src = c['path']
+        dst = src[:-len('.mohidden')] if c['hidden'] else src + '.mohidden'
+        verb = 'Unhide' if c['hidden'] else 'Hide'
+        if os.path.exists(dst):
+            QMessageBox.warning(self, verb, f'Can\'t {verb.lower()}: this already exists:\n{dst}')
+            return
+        if not c['hidden']:
+            r = QMessageBox.question(self, 'Hide this copy',
+                                     f'Hide {c["mod"]}\'s copy of\n{d["file"]}\n\nIt is renamed to .mohidden, the way '
+                                     'MO2\'s own "Hide" does, so the game doesn\'t see it. Unhide puts it back.',
+                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if r != QMessageBox.StandardButton.Yes:
+                return
+        try:
+            os.rename(src, dst)
+        except OSError as e:
+            QMessageBox.warning(self, verb, f'Couldn\'t {verb.lower()} it:\n{e}')
+            return
+        engine.act('rename', src, f'{verb} → {os.path.basename(dst)}')
+        self.p._history.add(f'{verb} a conflicting file', [f'{c["mod"]}: {c["real"]} → {os.path.basename(dst)}',
+                                                           f'(for {self.mod}: {self.g["group"]})'])
+        self.p._scanner.forget(c['mod'])
+        try:
+            self.p._org.refresh(True)
+        except Exception:
+            pass
+        self.fill(keep=(d['file'], c['mod']))
+        self._rescan_then_fill((d['file'], c['mod']))
+
+    def toggle_expected(self):
+        d = self._cur()
+        if not d:
+            return
+        on = not self.sc.is_flagged(self.mod, d['file'])
+        self.sc.flag_expected(self.mod, d['file'], on)
+        self.p._history.add('Marked a replaced file as expected' if on else 'Flagging a replaced file again',
+                            [f'{self.mod}: {self.sc.real_case(self.mod, d["file"])}'])
+        self.fill(keep=(d['file'], (d.get('copy') or {}).get('mod')))
+
+    def _edit(self, c):
+        if not c:
+            return
+        if not c['path'].lower().endswith(engine.CONFIG_EXTS):
+            QMessageBox.information(self, 'Edit', 'Not a text file. Use "Open in external program" '
+                                    '(set a program like NifSkope in the Paths tab) or Compare.')
+            return
+        self.d._edit_path(c['path'])
+        self.fill(keep=(self._cur() or {}).get('file') and ((self._cur() or {})['file'], c['mod']))
+
+    def compare(self):
+        mine, c = self._copy_of(self.mod), self._cur_copy()
+        if c is None or (mine and c['path'] == mine['path']):
+            c = self._winner()
+        if not mine or not c:
+            return
+        self.d.compare_files(mine['path'], c['path'], {'real': c['real'], 'mine': self.mod, 'winner': c['mod']})
+
+    def external(self):
+        c = self._cur_copy()
+        if c:
+            self.p.open_external(c['path'], self)

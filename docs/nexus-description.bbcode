@@ -30,7 +30,7 @@ Every mod you installed with a FOMOD, with the ones that need a patch at the top
 Every patch option in every FOMOD you own, grouped by the mod it patches or by installer. Search "Rare Curios" and see every installer that has a patch for it.
 
 [size=4][b]Preferences[/b][/size]
-The choices that aren't patches: body type, armor style, texture size, physics presets. See which of your picks are [color=#e67e22][b]overridden[/b][/color] by a mod lower in your list, file by file, with your copy next to the one the game loads. Compare them, open BodySlide, or change your choices.
+The choices that aren't patches: body type, armor style, texture size, physics presets. See which of your picks are [color=#e67e22][b]overridden[/b][/color] by a mod lower in your list, file by file, with your copy next to the one the game loads. See which mods actually read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed. A conflicts window lists every copy of every file: make yours win, hide the other copy, or mark it expected, and edit, compare or open files in your own editor. Choices it can't tell apart are settled by comparing file contents, or by Set my choice.
 
 [size=4][b]Config files[/b][/size]
 The .ini, .toml, .yaml and distributor files your mods ship, linked to the mods and DLLs they affect. Conflicts are paired: the [color=#3c9a4a]winning[/color] copy and the [color=#e67e22]losing[/color] copy. Filter by file type, star the mods you edit often.
@@ -84,7 +84,7 @@ Only when you ask: installing, the config editor (always backed up first) and th
 [b]Known limits[/b]
 [list]
 [*]Very large non-zip archives (over about 1.2 GB) are skipped during scans; their choices are recorded the next time you reinstall them.
-[*]Where two pick-one options install identical files, it can't tell which one you chose and says "Can't tell".
+[*]If the contents check can't tell two pick-one options apart (download missing or changed), the row says "Can't tell" until you use Set my choice.
 [/list]
 
 [line]
