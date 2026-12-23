@@ -4,9 +4,9 @@ MO2 has no official way for a plugin to do either, so both look for the parts th
 they aren't there. No files of MO2's are changed."""
 import os
 
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
-from PyQt6.QtGui import QAction, QIcon
-from PyQt6.QtWidgets import QToolBar, QTreeView
+from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer
+from PyQt6.QtGui import QAction, QIcon, QImage, QPainter
+from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QTreeView
 
 from . import engine
 
@@ -34,7 +34,7 @@ def show_button(tool, on):
         return False
     a = QAction(QIcon(ICON), 'Fomod && Config Manager', bar)
     a.setObjectName(BUTTON)
-    a.setToolTip('Open Fomod && Config Manager')
+    a.setToolTip('Open Fomod & Config Manager')
     a.setStatusTip('Open Fomod & Config Manager: patches, installer choices and config files')
     a.triggered.connect(lambda _=False: tool.display())
     # MO2 keeps your programs' buttons right before its last separator: join them there
@@ -71,7 +71,7 @@ class _BadgeClick(QObject):
 
     def __init__(self, view, tool):
         super().__init__(view)
-        self.view, self.tool, self.mod = view, tool, None
+        self.view, self.tool, self.mod, self.misses = view, tool, None, 0
 
     def _content_column(self):
         m = self.view.model()
@@ -91,11 +91,36 @@ class _BadgeClick(QObject):
         known = getattr(getattr(self.tool, '_content', None), '_fomod', None)
         if known is not None and name.lower() not in known:
             return None                                 # no badge on this one, whatever is orange there
-        cell = v.visualRect(ix).intersected(v.viewport().rect())
-        image = v.viewport().grab(cell).toImage()
+        cell = v.visualRect(ix)
+        image = self._plain_cell(ix, cell)
         span = _badge_span(image)
         at = (pos.x() - cell.x()) * image.devicePixelRatio()
-        return name if span and span[0] - 1 <= at <= span[1] + 1 else None
+        hit = bool(span) and span[0] - 1 <= at <= span[1] + 1
+        if not hit and self.misses < 5:                 # a few notes in the activity log, in case it never works
+            self.misses += 1
+            engine.act('click', 'MO2 mod list', f'Content column of {name}: not on the F badge (clicked at {at:.0f}, '
+                                                f'badge at {span}, cell {image.width()} wide)')
+        return name if hit else None
+
+    def _plain_cell(self, ix, cell):
+        """The cell as MO2 draws it, but not selected and not under the mouse: some themes make those rows orange too."""
+        v = self.view
+        o = QStyleOptionViewItem()
+        o.initFrom(v)
+        o.widget = v
+        o.rect = QRect(0, 0, cell.width(), cell.height())
+        o.state = QStyle.StateFlag.State_Enabled
+        o.decorationSize = v.iconSize()
+        r = v.devicePixelRatioF()
+        image = QImage(max(1, round(cell.width() * r)), max(1, round(cell.height() * r)), QImage.Format.Format_RGB32)
+        image.setDevicePixelRatio(r)
+        image.fill(v.palette().base().color())
+        p = QPainter(image)
+        try:
+            v.itemDelegateForIndex(ix).paint(p, o, ix)
+        finally:
+            p.end()
+        return image
 
     def eventFilter(self, obj, ev):
         try:
@@ -131,5 +156,8 @@ def attach(window, tool):
         if view is not None and _state['badge'] is None:
             _state['badge'] = _BadgeClick(view, tool)
             view.viewport().installEventFilter(_state['badge'])
+            engine.act('open', 'MO2 window', 'F badges can be clicked')
+        elif view is None:
+            engine.act('open', 'MO2 window', 'F badges can\'t be clicked: the mod list wasn\'t found')
     except Exception as e:
         tool._history.add('F badge can\'t be clicked', [f'This MO2\'s mod list works differently: {e}'])
