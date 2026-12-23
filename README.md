@@ -28,6 +28,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
 
+![Show only your FOMOD mods with the filter](docs/images/fomod-filter-steps.png)
+
 ## What's new in 2.1
 
 - **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.
@@ -122,6 +124,9 @@ Adding a patch to a mod you already have no longer needs a reinstall: **Install 
 ![Swap / Merge / Rename](docs/images/swap-merge-rename.png)
 
 ### Paths: every folder in one place
+
+![The Paths tab](docs/images/paths.png)
+
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
 
 ### Doesn't slow MO2 down
