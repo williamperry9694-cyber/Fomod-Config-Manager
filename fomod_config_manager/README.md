@@ -391,6 +391,9 @@ config** (physics rows) opens the physics file the game actually uses.
   own name first, then the next one in.
 - Widths are remembered (as proportions) in `ui - <instance>.json`.
   Right-click a header → **Fit columns to contents** to reset.
+- **Hide columns:** right-click a column name → **Hide**, or tick the columns you want. A small yellow dot above the names
+  marks where something is hidden; hover it to see what, click it to show every hidden column of that table again.
+  Remembered per table. The name column always stays.
 
 ### Config files tab
 **Pick a mod on the left; its settings files fill the table on the right.**

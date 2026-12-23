@@ -41,7 +41,7 @@ MEANS = {
     'expected': 'You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.',
     'reports': '"Waiting" means the next installer\'s summary page offers to report it on GitHub. "Already reported" ones are '
                'only kept as a record.',
-    'Column widths': 'How many tables you\'ve dragged the columns of.',
+    'Column widths': 'The widths you gave columns by dragging them, and the ones you hid.',
     'favourite': 'You starred this mod, so it\'s at the top of the lists.',
     'Installer index': 'What\'s inside each installer you\'ve downloaded: pages, options and files. It saves reading them all '
                        'again at every start.',
@@ -210,9 +210,10 @@ def items(tool, ui_state, ui_save):
         fn()
         if ui_save[0]:
             ui_save[0]()
-    if ui_state.get('columns'):
-        add('window', 'Column widths', f'{len(ui_state["columns"])} tables (seen after a restart)',
-            lambda: forget_ui(lambda: ui_state['columns'].clear()), tool._ui_path)
+    if ui_state.get('columns') or ui_state.get('hidden'):
+        add('window', 'Column widths', f'and hidden columns, in {len(set(ui_state["columns"]) | set(ui_state.get("hidden", {})))} '
+            'tables (seen after a restart)',
+            lambda: forget_ui(lambda: (ui_state['columns'].clear(), ui_state.get('hidden', {}).clear())), tool._ui_path)
     for m in sorted(ui_state.get('favorites', []), key=str.lower):
         add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
 

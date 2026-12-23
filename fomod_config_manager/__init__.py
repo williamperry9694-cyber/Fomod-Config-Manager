@@ -14,11 +14,11 @@ import traceback
 import mobase
 import html
 
-from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                             QMenu, QMessageBox, QPushButton, QRadioButton, QScrollBar, QSizePolicy, QSplitter, QStyle, QStyledItemDelegate,
+                             QMenu, QMessageBox, QPushButton, QRadioButton, QScrollBar, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
@@ -1678,6 +1678,9 @@ class FirstColumn(QTreeView):
         self.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.setAutoScroll(False)                       # clicking a long name doesn't shove the list sideways
         t.setColumnHidden(0, True)
+        self.header().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.header().customContextMenuRequested.connect(
+            lambda pos: column_menu(t, self.header().viewport().mapToGlobal(pos)))
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setItemDelegate(TallRow(self))
@@ -1925,9 +1928,10 @@ def _apply(t, widths):
     widths = [0 if t.isColumnHidden(i) else max(_col_min(t, i), int(w)) for i, w in enumerate(widths)]
     diff = total - sum(widths)
     if diff:
-        rest = _share(t, widths, list(t._pw_stretch) or [n - 1], diff)
+        seen = [i for i in range(n) if not t.isColumnHidden(i)]
+        rest = _share(t, widths, [i for i in t._pw_stretch if i in seen] or seen[-1:], diff)
         if rest:                                         # wide columns at their minimum: everyone gives a little
-            _share(t, widths, list(range(n)), rest)
+            _share(t, widths, seen, rest)
     t._pw_sizing = True
     try:
         for i, w in enumerate(widths):
@@ -1952,7 +1956,7 @@ def size_columns(t, fit=False):
         try:
             widths = []
             for i in range(n):
-                if i in t._pw_stretch:
+                if i in t._pw_stretch or t.isColumnHidden(i):
                     widths.append(0)
                 elif i in t._pw_min:
                     widths.append(t._pw_min[i])          # status blocks / buttons: exactly what they need
@@ -1991,7 +1995,8 @@ def _col_moved(t, i, old, new):
     n = h.count()
     t._pw_sizing = True
     try:
-        if i >= n - 1:
+        after = next((c for c in range(i + 1, n) if not t.isColumnHidden(c)), None)
+        if after is None:
             h.resizeSection(i, old)                 # the right border doesn't move
             return
         cur = [h.sectionSize(c) for c in range(n)]
@@ -2010,7 +2015,7 @@ def _col_moved(t, i, old, new):
             widths[i] = base[i] + d - _push(t, widths, range(n - 1, i, -1), d)
         else:
             # dragged left: the left-most column makes room first, the one right of the edge gets it
-            widths[i + 1] += -d - _push(t, widths, range(0, i + 1), -d)
+            widths[after] += -d - _push(t, widths, range(0, i + 1), -d)
         for c in range(n):
             if h.sectionSize(c) != widths[c]:
                 h.resizeSection(c, widths[c])
@@ -2048,6 +2053,160 @@ class _ViewportWatch(QObject):
         return False
 
 
+def column_label(t, c):
+    name = t.headerItem().text(c)
+    return {'☆': '☆ Favourite', '⚠': '⚠ Overridden', '': '⚠ Conflict mark'}.get(name, name)
+
+
+def show_column(t, c, on):
+    """Show or hide a column. The others share its room; it gets a fair width back when it returns."""
+    if on == (not t.isColumnHidden(c)) or c in t._pw_locked:
+        return
+    h = t.header()
+    n = h.count()
+    widths = [0 if t.isColumnHidden(i) else h.sectionSize(i) for i in range(n)]
+    kept = t.__dict__.setdefault('_pw_last', {})
+    if not on:
+        kept[c] = widths[c]
+        widths[c] = 0
+    else:
+        widths[c] = kept.get(c) or t._pw_min.get(c) or 130
+    t._pw_sizing = True                                 # not a drag
+    try:
+        t.setColumnHidden(c, not on)
+    finally:
+        t._pw_sizing = False
+    if on:                                              # everyone makes room for it, in proportion
+        others = [i for i in range(n) if i != c and not t.isColumnHidden(i)]
+        _share(t, widths, others, t.viewport().width() - sum(widths))
+    _apply(t, widths)
+    names = [t.headerItem().text(i) for i in range(n) if i not in t._pw_locked and t.isColumnHidden(i)]
+    UI_STATE.setdefault('hidden', {})[t._pw_name] = names
+    if not names:
+        UI_STATE['hidden'].pop(t._pw_name)
+    _save_props(t)
+    t._pw_dots.place()
+
+
+def show_all_columns(t):
+    for c in range(t.columnCount()):
+        show_column(t, c, True)
+
+
+def column_menu(t, at, clicked=-1):
+    """Right-click on the column names."""
+    m = QMenu(t)
+    can = [c for c in range(t.columnCount()) if c not in t._pw_locked]
+    hide = None
+    if clicked in can and not t.isColumnHidden(clicked):
+        hide = m.addAction(f'Hide "{column_label(t, clicked)}"')
+        m.addSeparator()
+    ticks = {}
+    for c in range(t.columnCount()):
+        a = m.addAction(column_label(t, c))
+        a.setCheckable(True)
+        a.setChecked(c in t._pw_locked or not t.isColumnHidden(c))
+        a.setEnabled(c in can)                          # greyed out: always shown
+        ticks[a] = c
+    m.addSeparator()
+    every = m.addAction('Show all columns')
+    every.setEnabled(any(t.isColumnHidden(c) for c in can))
+    fit = m.addAction('Fit columns to contents')
+    got = m.exec(at)
+    if got is None:
+        return
+    if got is hide:
+        show_column(t, clicked, False)
+    elif got in ticks:
+        show_column(t, ticks[got], t.isColumnHidden(ticks[got]))
+    elif got is every:
+        show_all_columns(t)
+    elif got is fit:
+        size_columns(t, fit=True)
+
+
+class _Dot(QWidget):
+    """The mark above the column names where one or more columns are hidden."""
+
+    def __init__(self, t, cols, parent):
+        super().__init__(parent)
+        self.t, self.cols = t, cols
+        self.setFixedSize(14, 12)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip('\n'.join(f'{column_label(t, c)}: hidden' for c in cols)
+                        + '\n\nClick to show all hidden columns again')
+
+    def paintEvent(self, ev):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor('#ffb000'))
+        p.drawEllipse(QRectF(3, 2, 8, 8))
+        p.end()
+
+    def mouseReleaseEvent(self, ev):
+        t = self.t
+        if ev.button() == Qt.MouseButton.LeftButton:
+            QTimer.singleShot(0, lambda: show_all_columns(t))       # after this: it removes the dot itself
+
+
+class HiddenDots(QObject):
+    """Keeps a dot above the names at every place where columns of this table are hidden."""
+
+    def __init__(self, t):
+        super().__init__(t)
+        self.t, self.dots, self.watched = t, [], []
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.place)
+        t.header().sectionResized.connect(lambda *_: self.timer.start(0))
+        t.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show, QEvent.Type.Hide):
+            self.timer.start(0)
+        return False
+
+    def _page(self):
+        """What the dots are drawn on: the tab page (or window) the table is in, so they can sit above the table."""
+        w = self.t.parentWidget()
+        while w is not None and not w.isWindow() and not isinstance(w.parentWidget(), QStackedWidget):
+            if w not in self.watched:                   # a divider moving it counts too
+                self.watched.append(w)
+                w.installEventFilter(self)
+            w = w.parentWidget()
+        return w
+
+    def place(self):
+        t = self.t
+        for d in self.dots:
+            d.hide()
+            d.deleteLater()
+        self.dots = []
+        page = self._page()
+        if page is None or not t.isVisible():
+            return
+        h, n = t.header(), t.columnCount()
+        gaps, run = [], []
+        for c in range(n):
+            if t.isColumnHidden(c):
+                if c not in t._pw_locked:
+                    run.append(c)
+            else:
+                if run:
+                    gaps.append((run, h.sectionViewportPosition(c)))
+                run = []
+        if run:
+            gaps.append((run, t.viewport().width()))
+        for cols, x in gaps:
+            d = _Dot(t, cols, page)
+            at = h.viewport().mapTo(page, QPoint(x, 0))
+            d.move(max(0, at.x() - d.width() // 2), max(0, at.y() - d.height() - 1))
+            d.show()
+            d.raise_()
+            self.dots.append(d)
+
+
 def set_chip(item, col, style, tip=None):
     item.setData(col, CHIP_ROLE, tuple(style[:3]))
     item.setToolTip(col, tip if tip is not None else style[3])
@@ -2074,14 +2233,15 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
     t._pw_press = _HeaderPress(t)
     h.viewport().installEventFilter(t._pw_press)
     t.viewport().installEventFilter(t._pw_watch)
+    # the names stay: without them you can't tell the rows apart (and the group rows live in the ☆ column)
+    t._pw_locked = {0, 1} if headers[0] == '☆' else {0}
+    t._pw_dots = HiddenDots(t)
+    for c in range(len(headers)):
+        if c not in t._pw_locked and headers[c] in UI_STATE.get('hidden', {}).get(t._pw_name, []):
+            t.setColumnHidden(c, True)
     h.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-
-    def menu(pos, t=t):
-        m = QMenu(t)
-        a = m.addAction('Fit columns to contents')
-        if m.exec(t.header().viewport().mapToGlobal(pos)) == a:
-            size_columns(t, fit=True)
-    h.customContextMenuRequested.connect(menu)
+    h.customContextMenuRequested.connect(lambda pos, t=t: column_menu(t, t.header().viewport().mapToGlobal(pos),
+                                                                         t.header().logicalIndexAt(pos)))
     for i, tip in enumerate(HEADER_TIPS.get(t._pw_name, [])):
         if i < len(headers) and tip:
             t.headerItem().setToolTip(i, tip)

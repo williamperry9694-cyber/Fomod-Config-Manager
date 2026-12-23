@@ -93,6 +93,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Fix a wrong tag yourself:** right-click an option or its tag → pick what it should be. It's remembered, and the summary page lists all your tag changes with one **Report these on GitHub** button.
 - **Page dots** in five colours with a legend.
 - **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
+- **Hide columns:** right-click any column name to hide it. A dot marks where a column is hidden, and clicking it brings them all back.
 - **Current projects:** a view in the Config files tab with just the files you've edited, from every mod together, last one first.
 - **Your copy is always kept:** the plugin stores its own copy of every config file you edit. If a mod update replaces the file, **Put my copy back** restores your version and still keeps the copy.
 - **Clean up what it remembers:** Storage → What it remembers lists everything the plugin has saved, and lets you clear any of it.
