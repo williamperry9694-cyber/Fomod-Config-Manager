@@ -435,13 +435,13 @@ class InstallerDialog(QDialog):
                     (ch and g.type == 'SelectAtMostOne'):
                 choices += ch
         name = st.name or 'Page'
-        if patches:
-            tip = f'{name}: {patches} patch{"es" * (patches != 1)} for mods you have' + \
-                  (f', {need} not ticked' if need else ', all ticked')
+        if need:                         # yellow only while a patch for a mod you have isn't ticked
+            tip = f'{name}: {need} of {patches} patch{"es" * (patches != 1)} for mods you have not ticked'
             return 'patch', tip, need
+        done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
         if choices:
-            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} for you to make', 0
-        return 'plain', f'{name}', 0
+            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} for you to make{done}', 0
+        return 'plain', f'{name}{done}', 0
 
     def _refresh_dots(self):
         box = self.dot_box
