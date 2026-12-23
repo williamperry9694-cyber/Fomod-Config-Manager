@@ -21,7 +21,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 ## What's new in 2.1
 
 - **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.
-- **New tags:** *Other one picked* (pick-one group) and *Covered* (a merged / all-in-one patch you ticked covers it); tags update as you click. Forced options show *(required by the installer)*. **Read first** replaces *Needs patch* when the author says a patch is old, replaced or only for some setups.
+- **New tags:** *Other one picked* (pick-one group) and *Covered* (a merged / all-in-one patch you ticked covers it); tags update as you click. Forced options show *(required by the installer)*. **Read first** replaces *Needs patch* when the author says a patch is old, replaced or only for some setups; **Add-on** marks optional tweaks built on another patch from the same installer.
 - **Page dots** in five colours with a legend.
 - **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.

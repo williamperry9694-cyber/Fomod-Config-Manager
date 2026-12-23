@@ -35,6 +35,8 @@ VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
 CHIPS['check'] = ('Read first', '#8e6c2a', '#ffffff', 'A patch for a mod you have, but the author says it\'s old, '
                    'replaced, or only for some setups. Read the description before ticking it.')
+CHIPS['addon'] = ('Add-on', '#5d6d7e', '#ffffff', 'An optional tweak on top of another patch from this installer. '
+                   'Tick it only if you want what it describes.')
 CHIPS['covered'] = ('Covered', '#6b6b6b', '#ffffff', 'A merged patch you ticked already covers the same mods '
                      '(and more), so this one isn\'t needed.')
 DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
@@ -498,7 +500,7 @@ class InstallerDialog(QDialog):
                 ck = self._chip_key(i, gi, p)
                 if ck:
                     c = chip_label(ck)
-                    if ck in ('covered', 'check'):
+                    if ck in ('covered', 'check', 'addon'):
                         c.setToolTip(self._chip_tip(i, gi, p, ck))
                     row.addWidget(c)
                     b.setProperty('pw_chip', ck)
@@ -572,6 +574,9 @@ class InstallerDialog(QDialog):
 
     def _chip_tip(self, i, gi, p, ck):
         tip = CHIPS[ck][3]
+        if ck == 'addon':
+            tip = (f'An optional add-on to {", ".join(self._addon_to(i, gi, p))} (another patch from this '
+                   'installer). Tick it only if you want what it describes.')
         if ck == 'check':
             tip = f'The installer says: "{engine.caution(p.desc)}"\nTick it only if that fits your setup.'
         if ck == 'covered':
@@ -619,6 +624,44 @@ class InstallerDialog(QDialog):
                 and (origin(d) or '').lower() not in me              # it comes from the mod being installed
                 and not engine.same_family(self.ctx['name'], d, origin(d))]
         return got
+
+    def _addon_to(self, i, gi, p):
+        """Plugins that other options of this installer install and this option needs (Lux - Vigilant
+        patch.esp for "Vigilant weathers"): it's a tweak on top of that patch. Plugins most options need are
+        the installer's base, so they don't count."""
+        if getattr(self, '_addon_idx', None) is None:
+            from collections import Counter
+            by_opt, cnt = {}, Counter()
+            for si, st in enumerate(self.m.steps):
+                for g_, g in enumerate(st.groups):
+                    for q in g.plugins:
+                        outs = set()
+                        for o in q.files:
+                            for x in (o.target(), o.source):
+                                x = (x or '').replace('\\', '/').split('/')[-1].lower()
+                                if x.endswith(engine.PLUGIN_EXTS):
+                                    outs.add(x)
+                        by_opt[(si, g_, q.name)] = outs
+                        cnt.update({d.lower() for d in self._deps(si, g_, q)})
+            self._addon_idx = (by_opt, cnt)
+        by_opt, cnt = self._addon_idx
+        key = (i, gi, p.name)
+        mine = by_opt.get(key, set())
+        deps = {d.lower(): d for d in self._deps(i, gi, p)}
+        base = [k for k in deps if k not in mine and cnt[k] < 3
+                and any(k in v for kk, v in by_opt.items() if kk != key)]
+        if len(base) != 1:       # none, or a bridge between two patches (needed when you have both)
+            return []
+        # the patches it builds on must already need every other mod it needs (no new target of its own)
+        covered = set(base)
+        for (si, g_, name), outs in by_opt.items():
+            if (si, g_, name) != key and outs & set(base):
+                q = next(q for q in self.m.steps[si].groups[g_].plugins if q.name == name)
+                covered |= {d.lower() for d in self._deps(si, g_, q)}
+        allp = set().union(*by_opt.values())
+        if any(k not in covered and cnt[k] < 3 and k not in allp for k in deps):
+            return []
+        return [deps[k] for k in base]
 
     def _own_plugins(self):
         """Every plugin this installer can install (any page, any option): needing one of them is the
@@ -684,6 +727,8 @@ class InstallerDialog(QDialog):
                 return 'covered'             # a ticked merged patch covers the same mods
             if engine.caution(p.desc):
                 return 'check'               # the author says it's old / replaced / only for some setups
+            if self._addon_to(i, gi, p):
+                return 'addon'               # needs another patch from this installer: a tweak on top
             return 'need'
         return 'wait'
 
@@ -706,6 +751,8 @@ class InstallerDialog(QDialog):
                 ck = self._chip_key(i, gi, p, sel)
                 if ck in ('need', 'patch', 'alt', 'covered'):
                     patches += ck not in ('alt', 'covered')
+                elif ck in ('addon', 'check'):
+                    ch += 1
                     need += ck == 'need'
                 elif ck is None and g.type != 'SelectAll' and types.get((gi, p.name)) != fm.REQUIRED \
                         and not engine.PATCHY.search(p.name):

@@ -686,6 +686,24 @@ def is_merged(name, files=()):
     return bool(MERGED.search(name or '') or any(MERGED.search(str(f).split('/')[-1]) for f in files or ()))
 
 
+def addon_to(o, shipped, depcount, shippers=None):
+    """Plugins from *other options of the same installer* this option needs (Lux - Vigilant patch.esp for
+    "Vigilant weathers"): that makes it an optional tweak on top of a patch, not a patch of its own, as long
+    as it brings in no other mod of its own (Heljarchen Creek + Nightgate patches is a real patch).
+    Plugins most options need are the installer's base and don't count."""
+    mine = {x.split('/')[-1].lower() for x in o.get('dests', [])}
+    deps = {d.strip().lower(): d for d in o.get('deps', [])}
+    base = [k for k in deps if k in shipped and k not in mine and depcount.get(k, 0) < 3]
+    if len(base) != 1:          # none, or a bridge between two patches (needed when you have both)
+        return []
+    if shippers is not None:
+        covered = set().union(*[shippers.get(b, set()) for b in base]) | set(base)
+        extra = [k for k in deps if k not in covered and depcount.get(k, 0) < 3 and k not in shipped]
+        if extra:
+            return []
+    return [deps[k] for k in base]
+
+
 def covered_by(rows):
     """A patch you need is already covered when a merged patch you installed from the same installer needs
     every mod it needs, and more ("Merged patch - All-in-One" covers the single "Dawnstar" patch). Marked as
@@ -1193,6 +1211,13 @@ class Scanner:
             # plugins this installer ships itself (any option): needing one never makes a patch
             shipped = {x.split('/')[-1].lower() for oo in options for x in oo.get('dests', [])
                        if x and x.lower().endswith(PLUGIN_EXTS) and '/' not in x.strip('/')}
+            depcount = Counter(d.strip().lower() for oo in options for d in set(oo['deps']))
+            shippers = {}
+            for oo in options:
+                for x in oo.get('dests', []):
+                    if x and x.lower().endswith(PLUGIN_EXTS) and '/' not in x.strip('/'):
+                        shippers.setdefault(x.split('/')[-1].lower(), set()).update(
+                            d.strip().lower() for d in oo['deps'])
             mine = []
             for o in options:
                 o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
@@ -1221,6 +1246,10 @@ class Scanner:
                     row['status'] = STATUS_DONE
                 elif look:
                     row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
+                elif addon_to(o, shipped, depcount, shippers):
+                    row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
+                    row['reason'] = (f'An optional add-on to {", ".join(addon_to(o, shipped, depcount, shippers))} (another '
+                                     f'patch from this installer). Tick it only if you want what it describes.')
                 elif not o['deps'] or not outside:
                     row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
                     if o['deps'] and MANUAL.search(o.get('desc', '')):
