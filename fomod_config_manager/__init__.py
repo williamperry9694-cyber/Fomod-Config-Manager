@@ -1671,7 +1671,10 @@ class FirstColumn(QTreeView):
         d = ev.angleDelta()
         step = d.x() or d.y()
         h = self.horizontalScrollBar()
-        h.setValue(h.value() - step * 60 // 120)
+        self._left = getattr(self, '_left', 0) - step * 20 / 120       # small steps: 20 pixels a notch
+        move = int(self._left)
+        self._left -= move                              # touchpads send tiny amounts: keep what's left over
+        h.setValue(h.value() + move)
         ev.accept()                                     # never on to the page or the table
 
 
