@@ -246,6 +246,9 @@ class EditorDialog(QDialog):
         rl.addWidget(QLabel('<b>History</b> — every saved version (backups)'))
         self.hist = QTreeWidget()
         self.hist.setHeaderLabels(['When', 'What', 'Changes after'])
+        for i, tip in enumerate(['When this version was saved', 'Original backup, a save, or a restore',
+                                 'Lines added / removed compared with the version before']):
+            self.hist.headerItem().setToolTip(i, tip)
         self.hist.setRootIsDecorated(False)
         self.hist.currentItemChanged.connect(lambda c, p: self._show_version(c))
         rl.addWidget(self.hist, 2)

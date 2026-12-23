@@ -1487,17 +1487,20 @@ class bulk:
         return False
 
 
+HEADER_TIPS = {'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last saved it in the config editor'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+
+
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
 UI_STATE = {'columns': {}}
 UI_SAVE = [None]          # set by the plugin: function that writes UI_STATE
 
 
 def _col_min(t, i):
-    """A column never gets narrower than its own name (or what its status block / buttons need)."""
+    """A column never gets narrower than its own name. (The per-table widths given to make_tree are only
+    the starting widths for status blocks; you can drag those narrower too.)"""
     h = t.header()
     name = t.headerItem().text(i) if t.headerItem() is not None else ''
-    return max(h.minimumSectionSize(), getattr(t, '_pw_min', {}).get(i, 0),
-               h.fontMetrics().horizontalAdvance(name) + 18)
+    return max(h.minimumSectionSize(), h.fontMetrics().horizontalAdvance(name) + 18)
 
 
 def _share(t, widths, cols, delta):
@@ -1594,8 +1597,8 @@ def _save_props(t):
 
 
 def _col_moved(t, i, old, new):
-    """Dragging an edge shares the change out over every column to its right, each giving (or getting)
-    a little in proportion to its width, never narrower than its own name. The right edge stays put."""
+    """Drag an edge and the columns on the side you drag towards all give a little, in proportion to their
+    width, never narrower than their own name. The table's right edge stays put."""
     if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
         return
     h = t.header()
@@ -1607,11 +1610,16 @@ def _col_moved(t, i, old, new):
             return
         widths = [h.sectionSize(c) for c in range(n)]
         widths[i] = old
-        new = max(_col_min(t, i), new)
-        right = list(range(i + 1, n))
-        rest = _share(t, widths, right, -(new - old))  # widen = the others give; shrink = they get
-        new -= -rest if rest else 0                   # couldn't take it all: stop the drag there
-        widths[i] = max(_col_min(t, i), new)
+        if new >= old:
+            # edge dragged right: this column grows, every column to the right gives a little
+            rest = _share(t, widths, list(range(i + 1, n)), -(new - old))
+            widths[i] = old + (new - old) + rest        # rest < 0: they were all at their name width
+        else:
+            # edge dragged left: every column to the left (this one included) gives a little,
+            # the column just right of the edge gets the room
+            want = old - new
+            rest = _share(t, widths, list(range(0, i + 1)), -want)
+            widths[i + 1] += want + rest
         for c in range(n):
             if h.sectionSize(c) != widths[c]:
                 h.resizeSection(c, widths[c])
@@ -1666,8 +1674,9 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
         if m.exec(t.header().viewport().mapToGlobal(pos)) == a:
             size_columns(t, fit=True)
     h.customContextMenuRequested.connect(menu)
-    h.setToolTip('Drag a column edge to resize: the columns to its right all give a little (never narrower than '
-                 'their name). Remembered. Right-click: fit columns to contents.')
+    for i, tip in enumerate(HEADER_TIPS.get(t._pw_name, [])):
+        if i < len(headers) and tip:
+            t.headerItem().setToolTip(i, tip)
     for c in chip_cols:
         t.setItemDelegateForColumn(c, ChipDelegate(t))
     return t
