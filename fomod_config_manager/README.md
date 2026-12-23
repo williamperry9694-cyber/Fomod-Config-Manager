@@ -164,6 +164,8 @@ A dot is gold (!) if anything on its page needs you, purple if a ticked patch th
 
 **Remove unneeded patches** (FOMODs tab, next to Install needed patches) takes out just the files of patches tagged *Not needed*. Removed files are backed up; **Revert change** puts them back. Patches in a pick-one group can't be taken out this way: use the installer.
 
+**Changes:** a ticked patch stays *Needs patch* until it's actually installed. **✚ adding** (ticked, not installed yet) and **− removing** (installed, now unticked) show what changes when you press Install.
+
 **Wrong tag?** Right-click the option or its tag and pick what it should be. It changes straight away (marked *· you*) and is remembered. All your tag changes are listed on the summary page before Install, with **Report these on GitHub**: one issue with all of them. Reporting is optional. The FOMODs and All patch options tables have the same right-click list.
 
 - **Report an issue…** (main window and installer) opens a GitHub issue with your version and what you were looking at.

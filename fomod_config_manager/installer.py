@@ -458,7 +458,12 @@ PAGE_STYLE = ''.join(
     f'font-weight: bold; }}\n' for k, (_l, bg, fg, _t) in CHIPS.items()) + (
     f'QLabel[pwprev="1"] {{ background: {PREV_COLOR}; color: white; border-radius: 3px; padding: 0px 6px; '
     f'font-weight: bold; }}\n'
-    f'QAbstractButton[pwprev="1"] {{ color: {PREV_COLOR}; font-weight: bold; }}\n')
+    f'QAbstractButton[pwprev="1"] {{ color: {PREV_COLOR}; font-weight: bold; }}\n'
+    'QLabel[pwchange="add"] { color: #5fd47a; border: 1px solid #5fd47a; border-radius: 3px; padding: 0px 5px; '
+    'font-weight: bold; }\n'
+    'QLabel[pwchange="remove"] { color: #ff7b72; border: 1px solid #ff7b72; border-radius: 3px; padding: 0px 5px; '
+    'font-weight: bold; }\n'
+    'QLabel[pwchange="none"] { padding: 0px; }\n')
 
 
 class InstallerDialog(QDialog):
@@ -537,6 +542,12 @@ class InstallerDialog(QDialog):
         x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
                      'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.')
         tl_.addWidget(x)
+        ch = QLabel('<span style="color:#9a9a9a">│ </span><span style="color:#5fd47a"><b>✚ adding</b></span> '
+                    '<span style="color:#ff7b72"><b>− removing</b></span>'
+                    '<span style="color:#9a9a9a"> = what changes when you press Install</span>')
+        ch.setToolTip('✚ adding: ticked, not installed yet. − removing: installed now, but unticked.\n'
+                      'A ticked patch stays "Needs patch" until it is actually installed.')
+        tl_.addWidget(ch)
         if not ctx.get('preview'):
             hint = QLabel('<span style="color:#9a9a9a">│ Right-click a tag to change it</span>')
             hint.setToolTip('Right-click any option or its tag and pick what it should be. Your change is '
@@ -728,6 +739,7 @@ class InstallerDialog(QDialog):
         pl = QVBoxLayout(page)
         self._buttons = {}
         self._chips = {}
+        self._marks = {}
         self._hovers = []
         first = None
         for gi, g in enumerate(st.groups):
@@ -779,6 +791,10 @@ class InstallerDialog(QDialog):
                 row.addWidget(c)
                 b.setProperty('pw_chip', ck)
                 self._chips[(gi, p.name)] = c
+                mk = QLabel()
+                self._marks[(gi, p.name)] = mk
+                row.addWidget(mk)
+                self._style_mark(i, gi, p)
                 if prevl is not None and p.name.lower() in prevl:
                     b.setProperty('pwprev', '1')
                     b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
@@ -846,6 +862,34 @@ class InstallerDialog(QDialog):
                         return q.name
         return None
 
+    def _installed_before(self, i, gi, p):
+        prev = self.s.prev_for(i, gi)
+        return prev is not None and p.name.lower() in [x.lower() for x in prev]
+
+    def _style_mark(self, i, gi, p):
+        """Change icon: ✚ ticked but not installed yet, − installed but unticked (applies when you Install)."""
+        mk = getattr(self, '_marks', {}).get((gi, p.name))
+        if mk is None:
+            return
+        prev = self.s.prev_for(i, gi)
+        ticked = p.name in self.s.sel.get((i, gi), [])
+        ck = self._chips[(gi, p.name)].property('pwchip') if (gi, p.name) in self._chips else None
+        kind = 'none'
+        if prev is not None:
+            was = p.name.lower() in [x.lower() for x in prev]
+            kind = 'add' if ticked and not was else 'remove' if was and not ticked else 'none'
+        elif ticked and ck in ('need', 'unneeded'):
+            kind = 'add'
+        mk.setText({'add': '✚ adding', 'remove': '− removing', 'none': ''}[kind])
+        mk.setToolTip({'add': 'You ticked this: it gets installed when you press Install.',
+                       'remove': 'Installed now, but you unticked it: it gets removed when you press Install.',
+                       'none': ''}[kind])
+        mk.setVisible(kind != 'none')
+        if mk.property('pwchange') != kind:
+            mk.setProperty('pwchange', kind)
+            mk.style().unpolish(mk)
+            mk.style().polish(mk)
+
     def _style_chip(self, c, i, gi, p, ck):
         mine = bool(self._override(i, gi, p))
         c.setText(CHIPS[ck][0] + (' · you' if mine else ''))
@@ -896,6 +940,7 @@ class InstallerDialog(QDialog):
                 ck = self._chip_key(i, gi, p)
                 self._style_chip(c, i, gi, p, ck)
                 b.setProperty('pw_chip', ck)
+                self._style_mark(i, gi, p)
 
     def _deps(self, i, gi, p):
         d = p.file_deps()
@@ -1130,7 +1175,7 @@ class InstallerDialog(QDialog):
         if ovr:
             if ovr in engine.PATCH_TAGS:
                 sel = self.s.sel if sel is None else sel
-                return 'patch' if p.name in sel.get((i, gi), []) else 'need'
+                return 'patch' if p.name in sel.get((i, gi), []) and self._installed_before(i, gi, p) else 'need'
             return ovr if ovr in TAGS else 'notpatch'
         return self._auto_tag(i, gi, p, sel)
 
@@ -1147,7 +1192,7 @@ class InstallerDialog(QDialog):
         other = g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
             x != p.name for x in sel.get((i, gi), []))
         if scan == engine.STATUS_TODO and not other and not self.ctx['ignored'](p.name, g.name):
-            return 'patch' if ticked else 'need'     # the scan says it's a patch you need: same verdict here
+            return 'patch' if ticked and self._installed_before(i, gi, p) else 'need'   # same verdict as the scan
         if scan == engine.STATUS_UNNEEDED and ticked:
             return 'unneeded'
         deps = self._outside_deps(i, gi, p)
@@ -1161,8 +1206,8 @@ class InstallerDialog(QDialog):
                     return 'wrongver'
                 if engine.conflict_with(p.desc, self._active_names()):
                     return 'conflict'
-                if ticked:
-                    return 'patch'
+                if ticked:      # "Patch ✓" once it's installed; ticked but not installed yet stays "Needs patch"
+                    return 'patch' if (self._installed_before(i, gi, p) or ty == fm.REQUIRED) else 'need'
                 picked = sel.get((i, gi), [])
                 if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
                         self._outside_deps(i, gi, q) and all(self.s.env.plugin_state(d) == 'Active'
@@ -1213,7 +1258,7 @@ class InstallerDialog(QDialog):
             types = self.s.types(i)
         except Exception:
             types = {}
-        gold, need, patches, looks, choices, red = [], 0, 0, 0, 0, 0
+        gold, need, patches, looks, choices, red, nt = [], 0, 0, 0, 0, 0, 0
         for gi, g in enumerate(st.groups):
             lk = ch = 0
             for p in g.plugins:
@@ -1224,6 +1269,7 @@ class InstallerDialog(QDialog):
                 if ck in GOLD:
                     gold.append(ck)
                     need += ck == 'need'
+                    nt += ck == 'need' and p.name in sel.get((gi_key := (i, gi)), [])
                 if ck in ('patch', 'covered', 'required', 'need', 'alt', 'unneeded'):
                     patches += ck in ('patch', 'covered', 'need')
                 elif ck == 'look':
@@ -1238,7 +1284,8 @@ class InstallerDialog(QDialog):
         self._pi_red = red
         if gold:
             warn = len(gold) - need
-            bits = ([f'{need} patch{"es" * (need != 1)} for mods you have not ticked'] if need else []) + \
+            bits = ([f'{need} patch{"es" * (need != 1)} for mods you have, not installed yet'
+                     + (f' ({nt} ticked: installed when you press Install)' if nt else '')] if need else []) + \
                    ([f'{warn} warning{"s" * (warn != 1)} to read (' + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
                                                                                          for k in gold if k != 'need'})) + ')']
                     if warn else [])
