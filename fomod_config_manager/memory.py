@@ -17,7 +17,7 @@ KINDS = {
                'they are.', True),
     'choices': ('Installer choices', 'It forgets what you picked in that mod\'s installer, and guesses it from the mod\'s '
                 'files at the next start.', True),
-    'changes': ('Backups of changes to mods', 'Revert change stops working for that mod. The mod stays as it is.', True),
+    'changes': ('Backups of changes to mods', 'You can\'t use Revert change on that mod any more. The mod stays as it is.', True),
     'tags': ('Tags you set', 'The option goes back to the tag the plugin gives it.', True),
     'ignored': ('Ignored options', 'The option can show up as a needed patch again.', True),
     'expected': ('Files marked as expected', 'The file shows as overridden again in Preferences.', True),
@@ -26,6 +26,41 @@ KINDS = {
     'index': ('Installer index and last results', 'You lose nothing. The next scan just takes longer.', False),
     'logs': ('History and logs', 'They start again from empty.', False),
 }
+
+
+# what the text in the Details column stands for (tooltips)
+MEANS = {
+    'copies': '"Your copy" is your latest version of this file, kept by the plugin. "Older versions" are backups made each '
+              'time the file was about to change: the first one is how the mod shipped it.',
+    'choices': 'How many options you picked in this mod\'s installer. The plugin uses them to fill in the installer when you '
+               'reinstall, and to know which patches you still need.',
+    'changes': 'Each change is one time Swap, Merge, Install needed patches or Remove unneeded patches changed this mod. The '
+               'files it replaced or removed are kept so Revert change can undo it.',
+    'tags': 'The tag you gave this option by right-clicking it in the installer, instead of the one the plugin worked out.',
+    'ignored': 'The reason you gave when you skipped this option. It isn\'t suggested as a patch while it\'s on this list.',
+    'expected': 'You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.',
+    'reports': '"Waiting" means the next installer\'s summary page offers to report it on GitHub. "Already reported" ones are '
+               'only kept as a record.',
+    'Column widths': 'How many tables you\'ve dragged the columns of.',
+    'favourite': 'You starred this mod, so it\'s at the top of the lists.',
+    'Installer index': 'What\'s inside each installer you\'ve downloaded: pages, options and files. It saves reading them all '
+                       'again at every start.',
+    'Last scan results': 'What the last scan found, shown when the window opens while a new scan runs.',
+    'History': 'The day-by-day list in the History tab.',
+    'Activity log': 'The list under Storage → Files it uses.',
+    'Crash log': 'Errors in this plugin, for bug reports. Open it with Open crash log.',
+}
+
+
+def meaning(x):
+    """A tooltip for the Details text of one line."""
+    text = MEANS.get(x['name']) or MEANS.get(x['detail']) or MEANS.get(x['kind'], '')
+    if x['kind'] == 'tags' and x.get('tag'):
+        from .installer import TAGS
+        tag = TAGS.get('need' if x['tag'] == 'patch' else x['tag'])
+        if tag:
+            text += f'\n\nWhat "{engine.TAG_NAMES.get(x["tag"], "Needs patch")}" means: {tag[2]}'
+    return text
 
 
 def _size(path):
@@ -78,8 +113,9 @@ def items(tool, ui_state, ui_save):
     """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
     out, data, store = [], tool._data_dir, tool._store
 
-    def add(kind, name, detail, remove, path='', when='', size=None):
-        out.append(dict(kind=kind, name=name, detail=detail, remove=remove, path=path, when=when, size=size))
+    def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag=''):
+        """under: names of the fold-outs this line sits in, inside its group."""
+        out.append(dict(kind=kind, name=name, detail=detail, remove=remove, path=path, when=when, size=size, under=under, tag=tag))
 
     def rewrite(path, value):
         with open(path, 'w', encoding='utf-8') as f:
@@ -118,10 +154,21 @@ def items(tool, ui_state, ui_save):
     def forget_tag(k):
         store.overrides().pop(k, None)
         rewrite(store.overrides_path, store.overrides())
+    # the tags are saved in lower case: take the names as they're written from the installers and the reports
+    real = {}
+    try:
+        with open(store.reports_path, encoding='utf-8') as f:
+            seen = [(r['mod'], r['group'], r['option']) for r in json.load(f)]
+    except Exception:
+        seen = []
+    seen += [(r['installer'], r['group'], r['option']) for r in tool._rows]
+    for names in seen:
+        for i, n in enumerate(names):
+            real[(i, n.strip().lower())] = n.strip()
     for k, v in sorted(store.overrides().items()):
-        mod, group, option = (k.split('|') + ['', ''])[:3]
-        add('tags', f'{mod} → {option}', f'You set: {engine.TAG_NAMES.get(v, "Needs patch" if v == "patch" else v)}',
-            lambda k=k: forget_tag(k), store.overrides_path)
+        mod, group, option = (real.get((i, n.strip()), n.strip()) for i, n in enumerate((k.split('|', 2) + ['', ''])[:3]))
+        add('tags', option, f'You set: {engine.TAG_NAMES.get(v, "Needs patch" if v == "patch" else v)}',
+            lambda k=k: forget_tag(k), store.overrides_path, under=(mod, group or 'Options'), tag=v)
 
     def forget_ignored(line):
         with open(store.ignore_path, encoding='utf-8') as f:

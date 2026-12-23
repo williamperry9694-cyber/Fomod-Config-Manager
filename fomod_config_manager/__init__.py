@@ -1650,7 +1650,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -3370,7 +3370,7 @@ class PatchWatchDialog(QDialog):
             'them back. Single entries (choices, tags, ignored options, favourites) are removed for good.'))
         self.msearch = self._search(self._fill_memory, 'mod, file or option…')
         l.addWidget(self.msearch)
-        self.mem = make_tree(['What', 'If you clear it', 'Last changed', 'Size'], stretch=(0, 1), name='mem_list',
+        self.mem = make_tree(['What', 'Details', 'Last changed', 'Size'], stretch=(0, 1), name='mem_list',
                              mins={2: 130, 3: 80})
         self.mem.itemChanged.connect(lambda it, c: self._mem_ticked())
         l.addWidget(self.mem, 1)
@@ -3396,44 +3396,71 @@ class PatchWatchDialog(QDialog):
     def _fill_memory(self):
         from . import memory
         q = self.msearch.text().strip().lower()
-        opened = {self.mem.topLevelItem(i).data(0, MOD_ROLE) for i in range(self.mem.topLevelItemCount())
-                  if self.mem.topLevelItem(i).isExpanded()}
+        opened = {it.data(0, MOD_ROLE) for it in self._mem_all() if it.isExpanded()}
         got = memory.items(self.p, UI_STATE, UI_SAVE)
         self.mem.blockSignals(True)
         with bulk(self.mem):
             self.mem.clear()
             for kind, (title, effect, own) in memory.KINDS.items():
-                mine = [x for x in got if x['kind'] == kind and (not q or q in f'{title} {x["name"]} {x["detail"]}'.lower())]
+                mine = [x for x in got if x['kind'] == kind and (not q or q in ' '.join((title, *x['under'], x['name'], x['detail'])).lower())]
                 if not mine:
                     continue
                 sizes = [x['size'] for x in mine if x['size'] is not None]
-                top = QTreeWidgetItem([f'{title} ({len(mine)})', effect, '', self._bytes(sum(sizes)) if sizes else '—'])
+                top = QTreeWidgetItem([f'{title} ({len(mine)})', f'If you clear it: {effect[0].lower()}{effect[1:]}', '', self._bytes(sum(sizes)) if sizes else '—'])
                 top.setFlags(top.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
                 top.setData(0, MOD_ROLE, kind)
                 top.setToolTip(0, effect)
-                top.setToolTip(1, effect)
+                about = memory.MEANS.get(kind, '')
+                top.setToolTip(1, f'If you clear it: {effect[0].lower()}{effect[1:]}' + (f'\n\nWhat it is: {about}' if about else ''))
                 f = QFont(top.font(0))
                 f.setBold(True)
                 top.setFont(0, f)
+                folds, count = {}, {}
                 for x in mine:
+                    for k in range(len(x['under'])):
+                        count[x['under'][:k + 1]] = count.get(x['under'][:k + 1], 0) + 1
+                for x in mine:
+                    home = top
+                    for k in range(len(x['under'])):             # fold-outs inside the group: mod, then its group
+                        key = x['under'][:k + 1]
+                        if key not in folds:
+                            fo = folds[key] = QTreeWidgetItem([f'{key[-1]} ({count[key]})', '', '', ''])
+                            fo.setFlags(fo.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
+                            fo.setData(0, MOD_ROLE, '|'.join((kind,) + key))
+                            what = ('The mod whose installer these options are in', 'The group in the installer')[min(k, 1)]
+                            fo.setToolTip(0, f'{key[-1]}\n{what}')
+                            fo.setToolTip(1, f'{what}. Tick it to pick everything under it.')
+                            home.addChild(fo)
+                        home = folds[key]
                     it = QTreeWidgetItem([x['name'], x['detail'], x['when'], self._bytes(x['size'])])
                     it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                     it.setCheckState(0, Qt.CheckState.Unchecked)
                     it.setData(0, MOD_ROLE, x)
                     it.setToolTip(0, f'{x["name"]}\n{x["path"]}'.strip())
-                    top.addChild(it)
+                    it.setToolTip(1, f'{x["detail"]}\n\n{memory.meaning(x)}'.strip())
+                    it.setToolTip(2, 'When it was last changed' if x['when'] else '')
+                    it.setToolTip(3, 'Room it takes up on your disk' if x['size'] is not None else
+                                  'One line in a list, so it takes up next to nothing')
+                    home.addChild(it)
                 self.mem.addTopLevelItem(top)
                 top.setExpanded(bool(q) or kind in opened)
+                for fo in folds.values():
+                    fo.setExpanded(bool(q) or fo.data(0, MOD_ROLE) in opened)
         self.mem.blockSignals(False)
         self._mem_ticked()
 
-    def _mem_picked(self):
-        out = []
-        for i in range(self.mem.topLevelItemCount()):
-            top = self.mem.topLevelItem(i)
-            out += [top.child(k).data(0, MOD_ROLE) for k in range(top.childCount())
-                    if top.child(k).checkState(0) == Qt.CheckState.Checked]
+    def _mem_all(self):
+        """Every line of the list, fold-outs included."""
+        out, todo = [], [self.mem.topLevelItem(i) for i in range(self.mem.topLevelItemCount())]
+        while todo:
+            it = todo.pop(0)
+            out.append(it)
+            todo[:0] = [it.child(k) for k in range(it.childCount())]
         return out
+
+    def _mem_picked(self):
+        return [it.data(0, MOD_ROLE) for it in self._mem_all()
+                if isinstance(it.data(0, MOD_ROLE), dict) and it.checkState(0) == Qt.CheckState.Checked]
 
     def _mem_ticked(self):
         from . import memory
