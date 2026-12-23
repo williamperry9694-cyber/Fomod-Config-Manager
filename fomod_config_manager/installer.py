@@ -523,11 +523,36 @@ class InstallerDialog(QDialog):
         got = self._dep_cache.get(key)
         if got is None:
             origin = self.ctx.get('origin', lambda d: '')
+            own = self._own_plugins()
+            me = {self.ctx['name'].lower(), (self.ctx.get('target') or '').lower()} - {''}
             got = self._dep_cache[key] = [
                 d for d in self._deps(i, gi, p) if d.lower() not in self.ctx['baseline']
                 and d.lower() not in engine.BASE_PLUGINS
+                and d.strip().lower() not in own                     # this installer ships it itself
+                and (origin(d) or '').lower() not in me              # it comes from the mod being installed
                 and not engine.same_family(self.ctx['name'], d, origin(d))]
         return got
+
+    def _own_plugins(self):
+        """Every plugin this installer can install (any page, any option): needing one of them is the
+        installer's own business (Lux - Resources.esp for Lux), never a patch for another mod."""
+        if getattr(self, '_own', None) is None:
+            ops = list(self.m.required) + [o for dep, fs in self.m.conditional for o in fs]
+            ops += [o for st in self.m.steps for g in st.groups for q in g.plugins for o in q.files]
+            own = set()
+            try:
+                for t in fm.expand(ops, self.ctx.get('names') or [], self.ctx.get('prefix') or ''):
+                    if t.lower().endswith(engine.PLUGIN_EXTS) and '/' not in t.strip('/'):
+                        own.add(t.lower().strip('/'))
+            except Exception:
+                pass
+            for o in ops:                                   # file entries name their plugin directly
+                for x in (o.target(), o.source):
+                    x = (x or '').replace('\\', '/').split('/')[-1].lower()
+                    if x.endswith(engine.PLUGIN_EXTS):
+                        own.add(x)
+            self._own = own
+        return self._own
 
     def _visual(self, i, gi, p):
         """For the page dots: is this a choice about how things look?"""

@@ -1035,6 +1035,9 @@ class Scanner:
                     if arch and isinstance(res, dict) else {})
             freq = Counter(d.strip().lower() for o in options for d in set(o['deps']))
             baseline = {d for d, c in freq.items() if len(options) >= 4 and c >= 0.6 * len(options)}
+            # plugins this installer ships itself (any option): needing one never makes a patch
+            shipped = {x.split('/')[-1].lower() for oo in options for x in oo.get('dests', [])
+                       if x and x.lower().endswith(PLUGIN_EXTS) and '/' not in x.strip('/')}
             for o in options:
                 o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
                 k = (o['group'].lower(), o['option'].lower())
@@ -1046,7 +1049,7 @@ class Scanner:
                                   if oo['group'].lower() == k[0] and oo is not o
                                   and installed.get((oo['group'].lower(), oo['option'].lower()))]}
                 igm = next((r for m, opt, r in ign if m == mod.lower() and opt in (k[1], '*', k[0])), None)
-                own = {p for p, m in ctx.origin.items() if m == mod}
+                own = {p for p, m in ctx.origin.items() if m == mod} | shipped
                 outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline
                            and not same_family(mod, d, ctx.origin.get(d.lower()))]
                 g = gmap.get(((o.get('step') or '').lower(), k[0]))
