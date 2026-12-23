@@ -220,6 +220,11 @@ class PatchWatch(mobase.IPluginTool):
 
     def init(self, organizer):
         self._org = organizer
+        try:
+            from .installer import install_tip_wrap
+            install_tip_wrap()
+        except Exception:
+            pass
         data, hist, inst = self._paths()
         project = os.path.dirname(hist)
         try:

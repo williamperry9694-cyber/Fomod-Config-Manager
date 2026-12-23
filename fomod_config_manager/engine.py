@@ -605,6 +605,24 @@ def read_meta(mod_dir):
 
 TRUSTED_SOURCES = ('installer', 'resolved', 'imported')
 
+# the author's description says this option is old, replaced, or only for some setups
+CAUTION = re.compile(r"\bold (?:patch|version|plugin)\b|\boutdated\b|\bobsolete\b|\blegacy (?:version|patch|plugin)\b|\bdeprecated\b|"
+                     r"no longer (?:needed|required|necessary|supported)|(?:now )?installed by default|"
+                     r"\bsuperseded\b|\breplaced by\b|"
+                     r"for (?:people|users|those) who (?:don'?t|do not|can'?t|cannot|won'?t|prefer|want)|"
+                     r"(?:do not|don'?t) (?:install|use) (?:this|it)|only (?:install|use|needed|required) (?:this )?if",
+                     re.I)
+
+
+def caution(desc):
+    """The sentence of an option's description that says it's old / replaced / only for some setups, or ''."""
+    if not desc:
+        return ''
+    for sent in re.split(r'(?<=[.!?])\s+|\n+', desc):
+        if CAUTION.search(sent):
+            return sent.strip()
+    return ''
+
 
 def record_from_fomodplus_meta(raw):
     """FOMOD Plus's saved choices in a mod's meta.ini ([Plugins] FOMOD Plus\\fomod = {"steps":[{"name",
@@ -1218,6 +1236,9 @@ class Scanner:
                         row['status'] = STATUS_ALT
                     elif single and only_base:
                         row['status'] = STATUS_CHOICE    # a pick-one style choice, not a patch
+                    elif caution(o.get('desc', '')):
+                        row['status'] = STATUS_INFO      # the author says it's old / only for some setups
+                        row['reason'] = f'The installer says: "{caution(o.get("desc", ""))}" Tick it only if that fits you.'
                     else:
                         row['status'] = STATUS_TODO
                 else:

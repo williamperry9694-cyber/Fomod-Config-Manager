@@ -33,6 +33,8 @@ CHIPS = {
 VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits?|armou?rs?|cloth|body|bodies|'
                     r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
+CHIPS['check'] = ('Read first', '#8e6c2a', '#ffffff', 'A patch for a mod you have, but the author says it\'s old, '
+                   'replaced, or only for some setups. Read the description before ticking it.')
 CHIPS['covered'] = ('Covered', '#6b6b6b', '#ffffff', 'A merged patch you ticked already covers the same mods '
                      '(and more), so this one isn\'t needed.')
 DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
@@ -195,6 +197,56 @@ class _Hover(QObject):
         if ev.type() == QEvent.Type.Enter:
             self.cb()          # the dialog delays the preview until the mouse settles
         return False
+
+
+def wrap_tip(text, width=80):
+    """Long tooltips as a narrow block instead of one line running off the window."""
+    import textwrap
+    if not text or text.lstrip().startswith('<'):
+        return text
+    out = []
+    for line in str(text).split('\n'):
+        out.append(textwrap.fill(line, width) if len(line) > width else line)
+    return '\n'.join(out)
+
+
+OUR_WINDOWS = {'PatchWatchDialog', 'InstallerDialog', 'ExistsDialog', 'CreatorDialog', 'ConflictsDialog',
+               'EditorDialog'}
+
+
+class _TipWrap(QObject):
+    """Shows the plugin's own tooltips wrapped to a readable width (only in the plugin's windows)."""
+
+    def eventFilter(self, obj, ev):
+        if ev.type() != QEvent.Type.ToolTip:
+            return False
+        try:
+            from PyQt6.QtWidgets import QAbstractItemView, QToolTip, QWidget
+            if not isinstance(obj, QWidget) or type(obj.window()).__name__ not in OUR_WINDOWS:
+                return False
+            view = obj.parent() if isinstance(obj.parent(), QAbstractItemView) else None
+            if view is not None and obj is view.viewport():
+                idx = view.indexAt(ev.pos())
+                text = idx.data(Qt.ItemDataRole.ToolTipRole) if idx.isValid() else None
+            else:
+                text = obj.toolTip()
+            if not text or len(str(text)) <= 80 or str(text).lstrip().startswith('<'):
+                return False
+            QToolTip.showText(ev.globalPos(), wrap_tip(str(text)), obj)
+            return True
+        except Exception:
+            return False
+
+
+_TIP_FILTER = []
+
+
+def install_tip_wrap():
+    from PyQt6.QtWidgets import QApplication
+    app = QApplication.instance()
+    if app is not None and not _TIP_FILTER:
+        _TIP_FILTER.append(_TipWrap(app))
+        app.installEventFilter(_TIP_FILTER[0])
 
 
 PREV_COLOR = '#8e44ad'   # purple: what you picked last time
@@ -446,7 +498,7 @@ class InstallerDialog(QDialog):
                 ck = self._chip_key(i, gi, p)
                 if ck:
                     c = chip_label(ck)
-                    if ck == 'covered':
+                    if ck in ('covered', 'check'):
                         c.setToolTip(self._chip_tip(i, gi, p, ck))
                     row.addWidget(c)
                     b.setProperty('pw_chip', ck)
@@ -520,6 +572,8 @@ class InstallerDialog(QDialog):
 
     def _chip_tip(self, i, gi, p, ck):
         tip = CHIPS[ck][3]
+        if ck == 'check':
+            tip = f'The installer says: "{engine.caution(p.desc)}"\nTick it only if that fits your setup.'
         if ck == 'covered':
             tip = f'Covered by "{self._covering(i, gi, p)}", which you ticked: it patches the same mods and more.'
         return tip
@@ -628,6 +682,8 @@ class InstallerDialog(QDialog):
                 return 'alt'                 # pick-one group: another patch is picked (not "None")
             if self._covering(i, gi, p, sel):
                 return 'covered'             # a ticked merged patch covers the same mods
+            if engine.caution(p.desc):
+                return 'check'               # the author says it's old / replaced / only for some setups
             return 'need'
         return 'wait'
 
@@ -836,8 +892,11 @@ class InstallerDialog(QDialog):
                                 f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
                     if conflicts else 'none (checked the first 25 files)')
         desc = html.escape(p.desc).replace('\n', '<br>')
+        warn = engine.caution(p.desc)
+        warn = (f'<p style="color:#e0a040"><b>⚠ Read first:</b> {html.escape(warn)}</p>' if warn else '')
         self.p_text.setHtml(
             f'<b>{html.escape(p.name)}</b>' + (f' <i>({TYPE_NOTE[ty]})</i>' if ty in TYPE_NOTE else '') + '<br>'
+            + warn
             + (f'{desc}<br><br>' if desc else '')
             + f'<b>Needs:</b><br>{need}'
             + f'<b>Installs:</b> {len(files)} file{"s" * (len(files) != 1)}'
@@ -934,6 +993,10 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
     def init(self, organizer):
         self._org = organizer
+        try:
+            install_tip_wrap()
+        except Exception:
+            pass
         return True
 
     def name(self):
