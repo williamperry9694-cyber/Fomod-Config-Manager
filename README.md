@@ -79,8 +79,10 @@ Where it looks, in order:
 
 It never downloads anything for you. Without LOOT it still works, but knows fewer mods. The FOMODs tab and Mod checks use the same lookup.
 
+<a href="docs/images/find-missing-mod.png"><img src="docs/images/guide-missing-mod.png" alt="Picture guide: find a missing mod"></a>
+
 <details>
-<summary><b>Step by step, in pictures</b> (click to open)</summary>
+<summary><h3>Click here to open the guide</h3></summary>
 
 ![Finding a missing mod, step by step](docs/images/find-missing-mod.png)
 
@@ -89,8 +91,10 @@ It never downloads anything for you. Without LOOT it still works, but knows fewe
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
+<a href="docs/images/make-a-fomod.png"><img src="docs/images/guide-make-a-fomod.png" alt="Picture guide: make your own FOMOD"></a>
+
 <details>
-<summary><b>Step by step, with every panel and button explained</b> (click to open)</summary>
+<summary><h3>Click here to open the guide</h3></summary>
 
 ![Making a FOMOD, step by step](docs/images/make-a-fomod.png)
 
