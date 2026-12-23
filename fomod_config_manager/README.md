@@ -108,6 +108,10 @@ recommended**: it reads big solid `.7z` files much faster.
 - **Hover an option** to preview it: image, description, what it **needs**
   (✔ / ✘ for each plugin), what it **installs**, and **conflicts** with your other
   mods (and which one wins).
+- **What counts as a patch:** an option is only a patch (*Needs patch* / *Patch ✓*) when it needs an active
+  plugin from a *different* mod you have. Plugins the installer ships itself (on any page), plugins from the
+  mod being installed or its own family, and base game / Creation Club plugins never count. Spotted a false
+  *Needs patch*? Report it with a screenshot of the installer page and the mod's name.
 - **Blocks next to options:** 🟨 **Needs patch** (you have the mod, not selected) ·
   🟩 **Patch ✓** (selected) · ⬜ **Not needed yet** · 🔷 **Skipped** (ignore list) ·
   ⬜ **Other one picked** (a pick-one group where another option is already picked, so this patch isn't needed).

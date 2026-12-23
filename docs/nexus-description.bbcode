@@ -16,7 +16,9 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 [list]
 [*]Remembers what you picked. Reinstall a mod and last time's choices are already selected and shown in [color=#8e44ad][b]purple[/b][/color].
 [*]For mods you installed before Fomod & Config Manager, it works out what you picked from the files you have.
-[*]Patch options are marked: [color=#d4a017][b]Needs patch[/b][/color], [b]Patch ✓[/b], [b]Not needed yet[/b].
+[*]Patch options are marked: [color=#d4a017][b]Needs patch[/b][/color], [b]Patch ✓[/b], [b]Not needed yet[/b], [b]Other one picked[/b] (a pick-one group where another version is already ticked).
+[*][b]Needs patch only means a real patch:[/b] an option that needs an active plugin from a [i]different[/i] mod you have. Plugins the installer ships itself (like Lux - Resources.esp for Lux), plugins from the mod being installed or its own family, and the base game or Creation Club never count, so a mod's own optional extras are never flagged as patches.
+[*]Page dots let you jump to any page, with a legend: [color=#d4a017]patch needed[/color] (!), [color=#3c9a4a]patches ticked[/color], [color=#4a90d9]looks[/color], [color=#26a69a]options[/color], grey for nothing to choose.
 [*][b]Select needed patches[/b] ticks every patch you need on a page and tells you what it changed.
 [*]Hover any option to see what it needs, which files it installs and what they conflict with.
 [*]A summary page before Install, including what changed since last time.
@@ -46,6 +48,9 @@ Every file and folder Fomod & Config Manager reads or writes, when, and why, wit
 
 [size=4][b]Patch-only changes, with undo[/b][/size]
 Adding a patch to a mod you already have no longer needs a reinstall: [b]Install needed patches[/b] in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's Merge / Replace question is replaced by the plugin's own [b]Swap / Merge / Rename[/b]. [b]Swap[/b] writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and [b]Revert change[/b] puts the mod back exactly as it was.
+
+[size=4][b]Make a FOMOD [color=#e67e22](experimental)[/color][/b][/size]
+Right-click a mod → [b]Make a FOMOD from this mod[/b]. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and [b]Needs[/b] for patches. [b]Preview installer[/b] shows it exactly as players will see it, and [b]Pack into downloads[/b] writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 [size=4][b]Paths: every folder in one place[/b][/size]
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game), each with an Open button, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
@@ -77,6 +82,9 @@ Delete [b]plugins\fomod_config_manager\[/b]. Your saved choices live in each mod
 [size=5][b]FAQ[/b][/size]
 [b]Some mods say "can't tell" or "not recorded yet".[/b]
 Their downloads couldn't be read (missing, or very large non-zip archives that are skipped to keep scans fast). The next time you reinstall them through Fomod & Config Manager, your choices are recorded.
+
+[b]An option says "Needs patch" but isn't a patch for another mod.[/b]
+Please report it (Nexus comments or GitHub Issues) with a screenshot of the installer page and the mod's name. With thousands of FOMODs on Nexus, every report helps make the rule more accurate.
 
 [b]Does it change my files?[/b]
 Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.

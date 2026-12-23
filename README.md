@@ -23,11 +23,16 @@ It has its own installer, written from scratch from the public FOMOD format.
 ### The installer
 - **Remembers what you picked.** When you reinstall, last time's choices are already selected and shown in **purple** with a *↺ last time* tag.
 - **Works out old choices.** For mods installed before you had this plugin, it works out what you picked from the files you have.
-- **Patch options are marked:** *Needs patch*, *Patch ✓*, *Not needed yet*.
+- **Patch options are marked:** *Needs patch*, *Patch ✓*, *Not needed yet*, *Other one picked* (a pick-one group where another version is already ticked).
+- **Needs patch only means a real patch:** an option that needs an active plugin from a *different* mod you have. Plugins the installer ships itself (like `Lux - Resources.esp` for Lux), plugins from the mod being installed or its own family, and the base game or Creation Club never count, so a mod's own optional extras are never flagged as patches.
+- **Page dots** jump to any page, with a legend: patch needed (!), patches ticked, looks, options, nothing to choose.
 - **Select needed patches** ticks every patch you need on a page and tells you what it changed.
 - **Hover any option** to see what it needs, which files it installs and what they conflict with.
 - **A summary page before Install**, including what changed since last time.
 - **Use MO2's normal installer** hands any mod back to MO2's own installer.
+
+### Make a FOMOD (experimental)
+Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 ### FOMODs tab
 Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
@@ -116,6 +121,7 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 ## Known limits
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
+- **A "Needs patch" that isn't a patch for another mod?** Please [open an issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) (or comment on Nexus) with a screenshot of the installer page and the mod's name. With thousands of FOMODs out there, every report makes the rule more accurate.
 - If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
 
 ---
