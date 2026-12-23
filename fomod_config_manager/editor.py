@@ -1,6 +1,7 @@
 """Fomod & Config Manager - config file editor with automatic backups and version history."""
 import datetime
 import difflib
+import filecmp
 import html
 import json
 import os
@@ -64,6 +65,9 @@ def safe(x):
     return re.sub(r'[<>:"|?*]', '_', x)
 
 
+INSTANCE = ['']          # set by the plugin: each MO2 instance keeps its own "your copy"
+
+
 class Backups:
     """Versions of one file, kept in <data>/backups/<mod>/<path with __>/  with index.json."""
 
@@ -96,10 +100,78 @@ class Backups:
         shutil.copy2(src_path, dest)
         idx = self.index()
         idx.append({'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                    'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed})
+                    'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed,
+                    'inst': INSTANCE[0]})
         self._save_index(idx)
         engine.act('backup', dest, f'{note} (copy of {src_path})')
         return dest
+
+    def mine(self):
+        """The versions saved from this MO2 instance (older ones don't say, so they count)."""
+        return [e for e in self.index() if e.get('inst', INSTANCE[0]) == INSTANCE[0]]
+
+    # ---- your copy (the master file): your version of the file, kept here whatever happens in the mod folder
+    @property
+    def master_path(self):
+        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}{self.ext}')
+
+    @property
+    def _master_info(self):
+        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}.info')
+
+    def master(self):
+        """{'time', 'mod', 'rel', 'external'} of your copy, or None if there isn't one."""
+        if not os.path.isfile(self.master_path):
+            return None
+        try:
+            with open(self._master_info, encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return {'time': datetime.datetime.fromtimestamp(os.path.getmtime(self.master_path)).strftime(
+                '%Y-%m-%d %H:%M:%S')}
+
+    def _save_info(self, m):
+        with open(self._master_info, 'w', encoding='utf-8') as f:
+            json.dump(m, f, indent=1)
+
+    def set_master(self, path, mod, rel, when=None, external=None):
+        """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet."""
+        os.makedirs(self.dir, exist_ok=True)
+        if os.path.isfile(self.master_path) and not filecmp.cmp(self.master_path, path, shallow=False):
+            kept = [os.path.join(self.dir, e['file']) for e in self.index()]
+            if not any(os.path.isfile(p) and filecmp.cmp(p, self.master_path, shallow=False) for p in kept):
+                self.add(self.master_path, 'your copy until now')
+        tmp = self.master_path + '.tmp'
+        shutil.copyfile(path, tmp)
+        os.replace(tmp, self.master_path)
+        self._save_info({'time': when or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'mod': mod, 'rel': rel,
+                         'external': external})
+        engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
+
+    def master_state(self, path):
+        """'none' (no copy kept) | 'same' (your copy is in place) | 'changed' | 'missing'"""
+        m = self.master()
+        if m is None:
+            return 'none'
+        if not os.path.isfile(path):
+            return 'missing'
+        if filecmp.cmp(self.master_path, path, shallow=False):
+            return 'same'
+        ext = m.get('external')             # you opened it in another program: a save within a day is your edit
+        if ext and ext <= os.path.getmtime(path) <= ext + 86400:
+            self.set_master(path, m.get('mod', ''), m.get('rel', ''), external=ext)
+            return 'same'
+        return 'changed'
+
+    def put_back(self, path):
+        """Replace the file with your copy. The replaced file is backed up; your copy stays where it is."""
+        if os.path.isfile(path):
+            self.add(path, 'before putting your copy back')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.fmtmp'
+        shutil.copyfile(self.master_path, tmp)
+        os.replace(tmp, path)
+        engine.act('restore', path, f'Put your copy back ({self.master_path} is kept)')
 
     def note_save(self, added, removed):
         idx = self.index()
@@ -393,6 +465,7 @@ class EditorDialog(QDialog):
         added, removed = diff_counts(current, new)
         self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
         write_text(self.path, new, self.enc, self.nl)
+        self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
         if self.history:
             self.history.add(f'Edited config: {self.mod} · {self.rel}',
@@ -453,6 +526,7 @@ class EditorDialog(QDialog):
         added, removed = diff_counts(current, old)
         self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
         write_text(self.path, old, self.enc, self.nl)
+        self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')
         if self.history:
             self.history.add(f'Restored config: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])

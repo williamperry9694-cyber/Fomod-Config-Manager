@@ -393,6 +393,14 @@ config** (physics rows) opens the physics file the game actually uses.
 
 - **Two views**, above the lists: **All files** (listed by mod) and **Current projects**: only the files you've edited,
   from every mod together, the last one you worked on first. Files you edited are blue with a ✎ in both.
+- **Your copy:** the plugin always keeps its own copy of your version of every file you edit (in the editor, or with
+  *Open in external program*: what you save there within a day counts as yours). The **Your copy** column says **In use**,
+  **Replaced** (an update or another program changed the file) or **Missing** (the file is gone from the mod).
+  - **Put my copy back** replaces the file with your version. The plugin keeps its copy and backs up the file it replaced.
+    Works on several files at once.
+  - **Make this my copy** keeps the file as it is now and makes that your copy. Your earlier one goes to the file's history.
+  - **Compare with my copy** shows the differences.
+  - Each MO2 instance has its own copies.
 - **Left list:** every mod with config files and how many. Click **☆** (or right-click
   → *Add to favourites*) to pin a mod to the top as a **★ favourite**. Favourites are
   saved with the window layout.
@@ -421,6 +429,12 @@ config** (physics rows) opens the physics file the game actually uses.
   rules (KID / SPID / FLM / `_DISTR`) · ☐ Other files (translations, JSON/XML data,
   presets, Nemesis lists: off by default).
 - Right-click a mod in **FOMODs** or **Preferences** → *Show config files*.
+
+### Storage tab: what it remembers
+**Storage → What it remembers** lists everything the plugin has saved: your copies of config files, installer choices,
+backups of changes, tags you set, ignored options, files marked as expected, tag reports, window layout and favourites,
+the installer index, and the history and logs. Tick a group or single lines and press **Forget ticked…**. It says what
+each one does and asks first. Files go to the Windows recycle bin; your mods and downloads aren't touched.
 
 ### Config editor
 Double-click a file (Config files tab, or a file row in Mod checks).
