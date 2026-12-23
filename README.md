@@ -1,1 +1,119 @@
-# Fomod-Config-Manager
+# Fomod & Config Manager
+
+**A FOMOD installer for Mod Organizer 2 that remembers your choices, tells you when a patch you need is waiting in a mod you already installed, and puts every mod's config files in one place with a safe, backed-up editor.**
+
+MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DLLs · MIT licence
+
+![The installer](docs/images/installer.png)
+
+---
+
+## Why
+
+You install a big patch hub, pick the patches for the mods you have, and move on. Fifty mods later you install one of the mods that hub had a patch for, and never go back.
+
+Fomod & Config Manager watches for that. Every time you install, remove or enable something, it re-checks every FOMOD you own and tells you which ones now have a patch you need. One click reopens the installer with your old choices already selected.
+
+It doesn't need FOMOD Plus. It has its own installer, written from scratch from the public FOMOD format.
+
+---
+
+## Features
+
+### The installer
+- **Remembers what you picked.** When you reinstall, last time's choices are already selected and shown in **purple** with a *↺ last time* tag.
+- **Works out old choices.** For mods installed before you had this plugin, it works out what you picked from the files you have.
+- **Patch options are marked:** *Needs patch*, *Patch ✓*, *Not needed yet*.
+- **Select needed patches** ticks every patch you need on a page and tells you what it changed.
+- **Hover any option** to see what it needs, which files it installs and what they conflict with.
+- **A summary page before Install**, including what changed since last time.
+- **Use MO2's normal installer** hands any mod back to MO2's own installer.
+
+### FOMODs tab
+Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
+
+![FOMODs tab](docs/images/fomods-tab.png)
+
+### All patch options
+Every patch option inside every FOMOD you own, grouped by the mod it patches or by installer. Search for a mod and see every installer that has a patch for it, with the requirements it meets and misses.
+
+![All patch options](docs/images/all-patch-options.png)
+
+### Preferences
+The choices that aren't patches: body type, armor style, texture size, physics presets.
+- See which of your picks are **overridden** by a mod lower in your list, file by file.
+- Your copy is shown next to the one the game actually loads.
+- **Compare** them, **open BodySlide**, or **change your choices**.
+
+![Preferences](docs/images/preferences.png)
+
+### Config files
+The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
+- Each file is **linked to the mods and DLLs it affects**.
+- Conflicts are paired: the winning copy (green) and the losing copy (orange).
+- **Filter** by file type, and **★ star** the mods you edit often.
+
+![Config files](docs/images/config-files.png)
+
+### Built-in config editor
+- Line numbers, find, and JSON/TOML checking.
+- The original is **backed up before your first save**, and every saved version is kept.
+- You can compare or restore any saved version.
+
+![Config editor](docs/images/config-editor.png)
+
+### Mod checks
+Runs after each install and catches common *crashes on launch* and *mod does nothing* causes:
+- missing masters
+- SKSE DLLs built for another game version
+- KID files in the wrong folder
+- installers that couldn't be read
+
+![Mod checks](docs/images/mod-checks.png)
+
+### Storage: nothing hidden
+Every file and folder the plugin reads or writes, with when and why, plus a full activity log. There's also a plain-text **history** of every install, reinstall and choice change.
+
+![Storage](docs/images/storage.png)
+![History](docs/images/history.png)
+
+### Doesn't slow MO2 down
+Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
+
+---
+
+## Install
+
+1. Close MO2.
+2. Copy the **`fomod_config_manager`** folder into your MO2 **`plugins`** folder, so you have `plugins\fomod_config_manager\__init__.py`.
+3. Start MO2.
+   - The tool is in the **Tools** menu (puzzle-piece icon).
+   - The installer opens automatically for FOMOD mods.
+4. Optional: uninstall FOMOD Plus. This plugin does its job, and two FOMOD installers may conflict.
+
+The first start scans your downloads once in the background. After that it only reads what changed.
+
+**Uninstall:** delete `plugins\fomod_config_manager\`. Saved choices stay in each mod's `meta.ini` and do no harm.
+
+The full guide (every tab, every setting, where each file lives) is in [`fomod_config_manager/README.md`](fomod_config_manager/README.md).
+
+---
+
+## Requirements
+
+- Mod Organizer 2 **2.5.0 or newer** (developed and tested on 2.5.2)
+- Skyrim Special Edition / Anniversary Edition. The mod checks are Skyrim-specific; other games are untested.
+- `.7z` / `.rar` downloads are read with Windows' built-in `tar.exe`, or 7-Zip if installed.
+
+## Known limits
+
+- Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
+- Where two pick-one options install identical files, the plugin can't tell which one you chose and says *Can't tell*.
+
+---
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). Reuse, fork and include it in modlists freely.
+
+By **Reiji_Kishigami**, built with Claude.

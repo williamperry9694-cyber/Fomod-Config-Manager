@@ -1,0 +1,750 @@
+"""Fomod & Config Manager Installer - a FOMOD installer for MO2, written from the public FOMOD format.
+
+Remembers every choice (saved in the mod's meta.ini), restores them on reinstall,
+shows which options are patches you need, previews files and conflicts, and logs
+everything to Fomod & Config Manager's history.
+"""
+import html
+import json
+import os
+
+import mobase
+from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtGui import QPixmap
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGroupBox, QHBoxLayout,
+                             QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
+                             QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
+
+from . import engine
+from . import fomod as fm
+
+SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
+
+CHIPS = {
+    'need': ('Needs patch', '#d4a017', '#1a1400', 'You have the mod this patch is for, and it isn\'t selected.'),
+    'patch': ('Patch ✓', '#3c9a4a', '#ffffff', 'A patch for a mod you have, selected.'),
+    'wait': ('Not needed yet', '#6b6b6b', '#ffffff', 'A patch for a mod you don\'t have (or haven\'t enabled).'),
+    'skip': ('Skipped', '#4a90d9', '#ffffff', 'On your Fomod & Config Manager ignore list.'),
+}
+TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'not usable',
+             fm.COULD_BE_USABLE: 'may not work'}
+FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none', 'SelectAny': 'pick any',
+            'SelectAtLeastOne': 'pick at least one', 'SelectAll': 'all included'}
+
+
+def chip_label(key, parent=None):
+    label, bg, fg, tip = CHIPS[key]
+    w = QLabel(label, parent)
+    w.setStyleSheet(f'background:{bg}; color:{fg}; border-radius:3px; padding:1px 6px; font-weight:bold;')
+    w.setToolTip(tip)
+    return w
+
+
+# --------------------------------------------------------------------------- archive helpers
+def walk_tree(tree, prefix=''):
+    """{path: entry} for every file in an IFileTree (paths with '/')."""
+    out = {}
+    for e in tree:
+        p = prefix + e.name()
+        if e.isDir():
+            out.update(walk_tree(e, p + '/'))
+        else:
+            out[p] = e
+    return out
+
+
+def find_fomod(files):
+    """(prefix, ModuleConfig path, info.xml path) or (None, None, None)."""
+    best = None
+    for p in files:
+        lp = p.lower()
+        if lp.endswith('fomod/moduleconfig.xml'):
+            pre = p[:-len('fomod/moduleconfig.xml')]
+            if pre.count('/') <= 1 and (best is None or len(pre) < len(best[0])):
+                best = (pre, p)
+    if not best:
+        return None, None, None
+    info = next((p for p in files if p.lower() == (best[0] + 'fomod/info.xml').lower()), None)
+    return best[0], best[1], info
+
+
+# --------------------------------------------------------------------------- dialog
+class _Hover(QObject):
+    def __init__(self, cb):
+        super().__init__()
+        self.cb = cb
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Type.Enter:
+            self.cb()
+        return False
+
+
+PREV_COLOR = '#8e44ad'   # purple: what you picked last time
+
+
+class InstallerDialog(QDialog):
+    USE_MO2 = 2
+
+    def __init__(self, parent, module, session, info, ctx):
+        super().__init__(parent)
+        self.m, self.s, self.ctx = module, session, ctx
+        self.images = ctx.get('images', {})
+        self.result_name = ctx['name']
+        self._hovers = []
+        self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
+        self.resize(1150, 720)
+        lay = QVBoxLayout(self)
+
+        head = QHBoxLayout()
+        self.logo = QLabel()
+        self._set_pix(self.logo, module.image, 64)
+        head.addWidget(self.logo)
+        tl = QVBoxLayout()
+        t = QLabel(f'<b style="font-size:14pt">{html.escape(module.name or ctx["name"])}</b>'
+                   + (f'  v{html.escape(info.get("version"))}' if info.get('version') else '')
+                   + (f'  by {html.escape(info.get("author"))}' if info.get('author') else ''))
+        tl.addWidget(t)
+        nl = QHBoxLayout()
+        nl.addWidget(QLabel('Install as:'))
+        self.name_edit = QLineEdit(ctx['name'])
+        nl.addWidget(self.name_edit, 1)
+        tl.addLayout(nl)
+        head.addLayout(tl, 1)
+        self.prev_note = QLabel()
+        self.prev_note.setWordWrap(True)
+        head.addWidget(self.prev_note, 1)
+        lay.addLayout(head)
+
+        self.step_label = QLabel()
+        lay.addWidget(self.step_label)
+
+        split = QSplitter(Qt.Orientation.Horizontal)
+        self.stack = QStackedWidget()
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.stack.addWidget(self.scroll)
+        self.summary = QTextBrowser()
+        self.stack.addWidget(self.summary)
+        split.addWidget(self.stack)
+        right = QWidget()
+        rl = QVBoxLayout(right)
+        self.p_img = QLabel()
+        self.p_img.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.p_img.setMinimumHeight(200)
+        rl.addWidget(self.p_img, 3)
+        self.p_text = QTextBrowser()
+        rl.addWidget(self.p_text, 2)
+        split.addWidget(right)
+        split.setSizes([620, 500])
+        lay.addWidget(split, 1)
+
+        pb = QHBoxLayout()
+        self.b_need = QPushButton('Select needed patches')
+        self.b_need.setToolTip('Select every gold "Needs patch" option on this page.')
+        self.b_need.clicked.connect(self._select_needed)
+        self.b_prev = QPushButton('Restore previous')
+        self.b_prev.setToolTip('Put this page back to what you chose last time (↺).')
+        self.b_prev.clicked.connect(lambda: self._reset_page(True))
+        self.b_clear = QPushButton('Installer defaults')
+        self.b_clear.setToolTip('Put this page back to the installer\'s own defaults.')
+        self.b_clear.clicked.connect(lambda: self._reset_page(False))
+        for b in (self.b_need, self.b_prev, self.b_clear):
+            pb.addWidget(b)
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        pb.addWidget(self.note, 1)
+        lay.addLayout(pb)
+
+        bb = QHBoxLayout()
+        b = QPushButton('Use MO2\'s normal installer')
+        b.setToolTip('Close this and let MO2\'s built-in FOMOD installer handle this mod instead.')
+        b.clicked.connect(lambda: self.done(self.USE_MO2))
+        bb.addWidget(b)
+        bb.addStretch()
+        self.b_back = QPushButton('Back')
+        self.b_back.setToolTip('Go back to the previous page')
+        self.b_back.clicked.connect(self._back)
+        self.b_next = QPushButton('Next')
+        self.b_next.setToolTip('Go to the next page (on the last page: install with these choices)')
+        self.b_next.setDefault(True)
+        self.b_next.clicked.connect(self._next)
+        b_cancel = QPushButton('Cancel')
+        b_cancel.setToolTip('Close the installer without installing or changing anything')
+        b_cancel.clicked.connect(self.reject)
+        for b in (self.b_back, self.b_next, b_cancel):
+            bb.addWidget(b)
+        lay.addLayout(bb)
+        from .engine import fill_missing_tips
+        fill_missing_tips(self)
+
+        n_prev = len(session.previous)
+        if n_prev:
+            self.prev_note.setText(f'↺ Restored your previous choices ({n_prev} groups, '
+                                   f'{"saved by the installer" if ctx.get("prev_source") == "installer" else "worked out from the installed files"}). '
+                                   f'Last time\'s picks are shown in <b style="color:{PREV_COLOR}">purple</b>.')
+        elif ctx.get('reinstall'):
+            self.prev_note.setText('No previous choices found for this mod: starting from the installer\'s defaults.')
+        self.order = session.visible_steps()
+        self.pos = 0
+        if not self.order:
+            self._show_summary()
+        else:
+            self._show_step()
+
+    # ---------------------------------------------------------------- pictures
+    def _set_pix(self, label, path, h):
+        f = self.images.get((path or '').lower())
+        if f and os.path.exists(f):
+            px = QPixmap(f)
+            if not px.isNull():
+                label.setPixmap(px.scaledToHeight(h, Qt.TransformationMode.SmoothTransformation))
+                return True
+        label.clear()
+        return False
+
+    # ---------------------------------------------------------------- pages
+    def _cur(self):
+        return self.order[self.pos] if 0 <= self.pos < len(self.order) else None
+
+    def _show_step(self):
+        i = self._cur()
+        if i not in self.s.visited:
+            self.s.defaults(i)
+            self.s.visited.add(i)
+        types = self.s.types(i)
+        st = self.m.steps[i]
+        # enforce types if flags changed since the page was set up
+        for gi, g in enumerate(st.groups):
+            cur = self.s.sel.get((i, gi), [])
+            cur = [n for n in cur if types[(gi, n)] != fm.NOT_USABLE]
+            for p in g.plugins:
+                if types[(gi, p.name)] == fm.REQUIRED and p.name not in cur:
+                    cur.append(p.name)
+            self.s.sel[(i, gi)] = cur
+        self.step_label.setText(f'<b>Step {self.pos + 1} of {len(self.order)}: {html.escape(st.name)}</b>   '
+                                + ' '.join('●' if k <= self.pos else '○' for k in range(len(self.order) + 1)))
+        page = QWidget()
+        pl = QVBoxLayout(page)
+        self._buttons = {}
+        self._hovers = []
+        first = None
+        for gi, g in enumerate(st.groups):
+            box = QGroupBox(f'{g.name}   ({FRIENDLY.get(g.type, g.type)})' if g.name else FRIENDLY.get(g.type, ''))
+            bl = QVBoxLayout(box)
+            single = g.type in ('SelectExactlyOne', 'SelectAtMostOne')
+            grp = QButtonGroup(box) if single else None
+            prev = self.s.prev_for(i, gi)
+            prevl = [x.lower() for x in prev] if prev is not None else None
+            if g.type == 'SelectAtMostOne':
+                none = QRadioButton('None')
+                none.setToolTip('Install nothing from this group.')
+                none.setChecked(not self.s.sel.get((i, gi)))
+                grp.addButton(none)
+                none.toggled.connect(lambda on, gi=gi: on and self._set(i, gi, None, False, True))
+                bl.addWidget(none)
+            for p in g.plugins:
+                row = QHBoxLayout()
+                b = QRadioButton(p.name) if single else QCheckBox(p.name)
+                if grp:
+                    grp.addButton(b)
+                ty = types[(gi, p.name)]
+                b.setChecked(p.name in self.s.sel.get((i, gi), []))
+                if ty == fm.REQUIRED or g.type == 'SelectAll':
+                    b.setEnabled(False)
+                    b.setChecked(True)
+                if ty == fm.NOT_USABLE:
+                    b.setEnabled(False)
+                    b.setToolTip('Not usable: this option\'s requirements aren\'t met.')
+                if not b.toolTip():
+                    d = ' '.join(p.desc.split())
+                    b.setToolTip((d[:300] + ('…' if len(d) > 300 else '') + '\n\n' if d else '')
+                                 + 'Hover to see what it needs, installs and conflicts with on the right.')
+                b.toggled.connect(lambda on, gi=gi, name=p.name, single=single: self._set(i, gi, name, on, single))
+                row.addWidget(b)
+                if ty in TYPE_NOTE and ty != fm.REQUIRED:
+                    n = QLabel(f'<i>({TYPE_NOTE[ty]})</i>')
+                    row.addWidget(n)
+                ck = self._chip_key(i, gi, p)
+                if ck:
+                    c = chip_label(ck)
+                    row.addWidget(c)
+                    b.setProperty('pw_chip', ck)
+                if prevl is not None and p.name.lower() in prevl:
+                    b.setStyleSheet(f'QAbstractButton {{ color: {PREV_COLOR}; font-weight: bold; }}')
+                    b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
+                    r = QLabel('↺ last time')
+                    r.setStyleSheet(f'QLabel {{ background: {PREV_COLOR}; color: white; border-radius: 3px;'
+                                    ' padding: 0px 6px; font-weight: bold; }}')
+                    r.setToolTip('You picked this last time.')
+                    row.addWidget(r)
+                row.addStretch()
+                bl.addLayout(row)
+                h = _Hover(lambda p=p, gi=gi, ty=ty: self._preview(p, i, gi, ty))
+                b.installEventFilter(h)
+                self._hovers.append(h)
+                self._buttons[(gi, p.name)] = b
+                if first is None:
+                    first = (p, i, gi, ty)
+            pl.addWidget(box)
+        pl.addStretch()
+        self.scroll.setWidget(page)
+        self.stack.setCurrentIndex(0)
+        self.b_back.setEnabled(self.pos > 0)
+        self.b_next.setText('Next')
+        for b in (self.b_need, self.b_prev, self.b_clear):
+            b.setVisible(True)
+        self.b_prev.setEnabled(bool(self.s.previous))
+        self._update_note()
+        if first:
+            self._preview(*first)
+        else:
+            self.p_img.clear()
+            self.p_text.setHtml('')
+            self._set_pix(self.p_img, self.m.image, 220)
+
+    def _set(self, i, gi, name, on, single):
+        cur = self.s.sel.setdefault((i, gi), [])
+        if single:
+            self.s.sel[(i, gi)] = [name] if (on and name) else ([] if name is None else
+                                                                [n for n in cur if n != name])
+        elif on and name not in cur:
+            cur.append(name)
+        elif not on and name in cur:
+            cur.remove(name)
+        self._update_note()
+
+    def _deps(self, i, gi, p):
+        d = p.file_deps()
+        if not d:
+            d = self.ctx.get('known_deps', {}).get((self.m.steps[i].groups[gi].name.lower(), p.name.lower()), [])
+        return d
+
+    def _chip_key(self, i, gi, p):
+        deps = [d for d in self._deps(i, gi, p) if d.lower() not in self.ctx['baseline']
+                and d.lower() not in engine.BASE_PLUGINS]
+        if not deps and not engine.PATCHY.search(p.name):
+            return None
+        if not deps:
+            return None
+        if self.ctx['ignored'](p.name, self.m.steps[i].groups[gi].name):
+            return 'skip'
+        if all(self.s.env.plugin_state(d) == 'Active' for d in deps):
+            return 'patch' if p.name in self.s.sel.get((i, gi), []) else 'need'
+        return 'wait'
+
+    def _update_note(self):
+        i = self._cur()
+        if i is None:
+            return
+        need = sel = 0
+        for (gi, name), b in self._buttons.items():
+            ck = b.property('pw_chip')
+            if ck in ('need', 'patch'):
+                if b.isChecked():
+                    sel += 1
+                else:
+                    need += 1
+        self.b_need.setEnabled(need > 0)
+        extra = getattr(self, '_last_action', '')
+        self.note.setText((f'<b style="color:#d4a017">{need} needed patch{"es" * (need != 1)} not selected on this page.</b> '
+                           if need else '') + extra)
+
+    def _select_needed(self):
+        i = self._cur()
+        done, skipped = [], []
+        for gi, g in enumerate(self.m.steps[i].groups):
+            single = g.type in ('SelectExactlyOne', 'SelectAtMostOne')
+            needs = [p for p in g.plugins if self._buttons[(gi, p.name)].property('pw_chip') == 'need'
+                     and not self._buttons[(gi, p.name)].isChecked()]
+            if single and len(needs) > 1:
+                skipped += [f'{p.name} (pick one — choose yourself)' for p in needs]
+                continue
+            for p in needs:
+                b = self._buttons[(gi, p.name)]
+                if not b.isEnabled():
+                    skipped.append(f'{p.name} (locked)')
+                    continue
+                b.setChecked(True)
+                done.append(p.name)
+        self._last_action = (('Selected: ' + ', '.join(done)) if done else '') + \
+                            (('  ·  Not selected: ' + ', '.join(skipped)) if skipped else '')
+        self.ctx['auto'].extend(done)
+        self._show_step()
+
+    def _reset_page(self, previous):
+        i = self._cur()
+        self.s.defaults(i, use_previous=previous)
+        self._last_action = 'Restored your previous choices on this page.' if previous else \
+            'Reset this page to the installer\'s defaults.'
+        self._show_step()
+
+    def _preview(self, p, i, gi, ty):
+        has_img = self._set_pix(self.p_img, p.image, 240) if p.image else self._set_pix(self.p_img, self.m.image, 240)
+        if not has_img:
+            self.p_img.setText('<i>no image</i>')
+        deps = self._deps(i, gi, p)
+        need = ''.join(f'{"✔" if self.s.env.plugin_state(d) == "Active" else "✘"} {html.escape(d)}'
+                       f'{"" if self.s.env.plugin_state(d) == "Active" else " (" + self.s.env.plugin_state(d).lower() + ")"}<br>'
+                       for d in deps) or '—<br>'
+        files = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
+        shown = [v[1] for v in list(files.values())[:12]]
+        conflicts = self.ctx['conflicts']([k for k in list(files)[:25]])
+        conf = ('<br>'.join(f'{html.escape(m)}: {n} file{"s" * (n != 1)} '
+                            f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
+                if conflicts else 'none (checked the first 25 files)')
+        desc = html.escape(p.desc).replace('\n', '<br>')
+        self.p_text.setHtml(
+            f'<b>{html.escape(p.name)}</b>' + (f' <i>({TYPE_NOTE[ty]})</i>' if ty in TYPE_NOTE else '') + '<br>'
+            + (f'{desc}<br><br>' if desc else '')
+            + f'<b>Needs:</b><br>{need}'
+            + f'<b>Installs:</b> {len(files)} file{"s" * (len(files) != 1)}'
+            + (': ' + ', '.join(html.escape(x) for x in shown) + (' …' if len(files) > 12 else '') if shown else '')
+            + f'<br><b>Conflicts:</b> {conf}')
+
+    # ---------------------------------------------------------------- navigation
+    def _back(self):
+        if self.stack.currentIndex() == 1:
+            self.order = self.s.visible_steps()
+            self.pos = len(self.order) - 1
+        else:
+            self.pos -= 1
+        self._last_action = ''
+        self._show_step() if self.pos >= 0 else None
+
+    def _next(self):
+        if self.stack.currentIndex() == 1:
+            self.result_name = self.name_edit.text().strip() or self.ctx['name']
+            self.accept()
+            return
+        i = self._cur()
+        probs = self.s.problems(i)
+        if probs:
+            QMessageBox.warning(self, 'Fomod & Config Manager Installer', '\n'.join(probs))
+            return
+        self.order = self.s.visible_steps()      # later pages may appear/disappear
+        self.pos = self.order.index(i) + 1
+        self._last_action = ''
+        if self.pos >= len(self.order):
+            self._show_summary()
+        else:
+            self._show_step()
+
+    def _show_summary(self):
+        self.stack.setCurrentIndex(1)
+        for b in (self.b_need, self.b_prev, self.b_clear):
+            b.setVisible(False)
+        self.note.setText('')
+        self.b_back.setEnabled(bool(self.order))
+        self.b_next.setText('Install')
+        self.step_label.setText('<b>Summary</b>   ' + ' '.join('●' for _ in range(len(self.order) + 1)))
+        self._set_pix(self.p_img, self.m.image, 220)
+        self.p_text.setHtml('<i>Check your choices on the left, then press <b>Install</b>.</i>')
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            plan = self.s.plan()
+            files = fm.expand(plan, self.ctx['names'], self.ctx['prefix'])
+            conflicts = self.ctx['conflicts'](list(files))
+        finally:
+            QApplication.restoreOverrideCursor()
+        rows, changes = [], []
+        for st, g, sel in self.s.chosen():
+            prev = self.s.previous.get((st.lower(), g.lower()))
+            mark = ''
+            if prev is not None:
+                pl, sl = {x.lower() for x in prev}, {x.lower() for x in sel}
+                add = [x for x in sel if x.lower() not in pl]
+                rem = [x for x in prev if x.lower() not in sl]
+                if add or rem:
+                    mark = ' <b style="color:#d4a017">changed</b>'
+                    changes.append((st, g, prev, sel))
+            rows.append(f'<tr><td>{html.escape(st)}</td><td>{html.escape(g)}</td>'
+                        f'<td>{html.escape(", ".join(sel)) or "<i>none</i>"}{mark}</td></tr>')
+        ch = ''.join(f'<li>{html.escape(g)}: {html.escape(", ".join(p) or "(none)")} → '
+                     f'<b>{html.escape(", ".join(s) or "(none)")}</b></li>' for st, g, p, s in changes)
+        conf = ''.join(f'<li>{html.escape(m)}: {n} file{"s" * (n != 1)} — {"yours wins" if win else "it wins"}</li>'
+                       for m, n, win in conflicts[:15])
+        auto = self.ctx['auto']
+        self.summary.setHtml(
+            f'<h3>Ready to install "{html.escape(self.name_edit.text())}"</h3>'
+            f'<p>{len(files)} files will be installed.'
+            + (f' Selected by "Select needed patches": {html.escape(", ".join(auto))}.' if auto else '') + '</p>'
+            + (f'<p><b>Changed since last time:</b><ul>{ch}</ul></p>' if ch else
+               ('<p>Same choices as last time.</p>' if self.s.previous else ''))
+            + (f'<p><b>Files also provided by other mods:</b><ul>{conf}</ul></p>' if conf else
+               '<p>No file conflicts with your other mods.</p>')
+            + '<p><b>Your choices:</b></p><table border=0 cellspacing=4>'
+            + '<tr><th align=left>Page</th><th align=left>Group</th><th align=left>Selected</th></tr>'
+            + ''.join(rows) + '</table>')
+        self._summary_changes = changes
+
+
+# --------------------------------------------------------------------------- MO2 plugin
+class PatchWatchInstaller(mobase.IPluginInstallerSimple):
+    def __init__(self):
+        super().__init__()
+        self._org = None
+        self._archive = ''
+        self._current = None
+        self._reinstall = False
+        self._pending = None
+
+    def init(self, organizer):
+        self._org = organizer
+        return True
+
+    def name(self):
+        return engine.KEY + ' Installer'
+
+    def localizedName(self):
+        return 'Fomod & Config Manager Installer'
+
+    def author(self):
+        return 'Reiji_Kishigami & Claude'
+
+    def description(self):
+        return 'FOMOD installer that remembers your choices and shows which patches you need.'
+
+    def version(self):
+        return mobase.VersionInfo(2, 0, 0, mobase.ReleaseType.FINAL)
+
+    def settings(self):
+        return [mobase.PluginSetting('enabled', 'Use Fomod & Config Manager for FOMOD installers', True)]
+
+    def isActive(self):
+        return bool(self._org and self._org.pluginSetting(self.name(), 'enabled'))
+
+    def priority(self):
+        return 1000          # ahead of MO2's built-in FOMOD installer
+
+    def isManualInstaller(self):
+        return False
+
+    def isArchiveSupported(self, tree):
+        try:
+            for e in tree:
+                if e.isDir() and e.name().lower() == 'fomod' and e.find('ModuleConfig.xml'):
+                    return True
+            dirs = [e for e in tree if e.isDir()]
+            if len(dirs) == 1:
+                f = dirs[0].find('fomod/ModuleConfig.xml')
+                return f is not None
+        except Exception:
+            return False
+        return False
+
+    def onInstallationStart(self, archive, reinstallation, current_mod):
+        self._archive = archive
+        self._reinstall = reinstallation
+        self._current = current_mod
+        self._pending = None
+
+    def onInstallationEnd(self, result, new_mod):
+        try:
+            if result == mobase.InstallResult.SUCCESS and new_mod is not None and self._pending:
+                rec = self._pending
+                new_mod.setPluginSetting(engine.KEY, 'choices', json.dumps(rec, ensure_ascii=False))
+                engine.act('write', os.path.join(new_mod.absolutePath(), 'meta.ini'),
+                           f'Saved your installer choices ([Plugins] {engine.KEY}\\choices)')
+                SHARED['records'][new_mod.name()] = rec
+        except Exception as e:
+            tool = SHARED.get('tool')
+            if tool:
+                tool._history.add('Fomod & Config Manager Installer: could not save choices', [str(e)])
+        self._pending = None
+
+    # ---------------------------------------------------------------- install
+    def install(self, name, tree, version, nexus_id):
+        try:
+            return self._install(name, tree)
+        except Exception as e:
+            import traceback
+            msg = f'{e}\n\n{traceback.format_exc()[-1500:]}'
+            tool = SHARED.get('tool')
+            if tool:
+                tool._history.add(f'Fomod & Config Manager Installer error: {name}', [str(e)])
+            r = QMessageBox.question(self._parentWidget(), 'Fomod & Config Manager Installer',
+                                     f'Fomod & Config Manager couldn\'t run this installer:\n{msg}\n\n'
+                                     'Use MO2\'s normal installer instead?')
+            if r == QMessageBox.StandardButton.Yes:
+                return mobase.InstallResult.NOT_ATTEMPTED
+            return mobase.InstallResult.FAILED
+
+    def _install(self, name, tree):
+        files = walk_tree(tree)
+        prefix, mc_path, info_path = find_fomod(files)
+        if mc_path is None:
+            return mobase.InstallResult.NOT_ATTEMPTED
+        want = [files[mc_path]] + ([files[info_path]] if info_path else [])
+        paths = self._manager().extractFiles(want, True)
+        engine.act('read', self._archive or str(name), 'Installer: read ModuleConfig.xml'
+                   + (' + info.xml' if info_path else '') + f' (MO2 temp: {os.path.dirname(paths[0])})')
+        with open(paths[0], 'rb') as f:
+            raw = f.read()
+        module = fm.parse(raw)
+        info = {}
+        if info_path and len(paths) > 1:
+            with open(paths[1], 'rb') as f:
+                info = fm.parse_info(f.read())
+        names = list(files)
+
+        # images, extracted in one go
+        img_paths = {pl.image for st in module.steps for g in st.groups for pl in g.plugins if pl.image}
+        if module.image:
+            img_paths.add(module.image)
+        lower = {p.lower(): p for p in files}
+        img_entries, img_keys = [], []
+        for ip in img_paths:
+            real = lower.get((prefix + ip).lower()) or lower.get(ip.lower())
+            if real:
+                img_entries.append(files[real])
+                img_keys.append(ip.lower())
+        images = {}
+        if img_entries:
+            try:
+                got = self._manager().extractFiles(img_entries, True)
+                images = dict(zip(img_keys, got))
+                engine.act('read', self._archive or str(name), f'Installer: read {len(got)} option images (MO2 temp)')
+            except Exception:
+                images = {}
+
+        # plugin states / game info
+        pl = self._org.pluginList()
+
+        def plugin_state(n):
+            try:
+                st = pl.state(n)
+            except Exception:
+                return 'Missing'
+            if st == mobase.PluginState.ACTIVE:
+                return 'Active'
+            if st == mobase.PluginState.INACTIVE:
+                return 'Inactive'
+            return 'Missing'
+        game = self._org.managedGame()
+        try:
+            gv = game.gameVersion()
+        except Exception:
+            gv = ''
+        try:
+            gdir = game.gameDirectory().absolutePath()
+            skse = any(os.path.exists(os.path.join(gdir, x)) for x in ('skse64_loader.exe', 'sksevr_loader.exe',
+                                                                        'skse_loader.exe'))
+        except Exception:
+            skse = True
+        env = fm.Env(plugin_state, gv, skse)
+
+        # previous choices: saved record, else worked out from the installed files
+        previous, prev_source = {}, ''
+        mod_name = self._current.name() if (self._reinstall and self._current is not None) else str(name)
+        mods_path = self._org.modsPath()
+        rec = SHARED['records'].get(mod_name)
+        if rec is None and self._current is not None:
+            try:
+                raw_rec = self._current.pluginSetting(engine.KEY, 'choices', '')
+                for old in engine.OLD_NAMES:
+                    raw_rec = raw_rec or self._current.pluginSetting(old, 'choices', '')
+                parsed = engine.parse_record(raw_rec) if raw_rec else None
+                rec = parsed['rec'] if parsed else None
+            except Exception:
+                rec = None
+        if rec is None:
+            meta = engine.read_meta(os.path.join(mods_path, mod_name))
+            rec = meta['choices']['rec'] if meta.get('choices') else None
+        if rec is None and self._current is not None and os.path.isdir(os.path.join(mods_path, mod_name)):
+            try:
+                have = set()
+                base = os.path.join(mods_path, mod_name)
+                for r, ds, fs in os.walk(base):
+                    for x in fs:
+                        have.add(engine.norm(os.path.relpath(os.path.join(r, x), base)))
+                rec, _ = engine.infer_record(raw, names, have)
+            except Exception:
+                rec = None
+        if rec:
+            previous = fm.previous_from_record(rec)
+            prev_source = rec.get('source', '')
+        session = fm.Session(module, env, previous)
+
+        # baseline deps: plugins most options require (the installer's own main plugin)
+        from collections import Counter
+        allp = [p for st in module.steps for g in st.groups for p in g.plugins]
+        freq = Counter(d.lower() for p in allp for d in set(p.file_deps()))
+        baseline = {d for d, c in freq.items() if len(allp) >= 4 and c >= 0.6 * len(allp)}
+        tool = SHARED.get('tool')
+        ign = tool._store.ignores() if tool else []
+        # masters read from the patch plugins inside the archive (Fomod & Config Manager's index)
+        known_deps = {}
+        if tool and self._archive and os.path.exists(self._archive):
+            try:
+                res = tool._scanner.cached(self._archive) or {}
+                for o in res.get('options', []):
+                    known_deps[(o['group'].lower(), o['option'].lower())] = o['deps']
+            except Exception:
+                pass
+
+        def ignored(option, group):
+            o, g = option.lower(), group.lower()
+            return any(m == mod_name.lower() and opt in (o, '*', g) for m, opt, r in ign)
+
+        # conflicts: which enabled mods already have these files
+        ml = self._org.modList()
+        try:
+            order = [m for m in ml.allModsByProfilePriority()
+                     if ml.state(m) & mobase.ModState.ACTIVE and not m.endswith('_separator') and m != mod_name]
+        except Exception:
+            order = []
+        my_pos = len(order) + 1
+        if self._reinstall:
+            try:
+                my_prio = ml.priority(mod_name)
+                my_pos = sum(1 for m in order if ml.priority(m) < my_prio)
+            except Exception:
+                pass
+
+        def conflicts(targets):
+            hits = {}
+            for idx, m in enumerate(order):
+                base = os.path.join(mods_path, m)
+                for t in targets:
+                    if os.path.exists(os.path.join(base, t)):
+                        hits.setdefault((idx, m), 0)
+                        hits[(idx, m)] += 1
+            return [(m, n, idx < my_pos) for (idx, m), n in sorted(hits.items(), key=lambda kv: -kv[1])]
+
+        ctx = {'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
+               'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
+               'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
+        dlg = InstallerDialog(self._parentWidget(), module, session, info, ctx)
+        res = dlg.exec()
+        if res == InstallerDialog.USE_MO2:
+            return mobase.InstallResult.NOT_ATTEMPTED
+        if res != QDialog.DialogCode.Accepted:
+            return mobase.InstallResult.CANCELED
+
+        new_name = dlg.result_name
+        if new_name and new_name != str(name):
+            try:
+                name.update(new_name, mobase.GuessQuality.USER)
+            except Exception:
+                pass
+
+        plan = session.plan()
+        mapping = fm.expand(plan, names, prefix)
+        out = tree.createOrphanTree()
+        for key, (src, tgt) in mapping.items():
+            e = files.get(src)
+            if e is None:
+                continue
+            out.copy(e, tgt, mobase.IFileTree.InsertPolicy.REPLACE)
+        rec = session.record(os.path.basename(self._archive or ''))
+        self._pending = rec
+        lines = [f'{len(mapping)} files from {len(session.chosen())} choice groups']
+        if ctx['auto']:
+            lines.append('Selected by "Select needed patches": ' + ', '.join(f'"{a}"' for a in ctx['auto']))
+        for st, g, p, s in getattr(dlg, '_summary_changes', []):
+            lines.append(f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}')
+        SHARED['last'] = {'mod': new_name or str(name), 'lines': lines, 'record': rec}
+        engine.act('write', os.path.join(self._org.modsPath(), new_name or str(name)),
+                   f'Installer: MO2 installs {len(mapping)} files from {os.path.basename(self._archive or "")}')
+        return out

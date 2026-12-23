@@ -1,0 +1,412 @@
+# Fomod & Config Manager — MO2 plugin
+
+**Version 2.0.0** (formerly *Fomod & Config Manager* and *Patch Watch*) · for Mod Organizer 2.5.x (Skyrim SE / AE, tested layout: 1.6.1170)
+
+Fomod & Config Manager is a **FOMOD installer and patch manager** for MO2:
+
+- It **installs FOMOD mods itself**, remembers every choice you make, and brings
+  those choices back when you reinstall.
+- It shows, right inside the installer, which options are **patches for mods you
+  have** and lets you select them all with one button.
+- It keeps track of patch options across all your installers. Add a mod that some
+  *other* installer has a patch for, and it tells you which installer to rerun,
+  and reruns it in one click.
+- It lists your **preference choices** (armor replacers, body, textures) and
+  warns when another mod overrides them.
+- It **checks mods** for missing masters, wrong-version SKSE DLLs and misplaced KID files.
+- It keeps a **readable history** of everything.
+
+Written from the public FOMOD format. It doesn't need FOMOD Plus (uninstall it).
+
+---
+
+## What it does
+
+| Feature | What you see |
+|---|---|
+| **Fomod & Config Manager Installer** | Opens for every FOMOD mod. Pages with images and descriptions, a preview of what each option needs / installs / conflicts with, your previous picks highlighted in purple (↺ last time), gold **Needs patch** blocks, **Select needed patches**, and a summary page before Install. |
+| **Remembers choices** | Saved in each mod's `meta.ini` (`[Plugins] Fomod and Config Manager\choices`). Restored automatically on reinstall. Mods installed before Fomod & Config Manager get their choices **worked out from their installed files** on first start. |
+| **FOMODs tab** | Every FOMOD mod, one row each, with **[Reinstall mod]**. Mods needing a patch sit in **Mods to patch**; the rest in **Everything else (A–Z)**. Click ▶ to see each option. |
+| **All patch options** | Every patch option across all installers: search, status filters, a plain-English **Why** column, a details panel, **Group by** List / Installer / **Patch for**. |
+| **Preferences** | Every non-patch choice: what you picked, the alternatives, and whether a later mod **overrides** your pick. **Change choices** reopens the installer. |
+| **Config files** | Every settings file in your mods and Overwrite, with **which mods it affects** (and why). Double-click to edit. |
+| **Config editor** | Line numbers, find, JSON/TOML check, **Save** with an automatic backup first, full **version history** with differences and **Restore**. |
+| **Mod checks** | Missing masters, SKSE DLL version, KID file folder, installer read. After each install, or every mod with **Check all mods now**. |
+| **Storage** | Every file and folder Fomod & Config Manager reads or writes: location, purpose, last read/write, size, and a full **activity log**. |
+| **Automatic triggers** | Runs after every install and whenever plugins (`.esp` / `.esm` / `.esl`) are enabled or disabled. |
+| **History** | A Markdown file: installs, choices (and what changed), patches found, reinstalls, checks, ignores. |
+| **Ignore list** | Hide options you never want (VR files, alternatives you chose not to use). |
+
+### Status meanings
+
+Each status is a coloured block. Hover it for the explanation; a **legend** sits
+above the tables (click a chip to show only that status).
+
+| Colour | Status | Meaning |
+|---|---|---|
+| 🟨 Gold | **Needs patch** | Mods detected, but the patch isn't installed. Reinstall and select this option. |
+| ⬜ Grey | Not needed yet | The mod this patch is for isn't installed or enabled. Nothing to do. |
+| 🟩 Green | Installed | Patch is installed (saved choice, or its files are in the mod folder). |
+| 🟦 Teal | Other option picked | Pick-one choice; you selected a different option. Fine as is. |
+| 🔷 Blue | Skipped | On your ignore list (your reason shown on hover). |
+| 🟪 Purple | Unclear | Looks like a patch, but the installer doesn't say what it needs. Check yourself. |
+
+How Fomod & Config Manager knows what a patch is for: the installer's own conditions, plus
+the **masters of the patch plugins inside the download** (it reads them without
+installing anything).
+
+---
+
+## Installation
+
+1. **Close Mod Organizer 2.**
+2. **Uninstall FOMOD Plus** if you have it: delete its files from the instance's
+   `plugins` folder (`fomod_plus_installer.dll`, `fomod_plus_scanner.dll`, and its
+   folder if present). Fomod & Config Manager replaces it. Its old saved data in `meta.ini`
+   is simply ignored.
+3. Copy the **`fomod_config_manager`** folder into the instance's **`plugins`** folder:
+   ```
+   <MO2 instance>\plugins\fomod_config_manager\__init__.py
+   <MO2 instance>\plugins\fomod_config_manager\engine.py
+   <MO2 instance>\plugins\fomod_config_manager\fomod.py
+   <MO2 instance>\plugins\fomod_config_manager\installer.py
+   <MO2 instance>\plugins\fomod_config_manager\editor.py
+   <MO2 instance>\plugins\fomod_config_manager\README.md
+   ```
+   Repeat for every instance you use. Each instance loads its own plugins.
+   (Or unzip **Fomod and Config Manager 2.0.zip** into the instance folder: it contains
+   `plugins\fomod_config_manager\`.)
+4. Start MO2. You get two things:
+   - **Tools menu → Fomod & Config Manager**: the window with the tabs.
+   - **Fomod & Config Manager Installer**: opens by itself whenever you install a FOMOD mod.
+5. **First start takes longer** (up to a minute or two on a big list). Fomod & Config Manager
+   reads every FOMOD download once and works out the choices of the mods you
+   already have. The **History** tab then shows *"Saved FOMOD choices for
+   existing mods"*. After that, starts are quick (everything is cached).
+
+**Requirements:** MO2 2.5.x with its built-in Python support (standard).
+`.zip` needs nothing. For `.7z` / `.rar` Fomod & Config Manager uses Windows' built-in `tar.exe`, or
+**7-Zip** if installed (`C:\Program Files\7-Zip`). **Installing 7-Zip is
+recommended**: it reads big solid `.7z` files much faster.
+
+---
+
+## The installer
+
+```
+┌ Fomod & Config Manager Installer — Lux (patch hub) 7.2 ───────────────────────────────┐
+│ Install as: [Lux (patch hub)        ]     ↺ Restored your previous choices │
+│ Step 2 of 4: Quest & expansion patches  ● ● ○ ○ ○                          │
+│ ┌ Quest mods (pick any) ─────────────┐  ┌ preview ───────────────────────┐ │
+│ │ ☑ Clockwork        Patch ✓  ↺      │  │ [option image]                 │ │
+│ │ ☐ Aethernautics    Not needed yet  │  │ Lux - Clockwork                │ │
+│ │ ☐ Myrwatch         Needs patch     │  │ Needs: ✔ Clockwork.esp         │ │
+│ └────────────────────────────────────┘  │ Installs: 4 files: …           │ │
+│                                          │ Conflicts: none                │ │
+│ [Select needed patches] [Restore previous] [Installer defaults]            │
+│ [Use MO2's normal installer]                       [Back] [Next] [Cancel]  │
+└────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Hover an option** to preview it: image, description, what it **needs**
+  (✔ / ✘ for each plugin), what it **installs**, and **conflicts** with your other
+  mods (and which one wins).
+- **Blocks next to options:** 🟨 **Needs patch** (you have the mod, not selected) ·
+  🟩 **Patch ✓** (selected) · ⬜ **Not needed yet** · 🔷 **Skipped** (ignore list).
+  Notes like *(recommended)*, *(required)*, *(not usable)* come from the installer.
+- **Purple** text with a **↺ last time** tag marks what you picked last time. On a reinstall your previous choices are
+  already selected. The header says whether they were saved by the installer
+  or worked out from your files.
+- **Select needed patches**: selects every gold option on the page and says what
+  it did. It skips locked options, and "pick one" groups with more than one
+  needed patch (you choose those).
+- **Restore previous** / **Installer defaults**: reset the current page.
+- **Pages that only appear for certain choices** appear/disappear as you choose.
+- **Summary page** before Install: file count, **what changed since last time**,
+  files also provided by other mods (who wins), and every choice.
+- **Use MO2's normal installer**: hands this mod to MO2's built-in FOMOD
+  installer instead. If Fomod & Config Manager ever hits an error, it offers this too.
+- **Install as:** rename the mod before installing. MO2 then asks
+  Merge / Replace / Rename as usual if it already exists (choose **Replace**).
+
+Everything you chose is logged in the history, e.g.
+`🎨 Steel Plate: Vanilla version → Amidianborn version` and
+`Selected by "Select needed patches": "Clockwork"`.
+
+---
+
+## Using it
+
+### Layout (every tab)
+Every tab works the same way: **a list on the left, the selected item's details on the
+right, and action buttons in a bar underneath** (they light up when they apply).
+- **★ Favourites:** click ☆ on any left-list row (or right-click → *Add to favourites*).
+  Favourites are pinned in a **★ Favourites** section at the top of every tab's list.
+- **Search** above each tab filters its lists. Drag the divider between the panes to resize.
+- Right-click a mod in a left list: favourite, *Reinstall mod*, *Show config files*, *Open mod folder*.
+
+| Tab | Left list | Right side | Buttons |
+|---|---|---|---|
+| FOMODs | Mods (*Mods to patch* / *Everything else*) with their status | That mod's patch options: page → group, patch for, status, why | Reinstall mod · Skip option… · Config files |
+| All patch options | Groups: *Patch for* (which mod) or *Installer* | Options in the group + a details panel (page, requirements ✔/✘, files, description) | Reinstall mod · Skip option… |
+| Preferences | Mods (or categories), with ⚠ overridden counts | Choices; below, the **files** of the selected choice: yours (loses) vs actual (loads) | View yours · Edit actual · Compare · Open folder · Open BodySlide · Edit config · Change choices |
+| Config files | Mods with config files | Files: location, type, conflict, affects… | Edit · Compare · Open folder |
+| Mod checks | Mods (*Problems* / *OK*) | Checks with results and what to do | Fix · Fix all KID files · Edit file · Check all mods now |
+| Storage | Every place Fomod & Config Manager reads/writes (+ *All activity*) | Activity for that place | Open file · Open folder |
+
+
+### After installing a mod
+Fomod & Config Manager scans automatically. If the new mod unlocks patches in other
+installers, the window opens on **FOMODs**:
+
+```
+Mod / option                        Patch for          Status
+▼ Mods to patch (2)
+    ▶ B.O.O.B.I.E.S.                Asuras Guard.esp   [Needs patch · 1]   [Reinstall mod]
+    ▶ JK's Skyrim Patch Collection  Clockwork.esp      [Needs patch · 1]   [Reinstall mod]
+▼ Everything else (A–Z) (4)
+    ▶ AIT                                              [Up to date]        [Reinstall mod]
+      Community Shaders                                [No patch options]  [Reinstall mod]
+    ▼ Lux                                              [Up to date]        [Reinstall mod]
+        Lux - Aethernautics         —                  [Not needed yet]
+        Lux - Clockwork             Clockwork          [Installed]
+```
+
+Both section headers fold away with ▼ / ▶ and remember how you left them while
+MO2 is running. Patched mods move from *Mods to patch* into their A–Z spot.
+
+Mod-level status: **Needs patch · N** (gold), **Up to date** (green — nothing
+needed), **No patch options** (grey — only regular choices like textures or sizes).
+To skip an option, expand the mod, select the option row, press **Ignore selected…**.
+
+**To add a needed patch:**
+1. Press **Reinstall mod**.
+2. MO2 asks *Merge / Replace / Rename* → choose **Replace**.
+3. The Fomod & Config Manager Installer opens with your previous choices already selected (↺).
+4. On the page with the gold **Needs patch** option, press **Select needed patches**
+   (or select it yourself), then **Next** through to the summary and **Install**.
+5. Fomod & Config Manager rescans, checks the patch is now installed, and logs it
+   (`✅ "Clockwork" installed`).
+
+If one installer has several new patches, one reinstall covers all of them.
+
+### All patch options tab
+Every patch option inside every FOMOD you've installed, across all mods.
+- **Search** by mod, option or the mod a patch is for.
+- **Counts** per status — click one to show only those (click again to clear).
+- **Group by**:
+  - **List** — one flat list, Needs patch first.
+  - **Installer** — grouped by the mod whose FOMOD holds the option.
+  - **Patch for** — grouped by the mod each patch is for (the MO2 origin of the
+    plugins it needs). Answers *"I just added Clockwork — what patches exist for it?"*
+    A patch needing two mods appears under both.
+  Groups with a needed patch sort first; each group folds with ▼ / ▶.
+- **Why** column — e.g. *"Needs Aethernautics.esp: not installed or not enabled"*,
+  *"You picked "Lux Orbis - Full" in this group"*.
+- **Details panel** (select a row): installer page and group (pick one / pick any…),
+  each requirement ✔/✘, files it installs, the option's description, and
+  **Reinstall mod** / **Skip this option…** buttons.
+
+### Preferences tab
+The choices you made that **aren't patches**: armor replacers, body type,
+texture size, colours, outfits, physics presets.
+
+| Column | Meaning |
+|---|---|
+| Page / group | Where it is in the installer (hover: group type and category) |
+| You picked | ● your choice. *Italic* = no saved choices for this mod: worked out from its files (or their **sizes**, when every option installs the same file names) |
+| Other options | ○ the alternatives (hover: their descriptions) |
+| Used by | 🟦 **BodySlide** (files in `CalienteTools\BodySlide\`) · 🟪 **CBPC physics** (CBPC config text) · 🟪 **SMP physics** (SMP/FSMP `.xml`) |
+| Status | see below |
+| Actual file | What really loads, e.g. *"1 file from CBPC Configs"* (hover for the list) |
+
+**Status:**
+🟩 **Active** — your pick loads ·
+🟧 **Overridden** — a mod later in your list replaces it ·
+⬜ **Replaced (expected)** — a tool output (BodySlide Output, Pandora…) replaces it, which is its job ·
+🩷 **Physics** — a physics preset (hover for what was picked) · 🟧 **Physics · overridden** ·
+⬜ **Not chosen** — optional extra you skipped ·
+🟪 **Can't tell** — no saved choices and the files don't show which one.
+
+**Overridden rows expand (▶) into one line per replaced file:**
+`yours: CBBE 3BA ✗ loses` → `actual: CBPC Configs ✓ wins`, with a **File** menu button:
+*View your copy* (read-only) · *Edit the copy that loads* (backed up first) ·
+*Compare* (red/green for text files, size and date for meshes/textures) ·
+*Open folder* · *Open BodySlide*.
+
+**Row buttons:** **Open BodySlide** (BodySlide rows) starts BodySlide through MO2 so it
+sees your mods, and copies the preset/option name to the clipboard so you can find
+it in BodySlide's list (BodySlide can't be told to open a specific preset). **Edit
+config** (physics rows) opens the physics file the game actually uses.
+**Change choices** (per mod) reopens the installer with your choices restored.
+
+- **Show:** All / Overridden only. **Group by:** Mod / Category (BodySlide, CBPC
+  physics, SMP physics, armor & outfits, texture size, …).
+- The override check runs in the background when you open the tab.
+- Limits: loose files only (files inside a `.bsa` aren't compared). Option images
+  aren't shown here (the installer shows them).
+
+### Keeping your place
+- Lists never jump: after a rescan or reinstall, the scroll position, open/closed
+  groups and selected row are kept.
+- **Cancelling** a reinstall (or Change choices) changes nothing and doesn't rebuild anything.
+- While a mod is reinstalling, its rows are highlighted **blue** (*⏳ Reinstalling now…*);
+  afterwards they stay **green** (*✓ Just changed*) until the next reinstall.
+
+### Columns (every table)
+- **Drag a column edge**: only the two columns beside it change; the right edge
+  stays against the border (no sideways scrolling). A column can't shrink below
+  what its status blocks/buttons need.
+- **Resizing the window** stretches the wide text columns; narrow ones keep their width.
+- Widths are remembered (as proportions) in `ui - <instance>.json`.
+  Right-click a header → **Fit columns to contents** to reset.
+
+### Config files tab
+**Pick a mod on the left; its settings files fill the table on the right.**
+
+- **Left list:** every mod with config files and how many. Click **☆** (or right-click
+  → *Add to favourites*) to pin a mod to the top as a **★ favourite**. Favourites are
+  saved with the window layout.
+- Every mod in the list shows its file count. An orange ⚠ means one of
+  its files loses a conflict; a green ✓ means it only wins. **List mods by Affected
+  mod** instead lists the mods that are *changed by* config files. Picking *TrueHUD*,
+  for example, shows every file anywhere that changes it.
+- **Right table:**
+
+| Column | Meaning |
+|---|---|
+| File | File name (hover: full path) |
+| Location | Folder inside the mod (`SKSE/Plugins/`, `MCM/Settings/`, `KeywordItemDistributor/`, *(mod root)*) |
+| Type | SKSE plugin settings, MCM settings, CBPC physics, Community Shaders feature, Plugin INI, KID / SPID / FLM rules… |
+| Conflict | **✓ wins over → *mod*** (row in **green**: this copy is the one the game uses) or **✗ loses to → *mod*** (row in **orange**: another copy replaces it). **Click it** to jump to the other half of the pair. |
+| Affects | Which mods the file changes, and why (hover): the DLL it configures, the MCM it belongs to, the plugins a rule file names |
+| In mod | Where the file lives |
+| Last edited | When you last saved it in the editor |
+
+- **Edit** (or double-click) opens the editor. **Compare** shows this copy against the
+  other half of its conflict. **Open folder** opens the file's folder.
+- **File types:** a tick per extension (`.ini`, `.toml`, `.yaml`, `.yml`, `.cfg`, `.json`,
+  `.txt`, `.xml`, `.jslot`) with its count. Untick to hide that type; **All** / **None**
+  set them all. Remembered between sessions.
+- **Show:** ☑ Settings (`.ini`, `.toml`, `.yaml`, `.cfg`, CBPC physics) · ☑ Distributor
+  rules (KID / SPID / FLM / `_DISTR`) · ☐ Other files (translations, JSON/XML data,
+  presets, Nemesis lists: off by default).
+- Right-click a mod in **FOMODs** or **Preferences** → *Show config files*.
+
+### Config editor
+Double-click a file (Config files tab, or a file row in Mod checks).
+
+- Line numbers, **Find** (Ctrl+F), **Save** (Ctrl+S), **Revert**.
+- `.json` / `.toml` are checked as you type. Saving a broken file asks first.
+- **Before every save the current file is backed up** to
+  `<data>\backups\<mod>\<file>\`. The first backup is the original.
+- **History:** every version with time and lines changed. Select one to see the
+  differences (red/green). **Restore this version** backs up the current file first,
+  so nothing is ever lost.
+- If something else changed the file while it was open, you're asked before saving.
+- Saves and restores go into the history and the activity log.
+
+### Storage tab
+Complete transparency: **every file and folder Fomod & Config Manager reads or writes**.
+
+| Column | Meaning |
+|---|---|
+| What / Location | e.g. *Installer index (cache)* → `tools\Fomod and Config Manager\cache.json` |
+| Access | read, write, read only… |
+| Last read / Last write | this session |
+| Size | file size, or item count for folders |
+
+Hover **What** for what it's for. Double-click a row to open its folder.
+**Activity** below lists every read / write / move / backup / restore with the exact
+file and reason (*This session*, or *All* from the activity log file). Routine
+scans are one summary line each (e.g. *"read 245 meta.ini files; file lists of
+2 mods re-read"*), not thousands of lines.
+
+### Speed (caching)
+- **Mod file lists are remembered.** A mod is re-read only when installed,
+  reinstalled or removed through MO2. Ticking plugins just re-checks statuses.
+- **Results are saved** to `results - <instance>.json`. The window opens instantly at
+  MO2 start, then updates in the background. The status bar shows *"Updated 15:02"*.
+- Tabs are built only when you open them. All scans, override checks, config
+  indexing and *Check all mods* run in the background, so MO2 stays usable.
+- **Full rescan** re-reads everything. Use it after changing mod files outside MO2.
+
+### Ignoring
+Select option rows (FOMODs or All patch options tab) → **Ignore selected…** → type a reason. Stored in `ignore.txt`
+as `installer | option | reason`. In the option field you can also write a
+**group name** (ignores the whole group) or `*` (ignores every option of that
+installer). Delete a line to un-ignore.
+
+### History
+**History** tab, or **Open history file**. Default location:
+`<project>\Fomod and Config Manager History - <instance>.md` (newest first).
+
+---
+
+## Settings (Settings → Plugins)
+
+**Fomod & Config Manager**
+
+| Setting | Default | Notes |
+|---|---|---|
+| `data_folder` | auto | Holds `cache.json` (installer index) and `ignore.txt`. Auto = `<project>\tools\Fomod and Config Manager` when the instance lives in an `Instances` folder, else `<instance>\Fomod and Config Manager`. Instances pointing at the same folder share the index and ignore list. |
+| `history_file` | auto | Auto = `<project>\Fomod and Config Manager History - <instance>.md` |
+| `popup_on_change` | on | Open the window automatically when new patches appear. |
+| `check_installs` | on | Mod checks after each install. |
+| `game_version` | auto | Used for the DLL check. Auto asks MO2 (e.g. `1.6.1170.0`). |
+
+**Fomod & Config Manager Installer**
+
+| Setting | Default | Notes |
+|---|---|---|
+| `enabled` | on | Off = MO2's built-in FOMOD installer handles FOMOD mods again. |
+
+---
+
+## Limits
+
+- **Worked-out choices** (mods installed before Fomod & Config Manager) come from the files
+  in the mod folder. Usually exact. When two "pick one" options install the same
+  files, Fomod & Config Manager can't tell them apart and uses the installer's defaults for
+  that group (noted in the history). After one reinstall the choices are exact.
+- **Huge downloads** (over 1.2 GB, not `.zip`) aren't re-read at startup (too slow).
+  Their choices are recorded the first time you reinstall them.
+- **Options on hidden pages** (pages that only show after certain choices) can only
+  be selected after making that choice.
+- **The original download must still be in your downloads folder** to reinstall.
+- Patches that are **separate downloads** can't be found. The scan only knows
+  installers you've downloaded.
+- Overrides are compared as loose files (like MO2's conflict view). Files packed
+  inside a `.bsa` aren't compared.
+
+---
+
+## Renamed (Patch Watch → Fomod & Config Manager → Fomod & Config Manager)
+On first start, Fomod & Config Manager moves its data from the old `tools\FOMOD Manager\`
+(or `tools\Patch Watch\`) folder to `tools\Fomod and Config Manager\`, renames the
+history and activity files, copies each mod's saved choices to
+`[Plugins] Fomod and Config Manager\choices` (the old entry stays, unused), and keeps
+your settings. All of it is logged in the history and the activity log.
+
+File and folder names spell out "and" because some tools mishandle `&` in paths.
+
+## Uninstall
+Close MO2, delete `plugins\fomod_config_manager\`. Optionally delete the data folder and
+history file. Your mods keep working. MO2's built-in FOMOD installer takes over.
+The saved choices stay in each `meta.ini` (harmless) and come back if you reinstall
+Fomod & Config Manager.
+
+## Files
+| File | Purpose |
+|---|---|
+| `__init__.py` | MO2 tool plugin + window |
+| `installer.py` | MO2 installer plugin + installer window |
+| `editor.py` | Config editor (backups, history, diff, restore) |
+| `fomod.py` | FOMOD format: parsing, conditions, what to install (no MO2 dependency) |
+| `engine.py` | Scanning, checks, choice records, history (no MO2 dependency) |
+| `<data>\cache.json` | Installer index (rebuilt automatically; safe to delete) |
+| `<data>\ignore.txt` | Your ignore list |
+| `<data>\results - <instance>.json` | Last results (window opens instantly at start) |
+| `<data>\backups\` | Config editor backups (one folder per file, with `index.json`) |
+| `Fomod and Config Manager Activity - <instance>.md` | Every read / write / move / backup Fomod & Config Manager did |
+| `Fomod and Config Manager History - <instance>.md` | Readable history |

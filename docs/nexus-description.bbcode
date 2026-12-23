@@ -1,0 +1,93 @@
+[center][size=6][b]Fomod & Config Manager[/b][/size]
+[size=3][i]A FOMOD installer for Mod Organizer 2 that remembers your choices, tells you when a patch you need is waiting in a mod you already installed, and puts every mod's config files in one place with a safe, backed-up editor.[/i][/size][/center]
+
+[line]
+
+[size=5][b]Why?[/b][/size]
+You install a big patch hub, pick the patches for the mods you have, and move on. Fifty mods later, you install one of the mods that hub had a patch for... and never go back. Fomod & Config Manager watches for that. Every time you install, remove or enable something, it re-checks every FOMOD you own and tells you which ones now have a patch you need.
+
+No FOMOD Plus needed. Fomod & Config Manager has its own installer, built from the public FOMOD format.
+
+[line]
+
+[size=5][b]Features[/b][/size]
+
+[size=4][b]The installer[/b][/size]
+[list]
+[*]Remembers what you picked. Reinstall a mod and last time's choices are already selected and shown in [color=#8e44ad][b]purple[/b][/color].
+[*]For mods you installed before Fomod & Config Manager, it works out what you picked from the files you have.
+[*]Patch options are marked: [color=#d4a017][b]Needs patch[/b][/color], [b]Patch ✓[/b], [b]Not needed yet[/b].
+[*][b]Select needed patches[/b] ticks every patch you need on a page and tells you what it changed.
+[*]Hover any option to see what it needs, which files it installs and what they conflict with.
+[*]A summary page before Install, including what changed since last time.
+[*]Prefer MO2's own installer for a mod? One button hands it back.
+[/list]
+
+[size=4][b]FOMODs tab[/b][/size]
+Every mod you installed with a FOMOD, with the ones that need a patch at the top. Pick one to see each patch option, what it's for and why it is or isn't needed. [b]Reinstall mod[/b] opens the installer with your choices restored.
+
+[size=4][b]All patch options[/b][/size]
+Every patch option in every FOMOD you own, grouped by the mod it patches or by installer. Search "Rare Curios" and see every installer that has a patch for it.
+
+[size=4][b]Preferences[/b][/size]
+The choices that aren't patches: body type, armor style, texture size, physics presets. See which of your picks are [color=#e67e22][b]overridden[/b][/color] by a mod lower in your list, file by file, with your copy next to the one the game loads. Compare them, open BodySlide, or change your choices.
+
+[size=4][b]Config files[/b][/size]
+The .ini, .toml, .yaml and distributor files your mods ship, linked to the mods and DLLs they affect. Conflicts are paired: the [color=#3c9a4a]winning[/color] copy and the [color=#e67e22]losing[/color] copy. Filter by file type, star the mods you edit often.
+
+[size=4][b]Built-in config editor[/b][/size]
+Line numbers, find, JSON/TOML checking. The original is backed up before your first save, every saved version is kept, and you can compare or restore any of them.
+
+[size=4][b]Mod checks[/b][/size]
+Runs after each install and catches common "crashes on launch" and "mod does nothing" causes: missing masters, SKSE DLLs built for another game version, KID files in the wrong folder, installers that couldn't be read.
+
+[size=4][b]Storage: nothing hidden[/b][/size]
+Every file and folder Fomod & Config Manager reads or writes, when, and why, with a full activity log. Plus a plain-text history of every install, reinstall and choice change.
+
+[size=4][b]Doesn't slow MO2 down[/b][/size]
+Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
+
+[line]
+
+[size=5][b]Requirements[/b][/size]
+[list]
+[*]Mod Organizer 2 [b]2.5.0 or newer[/b] (tested on 2.5.2)
+[*]Skyrim Special Edition / Anniversary Edition. The mod checks are Skyrim-specific; other games are untested.
+[/list]
+
+[size=5][b]Installation[/b][/size]
+[list=1]
+[*]Close MO2.
+[*]Extract the archive into your MO2 folder, so you get [b]plugins\fomod_config_manager\[/b].
+[*]Start MO2. Fomod & Config Manager is in the Tools menu (puzzle-piece icon), and its installer opens for FOMOD mods automatically.
+[*]Optional: uninstall FOMOD Plus. Fomod & Config Manager does its job, and having two FOMOD installers may conflict.
+[/list]
+The first start scans your downloads once in the background. After that it only reads what changed.
+
+[size=5][b]Uninstalling[/b][/size]
+Delete [b]plugins\fomod_config_manager\[/b]. Your saved choices live in each mod's meta.ini and do no harm if left.
+
+[line]
+
+[size=5][b]FAQ[/b][/size]
+[b]Does it use FOMOD Plus's code?[/b]
+No. It was written from scratch from the public FOMOD format.
+
+[b]Some mods say "can't tell" or "not recorded yet".[/b]
+Their downloads couldn't be read (missing, or very large non-zip archives that are skipped to keep scans fast). The next time you reinstall them through Fomod & Config Manager, your choices are recorded.
+
+[b]Does it change my files?[/b]
+Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.
+
+[b]Known limits[/b]
+[list]
+[*]Very large non-zip archives (over about 1.2 GB) are skipped during scans; their choices are recorded the next time you reinstall them.
+[*]Where two pick-one options install identical files, it can't tell which one you chose and says "Can't tell".
+[/list]
+
+[line]
+
+[size=5][b]Credits & permissions[/b][/size]
+By Reiji_Kishigami, built with Claude.
+MIT licence: reuse, fork, translate and include it in modlists freely.
+Source: [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager]github.com/williamperry9694-cyber/Fomod-Config-Manager[/url]

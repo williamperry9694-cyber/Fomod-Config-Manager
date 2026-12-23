@@ -1,0 +1,433 @@
+"""Fomod & Config Manager - config file editor with automatic backups and version history."""
+import datetime
+import difflib
+import html
+import json
+import os
+import re
+import shutil
+
+from PyQt6.QtCore import QRect, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QTextCursor, QTextDocument
+from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+                             QSplitter, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+
+from . import engine
+
+
+# --------------------------------------------------------------------------- text helpers
+def read_text(path):
+    """-> (text, encoding, newline)"""
+    with open(path, 'rb') as f:
+        raw = f.read()
+    enc = 'utf-8'
+    if raw.startswith(b'\xef\xbb\xbf'):
+        enc, raw = 'utf-8-sig', raw[3:]
+    elif raw.startswith((b'\xff\xfe', b'\xfe\xff')):
+        enc = 'utf-16'
+    try:
+        text = raw.decode('utf-16' if enc == 'utf-16' else 'utf-8')
+    except UnicodeDecodeError:
+        enc = 'cp1252'
+        text = raw.decode('cp1252', 'replace')
+    nl = '\r\n' if '\r\n' in text else '\n'
+    return text.replace('\r\n', '\n'), enc, nl
+
+
+def write_text(path, text, enc, nl):
+    data = text.replace('\n', nl)
+    tmp = path + '.fmtmp'
+    with open(tmp, 'w', encoding=enc, newline='') as f:
+        f.write(data)
+    os.replace(tmp, path)
+
+
+def validate(path, text):
+    """-> None if fine, else a message."""
+    p = path.lower()
+    try:
+        if p.endswith('.json'):
+            json.loads(text)
+        elif p.endswith('.toml'):
+            try:
+                import tomllib
+            except ImportError:
+                return None
+            tomllib.loads(text)
+    except Exception as e:
+        return f'{e}'
+    return None
+
+
+# --------------------------------------------------------------------------- backups
+class Backups:
+    """Versions of one file, kept in <data>/backups/<mod>/<path with __>/  with index.json."""
+
+    def __init__(self, data_dir, mod, rel):
+        safe = lambda x: re.sub(r'[<>:"|?*]', '_', x)
+        self.dir = os.path.join(data_dir, 'backups', safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
+        self.index_path = os.path.join(self.dir, 'index.json')
+        self.ext = os.path.splitext(rel)[1] or '.txt'
+
+    def index(self):
+        try:
+            with open(self.index_path, encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return []
+
+    def _save_index(self, idx):
+        os.makedirs(self.dir, exist_ok=True)
+        with open(self.index_path, 'w', encoding='utf-8') as f:
+            json.dump(idx, f, indent=1)
+
+    def add(self, src_path, note, added=0, removed=0):
+        """Copy the file as it is now into the backups. Returns the backup path."""
+        os.makedirs(self.dir, exist_ok=True)
+        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H-%M-%S')
+        dest = os.path.join(self.dir, stamp + self.ext)
+        n = 1
+        while os.path.exists(dest):
+            dest = os.path.join(self.dir, f'{stamp} ({n}){self.ext}')
+            n += 1
+        shutil.copy2(src_path, dest)
+        idx = self.index()
+        idx.append({'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed})
+        self._save_index(idx)
+        engine.act('backup', dest, f'{note} (copy of {src_path})')
+        return dest
+
+    def note_save(self, added, removed):
+        idx = self.index()
+        if idx:
+            idx[-1]['next_change'] = f'+{added} −{removed}'
+            self._save_index(idx)
+
+
+def diff_counts(a, b):
+    added = removed = 0
+    for l in difflib.ndiff(a.splitlines(), b.splitlines()):
+        if l.startswith('+ '):
+            added += 1
+        elif l.startswith('- '):
+            removed += 1
+    return added, removed
+
+
+def diff_html(old, new, old_name, new_name):
+    rows = []
+    for l in difflib.unified_diff(old.splitlines(), new.splitlines(), old_name, new_name, lineterm='', n=3):
+        e = html.escape(l)
+        if l.startswith('+') and not l.startswith('+++'):
+            rows.append(f'<div style="background:#1f4d2a;color:#d6ffd6">{e}</div>')
+        elif l.startswith('-') and not l.startswith('---'):
+            rows.append(f'<div style="background:#5a1f1f;color:#ffd6d6">{e}</div>')
+        elif l.startswith('@@'):
+            rows.append(f'<div style="color:#8ab4f8">{e}</div>')
+        else:
+            rows.append(f'<div>{e}</div>')
+    body = ''.join(rows) or '<i>No differences.</i>'
+    return f'<pre style="font-family:Consolas,monospace">{body}</pre>'
+
+
+# --------------------------------------------------------------------------- code editor with line numbers
+class _Gutter(QWidget):
+    def __init__(self, ed):
+        super().__init__(ed)
+        self.ed = ed
+
+    def sizeHint(self):
+        return QSize(self.ed.gutter_width(), 0)
+
+    def paintEvent(self, ev):
+        self.ed.paint_gutter(ev)
+
+
+class CodeEdit(QPlainTextEdit):
+    def __init__(self):
+        super().__init__()
+        f = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
+        f.setPointSize(10)
+        self.setFont(f)
+        self.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.gutter = _Gutter(self)
+        self.blockCountChanged.connect(lambda _: self.setViewportMargins(self.gutter_width(), 0, 0, 0))
+        self.updateRequest.connect(self._upd)
+        self.setViewportMargins(self.gutter_width(), 0, 0, 0)
+
+    def gutter_width(self):
+        return 12 + self.fontMetrics().horizontalAdvance('9') * max(3, len(str(self.blockCount())))
+
+    def _upd(self, rect, dy):
+        if dy:
+            self.gutter.scroll(0, dy)
+        else:
+            self.gutter.update(0, rect.y(), self.gutter.width(), rect.height())
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        cr = self.contentsRect()
+        self.gutter.setGeometry(QRect(cr.left(), cr.top(), self.gutter_width(), cr.height()))
+
+    def paint_gutter(self, ev):
+        p = QPainter(self.gutter)
+        p.fillRect(ev.rect(), QColor(128, 128, 128, 40))
+        block = self.firstVisibleBlock()
+        n = block.blockNumber()
+        top = round(self.blockBoundingGeometry(block).translated(self.contentOffset()).top())
+        bottom = top + round(self.blockBoundingRect(block).height())
+        p.setPen(QColor(140, 140, 140))
+        while block.isValid() and top <= ev.rect().bottom():
+            if block.isVisible() and bottom >= ev.rect().top():
+                p.drawText(0, top, self.gutter.width() - 6, self.fontMetrics().height(),
+                           Qt.AlignmentFlag.AlignRight, str(n + 1))
+            block = block.next()
+            top = bottom
+            bottom = top + round(self.blockBoundingRect(block).height())
+            n += 1
+
+
+# --------------------------------------------------------------------------- editor window
+class EditorDialog(QDialog):
+    def __init__(self, parent, path, mod, rel, data_dir, affects=(), history=None, read_only=False):
+        super().__init__(parent)
+        self.path, self.mod, self.rel = path, mod, rel
+        self.read_only = read_only
+        self.history = history
+        self.bk = Backups(data_dir, mod, rel)
+        self.setWindowTitle(f'Edit — {rel}  (mod: {mod})')
+        self.resize(1150, 720)
+        lay = QVBoxLayout(self)
+
+        aff = ', '.join(a for a, w in affects) if affects else ''
+        info = QLabel(f'<b>{html.escape(rel)}</b> · in: <b>{html.escape(mod)}</b>'
+                      + (f' · affects: <b>{html.escape(aff)}</b>' if aff else '')
+                      + f'<br><span style="color:gray">{html.escape(path)}</span>')
+        info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        top = QHBoxLayout()
+        top.addWidget(info, 1)
+        b = QPushButton('Open folder')
+        b.setToolTip('Open this file\'s folder in Explorer')
+        b.clicked.connect(lambda: os.startfile(os.path.dirname(path)) if hasattr(os, 'startfile') else None)
+        top.addWidget(b)
+        lay.addLayout(top)
+
+        split = QSplitter(Qt.Orientation.Horizontal)
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(0, 0, 0, 0)
+        self.ed = CodeEdit()
+        ll.addWidget(self.ed, 1)
+        fr = QHBoxLayout()
+        fr.addWidget(QLabel('Find:'))
+        self.find = QLineEdit()
+        self.find.returnPressed.connect(lambda: self._find(True))
+        fr.addWidget(self.find, 1)
+        b = QPushButton('Next')
+        b.setToolTip('Find the next match (Enter)')
+        b.clicked.connect(lambda: self._find(True))
+        fr.addWidget(b)
+        b = QPushButton('Previous')
+        b.setToolTip('Find the previous match')
+        b.clicked.connect(lambda: self._find(False))
+        fr.addWidget(b)
+        self.pos = QLabel()
+        fr.addWidget(self.pos)
+        ll.addLayout(fr)
+        split.addWidget(left)
+
+        right = QWidget()
+        rl = QVBoxLayout(right)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.addWidget(QLabel('<b>History</b> — every saved version (backups)'))
+        self.hist = QTreeWidget()
+        self.hist.setHeaderLabels(['When', 'What', 'Changes after'])
+        self.hist.setRootIsDecorated(False)
+        self.hist.currentItemChanged.connect(lambda c, p: self._show_version(c))
+        rl.addWidget(self.hist, 2)
+        hb = QHBoxLayout()
+        self.b_cmp = QPushButton('Compare with current')
+        self.b_cmp.setToolTip('Show what changed between the selected backup and the file as it is now')
+        self.b_cmp.clicked.connect(lambda: self._show_version(self.hist.currentItem()))
+        self.b_restore = QPushButton('Restore this version')
+        self.b_restore.setToolTip('Put the selected backup back (the current file is backed up first)')
+        self.b_restore.clicked.connect(self._restore)
+        hb.addWidget(self.b_cmp)
+        hb.addWidget(self.b_restore)
+        rl.addLayout(hb)
+        self.diff = QTextBrowser()
+        rl.addWidget(self.diff, 3)
+        b = QPushButton('Open backups folder')
+        b.setToolTip('Open the folder where this file\'s backups are kept')
+        b.clicked.connect(lambda: (os.makedirs(self.bk.dir, exist_ok=True),
+                                   os.startfile(self.bk.dir) if hasattr(os, 'startfile') else None))
+        rl.addWidget(b)
+        split.addWidget(right)
+        split.setSizes([700, 450])
+        lay.addWidget(split, 1)
+
+        bb = QHBoxLayout()
+        self.state = QLabel()
+        bb.addWidget(self.state, 1)
+        self.b_revert = QPushButton('Revert')
+        self.b_revert.setToolTip('Throw away unsaved changes (reload the file).')
+        self.b_revert.clicked.connect(self._revert)
+        self.b_save = QPushButton('Save')
+        self.b_save.setToolTip('Save your changes (Ctrl+S). The old version is backed up first')
+        self.b_save.setDefault(True)
+        self.b_save.clicked.connect(self.save)
+        b_close = QPushButton('Close')
+        b_close.setToolTip('Close the editor (asks first if there are unsaved changes)')
+        b_close.clicked.connect(self.close)
+        for b in (self.b_revert, self.b_save, b_close):
+            bb.addWidget(b)
+        lay.addLayout(bb)
+
+        QShortcut(QKeySequence.StandardKey.Save, self, activated=self.save)
+        QShortcut(QKeySequence.StandardKey.Find, self, activated=lambda: (self.find.setFocus(), self.find.selectAll()))
+        from .engine import fill_missing_tips
+        fill_missing_tips(self)
+        self.ed.textChanged.connect(self._changed)
+        self.ed.cursorPositionChanged.connect(self._cursor)
+        self._load()
+        if read_only:
+            self.setWindowTitle(f'View (read-only) — {rel}  (mod: {mod})')
+            self.ed.setReadOnly(True)
+            for b in (self.b_save, self.b_revert, self.b_restore):
+                b.setVisible(False)
+
+    # ---------------------------------------------------------------- file
+    def _load(self):
+        self.text, self.enc, self.nl = read_text(self.path)
+        engine.act('read', self.path, 'Opened in the config editor')
+        self.ed.blockSignals(True)
+        self.ed.setPlainText(self.text)
+        self.ed.blockSignals(False)
+        self.ed.document().setModified(False)
+        self._fill_history()
+        self._changed()
+
+    def _changed(self):
+        dirty = self.ed.document().isModified()
+        self.b_save.setEnabled(dirty)
+        self.b_revert.setEnabled(dirty)
+        err = validate(self.path, self.ed.toPlainText()) if self.path.lower().endswith(('.json', '.toml')) else None
+        kind = os.path.splitext(self.path)[1][1:].upper() or 'TEXT'
+        msg = f'{kind} ' + ('<b style="color:#e06c6c">✘ ' + html.escape(err[:120]) + '</b>' if err else '✓')
+        if dirty:
+            msg = '<b style="color:#d4a017">● Unsaved changes</b>   ' + msg
+        idx = self.bk.index()
+        if idx:
+            msg += f'   ·   {len(idx)} backup{"s" * (len(idx) != 1)}'
+        self.state.setText(msg)
+
+    def _cursor(self):
+        c = self.ed.textCursor()
+        self.pos.setText(f'Line {c.blockNumber() + 1}, col {c.positionInBlock() + 1}')
+
+    def _find(self, forward):
+        t = self.find.text()
+        if not t:
+            return
+        flags = QTextDocument.FindFlag(0) if forward else QTextDocument.FindFlag.FindBackward
+        if not self.ed.find(t, flags):
+            self.ed.moveCursor(QTextCursor.MoveOperation.Start if forward else QTextCursor.MoveOperation.End)
+            self.ed.find(t, flags)
+
+    def save(self):
+        if self.read_only or not self.ed.document().isModified():
+            return True
+        new = self.ed.toPlainText()
+        err = validate(self.path, new)
+        if err and QMessageBox.warning(
+                self, 'Config editor', f'This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. '
+                'Save anyway?', QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+        ) != QMessageBox.StandardButton.Save:
+            return False
+        try:
+            current, _, _ = read_text(self.path)
+        except Exception:
+            current = self.text
+        if current != self.text and QMessageBox.question(
+                self, 'Config editor', 'This file was changed by something else since you opened it.\n'
+                'Save anyway? (Its current version is backed up first either way.)') != QMessageBox.StandardButton.Yes:
+            return False
+        first = not self.bk.index()
+        added, removed = diff_counts(current, new)
+        self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
+        write_text(self.path, new, self.enc, self.nl)
+        engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
+        if self.history:
+            self.history.add(f'Edited config: {self.mod} · {self.rel}',
+                             [f'+{added} −{removed} lines', f'Backup of the previous version: {self.bk.dir}'])
+        self.text = new
+        self.ed.document().setModified(False)
+        self._fill_history()
+        self._changed()
+        return True
+
+    def _revert(self):
+        if QMessageBox.question(self, 'Config editor', 'Throw away your unsaved changes?') \
+                == QMessageBox.StandardButton.Yes:
+            self._load()
+
+    # ---------------------------------------------------------------- history
+    def _fill_history(self):
+        self.hist.clear()
+        idx = self.bk.index()
+        for e in reversed(idx):
+            it = QTreeWidgetItem([e.get('time', ''), e.get('note', ''),
+                                  f'+{e.get("added", 0)} −{e.get("removed", 0)}'])
+            it.setData(0, Qt.ItemDataRole.UserRole, os.path.join(self.bk.dir, e['file']))
+            it.setToolTip(0, os.path.join(self.bk.dir, e['file']))
+            self.hist.addTopLevelItem(it)
+        for c in range(3):
+            self.hist.resizeColumnToContents(c)
+        has = bool(idx)
+        self.b_cmp.setEnabled(has)
+        self.b_restore.setEnabled(has)
+        if not has:
+            self.diff.setHtml('<i>No backups yet. The first time you save, the original file is backed up '
+                              'here automatically.</i>')
+
+    def _show_version(self, item):
+        if item is None:
+            return
+        p = item.data(0, Qt.ItemDataRole.UserRole)
+        try:
+            old, _, _ = read_text(p)
+        except Exception as e:
+            self.diff.setPlainText(str(e))
+            return
+        self.diff.setHtml(f'<b>{html.escape(item.text(0))}</b> ({html.escape(item.text(1))}) → what\'s in the editor '
+                          f'now:<br>' + diff_html(old, self.ed.toPlainText(), 'backup', 'current'))
+
+    def _restore(self):
+        item = self.hist.currentItem()
+        if item is None:
+            return
+        if QMessageBox.question(self, 'Config editor', f'Restore the version from {item.text(0)}?\n\n'
+                                'The current file is backed up first, so you can undo this.') \
+                != QMessageBox.StandardButton.Yes:
+            return
+        p = item.data(0, Qt.ItemDataRole.UserRole)
+        old, _, _ = read_text(p)
+        current, _, _ = read_text(self.path)
+        added, removed = diff_counts(current, old)
+        self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
+        write_text(self.path, old, self.enc, self.nl)
+        engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')
+        if self.history:
+            self.history.add(f'Restored config: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])
+        self._load()
+
+    def closeEvent(self, ev):
+        if self.ed.document().isModified():
+            r = QMessageBox.question(self, 'Config editor', 'Save your changes before closing?',
+                                     QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
+                                     | QMessageBox.StandardButton.Cancel)
+            if r == QMessageBox.StandardButton.Cancel or (r == QMessageBox.StandardButton.Save and not self.save()):
+                ev.ignore()
+                return
+        ev.accept()

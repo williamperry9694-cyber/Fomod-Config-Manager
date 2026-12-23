@@ -1,0 +1,1427 @@
+"""Fomod & Config Manager engine - no MO2/Qt imports, so it can be tested outside MO2.
+
+Finds FOMOD installer options (patches) that apply to plugins you now have,
+remembers what you chose, checks new installs, and keeps a readable history.
+"""
+import datetime
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+import zipfile
+import xml.etree.ElementTree as ET
+
+PLUGIN_EXTS = ('.esp', '.esm', '.esl')
+BASE_PLUGINS = {'skyrim.esm', 'update.esm', 'dawnguard.esm', 'hearthfires.esm',
+                'dragonborn.esm', '_resourcepack.esl'}
+ARCHIVE_RE = re.compile(r'\.(7z|zip|rar)$', re.I)
+PATCHY = re.compile(r'patch|compat|support|addon|add-on|integration', re.I)
+
+STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
+STATUS_ALT, STATUS_IGNORED, STATUS_INFO = 'alternative', 'ignored', 'info'
+STATUS_CHOICE = 'choice'
+CACHE_VERSION = 4
+NAME = 'Fomod & Config Manager'          # what the user sees
+KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder names (no '&')
+OLD_NAMES = ('FOMOD Manager', 'Patch Watch')   # earlier names, newest first: read as fallbacks
+RECORD_KEY = KEY.lower() + '\\choices'
+OLD_RECORD_KEYS = tuple(n.lower() + '\\choices' for n in OLD_NAMES)
+OLD_NAME = OLD_NAMES[-1]
+GROUP_TYPES = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none',
+               'SelectAny': 'pick any', 'SelectAtLeastOne': 'pick at least one', 'SelectAll': 'all required'}
+SINGLE = ('SelectExactlyOne', 'SelectAtMostOne')
+CATEGORIES = [
+    ('Armor & outfits', re.compile(r'armou?r|outfit|cloth|robe|dress|cuirass|gauntlet|boots|helm|shield', re.I)),
+    ('Weapons', re.compile(r'weapon|sword|bow|dagger|axe|mace|staff', re.I)),
+    ('Body & physics', re.compile(r'body|cbbe|3ba|uunp|bhunp|himbo|sos|tng|skeleton|xpmse|physics|smp|cbpc|'
+                                  r'weight|breast|butt|feet|hands?\b', re.I)),
+    ('Faces, hair & skin', re.compile(r'face|hair|eye|brow|skin|complexion|tint|makeup|beard|scar', re.I)),
+    ('Texture size & quality', re.compile(r'\b[1-8]k\b|resolution|quality|texture size|performance|lite|ultra', re.I)),
+    ('Audio', re.compile(r'sound|music|voice|audio|sfx', re.I)),
+    ('Interface', re.compile(r'\bui\b|menu|hud|font|icon|widget|map', re.I)),
+    ('Styles & variants', re.compile(r'colou?r|variant|style|version|option|theme|look|type', re.I)),
+]
+
+
+# tool output mods (BodySlide, Pandora, DynDOLOD…) are meant to replace files: not a real override
+GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|parallaxgen|synthesis|xlodgen|'
+                       r'overwrite', re.I)
+
+
+def used_by(choices):
+    """What reads these files: BodySlide, CBPC physics or SMP physics (else None)."""
+    fs = [f for c in choices for f in c.get('files', [])]
+    if any(f.startswith('calientetools/bodyslide/') for f in fs):
+        return 'BodySlide'
+    if any(('cbpc' in f or 'cbpconfig' in f.split('/')[-1]) and f.endswith(('.txt', '.ini')) for f in fs):
+        return 'CBPC physics'
+    if any(f.endswith('.xml') and (f.startswith('meshes/') or 'hdt' in f or 'smp' in f) for f in fs):
+        return 'SMP physics'
+    return None
+
+
+def guess_category(*names):
+    text = ' '.join(n for n in names if n)
+    for cat, rx in CATEGORIES:
+        if rx.search(text):
+            return cat
+    return 'Other'
+
+
+def norm(p):
+    p = (p or '').replace('\\', '/').strip()
+    p = re.sub(r'(^|/)\.(?=/|$)', '', p)
+    return re.sub(r'/+', '/', p).strip('/').lower()
+
+
+def is_always_active(plugin):
+    p = plugin.lower()
+    return p in BASE_PLUGINS or p.startswith('cc')
+
+
+# --------------------------------------------------------------------------- store
+class Store:
+    """Data folder: cache.json (installer index), ignore.txt, settings mirror."""
+
+    def __init__(self, data_dir):
+        self.data_dir = data_dir
+        os.makedirs(data_dir, exist_ok=True)
+        self.cache_path = os.path.join(data_dir, 'cache.json')
+        self.ignore_path = os.path.join(data_dir, 'ignore.txt')
+        try:
+            with open(self.cache_path, encoding='utf-8') as f:
+                self.cache = json.load(f)
+            act('read', self.cache_path, f'Loaded installer index ({len(self.cache)} archives)')
+        except Exception:
+            self.cache = {}
+        if not os.path.exists(self.ignore_path):
+            with open(self.ignore_path, 'w', encoding='utf-8') as f:
+                f.write('# Fomod & Config Manager ignore list. One line per option:\n'
+                        '#   installer mod name | option name | reason\n'
+                        '# Use * as the option to ignore a whole group, e.g.  MCM Helper | * | VR only\n')
+
+    def save_cache(self):
+        tmp = self.cache_path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(self.cache, f, separators=(',', ':'))
+        act('write', self.cache_path, f'Saved installer index ({len(self.cache)} archives)')
+        os.replace(tmp, self.cache_path)
+
+    def ignores(self):
+        io_seen('read', self.ignore_path)
+        out = []
+        with open(self.ignore_path, encoding='utf-8') as f:
+            for line in f:
+                if line.strip() and not line.lstrip().startswith('#'):
+                    parts = [x.strip() for x in line.split('|')]
+                    if len(parts) >= 2:
+                        out.append((parts[0].lower(), parts[1].lower(), parts[2] if len(parts) > 2 else ''))
+        return out
+
+    def add_ignore(self, installer, option, reason):
+        with open(self.ignore_path, 'a', encoding='utf-8') as f:
+            f.write(f'{installer} | {option} | {reason}\n')
+        act('write', self.ignore_path, f'Added: {installer} | {option} | {reason}')
+
+
+# --------------------------------------------------------------------------- archives
+def _decode(raw):
+    for enc in ('utf-8-sig', 'utf-16'):
+        try:
+            x = raw.decode(enc)
+            if '<' in x:
+                return x[x.find('<'):]
+        except Exception:
+            pass
+    return None
+
+
+def _run(cmd):
+    flags = 0x08000000 if os.name == 'nt' else 0  # CREATE_NO_WINDOW
+    return subprocess.run(cmd, capture_output=True, timeout=300, creationflags=flags)
+
+
+def find_extractors():
+    """Archive tools to try, in order. Windows 10/11 ship tar.exe (libarchive)."""
+    tools = []
+    for exe in ('C:/Program Files/7-Zip/7z.exe', 'C:/Program Files (x86)/7-Zip/7z.exe'):
+        if os.path.exists(exe):
+            tools.append(('7z', exe))
+    for name in ('7z', '7za'):
+        p = shutil.which(name)
+        if p:
+            tools.append(('7z', p))
+    p = shutil.which('tar')
+    if p:
+        tools.append(('tar', p))
+    return tools
+
+
+def _parse_tar_v(text):
+    """'tar -tvf' listing -> {name: size} (bsdtar / Windows tar.exe and GNU tar formats)."""
+    out = {}
+    for line in text.splitlines():
+        f = line.split(None, 8)
+        try:
+            if len(f) >= 6 and '/' in f[1] and f[2].isdigit():          # GNU: perms owner/group size date time name
+                g = line.split(None, 5)
+                out[g[5]] = int(g[2])
+            elif len(f) >= 9 and f[4].isdigit():                        # bsdtar: perms links uid gid size mon day year name
+                out[f[8]] = int(f[4])
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def read_moduleconfig_sized(path, extractors):
+    """Return (raw bytes or None, error or None, list of names, {name: size})."""
+    want = lambda n: norm(n).endswith('fomod/moduleconfig.xml')
+    if path.lower().endswith('.zip'):
+        try:
+            z = zipfile.ZipFile(path)
+            infos = z.infolist()
+            names = [i.filename for i in infos]
+            sizes = {i.filename: i.file_size for i in infos}
+            for n in names:
+                if want(n):
+                    return z.read(n), None, names, sizes
+            return None, None, names, sizes
+        except Exception as e:
+            return None, f'zip: {e}', [], {}
+    errs = []
+    for kind, exe in extractors:
+        try:
+            if kind == 'tar':
+                r = _run([exe, '-tvf', path])
+                if r.returncode != 0:
+                    errs.append('tar: cannot list'); continue
+                sizes = _parse_tar_v(r.stdout.decode('utf-8', 'replace'))
+                allnames = list(sizes)
+                if not allnames:
+                    r2 = _run([exe, '-tf', path])
+                    allnames = r2.stdout.decode('utf-8', 'replace').splitlines()
+                names = [n for n in allnames if want(n)]
+                if not names:
+                    return None, None, allnames, sizes
+                r = _run([exe, '-xOf', path, names[0]])
+                if r.returncode == 0 and r.stdout:
+                    return r.stdout, None, allnames, sizes
+                errs.append('tar: cannot extract')
+            else:
+                r = _run([exe, 'l', '-slt', '-ba', path])
+                if r.returncode != 0:
+                    errs.append('7z: cannot list'); continue
+                allnames, sizes, cur = [], {}, None
+                for l in r.stdout.decode('utf-8', 'replace').splitlines():
+                    if l.startswith('Path = '):
+                        cur = l[7:]
+                        allnames.append(cur)
+                    elif l.startswith('Size = ') and cur is not None:
+                        try:
+                            sizes[cur] = int(l[7:])
+                        except ValueError:
+                            pass
+                names = [n for n in allnames if want(n)]
+                if not names:
+                    return None, None, allnames, sizes
+                r = _run([exe, 'e', '-so', path, names[0]])
+                if r.returncode == 0 and r.stdout:
+                    return r.stdout, None, allnames, sizes
+                errs.append('7z: cannot extract')
+        except Exception as e:
+            errs.append(f'{kind}: {e}')
+    return None, '; '.join(errs) or 'no archive tool could read this file (install 7-Zip)', [], {}
+
+
+def read_moduleconfig(path, extractors):
+    """Return (raw bytes or None, error or None, list of names in the archive)."""
+    raw, err, names, _ = read_moduleconfig_sized(path, extractors)
+    return raw, err, names
+
+
+CHECK_EXTS = PLUGIN_EXTS + ('.bsa', '.ini', '.dll', '.json', '.toml')
+MAX_PLUGIN_READ = 20_000_000
+
+
+def read_archive_masters(path, members, extractors, sizes=None):
+    """Masters of plugin files inside an archive, without installing it. -> {member (as listed): [masters]}"""
+    out = {}
+    members = list(members)[:600]
+    if not members:
+        return out
+    if path.lower().endswith('.zip'):
+        try:
+            z = zipfile.ZipFile(path)
+            for n in members:
+                try:
+                    if z.getinfo(n).file_size <= MAX_PLUGIN_READ:
+                        with z.open(n) as f:
+                            out[n] = masters_from_bytes(f.read(24 + 65536))
+                except KeyError:
+                    pass
+        except Exception:
+            pass
+        return out
+    if sizes:
+        members = [m for m in members if sizes.get(m, 0) <= MAX_PLUGIN_READ]
+    for kind, exe in extractors:
+        tmp = tempfile.mkdtemp(prefix='pw_')
+        try:
+            lst = os.path.join(tmp, '_list.txt')
+            with open(lst, 'w', encoding='utf-8') as f:
+                f.write('\n'.join(members))
+            dest = os.path.join(tmp, 'x')
+            os.makedirs(dest)
+            act('write', tmp, f'Temporary: unpacking {len(members)} plugin files from {os.path.basename(path)} '
+                              'to read their masters (deleted right after)')
+            if kind == '7z':
+                r = _run([exe, 'x', path, f'-o{dest}', '-y', '-scsUTF-8', f'@{lst}'])
+            else:
+                r = _run([exe, '-xf', path, '-C', dest, '-T', lst])
+            for m in members:
+                fp = os.path.join(dest, *m.replace('\\', '/').split('/'))
+                if os.path.exists(fp):
+                    out[m] = plugin_masters(fp)
+            if out or r.returncode == 0:
+                return out
+        except Exception:
+            continue
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+            io_seen('delete', tmp)
+    return out
+
+
+def _expand_folder(src, dst, names, prefix, exts=CHECK_EXTS, limit=8):
+    """Files under an installer folder, mapped to where they land (exts=None: any file)."""
+    out = []
+    base = (prefix + src).rstrip('/') + '/'
+    for n in names:
+        nn = norm(n)
+        if nn.startswith(base) and not n.endswith(('/', '\\')) and (exts is None or nn.endswith(exts)):
+            rel = nn[len(base):]
+            if '.' not in rel.split('/')[-1]:
+                continue          # probably a folder entry
+            out.append(norm(dst + '/' + rel) if dst else rel)
+            if len(out) >= limit:
+                break
+    return out
+
+
+def _plugin_members(src, kind, names, prefix):
+    base = norm(prefix + src)
+    if kind == 'file':
+        return [base] if base.endswith(PLUGIN_EXTS) else []
+    b = base.rstrip('/') + '/' if base else ''
+    return [n for n in names if n.startswith(b) and n.endswith(PLUGIN_EXTS) and n.count('/') - b.count('/') <= 1]
+
+
+def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
+    """masters: {archive member (normalized): [master names]} read from the plugins inside.
+    sizes: {archive member: bytes} - lets us tell same-named options apart by file size."""
+    masters = masters or {}
+    nsizes = {norm(k): v for k, v in (sizes or {}).items()}
+    names = [norm(n) for n in (names or [])]
+    prefix = ''
+    for n in names:   # archives sometimes wrap everything in one top folder
+        if n.endswith('fomod/moduleconfig.xml'):
+            prefix = n[:-len('fomod/moduleconfig.xml')]
+            break
+    x = _decode(raw)
+    if x is None:
+        return {'error': 'unreadable installer text'}
+    x = re.sub(r'\s(xmlns(:\w+)?|\w+:\w+)="[^"]*"', '', x)
+    try:
+        root = ET.fromstring(x)
+    except Exception as e:
+        return {'error': f'xml: {e}'}
+    module = (root.findtext('moduleName') or '').strip()
+    options, groups = [], []
+    want = set()
+    for st in root.iter('installStep'):
+        hidden = st.find('visible') is not None
+        for g in st.iter('group'):
+            gname, gtype = g.get('name') or '', g.get('type') or ''
+            gentry = {'step': st.get('name') or '', 'group': gname, 'gtype': gtype,
+                      'hidden_step': hidden, 'choices': []}
+            groups.append(gentry)
+            for p in g.iter('plugin'):
+                pname = (p.get('name') or '').strip()
+                sample = []
+                fsz = {}
+                deps = sorted({f.get('file') for f in p.iter('fileDependency')
+                               if f.get('file') and f.get('state') in ('Active', None)})
+                dests = []
+                fl = p.find('files')
+                pmembers = []
+                if fl is not None:
+                    for fe in fl:
+                        src = norm(fe.get('source'))
+                        if fe.tag in ('file', 'folder') and names:
+                            pmembers += _plugin_members(src, fe.tag, names, prefix)
+                        d = fe.get('destination')
+                        if fe.tag == 'file':
+                            # missing destination = same path as source; empty = data root
+                            d = src if d is None else (norm(d) or src.split('/')[-1])
+                            if len(sample) < 40:
+                                sample.append(norm(d))
+                                sz = nsizes.get(norm(prefix + src))
+                                if sz is not None:
+                                    fsz[norm(d)] = sz
+                        else:
+                            d = src if d is None else norm(d)
+                            if names and len(sample) < 40:
+                                got = _expand_folder(src, d, names, prefix, None, 40 - len(sample))
+                                sample.extend(got)
+                                if nsizes:
+                                    base = norm(prefix + src).rstrip('/') + '/'
+                                    for tgt in got:
+                                        rel = tgt[len(norm(d)) + 1:] if d and tgt.startswith(norm(d) + '/') else tgt
+                                        sz = nsizes.get(base + rel)
+                                        if sz is not None:
+                                            fsz[tgt] = sz
+                            files = _expand_folder(src, d, names, prefix) if names else []
+                            if files:
+                                dests.extend(files)
+                                continue
+                            if not d:
+                                continue   # folder copied to the data root: can't check by name
+                        dests.append(norm(d))
+                if not deps and pmembers:
+                    want.update(pmembers)
+                    own = {m.split('/')[-1] for m in pmembers}
+                    deps = sorted({x for m in pmembers for x in masters.get(m, [])
+                                   if x.lower() not in BASE_PLUGINS and x.lower() not in own})
+                patch = bool(deps or PATCHY.search(gname) or PATCHY.search(pname))
+                desc = ' '.join((p.findtext('description') or '').split())[:600]
+                img = p.find('image')
+                gentry['choices'].append({'option': pname, 'desc': desc,
+                                          'image': norm(img.get('path')) if img is not None else '',
+                                          'files': sample, 'sizes': fsz, 'deps': deps, 'patch': patch})
+                if patch:
+                    options.append({'step': st.get('name') or '', 'group': gname, 'gtype': gtype,
+                                    'option': pname, 'deps': deps, 'dests': dests,
+                                    'hidden_step': hidden, 'desc': desc})
+    return {'module': module, 'options': options, 'groups': groups, 'want_masters': sorted(want)}
+
+
+# --------------------------------------------------------------------------- MO2 files
+def read_meta(mod_dir):
+    """Minimal meta.ini reader: [General] keys + Fomod & Config Manager's saved choices."""
+    out = {'general': {}, 'choices': None}
+    path = os.path.join(mod_dir, 'meta.ini')
+    if not os.path.exists(path):
+        return out
+    section = ''
+    with open(path, encoding='utf-8', errors='ignore') as f:
+        for line in f:
+            line = line.rstrip('\r\n')
+            if line.startswith('['):
+                section = line.strip('[]')
+                continue
+            if '=' not in line:
+                continue
+            k, v = line.split('=', 1)
+            if section == 'General':
+                out['general'][k] = v
+            elif section == 'Plugins' and k.replace('%20', ' ').lower() == RECORD_KEY:
+                out['choices'] = parse_record(v)
+                out['choices_raw'] = v
+            elif section == 'Plugins' and k.replace('%20', ' ').lower() in OLD_RECORD_KEYS:
+                rank = OLD_RECORD_KEYS.index(k.replace('%20', ' ').lower())
+                if rank < out.get('_old_rank', 99):
+                    out['_old_rank'] = rank
+                    out['old_choices'] = parse_record(v)
+                    out['old_choices_raw'] = v
+    if out['choices'] is None and out.get('old_choices'):
+        out['choices'] = out['old_choices']            # saved under an older name
+    return out
+
+
+def _unquote_ini(v):
+    s = v.strip()
+    if s.startswith('"') and s.endswith('"') and len(s) >= 2:
+        s = s[1:-1]
+        s = re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t'}.get(m.group(1), m.group(1)), s)
+    return s
+
+
+def parse_record(v):
+    """Fomod & Config Manager's own saved choices (JSON in meta.ini) -> dict with a 'selected' set."""
+    if isinstance(v, dict):
+        rec = v
+    else:
+        try:
+            rec = json.loads(_unquote_ini(v) if isinstance(v, str) else v)
+        except Exception:
+            return None
+    if not isinstance(rec, dict):
+        return None
+    sel = set()
+    for st in rec.get('steps', []):
+        for g in st.get('groups', []):
+            gn = (g.get('name') or '').lower()
+            for p in g.get('selected', []):
+                sel.add((gn, p.lower()))
+    return {'selected': sel, 'deselected': set(), 'source': rec.get('source', ''), 'rec': rec}
+
+
+def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
+    """Work out which options an already-installed mod was installed with, from its files.
+    Returns (record dict, number of groups we couldn't decide)."""
+    try:
+        from . import fomod as fm
+    except ImportError:
+        import fomod as fm
+    m = fm.parse(raw_xml)
+    prefix = ''
+    for n in names:
+        nn = norm(n)
+        if nn.endswith('fomod/moduleconfig.xml'):
+            prefix = n.replace('\\', '/')[:len(n) - len('fomod/moduleconfig.xml')]
+            break
+    have = set(mod_files)
+
+    def present(ops):
+        exp = fm.expand(ops, names, prefix)
+        tg = [k for k in exp if not k.startswith('fomod/')]
+        if not tg:
+            return None, 0
+        hit = sum(1 for k in tg if k in have or (k.endswith('_kid.ini') and
+                                               'keyworditemdistributor/' + k.split('/')[-1] in have))
+        return hit == len(tg) or (len(tg) > 10 and hit >= 0.9 * len(tg)), len(tg)
+
+    # flags that conditional installs prove were set (their files are present)
+    evidence = set()
+    for dep, ops in m.conditional:
+        ok, n = present(ops)
+        if ok:
+            for it in dep.items:
+                if isinstance(it, tuple) and it[0] == 'flag':
+                    evidence.add((it[1], it[2]))
+    steps, unsure = [], 0
+    for st in m.steps:
+        groups = []
+        for g in st.groups:
+            scores = []
+            for p in g.plugins:
+                ok, n = present(p.files)
+                if ok is None:      # no files: judge by flags it sets
+                    fl = set(p.flags.items())
+                    ok = bool(fl) and fl <= evidence
+                    n = len(fl) if ok else 0
+                scores.append((p.name, bool(ok), n))
+            if g.type == 'SelectAll':
+                picked = [p.name for p in g.plugins]
+            else:
+                picked = [nm for nm, ok, n in scores if ok]
+                if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and len(picked) > 1:
+                    best = max(n for nm, ok, n in scores if ok)
+                    top = [nm for nm, ok, n in scores if ok and n == best]
+                    if len(top) == 1:
+                        picked = top
+                    else:
+                        picked, unsure = None, unsure + 1
+            if picked is None:
+                groups.append({'name': g.name, 'selected': [], 'unsure': True})
+            else:
+                groups.append({'name': g.name, 'selected': picked})
+        steps.append({'name': st.name, 'groups': groups})
+    import datetime
+    return ({'v': 1, 'source': 'scanned', 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+             'steps': steps, 'flags': {}}, unsure)
+
+
+def plugin_masters(path):
+    try:
+        with open(path, 'rb') as f:
+            return masters_from_bytes(f.read(24 + 65536))
+    except Exception:
+        return []
+
+
+def masters_from_bytes(b):
+    try:
+        if b[:4] != b'TES4':
+            return []
+        size = struct.unpack_from('<I', b, 4)[0]
+        data = b[24:24 + size]
+    except Exception:
+        return []
+    out, o = [], 0
+    while o + 6 <= len(data):
+        t = data[o:o + 4]
+        l = struct.unpack_from('<H', data, o + 4)[0]
+        if t == b'MAST':
+            out.append(data[o + 6:o + 6 + l].rstrip(b'\0').decode('cp1252', 'replace'))
+        o += 6 + l
+    return out
+
+
+def skse_plugin_info(path):
+    """Read the SKSEPlugin_Version export of a DLL. Returns dict or None (not an SKSE plugin)."""
+    try:
+        with open(path, 'rb') as f:
+            d = f.read()
+        pe = struct.unpack_from('<I', d, 0x3C)[0]
+        if d[pe:pe + 4] != b'PE\0\0':
+            return None
+        nsec = struct.unpack_from('<H', d, pe + 6)[0]
+        optsize = struct.unpack_from('<H', d, pe + 20)[0]
+        opt = pe + 24
+        if struct.unpack_from('<H', d, opt)[0] != 0x20B:
+            return None
+        exp_rva = struct.unpack_from('<I', d, opt + 112)[0]
+        secs = []
+        for i in range(nsec):
+            s = opt + optsize + i * 40
+            vsize, va, rsize, rptr = struct.unpack_from('<IIII', d, s + 8)
+            secs.append((va, max(vsize, rsize), rptr))
+
+        def off(rva):
+            for va, sz, rp in secs:
+                if va <= rva < va + sz:
+                    return rva - va + rp
+            raise ValueError('rva')
+        if not exp_rva:
+            return {'legacy': True}
+        e = off(exp_rva)
+        nfun, nnames, afun, anames, aord = struct.unpack_from('<IIIII', d, e + 20)
+        names = {}
+        for i in range(nnames):
+            nrva = struct.unpack_from('<I', d, off(anames) + 4 * i)[0]
+            n = d[off(nrva):off(nrva) + 64].split(b'\0')[0].decode('ascii', 'replace')
+            ordi = struct.unpack_from('<H', d, off(aord) + 2 * i)[0]
+            names[n] = struct.unpack_from('<I', d, off(afun) + 4 * ordi)[0]
+        if 'SKSEPlugin_Version' not in names:
+            return {'legacy': 'SKSEPlugin_Query' in names} if 'SKSEPlugin_Load' in names else None
+        b = off(names['SKSEPlugin_Version'])
+        name = d[b + 8:b + 264].split(b'\0')[0].decode('utf-8', 'replace')
+        vie, vi = struct.unpack_from('<II', d, b + 8 + 256 + 256 + 252)
+        comp = [c for c in struct.unpack_from('<16I', d, b + 8 + 256 + 256 + 252 + 8) if c]
+        rv = lambda v: f'{v >> 24 & 0xff}.{v >> 16 & 0xff}.{v >> 4 & 0xfff}'
+        return {'legacy': False, 'name': name, 'indep': vi, 'indep_ex': vie,
+                'compat': [rv(c) for c in comp]}
+    except Exception:
+        return None
+
+
+def dll_verdict(info, game_version):
+    """'ok' / 'bad' / 'legacy' for a DLL against e.g. '1.6.1170'."""
+    if info is None:
+        return None
+    if info.get('legacy'):
+        return 'legacy'
+    if info['indep'] & 0x3:          # Address Library (0x1) or signature scanning (0x2): any runtime
+        return 'ok'
+    gv = '.'.join(game_version.split('.')[:3])
+    return 'ok' if gv in info['compat'] else 'bad'
+
+
+# --------------------------------------------------------------------------- context
+class Context:
+    """Snapshot of the MO2 instance. Built by the plugin (or by tests)."""
+
+    def __init__(self, base_path, mods_path, downloads_path, mods, enabled_mods,
+                 plugins, active_plugins, origin, game_version='1.6.1170'):
+        self.base_path = base_path
+        self.mods_path = mods_path
+        self.downloads_path = downloads_path
+        self.mods = mods                       # all mod names, priority order
+        self.enabled_mods = set(enabled_mods)
+        self.plugins = {p.lower() for p in plugins}
+        self.active = {p.lower() for p in active_plugins}
+        # plugin -> mod name. MO2 calls the game's own Data folder "data": those count as base game / CC
+        self.origin = {k.lower(): v for k, v in origin.items() if v and v.lower() != 'data'}
+        self.game_data = {k.lower() for k, v in origin.items() if v and v.lower() == 'data'}
+        self.game_version = game_version
+
+    def is_active(self, plugin):
+        p = plugin.lower()
+        return p in self.active or is_always_active(p)
+
+
+# --------------------------------------------------------------------------- scanner
+class Scanner:
+    def __init__(self, store, extractors=None):
+        self.store = store
+        self.extractors = find_extractors() if extractors is None else extractors
+        self._walk = {}
+        self.records = {}
+        self._dirty = False
+        self.walk_gen = 0
+        self._cases = {}
+        self.walked = 0
+
+    def save_if_dirty(self):
+        if self._dirty:
+            self._dirty = False
+            self.store.save_cache()
+
+    def _files(self, mods_path, mod):
+        if mod not in self._walk:
+            base = os.path.join(mods_path, mod)
+            s, case = set(), {}
+            for r, ds, fs in os.walk(base):
+                for x in fs + ds:
+                    rel = os.path.relpath(os.path.join(r, x), base).replace('\\', '/')
+                    n = norm(rel)
+                    s.add(n)
+                    case[n] = rel
+            self._walk[mod] = s
+            self._cases[mod] = case
+            self.walked += 1
+        return self._walk[mod]
+
+    def real_case(self, mod, rel):
+        return self._cases.get(mod, {}).get(rel, rel)
+
+    def forget(self, mod=None):
+        """Drop remembered file lists: one mod, or all (mod=None)."""
+        self.walk_gen = getattr(self, 'walk_gen', 0) + 1
+        if mod is None:
+            self._walk.clear()
+            self._cases.clear()
+        else:
+            self._walk.pop(mod, None)
+            self._cases.pop(mod, None)
+
+    def cached(self, path):
+        """The cached index for an archive, or None - never reads the archive."""
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        return self.store.cache.get(f'{os.path.basename(path)}|{st.st_size}')
+
+    def index_archive(self, path):
+        """Cached installer options for one archive (key = file name + size)."""
+        st = os.stat(path)
+        key = f'{os.path.basename(path)}|{st.st_size}'
+        old = self.store.cache.get(key)
+        big = st.st_size > 1_200_000_000 and not path.lower().endswith('.zip')
+        if old is not None and old.get('v', 1) < CACHE_VERSION and big:
+            old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
+            self._dirty = True
+        if old is None or (old.get('v', 1) < CACHE_VERSION and not old.get('error')
+                           and old.get('fomod', bool(old.get('module') or old.get('options')))):
+            if old is not None and big:
+                old['v'] = CACHE_VERSION
+                return old
+            raw, err, names, sizes = read_moduleconfig_sized(path, self.extractors)
+            act('read', path, 'Read installer script (ModuleConfig.xml) and file list'
+                + (f' — failed: {err}' if err else ''))
+            if err:
+                res = dict(old, v=CACHE_VERSION) if old else {'error': err}   # keep what we had
+            elif raw is None:
+                res = {'module': '', 'options': [], 'v': CACHE_VERSION}
+            else:
+                res = parse_moduleconfig(raw, names, None, sizes)
+                want = res.pop('want_masters', [])
+                if want and not big:
+                    real = {norm(n): n for n in names}
+                    got = read_archive_masters(path, [real[w] for w in want if w in real], self.extractors,
+                                               getattr(self, '_sizes', {}).get(path))
+                    mm = {norm(k): v for k, v in got.items()}
+                    if any(mm.values()):
+                        res = parse_moduleconfig(raw, names, mm, sizes)
+                        res.pop('want_masters', None)
+                        res['masters_read'] = len(mm)
+                res['fomod'] = True
+                res['v'] = CACHE_VERSION
+                res['xml'] = _decode(raw) or ''
+                res['names'] = [n for n in names if not n.endswith(('/', '\\'))][:20000]
+            self.store.cache[key] = res
+            self._dirty = True
+        return self.store.cache[key]
+
+    def _archive_for(self, ctx, meta):
+        inst = meta['general'].get('installationFile', '').strip().strip('"')
+        if not inst:
+            return None
+        cand = inst if os.path.isabs(inst) else os.path.join(ctx.downloads_path, os.path.basename(inst))
+        return cand if os.path.exists(cand) else None
+
+    def scan(self, ctx):
+        ign = self.store.ignores()
+        fpdb = {}
+        rows, problems = [], []
+        walked0, n_meta = self.walked, 0
+        self.fomods = {}          # every enabled mod installed through a FOMOD: mod -> archive
+        self.prefs = {}           # mod -> list of preference groups
+        self._ctx = ctx
+        for mod in ctx.mods:
+            if mod not in ctx.enabled_mods or mod.endswith('_separator'):
+                continue
+            mdir = os.path.join(ctx.mods_path, mod)
+            meta = read_meta(mdir)
+            n_meta += 1
+            arch = self._archive_for(ctx, meta)
+            options = []
+            res = {}
+            if arch:
+                res = self.index_archive(arch)
+                if res.get('error'):
+                    problems.append((mod, os.path.basename(arch), res['error']))
+                else:
+                    options = list(res.get('options', []))
+                    if res.get('fomod', bool(res.get('module') or res.get('options'))):
+                        self.fomods[mod] = arch
+            if meta['choices'] or mod in self.records:
+                self.fomods.setdefault(mod, arch)
+            # FOMOD Plus's own record adds plugin-master conditions the XML may not state
+            seen = {(o['group'].lower(), o['option'].lower()) for o in options}
+            for o in fpdb.get(mod.lower(), []):
+                k = (o['group'].lower(), o['option'].lower())
+                if k not in seen:
+                    options.append(o)
+                else:
+                    for oo in options:   # merge masters into existing entry
+                        if (oo['group'].lower(), oo['option'].lower()) == k:
+                            oo['deps'] = sorted(set(oo['deps']) | set(o['deps']))
+                            oo.setdefault('dests', [])
+                            oo['dests'] = sorted(set(oo['dests']) | set(o['dests']))
+            ch = meta['choices']
+            if mod in self.records:               # saved this session, meta.ini may not be written yet
+                ch = parse_record(self.records[mod])
+            fp = ch if ch and ch.get('source') == 'installer' else None   # trusted record
+            if res.get('groups'):
+                self.prefs[mod] = self._prefs_for(ctx, mod, res['groups'], fp)
+            if not options:
+                continue
+            files = None
+            installed = {}
+            for o in options:
+                k = (o['group'].lower(), o['option'].lower())
+                if fp and k in fp['selected']:
+                    installed[k] = True
+                    continue
+                if files is None:
+                    files = self._files(ctx.mods_path, mod)
+                d = [x for x in o.get('dests', []) if x]
+                installed[k] = bool(d) and all(
+                    x in files or 'keyworditemdistributor/' + x.split('/')[-1] in files for x in d)
+            groups_done = {k[0] for k, v in installed.items() if v}
+            # plugins that nearly every option needs (e.g. Lux.esp for the Lux patch hub) are the
+            # installer's own requirements, not the mod a patch is *for*
+            from collections import Counter
+            freq = Counter(d.lower() for o in options for d in set(o['deps']))
+            baseline = {d for d, c in freq.items() if len(options) >= 4 and c >= 0.6 * len(options)}
+            for o in options:
+                k = (o['group'].lower(), o['option'].lower())
+                row = {'installer': mod, 'archive': arch, 'step': o['step'], 'group': o['group'],
+                       'option': o['option'], 'deps': o['deps'], 'hidden_step': o.get('hidden_step', False),
+                       'triggers': [], 'reason': '', 'gtype': o.get('gtype', ''),
+                       'dests': o.get('dests', []), 'desc': o.get('desc', ''),
+                       'picked': [oo['option'] for oo in options
+                                  if oo['group'].lower() == k[0] and oo is not o
+                                  and installed.get((oo['group'].lower(), oo['option'].lower()))]}
+                igm = next((r for m, opt, r in ign if m == mod.lower() and opt in (k[1], '*', k[0])), None)
+                own = {p for p, m in ctx.origin.items() if m == mod}
+                outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline]
+                row['triggers'] = sorted({ctx.origin.get(d.lower()) or
+                                          ('Base game / Creation Club' if is_always_active(d) or d.lower()
+                                           in ctx.game_data else d)
+                                          for d in outside}) if outside else []
+                if igm is not None:
+                    row['status'], row['reason'] = STATUS_IGNORED, igm
+                elif installed[k]:
+                    row['status'] = STATUS_DONE
+                elif not o['deps'] or not outside:
+                    row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
+                elif all(ctx.is_active(d) for d in o['deps']):
+                    single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
+                    only_base = all(is_always_active(d) for d in outside)
+                    if single and k[0] in groups_done:
+                        row['status'] = STATUS_ALT
+                    elif single and only_base:
+                        row['status'] = STATUS_CHOICE    # a pick-one style choice, not a patch
+                    else:
+                        row['status'] = STATUS_TODO
+                else:
+                    row['status'] = STATUS_WAIT
+                    row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
+                rows.append(row)
+        self.save_if_dirty()
+        act('read', ctx.mods_path, f'Scan: read {n_meta} meta.ini files; file lists of {self.walked - walked0} '
+                                   f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods')
+        io_seen('read', ctx.downloads_path)
+        # same option name repeated in several groups (e.g. per-NPC pages): keep one row
+        seen, out = set(), []
+        for r in rows:
+            k = (r['installer'], r['option'].lower(), r['status'])
+            if k not in seen:
+                seen.add(k)
+                out.append(r)
+        return out, problems
+
+    # ------------------------------------------------------------- preferences
+    def _prefs_for(self, ctx, mod, groups, fp):
+        out = []
+        files = None
+        for g in groups:
+            if g['gtype'] == 'SelectAll':
+                continue
+            single = g['gtype'] in SINGLE
+            ch = [c for c in g['choices']
+                  if not c['patch'] or (single and c['deps'] and all(is_always_active(d) for d in c['deps']))]
+            if not ch or (len(ch) == 1 and single):
+                continue
+            picked, how = [], None
+            if fp:
+                how = 'record'
+                picked = [c['option'] for c in ch if (g['group'].lower(), c['option'].lower()) in fp['selected']]
+            else:
+                if files is None:
+                    files = self._files(ctx.mods_path, mod)
+                how = 'files'
+                for c in ch:
+                    fl = [f for f in c['files'] if not f.startswith('fomod/')]
+                    if fl and all(f in files for f in fl[:10]):
+                        picked.append(c['option'])
+                if single and len(picked) > 1:
+                    # several pick-one options install the same file names: compare file sizes
+                    best = self._by_size(ctx, mod, [c for c in ch if c['option'] in picked])
+                    if best:
+                        picked, how = [best], 'size'
+                    else:
+                        picked, how = [], 'unknown'
+            used = used_by(ch)
+            out.append({'step': g['step'], 'group': g['group'], 'gtype': g['gtype'], 'how': how,
+                        'choices': ch, 'picked': picked, 'used_by': used,
+                        'category': used or next((c for c in (guess_category(g['group']), guess_category(g['step']),
+                                                              guess_category(*[c['option'] for c in ch[:4]]))
+                                                  if c != 'Other'), 'Other'),
+                        'overridden': None})
+        return out
+
+    def _by_size(self, ctx, mod, cands):
+        """Which candidate's files match the installed files' sizes (only files whose size differs between
+        candidates count). Returns the option name, or None if still undecided."""
+        base = os.path.join(ctx.mods_path, mod)
+        score = {c['option']: 0 for c in cands}
+        targets = set()
+        for c in cands:
+            targets.update((c.get('sizes') or {}).keys())
+        for t in targets:
+            per = {c['option']: (c.get('sizes') or {}).get(t) for c in cands}
+            if len({v for v in per.values() if v is not None}) < 2:
+                continue                         # same size in every option: no information
+            try:
+                have = os.path.getsize(os.path.join(base, *self.real_case(mod, t).split('/')))
+            except OSError:
+                continue
+            for o, v in per.items():
+                if v == have:
+                    score[o] += 1
+        top = max(score.values()) if score else 0
+        win = [o for o, v in score.items() if v == top]
+        return win[0] if top > 0 and len(win) == 1 else None
+
+    def check_overrides(self, ctx=None):
+        """For each picked preference, list later mods (higher priority) that replace its files.
+        Cached until a mod's files change or the mod order changes."""
+        ctx = ctx or self._ctx
+        order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+        key = (tuple(order), self.walk_gen)
+        if getattr(self, '_ov_key', None) == key:
+            owner = self._ov_owner                 # who provides which file: reused until something changes
+        else:
+            owner = {}
+            for i, m in enumerate(order):
+                for f in self._files(ctx.mods_path, m):
+                    if '.' in f.split('/')[-1] and not f.startswith('fomod/') and f != 'meta.ini':
+                        owner.setdefault(f, []).append(i)
+            self._ov_key, self._ov_owner = key, owner
+        pos = {m: i for i, m in enumerate(order)}
+        generated = {i for i, m in enumerate(order) if GENERATED.search(m)}
+        for mod, groups in self.prefs.items():
+            mine = self._files(ctx.mods_path, mod)
+            for g in groups:
+                over, expected, winners = {}, {}, []
+                for c in g['choices']:
+                    if c['option'] not in g['picked']:
+                        continue
+                    for f in c['files']:
+                        if f in mine and f in owner:
+                            later = [j for j in owner[f] if j > pos.get(mod, 1 << 30)]
+                            if not later:
+                                continue
+                            w = max(later)                       # highest priority wins
+                            exp = w in generated
+                            (expected if exp else over).setdefault(order[w], []).append(f)
+                            if len(winners) < 25:
+                                winners.append({'file': f, 'real': self.real_case(order[w], f), 'mine': mod,
+                                                'mine_real': self.real_case(mod, f), 'winner': order[w],
+                                                'expected': exp})
+                g['overridden'] = {m: sorted(set(fs))[:5] for m, fs in over.items()}
+                g['expected'] = {m: sorted(set(fs))[:5] for m, fs in expected.items()}
+                g['winners'] = winners
+        return self.prefs
+
+
+# --------------------------------------------------------------------------- install checks
+CHECK_INFO = {
+    'master': ('Missing masters', 'A plugin needs another plugin you don\'t have → the game crashes on launch.'),
+    'dll': ('SKSE DLL version', 'A DLL built for a different Skyrim version → it silently won\'t load.'),
+    'kid': ('KID file folder', '_KID.ini outside KeywordItemDistributor\\ → KID 5 ignores it.'),
+    'installer': ('Installer read', 'Fomod & Config Manager couldn\'t open the download → its patches can\'t be tracked.'),
+}
+
+
+def check_mod_facts(ctx, mod):
+    """(slow part) Read what the checks need from one mod's folder: plugins + masters, DLL verdicts, KID files."""
+    base = os.path.join(ctx.mods_path, mod)
+    facts = {'plugins': {}, 'kid_bad': [], 'kid_ok': 0, 'dll': []}
+    for r, ds, fs in os.walk(base):
+        rel = norm(os.path.relpath(r, base))
+        for f in fs:
+            fl = f.lower()
+            full = os.path.join(r, f)
+            if fl.endswith('_kid.ini'):
+                if 'keyworditemdistributor' not in rel.split('/'):
+                    facts['kid_bad'].append(full)
+                else:
+                    facts['kid_ok'] += 1
+            elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
+                facts['plugins'][f] = [full, plugin_masters(full)]
+            elif fl.endswith('.dll') and 'skse/plugins' in rel:
+                info = skse_plugin_info(full)
+                v = dll_verdict(info, ctx.game_version)
+                any_ver = bool(info and info.get('indep', 0) & 0x3)
+                facts['dll'].append([f, full, v, any_ver])
+    return facts
+
+
+def check_rows_from_facts(ctx, mod, facts, problems=()):
+    """(fast part) Turn facts into check rows against the current plugin list."""
+    rows = []
+    known = ctx.plugins | {p.lower() for p in BASE_PLUGINS}
+    mine = {f.lower() for f in facts['plugins']}
+    for full in facts['kid_bad']:
+        f = os.path.basename(full)
+        rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=f'{f} is in the wrong folder',
+                         todo='Move it into KeywordItemDistributor\\ (Fix button)'))
+    for f, (full, masters) in facts['plugins'].items():
+        miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and not is_always_active(m)]
+        if miss:
+            rows.append(dict(mod=mod, kind='master', ok=False, data=full, detail=f'{f} needs {", ".join(miss)}',
+                             todo=f'Install the mod that provides {", ".join(miss)}, or disable {f}'))
+    dll_ok = []
+    for f, full, v, any_ver in facts['dll']:
+        if v == 'bad':
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is built for another game version',
+                             todo=f'Download the file for {ctx.game_version} from the mod page'))
+        elif v == 'legacy':
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is an old-style SKSE plugin',
+                             todo='Look for a newer version of this mod'))
+        else:
+            dll_ok.append(f'{f}: {"any version (Address Library)" if any_ver else ctx.game_version}')
+    kinds = {r['kind'] for r in rows}
+    n_plug, n_kid = len(facts['plugins']), facts['kid_ok']
+    if n_plug and 'master' not in kinds:
+        rows.append(dict(mod=mod, kind='master', ok=True, data=None, todo='',
+                         detail=f'{n_plug} plugin{"s" * (n_plug != 1)}, all masters present'))
+    if dll_ok and 'dll' not in kinds:
+        rows.append(dict(mod=mod, kind='dll', ok=True, data=None, todo='', detail='; '.join(dll_ok)))
+    if n_kid and 'kid' not in kinds:
+        rows.append(dict(mod=mod, kind='kid', ok=True, data=None, todo='',
+                         detail=f'{n_kid} KID file{"s" * (n_kid != 1)} in the right folder'))
+    for m, arch, err in problems:
+        if m == mod:
+            rows.append(dict(mod=mod, kind='installer', ok=False, data=None, detail=f'{arch}: {err}',
+                             todo='Install 7-Zip, then Rescan (or download the file again)'))
+    return rows
+
+
+def check_mod_rows(ctx, mod, problems=()):
+    """Every check that applies to a mod, passes included."""
+    return check_rows_from_facts(ctx, mod, check_mod_facts(ctx, mod), problems)
+
+
+def check_mod(ctx, mod):
+    """Checks for a freshly installed mod. Returns list of (kind, message, data)."""
+    out = []
+    base = os.path.join(ctx.mods_path, mod)
+    known = ctx.plugins | {p.lower() for p in BASE_PLUGINS}
+    for r, ds, fs in os.walk(base):
+        rel = norm(os.path.relpath(r, base))
+        for f in fs:
+            fl = f.lower()
+            full = os.path.join(r, f)
+            if fl.endswith('_kid.ini') and 'keyworditemdistributor' not in rel.split('/'):
+                out.append(('kid', f'{f} is outside KeywordItemDistributor\\ - KID 5 will not read it', full))
+            elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
+                mine = {x.lower() for x in fs if x.lower().endswith(PLUGIN_EXTS)}
+                miss = [m for m in plugin_masters(full)
+                        if m.lower() not in known and m.lower() not in mine and not is_always_active(m)]
+                if miss:
+                    out.append(('master', f'{f} needs {", ".join(miss)} - not installed (game will crash on launch)', full))
+            elif fl.endswith('.dll') and 'skse/plugins' in rel:
+                v = dll_verdict(skse_plugin_info(full), ctx.game_version)
+                if v == 'bad':
+                    out.append(('dll', f'{f} is built for a different game version (not {ctx.game_version})', full))
+                elif v == 'legacy':
+                    out.append(('dll', f'{f} is an old-style SKSE plugin - SKSE may refuse it on {ctx.game_version}', full))
+    return out
+
+
+def move_kid_file(path):
+    dest = _move_kid(path)
+    act('move', path, f'Moved into {dest} (KID 5 only reads that folder)')
+    return dest
+
+
+def _move_kid(path):
+    folder = os.path.dirname(path)
+    # walk up to the mod root (folder containing meta.ini)
+    root = folder
+    while root and not os.path.exists(os.path.join(root, 'meta.ini')):
+        parent = os.path.dirname(root)
+        if parent == root:
+            root = folder
+            break
+        root = parent
+    dest = os.path.join(root, 'KeywordItemDistributor')
+    os.makedirs(dest, exist_ok=True)
+    shutil.move(path, os.path.join(dest, os.path.basename(path)))
+    return dest
+
+
+# --------------------------------------------------------------------------- history
+class History:
+    def __init__(self, path, title):
+        self.path = path
+        self.title = title
+
+    def add(self, heading, lines):
+        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+        block = f'## {stamp}\n**{heading}**\n' + ''.join(f'- {l}\n' for l in lines) + '\n'
+        old = ''
+        if os.path.exists(self.path):
+            with open(self.path, encoding='utf-8') as f:
+                old = f.read()
+        head = f'# Fomod & Config Manager History — {self.title}\n\nNewest first.\n\n'
+        body = old.split('\n\n', 2)[2] if old.startswith(('# Fomod & Config Manager History', '# FOMOD Manager History', '# Patch Watch History')) \
+            and old.count('\n\n') >= 2 else old
+        tmp = self.path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(head + block + body)
+        os.replace(tmp, self.path)
+        io_seen('write', self.path)
+
+    def read(self):
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                return f.read()
+        except Exception:
+            return '*No history yet.*'
+
+
+def diff_choices(before, after):
+    b = before['selected'] if before else set()
+    a = after['selected'] if after else set()
+    return sorted(a - b), sorted(b - a)
+
+
+# --------------------------------------------------------------------------- activity log (transparency)
+import threading as _threading
+
+ACTIVITY = None
+
+
+class Activity:
+    """Every file Fomod & Config Manager reads or writes: kept in memory for the Storage tab and appended to a
+    Markdown log file. `log` writes a line; `seen` only updates last-read/last-write times."""
+
+    def __init__(self, path, title):
+        self.path = path
+        self.title = title
+        self.lock = _threading.Lock()
+        self.entries = []          # this session, oldest first: (time, action, target, detail)
+        self.stats = {}            # target -> {'read': time, 'write': time}
+
+    @staticmethod
+    def _now(full=False):
+        return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S' if full else '%H:%M:%S')
+
+    def seen(self, action, target):
+        t = self._now()
+        with self.lock:
+            st = self.stats.setdefault(os.path.normcase(os.path.normpath(target)), {})
+            st['write' if action in ('write', 'move', 'backup', 'delete', 'restore', 'save') else 'read'] = t
+
+    def log(self, action, target, detail=''):
+        self.seen(action, target)
+        t = self._now(True)
+        e = (t, action, target, detail)
+        with self.lock:
+            self.entries.append(e)
+            if len(self.entries) > 5000:
+                del self.entries[:1000]
+            try:
+                new = not os.path.exists(self.path)
+                with open(self.path, 'a', encoding='utf-8') as f:
+                    if new:
+                        f.write(f'# Fomod & Config Manager Activity — {self.title}\n\nEvery file Fomod & Config Manager read or '
+                                f'wrote (oldest first).\n\n| Time | Action | Target | Detail |\n|---|---|---|---|\n')
+                    f.write('| ' + ' | '.join(str(x).replace('|', '/').replace('\n', ' ') for x in e) + ' |\n')
+            except Exception:
+                pass
+
+    def last(self, location):
+        """Latest read/write time for a file or anything inside a folder."""
+        loc = os.path.normcase(os.path.normpath(location))
+        r = w = ''
+        with self.lock:
+            for k, st in self.stats.items():
+                if k == loc or k.startswith(loc + os.sep):
+                    r = max(r, st.get('read', ''))
+                    w = max(w, st.get('write', ''))
+        return r, w
+
+    def read_all(self, limit=3000):
+        """Entries from the log file (all sessions), oldest first."""
+        out = []
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                lines = f.readlines()[-limit:]
+        except Exception:
+            return out
+        for l in lines:
+            if l.startswith('| 20'):
+                parts = [p.strip() for p in l.strip().strip('|').split(' | ')]
+                if len(parts) >= 4:
+                    out.append(tuple(parts[:3] + [' | '.join(parts[3:])]))
+        return out
+
+
+def act(action, target, detail=''):
+    if ACTIVITY is not None:
+        ACTIVITY.log(action, target, detail)
+
+
+def io_seen(action, target):
+    if ACTIVITY is not None:
+        ACTIVITY.seen(action, target)
+
+
+# --------------------------------------------------------------------------- config files
+CONFIG_EXTS = ('.ini', '.json', '.toml', '.yaml', '.yml', '.cfg', '.txt', '.xml', '.jslot', '.properties')
+ALWAYS_CONFIG = ('.ini', '.toml', '.yaml', '.yml', '.cfg')
+DISTRIBUTOR = re.compile(r'(_kid|_distr|_swap|_flm|_spid|_desc|_ini|_anio|_obody|_bos)\.ini$|^skypatcher', re.I)
+PLUGIN_SPLIT = re.compile(r'[|~,=\[\]()"+;:\t<>{}]')
+DATA_PACK = 30          # a folder with more json/xml/txt files than this is data (animations etc.), not settings
+SKIP_NAMES = ('meta.ini', 'desktop.ini', 'readme', 'license', 'changelog', 'credits')
+SETTINGS_EXTS = ('.ini', '.toml', '.yaml', '.yml', '.cfg')
+CBPC_TXT = re.compile(r'^cbp(c)?(master)?config.*\.txt$', re.I)
+
+
+def config_type(rel, mod_files=()):
+    """What a config file is, in plain words."""
+    r = rel.lower().replace('\\', '/')
+    name = r.split('/')[-1]
+    m = DISTRIBUTOR.search(name)
+    if name.endswith('.ini') and m:
+        kinds = {'_kid': 'KID rules', '_distr': 'SPID rules', '_flm': 'FLM rules', '_swap': 'Base Object Swapper rules',
+                 '_desc': 'Description rules', '_anio': 'Animation rules', '_obody': 'OBody rules', '_bos': 'BOS rules'}
+        return kinds.get((m.group(1) or '').lower(), 'Distributor rules')
+    if CBPC_TXT.match(name):
+        return 'CBPC physics'
+    if r.startswith('mcm/settings/'):
+        return 'MCM settings'
+    if r.startswith('mcm/config/'):
+        return 'MCM menu layout'
+    if r.startswith('shaders/features/'):
+        return 'Community Shaders feature'
+    if r.startswith('skse/plugins/'):
+        if name.endswith(('.ini', '.toml', '.yaml', '.yml', '.cfg')):
+            return 'SKSE plugin settings'
+        if name.endswith('.jslot'):
+            return 'RaceMenu preset'
+        return 'SKSE plugin data'
+    if r.startswith('interface/translations/'):
+        return 'Translation'
+    if r.startswith('interface/'):
+        return 'Interface settings'
+    if r.startswith('nemesis_engine/'):
+        return 'Nemesis'
+    if '/' not in r and name.endswith('.ini'):
+        stem = name[:-4]
+        if any(stem + e in mod_files for e in ('.esp', '.esm', '.esl')):
+            return 'Plugin INI (loads with its .esp)'
+        return 'Mod settings'
+    if name.endswith('.json'):
+        return 'Data (JSON)'
+    if name.endswith('.xml'):
+        return 'Data (XML)'
+    return 'Settings' if name.endswith(SETTINGS_EXTS) else 'Other'
+
+
+def config_section(rel):
+    """'Settings', 'Distributor rules' or 'Other' (data files most users never edit)."""
+    name = rel.lower().split('/')[-1]
+    if name.endswith('.ini') and DISTRIBUTOR.search(name):
+        return 'Distributor rules'
+    if name.endswith(SETTINGS_EXTS) or CBPC_TXT.match(name):
+        return 'Settings'
+    return 'Other'
+
+
+def _is_config(rel):
+    r = rel.lower()
+    name = r.split('/')[-1]
+    if r.startswith('fomod/') or name.startswith(SKIP_NAMES) or not name.endswith(CONFIG_EXTS):
+        return False
+    if name.endswith(ALWAYS_CONFIG):
+        return True
+    # json / txt / xml: only where configs live (not docs, not animation/data packs)
+    return r.startswith(('skse/', 'interface/', 'mcm/', 'seq/', 'nemesis_engine/mod/', 'configs/', 'config/')) \
+        or 'config' in name or 'settings' in name or name.endswith('.jslot')
+
+
+class ConfigIndex:
+    """Config files in every enabled mod (and Overwrite), and which mods they affect."""
+
+    def __init__(self):
+        self._refs = {}            # path -> (mtime, [plugin names found in the file])
+
+    def _plugins_in(self, path):
+        try:
+            mt = os.path.getmtime(path)
+        except OSError:
+            return []
+        c = self._refs.get(path)
+        if c and c[0] == mt:
+            return c[1]
+        found = []
+        try:
+            with open(path, 'rb') as f:
+                txt = f.read(400_000).decode('utf-8', 'replace')
+            seen_ = set()
+            for line in txt.splitlines():
+                ls = line.strip()
+                if not ls or ls[0] in ';#':
+                    continue                     # comments often list mods as "Name [plugin.esp]"
+                for tok in PLUGIN_SPLIT.split(ls):
+                    n = tok.strip().strip("'").strip()
+                    nl = n.lower()
+                    if nl.endswith(PLUGIN_EXTS) and 4 < len(n) <= 80 and '/' not in n and '\\' not in n \
+                            and nl not in seen_ and nl not in BASE_PLUGINS:
+                        seen_.add(nl)
+                        found.append(n)
+        except Exception:
+            pass
+        self._refs[path] = (mt, found)
+        return found
+
+    def build(self, ctx, scanner, overwrite_path=None):
+        order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+        pos = {m: i for i, m in enumerate(order)}
+        files = {m: scanner._files(ctx.mods_path, m) for m in order}
+        cases = {m: scanner._cases.get(m, {}) for m in order}
+        if overwrite_path and os.path.isdir(overwrite_path):
+            s, case = set(), {}
+            for r, ds, fs in os.walk(overwrite_path):
+                for x in fs:
+                    rel = os.path.relpath(os.path.join(r, x), overwrite_path).replace('\\', '/')
+                    s.add(norm(rel))
+                    case[norm(rel)] = rel
+            files['Overwrite'] = s
+            cases['Overwrite'] = case
+            pos['Overwrite'] = len(order)
+        dll, mcm, owner = {}, {}, {}
+        for m in order:
+            for f in files[m]:
+                if f.startswith('skse/plugins/') and f.endswith('.dll') and f.count('/') == 2:
+                    dll[f.split('/')[-1][:-4]] = m
+                elif f.startswith('mcm/config/') and f.count('/') >= 3:
+                    mcm.setdefault(f.split('/')[2], m)
+        packs = set()          # (mod, subtree) holding lots of config-looking files = data (animations, NPC data…)
+
+        def tree_key(f):
+            parts = f.split('/')
+            return '/'.join(parts[:3]) if len(parts) > 3 else (f.rsplit('/', 1)[0] if '/' in f else '')
+
+        def exempt(f):
+            name = f.split('/')[-1]
+            return DISTRIBUTOR.search(name) or f.startswith('mcm/settings/') or \
+                (f.startswith('skse/plugins/') and f.count('/') == 2)
+        for m, fs in files.items():
+            cnt = {}
+            for f in fs:
+                if _is_config(f) and not exempt(f):
+                    k = tree_key(f)
+                    cnt[k] = cnt.get(k, 0) + 1
+            packs.update((m, k) for k, n in cnt.items() if n > DATA_PACK)
+        is_cfg = lambda m, f: _is_config(f) and (exempt(f) or (m, tree_key(f)) not in packs)
+        for m, fs in files.items():
+            for f in fs:
+                if is_cfg(m, f):
+                    owner.setdefault(f, []).append(m)
+        origin = {k.lower(): v for k, v in ctx.origin.items()}
+        out = []
+        for m, fs in files.items():
+            base = overwrite_path if m == 'Overwrite' else os.path.join(ctx.mods_path, m)
+            for f in sorted(fs):
+                if not is_cfg(m, f):
+                    continue
+                real = cases.get(m, {}).get(f, f)
+                parts = real.split('/')
+                name = parts[-1]
+                stem = name.rsplit('.', 1)[0]
+                aff = []                                  # (mod, why)
+                if f.startswith('skse/plugins/'):
+                    key = (parts[2] if len(parts) > 3 else stem).lower()
+                    tgt = dll.get(key) or dll.get(stem.lower())
+                    if tgt:
+                        aff.append((tgt, f'settings for {tgt}\'s {key}.dll'))
+                if f.startswith('mcm/settings/'):
+                    tgt = mcm.get(stem.lower())
+                    if tgt:
+                        aff.append((tgt, f'MCM settings for {tgt}'))
+                missing = []
+                if DISTRIBUTOR.search(name):
+                    full = os.path.join(base, *parts)
+                    for pl in self._plugins_in(full):
+                        tgt = origin.get(pl.lower())
+                        if tgt and tgt not in [a for a, _ in aff]:
+                            aff.append((tgt, f'names {pl}'))
+                        elif not tgt:
+                            missing.append(pl)
+                others = [o for o in owner.get(f, []) if o != m]
+                win = max(owner.get(f, [m]), key=lambda x: pos.get(x, -1))
+                aff = [(a, w) for a, w in aff if a != m]
+
+                def path_in(o):
+                    b = overwrite_path if o == 'Overwrite' else os.path.join(ctx.mods_path, o)
+                    return os.path.join(b, *cases.get(o, {}).get(f, real).split('/'))
+                conflict = None
+                if others:
+                    conflict = ({'wins': True, 'over': [(o, path_in(o)) for o in others]} if win == m else
+                                {'wins': False, 'to': (win, path_in(win))})
+                folder = '/'.join(parts[:-1])
+                out.append({'mod': m, 'rel': real, 'name': parts[-1], 'location': folder + '/' if folder else '(mod root)',
+                            'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
+                            'section': config_section(real), 'type': config_type(real, files.get(m, ())),
+                            'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
+        return out
+
+
+def fill_missing_tips(root):
+    """Give Qt's own small buttons (search clear, tab scroll arrows) a tooltip."""
+    try:
+        from PyQt6.QtWidgets import QAbstractButton, QLineEdit, QTabBar
+    except Exception:
+        return
+    for b in root.findChildren(QAbstractButton):
+        if b.toolTip().strip():
+            continue
+        par = b.parent()
+        if isinstance(par, QLineEdit):
+            b.setToolTip('Clear')
+        elif isinstance(par, QTabBar):
+            b.setToolTip('Scroll the tabs')

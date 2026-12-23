@@ -1,0 +1,2627 @@
+"""Fomod & Config Manager - an MO2 tool plugin.
+
+Watches for FOMOD patch options that apply to mods/plugins you have, lets you
+reinstall the right installer in one click, checks new installs, and writes a
+readable history. See README.md.
+"""
+import json
+import re
+import os
+import shutil
+import threading
+import traceback
+
+import mobase
+import html
+
+from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
+from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter
+from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
+                             QButtonGroup, QDialog, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+                             QMenu, QMessageBox, QPushButton, QRadioButton, QSplitter, QStyle, QStyledItemDelegate,
+                             QStyleOptionViewItem,
+                             QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
+                             QVBoxLayout, QWidget)
+
+from . import engine
+from .installer import SHARED, PatchWatchInstaller
+from . import editor as cfg_editor
+
+VERSION = (2, 0, 0)
+# status -> (label, background, text colour, hover explanation)
+STATUS_STYLE = {
+    engine.STATUS_TODO: ('Needs patch', '#d4a017', '#1a1400',
+                         'Mods detected, but the patch isn\'t installed. Reinstall and select this option.'),
+    engine.STATUS_WAIT: ('Not needed yet', '#6b6b6b', '#ffffff',
+                         'The mod this patch is for isn\'t installed or enabled. Nothing to do.'),
+    engine.STATUS_DONE: ('Installed', '#3c9a4a', '#ffffff', 'Patch is installed. Nothing to do.'),
+    engine.STATUS_ALT: ('Other option picked', '#2a9d8f', '#ffffff',
+                        'Pick-one choice; you selected a different option. Fine as is.'),
+    engine.STATUS_IGNORED: ('Skipped', '#4a90d9', '#ffffff', 'On your ignore list.'),
+    engine.STATUS_INFO: ('Unclear', '#8e5cc4', '#ffffff',
+                         'Looks like a patch, but the installer doesn\'t say what it needs. Check yourself.'),
+    engine.STATUS_CHOICE: ('Preference', '#5d6d7e', '#ffffff',
+                           'A personal choice (outfits, colours), not a patch. Listed for review only.'),
+}
+STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_WAIT, engine.STATUS_DONE, engine.STATUS_ALT,
+                engine.STATUS_IGNORED, engine.STATUS_INFO, engine.STATUS_CHOICE]
+STATUS_TEXT = {k: v[0] for k, v in STATUS_STYLE.items()}
+MOD_UPTODATE = ('Up to date', '#3c9a4a', '#ffffff', 'Nothing needed: every patch you can use is installed.')
+MOD_NOPATCH = ('No patch options', '#6b6b6b', '#ffffff',
+               'A FOMOD with only regular choices (textures, sizes, styles). Nothing to patch.')
+
+
+def status_chip(status, parent=None, button=False, style=None):
+    label, bg, fg, tip = style or STATUS_STYLE.get(status, (status, '#444', '#fff', ''))
+    w = QPushButton(label, parent) if button else QLabel(label, parent)
+    w.setStyleSheet(f'background:{bg}; color:{fg}; border-radius:3px; padding:2px 8px; font-weight:bold;'
+                    + (' border:none;' if button else ''))
+    if not button:
+        w.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    w.setToolTip(tip)
+    return w
+
+GOLD = 'border: 2px solid #d4a017; border-radius: 3px; font-weight: bold; padding: 1px 4px;'
+BLUE = 'border: 2px dashed #4a90d9; border-radius: 3px; padding: 1px 4px;'
+
+
+def _key(text):
+    return ' '.join((text or '').replace('&', '').split()).lower()
+
+
+class PatchWatch(mobase.IPluginTool):
+
+    def __init__(self):
+        super().__init__()
+        self._org = None
+        self._store = None
+        self._scanner = None
+        self._history = None
+        self._dialog = None
+        self._rows, self._problems, self._checks = [], [], []
+        self._check_rows, self._check_label = [], 'Not run yet'
+        self._known_todo = set()
+        self._busy = False
+        self._ready = False
+        self._scan_thread = None
+        self._scan_again = False
+        self._waiters = []
+        self._need_records = False
+        self._dirty_mods = set()        # mods whose files must be re-read on the next scan
+        self._full_next = False
+        self._facts = {}                # mod -> check facts (cached until the mod changes)
+        self._results_time = ''
+        self._pending_plugins = {}
+
+    # ------------------------------------------------------------- plugin identity
+    def name(self):
+        return engine.KEY
+
+    def author(self):
+        return 'Reiji_Kishigami & Claude'
+
+    def description(self):
+        return ('Finds FOMOD patch options for the mods you have, reinstalls them in one click, '
+                'checks new installs and keeps a readable history.')
+
+    def version(self):
+        return mobase.VersionInfo(*VERSION, mobase.ReleaseType.FINAL)
+
+    def settings(self):
+        return [
+            mobase.PluginSetting('data_folder', 'Folder for cache.json and ignore.txt (blank = auto)', ''),
+            mobase.PluginSetting('history_file', 'History file path (blank = auto)', ''),
+            mobase.PluginSetting('popup_on_change', 'Show the window when new patches become available', True),
+            mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
+            mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
+        ]
+
+    def displayName(self):
+        return 'Fomod & Config Manager'
+
+    def tooltip(self):
+        return 'Needed patches highlighted, one-click reinstall, install checks and history'
+
+    def icon(self):
+        return QIcon()
+
+    # ------------------------------------------------------------- setup
+    def _setting(self, key):
+        v = self._org.pluginSetting(self.name(), key)
+        if v in (None, ''):
+            try:
+                for name in engine.OLD_NAMES:                         # settings saved before a rename
+                    old = self._org.pluginSetting(name, key)
+                    if old not in (None, ''):
+                        return old
+            except Exception:
+                pass
+        return v
+
+    def _paths(self):
+        base = self._org.basePath()
+        parent = os.path.dirname(base)
+        project = os.path.dirname(parent) if os.path.basename(parent).lower() == 'instances' else base
+        data = self._setting('data_folder') or os.path.join(project, 'tools', engine.KEY)
+        if os.path.normcase(project) == os.path.normcase(base):
+            data = self._setting('data_folder') or os.path.join(base, engine.KEY)
+        inst = os.path.basename(base)
+        hist = self._setting('history_file') or os.path.join(project, f'{engine.KEY} History - {inst}.md')
+        return data, hist, inst
+
+    def _migrate(self, data, hist, project, inst):
+        """One-time move from older names (FOMOD Manager, Patch Watch): data files, history, activity log."""
+        moved = []
+        keep = ('cache.json', 'ignore.txt', 'backups')
+        for old in engine.OLD_NAMES:
+            old_data = os.path.join(os.path.dirname(data), old)
+            if os.path.isdir(old_data) and os.path.normcase(old_data) != os.path.normcase(data):
+                os.makedirs(data, exist_ok=True)
+                for n in os.listdir(old_data):
+                    if n in keep or (n.startswith(('results - ', 'ui - ')) and n.endswith('.json')):
+                        src, dst = os.path.join(old_data, n), os.path.join(data, n)
+                        if not os.path.exists(dst):
+                            shutil.move(src, dst)
+                            moved.append((src, dst))
+                try:
+                    os.rmdir(old_data)          # only removes the old folder if nothing else is left in it
+                except OSError:
+                    pass
+            for kind in ('History', 'Activity'):
+                new = hist if kind == 'History' else os.path.join(project, f'{engine.KEY} Activity - {inst}.md')
+                src = os.path.join(os.path.dirname(new), f'{old} {kind} - {inst}.md')
+                if os.path.exists(src) and not os.path.exists(new):
+                    with open(src, encoding='utf-8') as f:
+                        txt = f.read()
+                    txt = txt.replace(f'# {old} {kind}', f'# {engine.NAME} {kind}', 1)
+                    with open(new, 'w', encoding='utf-8') as f:
+                        f.write(txt)
+                    os.remove(src)
+                    moved.append((src, new))
+        return moved
+
+    def init(self, organizer):
+        self._org = organizer
+        data, hist, inst = self._paths()
+        project = os.path.dirname(hist)
+        try:
+            moved = self._migrate(data, hist, project, inst)
+        except Exception as e:
+            moved = [('error', str(e))]
+        self._data_dir = data
+        self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
+        engine.ACTIVITY = self._activity
+        for src, dst in moved:
+            engine.act('move', dst, f'Renamed to {engine.NAME} (was {src})')
+        self._store = engine.Store(data)
+        self._scanner = engine.Scanner(self._store)
+        self._history = engine.History(hist, inst)
+        if moved:
+            self._history.add(f'Renamed to {engine.NAME}',
+                              [f'Moved {os.path.basename(s_)} → {d}' for s_, d in moved])
+        self._configs = engine.ConfigIndex()
+        self._config_rows = []
+        self._scanner.records = SHARED['records']
+        SHARED['tool'] = self
+        self._results_path = os.path.join(data, f'results - {inst}.json')
+        self._ui_path = os.path.join(data, f'ui - {inst}.json')
+        try:
+            with open(self._ui_path, encoding='utf-8') as f:
+                UI_STATE.update(json.load(f))
+            engine.act('read', self._ui_path, 'Loaded window layout (column widths)')
+        except Exception:
+            pass
+        UI_SAVE[0] = self._save_ui
+        self._load_results()
+        try:
+            organizer.modList().onModRemoved(lambda name: self._dirty_mods.add(name))
+        except Exception:
+            pass
+        organizer.modList().onModInstalled(self._on_mod_installed)
+        organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
+        organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(1500, self._initial_scan))
+        return True
+
+    def _game_version(self):
+        v = self._setting('game_version')
+        if v:
+            return v
+        try:
+            return self._org.managedGame().gameVersion() or '1.6.1170'
+        except Exception:
+            return '1.6.1170'
+
+    def _context(self):
+        ml, pl = self._org.modList(), self._org.pluginList()
+        mods = list(ml.allModsByProfilePriority())
+        enabled = [m for m in mods if ml.state(m) & mobase.ModState.ACTIVE]
+        plugins = list(pl.pluginNames())
+        active = [p for p in plugins if pl.state(p) == mobase.PluginState.ACTIVE]
+        origin = {p: pl.origin(p) for p in plugins}
+        return engine.Context(self._org.basePath(), self._org.modsPath(), self._org.downloadsPath(),
+                              mods, enabled, plugins, active, origin, self._game_version())
+
+    def _todo_set(self):
+        return {(r['installer'], r['group'], r['option']) for r in self._rows
+                if r['status'] == engine.STATUS_TODO}
+
+    def run_bg(self, fn, then):
+        """Run fn() in a background thread; then(result) on the UI thread."""
+        box = {}
+
+        def work():
+            try:
+                box['res'] = fn()
+            except Exception:
+                box['err'] = traceback.format_exc()
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+
+        def poll():
+            if t.is_alive():
+                QTimer.singleShot(250, poll)
+                return
+            if 'err' in box:
+                self._history.add('Fomod & Config Manager error', [box['err'][-800:]])
+                then(None)
+            else:
+                then(box['res'])
+        QTimer.singleShot(250, poll)
+
+    def _save_ui(self):
+        """Column widths you dragged: saved a second after you stop, so it isn't written on every pixel."""
+        if getattr(self, '_ui_timer', None) is None:
+            self._ui_timer = QTimer()
+            self._ui_timer.setSingleShot(True)
+            self._ui_timer.timeout.connect(self._write_ui)
+        self._ui_timer.start(1000)
+
+    def _write_ui(self):
+        try:
+            with open(self._ui_path, 'w', encoding='utf-8') as f:
+                json.dump(UI_STATE, f, indent=1)
+            engine.act('write', self._ui_path, 'Saved window layout (column widths you set)')
+        except Exception:
+            pass
+
+    def _save_results(self):
+        """Save the last results so the window opens instantly next time MO2 starts."""
+        try:
+            data = {'saved': self._results_time, 'date': __import__('datetime').date.today().isoformat(),
+                    'rows': self._rows, 'problems': self._problems,
+                    'fomods': getattr(self._scanner, 'fomods', {}),
+                    'prefs': getattr(self._scanner, 'prefs', {}),
+                    'check_rows': self._check_rows, 'check_label': self._check_label}
+            tmp = self._results_path + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                json.dump(data, f, separators=(',', ':'), default=list)
+            os.replace(tmp, self._results_path)
+            engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
+                                                     'so the window opens instantly next start')
+        except Exception as e:
+            self._history.add('Fomod & Config Manager: could not save results', [str(e)])
+
+    def _load_results(self):
+        try:
+            with open(self._results_path, encoding='utf-8') as f:
+                d = json.load(f)
+        except Exception:
+            return
+        self._rows = d.get('rows', [])
+        self._problems = [tuple(x) for x in d.get('problems', [])]
+        self._scanner.fomods = d.get('fomods', {})
+        self._scanner.prefs = d.get('prefs', {})
+        self._check_rows = d.get('check_rows', [])
+        self._check_label = d.get('check_label', 'Not run yet')
+        self._results_time = f'{d.get("saved", "?")} (last session)'
+        engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
+
+    def build_configs(self, then):
+        """Config file index (background thread). Re-uses the remembered mod file lists."""
+        ctx = self._context()
+        try:
+            ow = self._org.overwritePath()
+        except Exception:
+            ow = None
+
+        def work():
+            rows = self._configs.build(ctx, self._scanner, ow)
+            engine.act('read', ctx.mods_path, f'Config files: indexed {len(rows)} settings files '
+                                              '(distributor .ini files read for plugin names)')
+            return rows
+
+        def done(rows):
+            if rows is not None:
+                self._config_rows = rows
+            then()
+        self.run_bg(work, done)
+
+    def storage_rows(self):
+        """Every place Fomod & Config Manager reads or writes."""
+        import tempfile
+        data = self._data_dir
+        base = self._org.basePath()
+
+        def size(p):
+            try:
+                if os.path.isdir(p):           # top level only: never walk a big folder on the UI thread
+                    n = len(os.listdir(p))
+                    return f'{n} item{"s" * (n != 1)}'
+                b = os.path.getsize(p)
+                return f'{b / 1048576:.1f} MB' if b > 1048576 else f'{max(1, b // 1024)} KB'
+            except OSError:
+                return '—'
+        n_rec = len(SHARED['records']) or sum(1 for m in (getattr(self._scanner, 'fomods', {}) or {}))
+        try:
+            ow = self._org.overwritePath()
+        except Exception:
+            ow = os.path.join(base, 'overwrite')
+        rows = [
+            ('Installer index (cache)', self._store.cache_path, 'read / write',
+             'What every FOMOD download contains (options, file lists, plugin masters). Safe to delete: rebuilt.'),
+            ('Saved results', self._results_path, 'read / write',
+             'Last scan results, so the window opens instantly at MO2 start.'),
+            ('Ignore list', self._store.ignore_path, 'read / write', 'Options you chose to skip.'),
+            ('Window layout & favourites', self._ui_path, 'read / write',
+             'Column widths you set by dragging, and your favourite mods in Config files.'),
+            ('History', self._history.path, 'write', 'Readable log of installs, choices, patches, edits.'),
+            ('Activity log', self._activity.path, 'write', 'Every file read/write/move/backup (this list below).'),
+            ('Config editor backups', os.path.join(data, 'backups'), 'write',
+             'A copy of each config file before every save or restore.'),
+            ('Saved choices', os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), 'read / write',
+             f'[Plugins] {engine.KEY}\\choices in each FOMOD mod\'s meta.ini (~{n_rec} mods). Written through MO2.'),
+            ('Downloads', self._org.downloadsPath(), 'read only', 'Installers are read, never changed.'),
+            ('Mod folders', self._org.modsPath(), 'read; write on KID fixes & config edits',
+             'Scanned for installed files; written only by Fix buttons and the config editor.'),
+            ('Overwrite', ow, 'read; write on config edits', 'Config files here are listed and editable.'),
+            ('Temporary files', tempfile.gettempdir(), 'write / delete',
+             'pw_* folders: plugin files unpacked to read their masters, deleted right after. '
+             'The installer uses MO2\'s own temp folder.'),
+            ('MO2 settings', os.path.join(base, 'ModOrganizer.ini'), 'read (MO2 writes)',
+             f'[Plugins] {engine.KEY} / {engine.KEY} Installer settings (Settings → Plugins).'),
+            ('Plugin files', os.path.dirname(os.path.abspath(__file__)), 'read by MO2', 'This plugin\'s code.'),
+        ]
+        out = []
+        for what, loc, access, why in rows:
+            probe = os.path.dirname(os.path.dirname(loc)) if '<mod>' in loc else loc
+            r, w = self._activity.last(probe)
+            sz = f'{n_rec} mods' if '<mod>' in loc else ('—' if what == 'Temporary files' else size(loc))
+            out.append((what, loc, access, r or '—', w or '—', sz,
+                        why, probe))
+        return out
+
+    def open_bodyslide(self, hint=''):
+        """Start BodySlide through MO2 (so it sees your mods). The name to look for goes to the clipboard."""
+        if hint:
+            QApplication.clipboard().setText(hint)
+        title, binary = None, None
+        try:
+            ini = os.path.join(self._org.basePath(), 'ModOrganizer.ini')
+            cur = {}
+            for line in open(ini, encoding='utf-8', errors='ignore'):
+                m = re.match(r'(\d+)\\(title|binary)=(.*)', line.strip())
+                if m:
+                    cur.setdefault(m.group(1), {})[m.group(2)] = m.group(3).strip().strip('"')
+            engine.act('read', ini, 'Looked up the BodySlide executable')
+            for e in cur.values():
+                t = e.get('title', '')
+                if 'bodyslide' in t.lower() and 'outfit' not in t.lower():
+                    title, binary = t, e.get('binary')
+                    break
+        except Exception:
+            pass
+        if not title:
+            QMessageBox.information(self._parentWidget(), 'Fomod & Config Manager',
+                                    'BodySlide isn\'t set up as an MO2 executable (Executables → Edit). '
+                                    'Add it there, then try again.')
+            return
+        try:
+            self._org.startApplication(title)
+        except Exception:
+            try:
+                self._org.startApplication(binary)
+            except Exception as e:
+                QMessageBox.warning(self._parentWidget(), 'Fomod & Config Manager', f'Couldn\'t start BodySlide:\n{e}')
+                return
+        engine.act('read', binary or title, f'Started BodySlide through MO2' + (f' (clipboard: "{hint}")' if hint else ''))
+
+    def scanning(self):
+        return self._scan_thread is not None
+
+    def _rescan_async(self, then=None, full=False, changed=()):
+        """Scan in a background thread so MO2 never freezes. then(todo set) runs on the UI thread after.
+        Only mods in `changed` (plus any marked dirty) have their files re-read; full=True re-reads everything."""
+        self._waiters.append(then)
+        self._dirty_mods.update(changed)
+        self._full_next = self._full_next or full
+        if self._scan_thread is not None:
+            self._scan_again = True
+            return
+        self._start_scan()
+
+    def _start_scan(self):
+        ctx = self._context()           # MO2 API: read on the UI thread
+        if self._full_next:
+            self._scanner.forget()
+            self._facts.clear()
+        else:
+            for m in self._dirty_mods:
+                self._scanner.forget(m)
+                self._facts.pop(m, None)
+        self._full_next = False
+        self._dirty_mods = set()
+        box = {}
+        want_records = self._need_records
+
+        def work():
+            try:
+                box['res'] = self._scanner.scan(ctx)
+                if want_records:
+                    box['recs'] = self._compute_records(ctx)
+                    self._scanner.save_if_dirty()
+            except Exception:
+                box['err'] = traceback.format_exc()
+
+        t = threading.Thread(target=work, name='PatchWatchScan', daemon=True)
+        self._scan_thread = t
+        if self._dialog is not None:
+            self._dialog.show_scanning(True)
+        t.start()
+        QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+
+    def _poll_scan(self, t, box):
+        if t.is_alive():
+            QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+            return
+        self._scan_thread = None
+        if 'err' in box:
+            self._history.add('Fomod & Config Manager error during scan', [box['err'][-800:]])
+        else:
+            self._rows, self._problems = box['res']
+            self._gen = getattr(self, '_gen', 0) + 1
+            import datetime
+            self._results_time = datetime.datetime.now().strftime('%H:%M')
+            self._save_results()
+            if 'recs' in box:
+                self._need_records = False
+                try:
+                    self._write_records(box['recs'])
+                except Exception as e:
+                    self._history.add('Fomod & Config Manager error saving choices', [str(e)])
+        if self._scan_again:
+            self._scan_again = False
+            self._start_scan()
+            return
+        waiters, self._waiters = self._waiters, []
+        todo = self._todo_set()
+        for w in waiters:
+            if w is None:
+                continue
+            try:
+                w(todo)
+            except Exception:
+                self._history.add('Fomod & Config Manager error', [traceback.format_exc()[-800:]])
+        if self._dialog is not None:
+            self._dialog.show_scanning(False)
+            if self._dialog.isVisible():
+                self._dialog.refresh()
+
+    def _rows_for(self, ctx, mods):
+        fomods = getattr(self._scanner, 'fomods', {}) or {}
+        bad = {m for m, a, e in self._problems}
+        out = []
+        for m in mods:
+            f = self._facts.get(m)
+            if f is None:
+                f = self._facts[m] = engine.check_mod_facts(ctx, m)
+            out += engine.check_rows_from_facts(ctx, m, f, self._problems)
+            if m in fomods and m not in bad and fomods[m]:
+                out.append(dict(mod=m, kind='installer', ok=True, data=None, todo='',
+                                detail=f'{os.path.basename(fomods[m])} read OK'))
+        return out
+
+    def check_all_mods(self, then=None):
+        import datetime
+        ctx = self._context()
+        mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+
+        def done(rows):
+            if rows is not None:
+                self._finish_check_all(rows, mods)
+            if then:
+                then()
+        self.run_bg(lambda: self._rows_for(ctx, mods), done)
+
+    def _finish_check_all(self, rows, mods):
+        import datetime
+        self._check_rows = rows
+        bad = [r for r in self._check_rows if not r['ok']]
+        self._check_label = f'Last run: all {len(mods)} mods, {datetime.datetime.now():%H:%M}'
+        self._history.add(f'Checked all {len(mods)} mods', [f'⚠ {r["mod"]}: {r["detail"]}' for r in bad]
+                          or ['No problems found'])
+        return self._check_rows
+
+    def _initial_scan(self):
+        self._need_records = True
+
+        def done(todo):
+            self._known_todo = todo
+            self._ready = True
+        self._rescan_async(done)
+
+    # ------------------------------------------------------------- events
+    def _on_mod_installed(self, mod):
+        if self._busy or not self._ready:
+            return
+        name = mod.name()
+        QTimer.singleShot(300, lambda: self._after_install(name))
+
+    def _after_install(self, name):
+        try:
+            mdir = os.path.join(self._org.modsPath(), name)
+            meta = engine.read_meta(mdir)
+            ver = meta['general'].get('version', '')
+            plugins = sorted(f for f in os.listdir(mdir) if f.lower().endswith(engine.PLUGIN_EXTS))
+            lines = [f'Plugins: {", ".join(plugins) or "none"}']
+            ctx = self._context()
+        except Exception as e:
+            self._history.add(f'Fomod & Config Manager error after installing {name}', [str(e)])
+            return
+        self._rescan_async(lambda todo: self._after_install_done(name, ver, lines, ctx, todo), changed=[name])
+
+    def _after_install_done(self, name, ver, lines, ctx, todo):
+        try:
+            new = todo - self._known_todo
+            if self._setting('check_installs'):
+                self._checks = engine.check_mod(ctx, name)
+                lines += [f'⚠ {msg}' for kind, msg, data in self._checks]
+                self._check_rows = self._rows_for(ctx, [name])
+                import datetime
+                self._check_label = f'Last run: after installing {name}, {datetime.datetime.now():%H:%M}'
+            for r in self._rows:
+                if (r['installer'], r['group'], r['option']) in new:
+                    lines.append(f'⏳ Patch found → **{r["installer"]}** · option "{r["option"]}"')
+            self._known_todo |= new
+            last = SHARED.get('last') or {}
+            if last.get('mod') == name:
+                lines = last.get('lines', []) + lines
+            self._history.add(f'Installed: {name} {ver}'.strip(), lines)
+            if (new or self._checks) and self._setting('popup_on_change'):
+                self.display(start_tab=0 if new else PatchWatchDialog.TAB_CHECKS)
+        except Exception as e:
+            self._history.add(f'Fomod & Config Manager error after installing {name}', [str(e)])
+
+    def _on_plugin_state(self, states):
+        if self._busy or not self._ready:
+            return
+        self._pending_plugins.update(states)
+        QTimer.singleShot(800, self._flush_plugins)
+
+    def _flush_plugins(self):
+        if not self._pending_plugins:
+            return
+        states, self._pending_plugins = self._pending_plugins, {}
+        on = sorted(p for p, s in states.items() if s == mobase.PluginState.ACTIVE)
+        off = sorted(p for p, s in states.items() if s != mobase.PluginState.ACTIVE)
+        self._rescan_async(lambda todo: self._flush_done(on, off, todo))
+
+    def _flush_done(self, on, off, todo):
+        new = todo - self._known_todo
+        lines = []
+        if on:
+            lines.append('Enabled: ' + ', '.join(on))
+        if off:
+            lines.append('Disabled: ' + ', '.join(off))
+        for r in self._rows:
+            if (r['installer'], r['group'], r['option']) in new:
+                lines.append(f'⏳ Patch found → **{r["installer"]}** · option "{r["option"]}"')
+        if not new:
+            lines.append('No new patches.')
+        self._known_todo |= new
+        if len(on) + len(off) <= 40:      # skip noise from LOOT/profile switches
+            self._history.add('Plugins changed', lines)
+        if new and self._setting('popup_on_change'):
+            self.display(start_tab=0)
+
+    # ------------------------------------------------------------- reinstall
+    def reinstall(self, installer, prefs=False):
+        mdir = os.path.join(self._org.modsPath(), installer)
+        meta = engine.read_meta(mdir)
+        arch = self._scanner._archive_for(self._context(), meta)
+        if not arch:
+            QMessageBox.warning(self._parentWidget(), 'Fomod & Config Manager',
+                                f'The original download for "{installer}" is not in your downloads folder.\n'
+                                'Download it again, then press Rescan.')
+            return
+        targets = [r for r in self._rows if r['installer'] == installer and r['status'] == engine.STATUS_TODO]
+        rec0 = SHARED['records'].get(installer)
+        before = engine.parse_record(rec0) if rec0 else meta['choices']
+        prefs_before = {g['group']: list(g['picked'])
+                        for g in getattr(self._scanner, 'prefs', {}).get(installer, [])}
+        SHARED['last'] = None
+        self._busy = True
+        if self._dialog is not None:
+            self._dialog.mark_mod(installer, 'busy')
+        try:
+            result = self._org.installMod(arch, installer)
+        finally:
+            self._busy = False
+        if result is None:
+            # cancelled or failed: nothing changed, so leave the lists exactly as they are
+            self._history.add(f'Reinstall cancelled: {installer}', ['Nothing changed.'])
+            if self._dialog is not None:
+                self._dialog.mark_mod(installer, None)
+            return
+        last = SHARED.get('last') or {}
+        rec1 = SHARED['records'].get(installer)
+        after = engine.parse_record(rec1) if rec1 else engine.read_meta(mdir)['choices']
+        added, removed = engine.diff_choices(before, after) if after else ([], [])
+        self._rescan_async(changed=[installer], then=lambda todo: self._reinstall_done(installer, mdir, result, last, before, after,
+                                                             added, removed, prefs_before, targets))
+
+    def _reinstall_done(self, installer, mdir, result, last, before, after, added, removed, prefs_before, targets):
+        lines = []
+        if result is None:
+            lines.append('Cancelled or failed - nothing changed.')
+        else:
+            lines += last.get('lines', [])
+            if before and not any(l.startswith('🎨') for l in lines):
+                for g in getattr(self._scanner, 'prefs', {}).get(installer, []):
+                    old = prefs_before.get(g['group'])
+                    if old is not None and sorted(old) != sorted(g['picked']):
+                        lines.append(f'🎨 {g["group"]}: {", ".join(old) or "(none)"} → {", ".join(g["picked"]) or "(none)"}')
+            if before and before.get('source') == 'installer':
+                lines += [f'➕ Added: "{o}" ({g})' for g, o in added]
+                lines += [f'➖ Removed: "{o}" ({g})' for g, o in removed]
+            for t in targets:
+                now = next((r for r in self._rows if r['installer'] == installer
+                            and r['group'] == t['group'] and r['option'] == t['option']), None)
+                ok = now is not None and now['status'] == engine.STATUS_DONE
+                lines.append(f'{"✅" if ok else "⚠"} "{t["option"]}" '
+                             f'{"installed" if ok else "still not installed"}')
+        ver = engine.read_meta(mdir)['general'].get('version', '')
+        self._history.add(f'Reinstalled: {installer} {ver}'.strip(), lines)
+        if self._dialog is not None:
+            self._dialog.mark_mod(installer, 'done')
+        self._known_todo = {(r['installer'], r['group'], r['option']) for r in self._rows
+                            if r['status'] == engine.STATUS_TODO}
+        if self._dialog:
+            self._dialog.refresh()
+
+    # ------------------------------------------------------------- choice records for existing mods
+    def _compute_records(self, ctx):
+        """(background thread) Work out choices for FOMOD mods that have no saved record yet."""
+        out, skipped = [], []
+        for mod, arch in list((getattr(self._scanner, 'fomods', {}) or {}).items()):
+            if mod in SHARED['records'] or not arch:
+                continue
+            meta = engine.read_meta(os.path.join(ctx.mods_path, mod))
+            if meta.get('old_choices') and not meta.get('choices_raw'):
+                out.append((mod, meta['old_choices']['rec'], 0, 'copied'))      # saved under the old name
+                continue
+            if meta['choices']:
+                continue
+            try:
+                res = self._scanner.index_archive(arch)
+                if not res.get('xml') or not res.get('names'):
+                    skipped.append(mod)
+                    continue
+                files = self._scanner._files(ctx.mods_path, mod)
+                rec, unsure = engine.infer_record(res['xml'], res['names'], files)
+                rec['archive'] = os.path.basename(arch)
+                out.append((mod, rec, unsure, 'worked out'))
+            except Exception as e:
+                skipped.append(f'{mod}: {e}')
+        return out, skipped
+
+    def _write_records(self, recs):
+        """(UI thread) Save worked-out choices into each mod's meta.ini through MO2."""
+        out, skipped = recs
+        ml = self._org.modList()
+        done, unsure_mods, copied = [], [], []
+        for mod, rec, unsure, how in out:
+            m = ml.getMod(mod)
+            if m is None:
+                continue
+            m.setPluginSetting(engine.KEY, 'choices', json.dumps(rec, ensure_ascii=False))
+            engine.act('write', os.path.join(self._org.modsPath(), mod, 'meta.ini'),
+                       f'Saved choices ([Plugins] {engine.KEY}\\choices, {how})')
+            SHARED['records'][mod] = rec
+            if how == 'copied':
+                copied.append(mod)
+                continue
+            done.append(mod)
+            if unsure:
+                unsure_mods.append(f'{mod} ({unsure})')
+        if copied:
+            self._history.add('Copied saved choices to the new name',
+                              [f'{len(copied)} mods: choices saved under an older name → [Plugins] {engine.KEY}\\choices '
+                               '(the old entry is left in place, unused)'])
+        if done or skipped:
+            lines = [f'Recorded choices for {len(done)} mods, worked out from their installed files']
+            if unsure_mods:
+                lines.append('Some pick-one groups couldn\'t be told apart (installer defaults will be used): '
+                             + ', '.join(unsure_mods))
+            if skipped:
+                lines.append('Not recorded yet (download not readable / too large) — recorded on next reinstall: '
+                             + ', '.join(skipped))
+            self._history.add('Saved FOMOD choices for existing mods', lines)
+        return done
+
+    # ------------------------------------------------------------- UI
+    def display(self, start_tab=0):
+        if self._dialog is None:
+            self._dialog = PatchWatchDialog(self, self._parentWidget())
+        if not self._rows and not self.scanning():
+            self._rescan_async()
+        self._dialog.show_scanning(self.scanning())
+        self._dialog.refresh()
+        self._dialog.tabs.setCurrentIndex(start_tab)
+        self._dialog.show()
+        self._dialog.raise_()
+        self._dialog.activateWindow()
+
+
+CHIP_ROLE = Qt.ItemDataRole.UserRole + 5
+KEY_ROLE = Qt.ItemDataRole.UserRole
+GROUP_ROLE = Qt.ItemDataRole.UserRole + 1
+MOD_ROLE = Qt.ItemDataRole.UserRole + 2
+PATCH_ORDER = [s for s in STATUS_ORDER if s != engine.STATUS_CHOICE]
+PREF_STYLE = {
+    'active': ('Active', '#3c9a4a', '#ffffff', 'Your pick is what loads in game.'),
+    'overridden': ('Overridden', '#e07b1a', '#ffffff', 'Another mod later in your list replaces your pick.'),
+    'notchosen': ('Not chosen', '#6b6b6b', '#ffffff', 'An optional extra you didn\'t install.'),
+    'unknown': ('Can\'t tell', '#8e5cc4', '#ffffff',
+                'No saved choices for this mod, and its files don\'t show which option you picked.'),
+    'expected': ('Replaced (expected)', '#6b6b6b', '#ffffff',
+                 'A tool output mod (BodySlide Output, Pandora…) replaces these files - that\'s its job.'),
+    'physics': ('Physics', '#c2559a', '#ffffff', 'A physics preset (CBPC / SMP). Hover for what was picked.'),
+    'physics_over': ('Physics · overridden', '#e07b1a', '#ffffff',
+                     'A physics preset that another mod later in your list replaces.'),
+}
+USED_BY_STYLE = {
+    'BodySlide': ('BodySlide', '#3d7bd9', '#ffffff', 'Files BodySlide uses (CalienteTools\\BodySlide\\): '
+                  'slider projects, presets, groups. Build them in BodySlide.'),
+    'CBPC physics': ('CBPC physics', '#c2559a', '#ffffff', 'CBPC physics config (text file read by CBPC).'),
+    'SMP physics': ('SMP physics', '#9b4fb3', '#ffffff', 'SMP / FSMP physics .xml (read by HDT-SMP / FSMP).'),
+}
+CHECK_OK = ('OK', '#3c9a4a', '#ffffff', 'Check passed.')
+CHECK_BAD = ('Problem', '#c0392b', '#ffffff', 'Check failed. See "What to do".')
+
+
+class ChipDelegate(QStyledItemDelegate):
+    """Paints a coloured status block in a tree/table cell (fast, theme-proof)."""
+
+    def paint(self, painter, option, index):
+        chip = index.data(CHIP_ROLE)
+        if not chip:
+            return super().paint(painter, option, index)
+        o = QStyleOptionViewItem(option)
+        self.initStyleOption(o, index)
+        o.text = ''
+        style = o.widget.style() if o.widget else QApplication.style()
+        style.drawControl(QStyle.ControlElement.CE_ItemViewItem, o, painter, o.widget)
+        label, bg, fg = chip[0], chip[1], chip[2]
+        r = option.rect.adjusted(3, 2, -3, -2)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(bg))
+        painter.drawRoundedRect(QRectF(r), 3, 3)
+        f = QFont(option.font)
+        f.setBold(True)
+        painter.setFont(f)
+        painter.setPen(QColor(fg))
+        painter.drawText(r, Qt.AlignmentFlag.AlignCenter, label)
+        painter.restore()
+
+    def sizeHint(self, option, index):
+        s = super().sizeHint(option, index)
+        chip = index.data(CHIP_ROLE)
+        if chip:
+            fm = getattr(self, '_fm', None)
+            if fm is None:
+                f = QFont(option.font)
+                f.setBold(True)
+                fm = self._fm = QFontMetrics(f)
+                self._w = {}
+            w = self._w.get(chip[0])
+            if w is None:
+                w = self._w[chip[0]] = fm.horizontalAdvance(chip[0]) + 26
+            s.setWidth(max(s.width(), w))
+            s.setHeight(max(s.height(), fm.height() + 8))
+        return s
+
+
+def _item_key(it):
+    """A stable name for a row, so we can find it again after the list is rebuilt."""
+    g = it.data(0, Qt.ItemDataRole.UserRole + 1)
+    if g:
+        return ('g',) + tuple(g) if isinstance(g, (tuple, list)) else ('g', g)
+    k = it.data(0, Qt.ItemDataRole.UserRole)
+    if isinstance(k, (tuple, list)):
+        return ('k',) + tuple(k)
+    m = it.data(0, Qt.ItemDataRole.UserRole + 2)
+    if isinstance(m, str):
+        return ('m', m, it.text(0))
+    return ('t', it.text(0))
+
+
+def _walk_items(t):
+    stack = [(t.topLevelItem(i), ()) for i in range(t.topLevelItemCount())]
+    while stack:
+        it, parent = stack.pop()
+        path = parent + (_item_key(it),)
+        yield it, path
+        stack.extend((it.child(j), path) for j in range(it.childCount()))
+
+
+class bulk:
+    """Fill a big tree fast: no auto column sizing or painting while adding rows, size columns once after.
+    Keeps your place: scroll position, open/closed groups and the selected row survive the rebuild."""
+
+    def __init__(self, tree):
+        self.t = tree
+
+    def __enter__(self):
+        t = self.t
+        self.scroll = t.verticalScrollBar().value()
+        self.state = {path: it.isExpanded() for it, path in _walk_items(t) if it.childCount()}
+        cur = t.currentItem()
+        self.cur = None
+        if cur is not None:
+            for it, path in _walk_items(t):
+                if it is cur:
+                    self.cur = path
+                    break
+        h = self.t.header()
+        self.modes = [h.sectionResizeMode(i) for i in range(h.count())]
+        for i, m in enumerate(self.modes):
+            if m == QHeaderView.ResizeMode.ResizeToContents:
+                h.setSectionResizeMode(i, QHeaderView.ResizeMode.Interactive)
+        self.t.setUpdatesEnabled(False)
+        return self.t
+
+    def __exit__(self, *a):
+        t = self.t
+        if self.state or self.cur:
+            for it, path in _walk_items(t):
+                if path in self.state:
+                    it.setExpanded(self.state[path])
+                if path == self.cur:
+                    t.setCurrentItem(it)
+        h = self.t.header()
+        for i, m in enumerate(self.modes):
+            if m == QHeaderView.ResizeMode.ResizeToContents:
+                h.setSectionResizeMode(i, m)
+        self.t.setUpdatesEnabled(True)
+        sv = self.scroll
+        QTimer.singleShot(0, lambda: t.verticalScrollBar().setValue(sv))
+        if getattr(self.t, '_pw_name', None) and not getattr(self.t, '_pw_sized', False):
+            QTimer.singleShot(0, lambda t=self.t: size_columns(t))     # once the window has its real size
+        return False
+
+
+# column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
+UI_STATE = {'columns': {}}
+UI_SAVE = [None]          # set by the plugin: function that writes UI_STATE
+
+
+def _apply(t, widths):
+    """Set all widths so they add up exactly to the visible width (right edge anchored)."""
+    h = t.header()
+    total = t.viewport().width()
+    n = len(widths)
+    mn = h.minimumSectionSize()
+    mins = getattr(t, '_pw_min', {})
+    widths = [max(mn, mins.get(i, 0), int(w)) for i, w in enumerate(widths)]
+    diff = total - sum(widths)
+    order = list(t._pw_stretch) or [n - 1]
+    k = 0
+    while diff and k < 200:                 # spread the remainder over the wide columns
+        i = order[k % len(order)]
+        step = diff // len(order) or (1 if diff > 0 else -1)
+        nw = max(mn, mins.get(i, 0), widths[i] + step)
+        diff -= nw - widths[i]
+        widths[i] = nw
+        k += 1
+    t._pw_sizing = True
+    try:
+        for i, w in enumerate(widths):
+            h.resizeSection(i, w)
+    finally:
+        t._pw_sizing = False
+
+
+def size_columns(t, fit=False):
+    """First time: your saved proportions, else fit to contents and give the rest to the wide columns."""
+    h = t.header()
+    n = h.count()
+    total = t.viewport().width()
+    if total < 200:
+        QTimer.singleShot(50, lambda: size_columns(t, fit))
+        return
+    saved = UI_STATE['columns'].get(t._pw_name)
+    if saved and len(saved) == n and not fit and all(isinstance(x, float) and x <= 1 for x in saved):
+        widths = [x * total for x in saved]
+    else:
+        t._pw_sizing = True
+        try:
+            widths = []
+            for i in range(n):
+                if i in t._pw_stretch:
+                    widths.append(0)
+                elif i in t._pw_min:
+                    widths.append(t._pw_min[i])          # status blocks / buttons: exactly what they need
+                else:
+                    t.resizeColumnToContents(i)
+                    widths.append(min(h.sectionSize(i), total // 5))
+        finally:
+            t._pw_sizing = False
+        room = max(0, total - sum(widths))
+        for i in t._pw_stretch:
+            widths[i] = max(120, room // max(1, len(t._pw_stretch)))
+        if fit:
+            UI_STATE['columns'].pop(t._pw_name, None)
+            if UI_SAVE[0]:
+                UI_SAVE[0]()
+    _apply(t, widths)
+    t._pw_sized = True
+
+
+def _save_props(t):
+    h = t.header()
+    total = sum(h.sectionSize(i) for i in range(h.count())) or 1
+    UI_STATE['columns'][t._pw_name] = [h.sectionSize(i) / total for i in range(h.count())]
+    if UI_SAVE[0]:
+        UI_SAVE[0]()
+
+
+def _col_moved(t, i, old, new):
+    """Dragging an edge only trades space with the column to its right; the last edge stays at the border."""
+    if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
+        return
+    h = t.header()
+    n = h.count()
+    t._pw_sizing = True
+    try:
+        if i >= n - 1:
+            h.resizeSection(i, old)                 # the right border doesn't move
+            return
+        j = i + 1
+        mins = getattr(t, '_pw_min', {})
+        if new < mins.get(i, 0):
+            new = mins[i]
+            h.resizeSection(i, new)
+        mn = max(h.minimumSectionSize(), mins.get(j, 0))
+        nj = h.sectionSize(j) - (new - old)
+        if nj < mn:                                 # neighbour can't shrink further: stop the drag there
+            new = old + (h.sectionSize(j) - mn)
+            h.resizeSection(i, new)
+            nj = mn
+        h.resizeSection(j, nj)
+    finally:
+        t._pw_sizing = False
+    _save_props(t)
+
+
+class _ViewportWatch(QObject):
+    """When the window is resized, the wide columns grow/shrink so the table always fits exactly."""
+
+    def __init__(self, t):
+        super().__init__(t)
+        self.t = t
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Type.Resize and getattr(self.t, '_pw_sized', False):
+            h = self.t.header()
+            _apply(self.t, [h.sectionSize(i) for i in range(h.count())])
+        return False
+
+
+def set_chip(item, col, style, tip=None):
+    item.setData(col, CHIP_ROLE, tuple(style[:3]))
+    item.setToolTip(col, tip if tip is not None else style[3])
+
+
+def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
+    t = QTreeWidget()
+    t.setColumnCount(len(headers))
+    t.setHeaderLabels(headers)
+    t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+    t.setUniformRowHeights(True)
+    h = t.header()
+    h.setStretchLastSection(False)
+    t._pw_name = name or '/'.join(headers)
+    t._pw_stretch = tuple(stretch)
+    t._pw_min = dict(mins or {})          # column -> minimum width (status blocks, buttons)
+    t._pw_sized = False
+    for i in range(len(headers)):
+        h.setSectionResizeMode(i, QHeaderView.ResizeMode.Interactive)      # drag the edges to resize
+    h.setMinimumSectionSize(30)
+    h.sectionResized.connect(lambda i, o, n_, t=t: _col_moved(t, i, o, n_))
+    t.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    t._pw_watch = _ViewportWatch(t)
+    t.viewport().installEventFilter(t._pw_watch)
+    h.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+
+    def menu(pos, t=t):
+        m = QMenu(t)
+        a = m.addAction('Fit columns to contents')
+        if m.exec(t.header().viewport().mapToGlobal(pos)) == a:
+            size_columns(t, fit=True)
+    h.customContextMenuRequested.connect(menu)
+    h.setToolTip('Drag a column edge to resize (remembered). Right-click: fit columns to contents.')
+    for c in chip_cols:
+        t.setItemDelegateForColumn(c, ChipDelegate(t))
+    return t
+
+
+def small_button(label, tip=''):
+    """Compact button for table rows."""
+    b = QPushButton(label)
+    b.setToolTip(tip)
+    b.setStyleSheet('QPushButton { padding: 0px 6px; margin: 0px; font-size: 8pt; min-height: 0px; }')
+    b.setFixedHeight(18)
+    b.setSizePolicy(b.sizePolicy().horizontalPolicy(), b.sizePolicy().verticalPolicy())
+    return b
+
+
+def cell(*buttons):
+    """Buttons sized to their text, right-aligned in a table cell."""
+    box = QWidget()
+    l = QHBoxLayout(box)
+    l.setContentsMargins(0, 0, 2, 0)
+    l.setSpacing(2)
+    l.addStretch(1)
+    for b in buttons:
+        l.addWidget(b)
+    return box
+
+
+def header_item(text, tint=None, cols=4):
+    g = QTreeWidgetItem([text])
+    g.setFlags(Qt.ItemFlag.ItemIsEnabled)
+    f = QFont(g.font(0))
+    f.setBold(True)
+    g.setFont(0, f)
+    if tint:
+        for c in range(cols):
+            g.setBackground(c, QBrush(QColor(tint)))
+    return g
+
+
+def toggle_row(labels, on_change, start=0, tips=()):
+    box = QHBoxLayout()
+    grp = QButtonGroup(box)
+    grp.setExclusive(True)
+    for i, lab in enumerate(labels):
+        b = QPushButton(lab)
+        if i < len(tips) and tips[i]:
+            b.setToolTip(tips[i])
+        b.setCheckable(True)
+        b.setChecked(i == start)
+        grp.addButton(b, i)
+        box.addWidget(b)
+    grp.idClicked.connect(lambda i: on_change(i))
+    box.grp = grp
+    return box
+
+
+def why_text(r):
+    st = r['status']
+    if st == engine.STATUS_TODO:
+        return f'You have {", ".join(r["triggers"]) or "what it needs"}; patch not installed'
+    if st == engine.STATUS_WAIT:
+        miss = r.get('missing') or r['deps']
+        return f'Needs {", ".join(miss)}: not installed or not enabled'
+    if st == engine.STATUS_DONE:
+        return 'Patch installed'
+    if st == engine.STATUS_ALT:
+        return (f'You picked "{", ".join(r["picked"])}" in this group' if r.get('picked')
+                else 'You picked another option in this group')
+    if st == engine.STATUS_IGNORED:
+        return f'On your ignore list: {r.get("reason") or "no reason given"}'
+    if st == engine.STATUS_INFO:
+        return 'The installer doesn\'t say which mod this is for'
+    return STATUS_STYLE.get(st, ('', '', '', ''))[3]
+
+
+class PatchWatchDialog(QDialog):
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_HIST = range(7)
+
+    def __init__(self, plugin, parent):
+        super().__init__(parent)
+        self.p = plugin
+        self.setWindowTitle('Fomod & Config Manager')
+        self.resize(1250, 740)
+        self._open = {}            # remembered open/closed groups: key -> bool
+        self._stale = set()
+        self._overrides_done = False
+        favs = UI_STATE.setdefault('favorites', [])
+        for m in UI_STATE.pop('cfg_favorites', []) or []:      # older single-tab favourites
+            if m not in favs:
+                favs.append(m)
+        lay = QVBoxLayout(self)
+        self.tabs = QTabWidget()
+        lay.addWidget(self.tabs)
+
+        # ---- FOMODs ------------------------------------------------------------
+        fw = QWidget()
+        fl = QVBoxLayout(fw)
+        fl.addWidget(self._intro('Every mod installed with a FOMOD. Pick a mod on the left to see its patch options '
+                                 'on the right. Mods that need a patch are in <b>Mods to patch</b>.'))
+        row = QHBoxLayout()
+        row.addLayout(self._legend())
+        row.addWidget(QLabel('Search:'))
+        self.fsearch = self._search(lambda: self._fill_fomods(), 'mod or option…')
+        row.addWidget(self.fsearch, 1)
+        fl.addLayout(row)
+        self.fmods = self._left(['☆', 'Mod', 'Status'], 'fom_left', chip_cols=(2,), mins={0: 26, 2: 150})
+        self.fopts = make_tree(['Option', 'Page → group', 'Patch for', 'Status', 'Why'], chip_cols=(3,),
+                               stretch=(0, 1, 2, 4), name='fom_right', mins={3: 150})
+        self.fopts.setRootIsDecorated(False)
+        self.fmods.currentItemChanged.connect(lambda c, p_: self._fill_fom_opts())
+        self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
+        self.fopts.itemDoubleClicked.connect(lambda it, c: self._show_option(it.data(0, MOD_ROLE)))
+        fl.addWidget(self._pane(self.fmods, self.fopts), 1)
+        self.f_note = QLabel()
+        self.f_reinstall = QPushButton('Reinstall mod')
+        self.f_reinstall.setToolTip('Open this mod\'s installer with your previous choices restored.')
+        self.f_reinstall.clicked.connect(lambda: self._sel(self.fmods) and self.p.reinstall(self._sel(self.fmods)))
+        self.f_skip = QPushButton('Skip option…')
+        self.f_skip.setToolTip('Stop flagging the selected option(s).')
+        self.f_skip.clicked.connect(lambda: self._skip_from(self.fopts))
+        self.f_cfg = QPushButton('Config files')
+        self.f_cfg.setToolTip('Show this mod\'s config files in the Config files tab.')
+        self.f_cfg.clicked.connect(lambda: self._sel(self.fmods) and self.show_configs_for(self._sel(self.fmods)))
+        fl.addLayout(self._bar(self.f_note, self.f_reinstall, self.f_skip, self.f_cfg))
+        self.tabs.addTab(fw, 'FOMODs')
+
+        # ---- All patch options ---------------------------------------------------
+        aw = QWidget()
+        al = QVBoxLayout(aw)
+        al.addWidget(self._intro('Every <b>patch option</b> inside every FOMOD you\'ve installed. Pick a group on the '
+                                 'left; select an option for details (page, requirements, files).'))
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Search:'))
+        self.search = self._search(lambda: self._fill_all(), 'mod or option…')
+        row.addWidget(self.search, 2)
+        row.addWidget(QLabel('  Show:'))
+        self.filter = QComboBox()
+        self.filter.addItems(['All'] + [STATUS_TEXT[k] for k in PATCH_ORDER])
+        self.filter.currentIndexChanged.connect(lambda _: self._fill_all())
+        row.addWidget(self.filter)
+        row.addWidget(QLabel('  Group by:'))
+        self.group_by = toggle_row(['Patch for', 'Installer'], lambda i: self._fill_all(),
+                                   tips=('Group patch options by the mod they patch.', 'Group patch options by the installer (FOMOD) they come from.'))
+        row.addLayout(self.group_by)
+        row.addStretch(1)
+        al.addLayout(row)
+        self.counts = QHBoxLayout()
+        al.addLayout(self.counts)
+        self.agroups = self._left(['☆', 'Group', 'Patches', 'Needed'], 'all_left', mins={0: 26, 2: 60, 3: 60})
+        self.all = make_tree(['Installer', 'Option', 'Patch for', 'Status', 'Why'], chip_cols=(3,), stretch=(0, 1, 2, 4),
+                             name='all_right', mins={3: 150})
+        self.all.setRootIsDecorated(False)
+        self.agroups.currentItemChanged.connect(lambda c, p_: self._fill_all_opts())
+        self.all.currentItemChanged.connect(lambda cur, prev: self._details(cur))
+        self.detail = QTextBrowser()
+        al.addWidget(self._pane(self.agroups, self.all, self.detail), 1)
+        self.a_note = QLabel()
+        self.d_reinstall = QPushButton('Reinstall mod')
+        self.d_reinstall.setToolTip('Open the selected option\'s installer with your previous choices restored.')
+        self.d_reinstall.clicked.connect(lambda: self._cur_row and self.p.reinstall(self._cur_row['installer']))
+        self.d_skip = QPushButton('Skip option…')
+        self.d_skip.setToolTip('Stop flagging the selected option(s).')
+        self.d_skip.clicked.connect(lambda: self._skip_from(self.all))
+        al.addLayout(self._bar(self.a_note, self.d_reinstall, self.d_skip))
+        self._cur_row = None
+        self.tabs.addTab(aw, 'All patch options')
+
+        # ---- Preferences -----------------------------------------------------------
+        pw = QWidget()
+        pl = QVBoxLayout(pw)
+        pl.addWidget(self._intro('The choices you made that <b>aren\'t patches</b>: armor replacers, body, texture size, '
+                                 'physics presets… Pick a mod on the left; select a choice to see its files below. '
+                                 '<b>Overridden</b> = a mod later in your list replaces your pick.'))
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Search:'))
+        self.psearch = self._search(lambda: self._fill_prefs(), 'mod, group or option…')
+        row.addWidget(self.psearch, 2)
+        row.addWidget(QLabel('  Show:'))
+        self.pshow = toggle_row(['All', 'Overridden only'], lambda i: self._fill_prefs(),
+                                 tips=('Show every preference choice.', 'Show only choices that a mod lower in your list replaces.'))
+        row.addLayout(self.pshow)
+        row.addWidget(QLabel('  List by:'))
+        self.pgroup = toggle_row(['Mod', 'Category'], lambda i: self._fill_prefs(),
+                                  tips=('List by the mod the choice belongs to.', 'List by kind of choice: armor, body, textures, physics…'))
+        row.addLayout(self.pgroup)
+        row.addStretch(1)
+        pl.addLayout(row)
+        leg = QHBoxLayout()
+        leg.addWidget(QLabel('Legend:'))
+        for k in ('active', 'overridden', 'expected', 'physics', 'notchosen', 'unknown'):
+            leg.addWidget(status_chip(None, style=PREF_STYLE[k]))
+        leg.addStretch()
+        pl.addLayout(leg)
+        self.pmods = self._left(['☆', 'Mod', 'Choices', '⚠'], 'pref_left', mins={0: 26, 2: 60, 3: 40})
+        self.prefs = make_tree(['Page → group', 'You picked', 'Other options', 'Used by', 'Status', 'Actual file'],
+                               chip_cols=(3, 4), stretch=(0, 1, 2, 5), name='pref_right', mins={3: 115, 4: 175})
+        self.prefs.setRootIsDecorated(False)
+        self.pfiles = make_tree(['File', 'Yours (loses)', 'Actual (loads in game)'], stretch=(0, 1, 2), name='pref_files')
+        self.pfiles.setRootIsDecorated(False)
+        self.pmods.currentItemChanged.connect(lambda c, p_: self._fill_pref_choices())
+        self.prefs.currentItemChanged.connect(lambda c, p_: self._fill_pref_files())
+        self.pfiles.currentItemChanged.connect(lambda c, p_: self._pref_buttons())
+        pl.addWidget(self._pane(self.pmods, self.prefs, self.pfiles), 1)
+        self.p_note = QLabel()
+        self.pb_view = QPushButton('View yours')
+        self.pb_view.setToolTip('Your copy of the selected file (the one that loses), read-only')
+        self.pb_view.clicked.connect(lambda: self._pf() and self.view_file(self._pf()['mine'], self._pf()['w']['mine']))
+        self.pb_edit = QPushButton('Edit actual')
+        self.pb_edit.setToolTip('Edit the copy that actually loads (backed up first)')
+        self.pb_edit.clicked.connect(lambda: self._pf() and self._edit_path(self._pf()['actual']))
+        self.pb_cmp = QPushButton('Compare')
+        self.pb_cmp.setToolTip('Show your copy and the copy that loads side by side, with the differences marked')
+        self.pb_cmp.clicked.connect(lambda: self._pf() and self.compare_files(self._pf()['mine'], self._pf()['actual'],
+                                                                              self._pf()['w']))
+        self.pb_folder = QPushButton('Open folder')
+        self.pb_folder.setToolTip('Open the folder of the copy that loads in Explorer')
+        self.pb_folder.clicked.connect(lambda: self._pf() and self._open_path(self._pf()['actual'], folder=True))
+        self.pb_body = QPushButton('Open BodySlide')
+        self.pb_body.setToolTip('Start BodySlide through MO2; the option name is copied to the clipboard')
+        self.pb_body.clicked.connect(self._pref_bodyslide)
+        self.pb_cfg = QPushButton('Edit config')
+        self.pb_cfg.setToolTip('Open the physics/config file the game uses')
+        self.pb_cfg.clicked.connect(self._pref_edit_config)
+        self.pb_change = QPushButton('Change choices')
+        self.pb_change.setToolTip('Reopen this mod\'s installer with your choices restored')
+        self.pb_change.clicked.connect(lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True))
+        pl.addLayout(self._bar(self.p_note, self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder,
+                               self.pb_body, self.pb_cfg, self.pb_change))
+        self.tabs.addTab(pw, 'Preferences')
+
+        # ---- Config files (pick a mod on the left, its files on the right)
+        cfw = QWidget()
+        cfl = QVBoxLayout(cfw)
+        cfl.addWidget(self._intro('Pick a mod on the left to see its <b>settings files</b> on the right. Rows in '
+                                  '<span style="color:#3c9a4a"><b>green</b></span> win a conflict (the game uses them), '
+                                  '<span style="color:#e07b1a"><b>orange</b></span> lose (another mod\'s copy replaces '
+                                  'them): the <b>Conflict</b> column names the other half. Double-click a file to edit '
+                                  'it: the original is backed up first and every version is kept.'))
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Search:'))
+        self.csearch = QLineEdit()
+        self.csearch.setClearButtonEnabled(True)
+        self.csearch.setPlaceholderText('mod or file name…')
+        self.csearch.textChanged.connect(lambda _: self._fill_configs())
+        row.addWidget(self.csearch, 2)
+        row.addWidget(QLabel('  List mods by:'))
+        self.cgroup = toggle_row(['Source mod', 'Affected mod'], lambda i: self._fill_configs(),
+                                  tips=('List by the mod that contains the config file.', 'List by the mod or DLL the config file changes.'))
+        row.addLayout(self.cgroup)
+        row.addWidget(QLabel('  Show:'))
+        self.c_set = QCheckBox('Settings')
+        self.c_dist = QCheckBox('Distributor rules')
+        self.cother = QCheckBox('Other files')
+        self.c_set.setChecked(True)
+        self.c_dist.setChecked(True)
+        self.c_set.setToolTip('.ini / .toml / .yaml / .cfg and CBPC physics configs')
+        self.c_dist.setToolTip('KID / SPID / FLM / _DISTR rule files')
+        self.cother.setToolTip('Data files most people never edit: translations, JSON/XML data, presets, Nemesis lists')
+        for c in (self.c_set, self.c_dist, self.cother):
+            c.toggled.connect(lambda _: self._fill_configs())
+            row.addWidget(c)
+        row.addStretch(1)
+        cfl.addLayout(row)
+        trow = QHBoxLayout()
+        trow.addWidget(QLabel('File types:'))
+        self.c_types = {}
+        for ext in ('.ini', '.toml', '.yaml', '.yml', '.cfg', '.json', '.txt', '.xml', '.jslot'):
+            c = QCheckBox(ext)
+            c.setChecked(ext not in UI_STATE.get('cfg_types_off', []))
+            c.setToolTip(f'Show {ext} files')
+            c.toggled.connect(lambda on, e=ext: self._type_toggled(e, on))
+            trow.addWidget(c)
+            self.c_types[ext] = c
+        b_all = small_button('All', 'Tick every file type')
+        b_all.clicked.connect(lambda: self._set_types(True))
+        b_none = small_button('None', 'Untick every file type')
+        b_none.clicked.connect(lambda: self._set_types(False))
+        trow.addWidget(b_all)
+        trow.addWidget(b_none)
+        trow.addStretch(1)
+        cfl.addLayout(trow)
+        csplit = QSplitter(Qt.Orientation.Horizontal)
+        self.cmods = make_tree(['☆', 'Mod', 'Files', ''], stretch=(1,), name='cfg_mods2', mins={0: 26, 2: 45, 3: 24})
+        self.cmods.itemClicked.connect(lambda it, col: col == 0 and self._toggle_fav(it))
+        self.cmods.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.cmods.customContextMenuRequested.connect(lambda pos: self._mod_menu(self.cmods, pos))
+        self.cmods.setRootIsDecorated(False)
+        self.cmods.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.cmods.currentItemChanged.connect(lambda cur, prev: self._fill_cfg_files())
+        csplit.addWidget(self.cmods)
+        self.configs = make_tree(['File', 'Location', 'Type', 'Conflict', 'Affects', 'In mod', 'Last edited'],
+                                 stretch=(0, 1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110})
+        self.configs.setRootIsDecorated(False)
+        self.configs.itemDoubleClicked.connect(self._cfg_double)
+        self.configs.itemClicked.connect(self._cfg_clicked)
+        self.configs.currentItemChanged.connect(lambda cur, prev: self._cfg_buttons())
+        csplit.addWidget(self.configs)
+        csplit.setSizes([300, 900])
+        cfl.addWidget(csplit, 1)
+        cb = QHBoxLayout()
+        self.cf_note = QLabel()
+        cb.addWidget(self.cf_note, 1)
+        self.cf_edit = QPushButton('Edit')
+        self.cf_edit.setToolTip('Open the selected file in the editor (a backup is saved before any change)')
+        self.cf_edit.clicked.connect(lambda: self._edit_item(self.configs.currentItem()))
+        self.cf_cmp = QPushButton('Compare')
+        self.cf_cmp.setToolTip('This copy vs the other half of its conflict')
+        self.cf_cmp.clicked.connect(self._cfg_compare)
+        self.cf_open = QPushButton('Open folder')
+        self.cf_open.setToolTip('Open the selected file\'s folder in Explorer')
+        self.cf_open.clicked.connect(lambda: self._cfg_current() and self._open_path(self._cfg_current()['path'],
+                                                                                         folder=True))
+        for b in (self.cf_edit, self.cf_cmp, self.cf_open):
+            cb.addWidget(b)
+        cfl.addLayout(cb)
+        self.tabs.addTab(cfw, 'Config files')
+
+        # ---- Mod checks ---------------------------------------------------------------
+        cw = QWidget()
+        cl = QVBoxLayout(cw)
+        cl.addWidget(self._intro('Checks that catch common <b>crash</b> and <b>"mod doesn\'t work"</b> causes. They run '
+                                 'automatically after each install; <b>Check all mods now</b> runs them on everything.'))
+        expl = '<table cellspacing=2>' + ''.join(
+            f'<tr><td><b>{n}</b>&nbsp;&nbsp;</td><td>{d}</td></tr>' for n, d in engine.CHECK_INFO.values()) + '</table>'
+        cl.addWidget(self._intro(expl))
+        row = QHBoxLayout()
+        self.cshow = toggle_row(['Problems only', 'All results'], lambda i: self._fill_checks(),
+                                  tips=('Show only mods with a failed check.', 'Show every mod that was checked, including the ones that passed.'))
+        row.addLayout(self.cshow)
+        row.addWidget(QLabel('  Search:'))
+        self.ksearch = self._search(lambda: self._fill_checks(), 'mod…')
+        row.addWidget(self.ksearch, 1)
+        self.clast = QLabel()
+        row.addWidget(self.clast, 1)
+        cl.addLayout(row)
+        self.kmods = self._left(['☆', 'Mod', 'Problems'], 'chk_left', mins={0: 26, 2: 70})
+        self.checks = make_tree(['Check', 'Result', 'Details', 'What to do'], chip_cols=(1,), stretch=(2, 3),
+                                name='chk_right', mins={1: 90})
+        self.checks.setRootIsDecorated(False)
+        self.kmods.currentItemChanged.connect(lambda c, p_: self._fill_check_rows())
+        self.checks.currentItemChanged.connect(lambda c, p_: self._chk_buttons())
+        self.checks.itemDoubleClicked.connect(lambda it, c: self._edit_path((it.data(0, MOD_ROLE) or {}).get('data')))
+        cl.addWidget(self._pane(self.kmods, self.checks), 1)
+        self.k_note = QLabel()
+        self.k_fix = QPushButton('Fix')
+        self.k_fix.setToolTip('Move the selected KID file into KeywordItemDistributor\\')
+        self.k_fix.clicked.connect(lambda: self._kr() and self._fix_one(self._kr()))
+        self.cfixall = QPushButton('Fix all KID files')
+        self.cfixall.setToolTip('Move every misplaced _KID.ini into KeywordItemDistributor\\ (asks first)')
+        self.cfixall.clicked.connect(self._fix_kid)
+        self.k_edit = QPushButton('Edit file')
+        self.k_edit.setToolTip('Open the file behind the selected check in the editor')
+        self.k_edit.clicked.connect(lambda: self._kr() and self._edit_path(self._kr().get('data')))
+        self.b_checkall = QPushButton('Check all mods now')
+        self.b_checkall.setToolTip('Run every check on every mod (in the background)')
+        self.b_checkall.clicked.connect(self._check_all)
+        cl.addLayout(self._bar(self.k_note, self.k_fix, self.cfixall, self.k_edit, self.b_checkall))
+        self.tabs.addTab(cw, 'Mod checks')
+
+        # ---- Storage -----------------------------------------------------------------
+        sw = QWidget()
+        sl = QVBoxLayout(sw)
+        sl.addWidget(self._intro('<b>Every file and folder Fomod & Config Manager reads or writes.</b> Pick one on the left to see '
+                                 'what was done to it, or <i>All activity</i> for everything.'))
+        row = QHBoxLayout()
+        self.ashow = toggle_row(['This session', 'All (log file)'], lambda i: self._fill_activity(),
+                                  tips=('Only what Fomod & Config Manager did since MO2 started.', 'Everything in the activity log file, across sessions.'))
+        row.addLayout(self.ashow)
+        row.addWidget(QLabel('  Search:'))
+        self.asearch = self._search(lambda: self._fill_activity(), 'file or action…')
+        row.addWidget(self.asearch, 1)
+        sl.addLayout(row)
+        self.storage = make_tree(['What', 'Last read', 'Last write', 'Size'], stretch=(0,), name='sto_left')
+        self.storage.setRootIsDecorated(False)
+        self.storage.currentItemChanged.connect(lambda c, p_: self._fill_activity())
+        self.activity = make_tree(['Time', 'Action', 'Target', 'Detail'], stretch=(2, 3), name='sto_right')
+        self.activity.setRootIsDecorated(False)
+        self.activity.itemDoubleClicked.connect(lambda it, c: self._open_path(it.text(2), folder=True))
+        sl.addWidget(self._pane(self.storage, self.activity), 1)
+        self.s_note = QLabel()
+        b1 = QPushButton('Open file')
+        b1.setToolTip('Open the selected file')
+        b1.clicked.connect(lambda: self._storage_loc() and self._open_path(self._storage_loc()))
+        b2 = QPushButton('Open folder')
+        b2.setToolTip('Open the selected file\'s folder in Explorer')
+        b2.clicked.connect(lambda: self._storage_loc() and self._open_path(self._storage_loc(), folder=True))
+        sl.addLayout(self._bar(self.s_note, b1, b2))
+        self.tabs.addTab(sw, 'Storage')
+
+        # ---- History
+        self.hist = QTextBrowser()
+        self.hist.setOpenExternalLinks(True)
+        self.tabs.addTab(self.hist, 'History')
+        self.tabs.currentChanged.connect(self._tab_changed)
+
+        btns = QHBoxLayout()
+        b = QPushButton('Full rescan')
+        b.setToolTip('Re-read every mod\'s files and every installer from scratch (runs in the background).\n'
+                     'Use it after changing mod files outside MO2. Installs, reinstalls and removals\n'
+                     'through MO2 are picked up automatically.')
+        b.clicked.connect(lambda: self.refresh(rescan=True))
+        btns.addWidget(b)
+        b = QPushButton('Ignore selected…')
+        b.setToolTip('Skip the selected patch option(s) from now on (FOMODs or All patch options tab).')
+        b.clicked.connect(self._ignore)
+        btns.addWidget(b)
+        b = QPushButton('Open history file')
+        b.setToolTip('Open the history file: a log of every install, reinstall and choice change')
+        b.clicked.connect(lambda: os.startfile(self.p._history.path) if os.path.exists(self.p._history.path) else None)
+        btns.addWidget(b)
+        btns.addStretch()
+        self.status = QLabel()
+        btns.addWidget(self.status)
+        b = QPushButton('Close')
+        b.setToolTip('Close this window (scans keep running in the background)')
+        b.clicked.connect(self.hide)
+        btns.addWidget(b)
+        lay.addLayout(btns)
+        engine.fill_missing_tips(self)
+
+
+    # ================================================================ shared layout helpers
+    def _search(self, fn, placeholder):
+        e = QLineEdit()
+        e.setClearButtonEnabled(True)
+        e.setPlaceholderText(placeholder)
+        e.textChanged.connect(lambda _: fn())
+        return e
+
+    def _left(self, headers, name, chip_cols=(), mins=None):
+        """Left list: ☆ favourites column + name + counts. Click ☆ to pin a mod."""
+        t = make_tree(headers, chip_cols=chip_cols, stretch=(1,), name=name, mins=mins)
+        t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        t.itemClicked.connect(lambda it, col: col == 0 and self._toggle_fav(it))
+        t.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        t.customContextMenuRequested.connect(lambda pos, t=t: self._mod_menu(t, pos))
+        return t
+
+    def _pane(self, left, right, below=None):
+        sp = QSplitter(Qt.Orientation.Horizontal)
+        sp.addWidget(left)
+        if below is not None:
+            v = QSplitter(Qt.Orientation.Vertical)
+            v.addWidget(right)
+            v.addWidget(below)
+            v.setSizes([420, 160])
+            sp.addWidget(v)
+        else:
+            sp.addWidget(right)
+        sp.setSizes([320, 900])
+        return sp
+
+    def _bar(self, note, *buttons):
+        row = QHBoxLayout()
+        row.addWidget(note, 1)
+        for b in buttons:
+            row.addWidget(b)
+        return row
+
+    def _sel(self, tree):
+        it = tree.currentItem()
+        v = it.data(0, MOD_ROLE) if it is not None else None
+        return v if isinstance(v, str) else None
+
+    def _fill_left(self, t, entries, sections=None):
+        """entries: dicts(key, cols, chips{col: style}, tips{col: text}, section, colors{col: QColor}).
+        Favourites first (★ section), then the sections in order (or one flat list)."""
+        favs = set(UI_STATE.get('favorites', []))
+        keep = self._sel(t)
+        with bulk(t):
+            t.clear()
+            fav_e = [e for e in entries if e['key'] in favs]
+            rest = [e for e in entries if e['key'] not in favs]
+            blocks = []
+            if fav_e:
+                blocks.append((('sec', t._pw_name, 'fav'), f'★ Favourites ({len(fav_e)})', fav_e, '#30d4a017'))
+            if sections:
+                for sec, title, tint in sections:
+                    es = [e for e in rest if e.get('section') == sec]
+                    blocks.append((('sec', t._pw_name, sec), f'{title} ({len(es)})', es, tint))
+            else:
+                blocks.append((None, None, rest, None))
+            t.setRootIsDecorated(bool(sections) or bool(fav_e))
+            pick = None
+            for key, title, es, tint in blocks:
+                if title and not es:
+                    continue                      # no empty section headers
+                parent = None
+                if title:
+                    parent = header_item(title, tint, cols=t.columnCount())
+                    parent.setData(0, GROUP_ROLE, key)
+                    t.addTopLevelItem(parent)
+                    parent.setFirstColumnSpanned(True)
+                items = []
+                for e in es:
+                    fav = e['key'] in favs
+                    it = QTreeWidgetItem(['★' if fav else '☆'] + list(e['cols']))
+                    it.setData(0, MOD_ROLE, e['key'])
+                    it.setTextAlignment(0, Qt.AlignmentFlag.AlignCenter)
+                    it.setToolTip(0, 'Favourite: click to unpin' if fav else 'Click to pin as a favourite')
+                    it.setToolTip(1, e.get('tip') or e['key'])
+                    if fav:
+                        it.setForeground(0, QBrush(QColor('#d4a017')))
+                    for c, st in (e.get('chips') or {}).items():
+                        set_chip(it, c, st)
+                    for c, col in (e.get('colors') or {}).items():
+                        it.setForeground(c, QBrush(col))
+                    for c, tip in (e.get('tips') or {}).items():
+                        it.setToolTip(c, tip)
+                    items.append(it)
+                    if e['key'] == keep and pick is None:
+                        pick = it
+                if parent is not None:
+                    parent.addChildren(items)
+                    parent.setExpanded(self._open.get(key, True))
+                else:
+                    t.addTopLevelItems(items)
+            if pick is None:
+                for it, path in _walk_items(t):
+                    if isinstance(it.data(0, MOD_ROLE), str):
+                        pick = it
+                        break
+            if pick is not None:
+                t.setCurrentItem(pick)
+        self._apply_mark()
+
+    def _toggle_fav(self, item):
+        mod = item.data(0, MOD_ROLE) if item is not None else None
+        if not isinstance(mod, str):
+            return
+        favs = UI_STATE.setdefault('favorites', [])
+        if mod in favs:
+            favs.remove(mod)
+        else:
+            favs.append(mod)
+        if UI_SAVE[0]:
+            UI_SAVE[0]()
+        engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS}
+        self._fill_tab(self.tabs.currentIndex())
+
+    def _mod_menu(self, tree, pos):
+        it = tree.itemAt(pos)
+        mod = it.data(0, MOD_ROLE) if it is not None else None
+        if not isinstance(mod, str):
+            return
+        m = QMenu(self)
+        fav = mod in UI_STATE.get('favorites', [])
+        a_fav = m.addAction('Remove from favourites' if fav else 'Add to favourites')
+        is_mod = os.path.isdir(os.path.join(self.p._org.modsPath(), mod))
+        a_re = m.addAction('Reinstall mod') if is_mod else None
+        a_cfg = m.addAction(f'Show config files') if is_mod else None
+        a_dir = m.addAction('Open mod folder') if is_mod else None
+        a = m.exec(tree.viewport().mapToGlobal(pos))
+        if a is None:
+            return
+        if a == a_fav:
+            self._toggle_fav(it)
+        elif a == a_re:
+            self.p.reinstall(mod)
+        elif a == a_cfg:
+            self.show_configs_for(mod)
+        elif a == a_dir:
+            self._open_path(os.path.join(self.p._org.modsPath(), mod))
+
+    def _skip_from(self, tree):
+        keys = {it.data(0, KEY_ROLE) for it in tree.selectedItems()}
+        keys.discard(None)
+        if not keys:
+            QMessageBox.information(self, 'Fomod & Config Manager', 'Select the option(s) to skip in the table first.')
+            return
+        self._ignore_keys(keys)
+
+    # ================================================================ FOMODs
+    def _fill_fomods(self):
+        q = self.fsearch.text().strip().lower()
+        by_mod = {}
+        for r in self._patch_rows():
+            by_mod.setdefault(r['installer'], []).append(r)
+        mods = set(getattr(self.p._scanner, 'fomods', {}) or {}) | set(by_mod)
+        entries = []
+        n_need = 0
+        for m in mods:
+            rows = by_mod.get(m, [])
+            if q and q not in m.lower() and not any(q in r['option'].lower() for r in rows):
+                continue
+            n = sum(r['status'] == engine.STATUS_TODO for r in rows)
+            if n:
+                lab, bg, fg, tip = STATUS_STYLE[engine.STATUS_TODO]
+                st = (f'{lab} · {n}', bg, fg, tip)
+                n_need += 1
+            else:
+                st = MOD_UPTODATE if rows else MOD_NOPATCH
+            pf = sorted({x for r in rows if r['status'] == engine.STATUS_TODO for x in r['triggers']})
+            entries.append({'key': m, 'cols': [m, ''], 'chips': {2: st}, 'section': 'need' if n else 'rest',
+                            'tip': m + ('\n\nNeeded patches are for:\n' + '\n'.join(f'• {x}' for x in pf) if pf else '')})
+        entries.sort(key=lambda e: e['key'].lower())
+        self._fill_left(self.fmods, entries, [('need', 'Mods to patch', '#40d4a017'),
+                                              ('rest', 'Everything else (A–Z)', None)])
+        self._fill_fom_opts()
+        self.tabs.setTabText(self.TAB_FOMODS, f'FOMODs ({len(mods)})' + (f' · {n_need} need patch' if n_need else ''))
+        return len(mods), n_need
+
+    def _fill_fom_opts(self):
+        mod = self._sel(self.fmods)
+        rows = [r for r in self._patch_rows() if r['installer'] == mod] if mod else []
+        rows.sort(key=lambda r: (STATUS_ORDER.index(r['status']) if r['status'] in STATUS_ORDER else 99,
+                                 r['option'].lower()))
+        with bulk(self.fopts):
+            t = self.fopts
+            t.clear()
+            for r in rows:
+                pg = f'{r["step"]} → {r["group"]}' if r['step'] and r['step'] != r['group'] else r['group']
+                it = QTreeWidgetItem([r['option'], pg, ', '.join(r['triggers']) or '—', '', why_text(r)])
+                it.setData(0, KEY_ROLE, (r['installer'], r['group'], r['option']))
+                it.setData(0, MOD_ROLE, r)
+                set_chip(it, 3, STATUS_STYLE[r['status']],
+                         STATUS_STYLE[r['status']][3] + (f'\nYour reason: {r["reason"]}' if r.get('reason') else ''))
+                if r['triggers']:
+                    it.setToolTip(2, 'Patch for:\n' + '\n'.join(f'• {x}' for x in r['triggers']))
+                it.setToolTip(4, why_text(r))
+                it.setToolTip(0, f'Group: {r["group"]}\nStep: {r["step"]}\nNeeds: {", ".join(r["deps"]) or "—"}')
+                t.addTopLevelItem(it)
+        if mod and not rows:
+            self.f_note.setText(f'{mod}: a FOMOD with only regular choices (see Preferences) — no patch options.')
+        elif mod:
+            n = sum(r['status'] == engine.STATUS_TODO for r in rows)
+            self.f_note.setText(f'{mod}: {len(rows)} patch option{"s" * (len(rows) != 1)}'
+                                + (f', {n} needed' if n else ''))
+        else:
+            self.f_note.setText('')
+        self._fom_buttons()
+
+    def _fom_buttons(self):
+        mod = self._sel(self.fmods)
+        self.f_reinstall.setEnabled(bool(mod))
+        self.f_cfg.setEnabled(bool(mod))
+        self.f_skip.setEnabled(any(it.data(0, KEY_ROLE) for it in self.fopts.selectedItems()))
+
+    def _show_option(self, r):
+        if not isinstance(r, dict):
+            return
+        self.tabs.setCurrentIndex(self.TAB_ALL)
+        self.search.setText(r['option'])
+
+    # ================================================================ All patch options
+    def _fill_all(self):
+        q = self.search.text().strip().lower()
+        i = self.filter.currentIndex()
+        want = None if i <= 0 else PATCH_ORDER[i - 1]
+        base = [r for r in self._patch_rows()
+                if not q or q in r['installer'].lower() or q in r['option'].lower()
+                or any(q in x.lower() for x in r['triggers'])]
+        rows = [r for r in base if want is None or r['status'] == want]
+        while self.counts.count():
+            w = self.counts.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        self.counts.addWidget(QLabel(f'{len(base)} options{" matching" if q else ""} ·'))
+        for k in PATCH_ORDER:
+            n = sum(r['status'] == k for r in base)
+            lab, bg, fg, tip = STATUS_STYLE[k]
+            c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + '\n\nClick to show only these.'))
+            c.setCursor(Qt.CursorShape.PointingHandCursor)
+            c.clicked.connect(lambda _, k=k: self.filter.setCurrentIndex(
+                0 if self.filter.currentIndex() == PATCH_ORDER.index(k) + 1 else PATCH_ORDER.index(k) + 1))
+            self.counts.addWidget(c)
+        self.counts.addStretch()
+        by_inst = self.group_by.grp.checkedId() == 1
+        groups = {}
+        for r in rows:
+            keys = [r['installer']] if by_inst else (r['triggers'] or ['No requirement listed'])
+            for k in keys:
+                groups.setdefault(k, []).append(r)
+        self._all_groups = groups
+        entries = []
+        for k, rs in groups.items():
+            n = sum(r['status'] == engine.STATUS_TODO for r in rs)
+            entries.append({'key': k, 'cols': [k, str(len(rs)), str(n) if n else ''],
+                            'colors': {3: QColor('#d4a017')} if n else {}, 'section': 'need' if n else 'rest'})
+        entries.sort(key=lambda e: (e['key'] == 'No requirement listed', e['key'].lower()))
+        self._fill_left(self.agroups, entries, [('need', 'Has needed patches', '#40d4a017'), ('rest', 'Everything else', None)])
+        self._fill_all_opts()
+
+    def _fill_all_opts(self):
+        k = self._sel(self.agroups)
+        rows = getattr(self, '_all_groups', {}).get(k, []) if k else []
+        rank = lambda r: (PATCH_ORDER.index(r['status']) if r['status'] in PATCH_ORDER else 99,
+                          r['installer'].lower(), r['option'].lower())
+        with bulk(self.all):
+            t = self.all
+            t.clear()
+            for r in sorted(rows, key=rank):
+                it = QTreeWidgetItem([r['installer'], r['option'], ', '.join(r['triggers']) or '—', '', why_text(r)])
+                it.setData(0, KEY_ROLE, (r['installer'], r['group'], r['option']))
+                it.setData(0, MOD_ROLE, r)
+                set_chip(it, 3, STATUS_STYLE[r['status']])
+                if r['triggers']:
+                    it.setToolTip(2, 'Patch for:\n' + '\n'.join(f'• {x}' for x in r['triggers']))
+                it.setToolTip(4, why_text(r))
+                t.addTopLevelItem(it)
+            if t.currentItem() is None and rows:
+                t.setCurrentItem(t.topLevelItem(0))
+        self.a_note.setText(f'{k}: {len(rows)} option{"s" * (len(rows) != 1)}' if k else '')
+        self._details(self.all.currentItem())
+
+    def _details(self, item):
+        r = item.data(0, MOD_ROLE) if item is not None else None
+        if not isinstance(r, dict):
+            self._cur_row = None
+            self.detail.setHtml('<i>Select an option to see where it is in the installer, what it needs '
+                                'and what it installs.</i>')
+            self.d_reinstall.setEnabled(False)
+            self.d_skip.setEnabled(False)
+            return
+        self._cur_row = r
+        ctx = getattr(self.p._scanner, '_ctx', None)
+        need = ''.join(f'{"✔" if ctx and ctx.is_active(d) else "✘"} {html.escape(d)}'
+                       f'{"" if ctx and ctx.is_active(d) else " (not active)"}<br>' for d in r['deps']) or '—<br>'
+        gt = engine.GROUP_TYPES.get(r.get('gtype', ''), r.get('gtype', '') or '?')
+        files = ', '.join(html.escape(f) for f in r.get('dests', [])[:8]) or '—'
+        lab, bg, fg, tip = STATUS_STYLE[r['status']]
+        desc = html.escape(r.get('desc') or '')
+        self.detail.setHtml(
+            f'<b>{html.escape(r["installer"])}</b> → <b>{html.escape(r["option"])}</b> '
+            f'<span style="background:{bg};color:{fg};"> {lab} </span> {html.escape(why_text(r))}<br>'
+            f'Installer page: "{html.escape(r["step"])}" → group "{html.escape(r["group"])}" ({gt})'
+            f'{" — on a page that only shows for certain choices" if r.get("hidden_step") else ""}<br>'
+            f'<b>Requires:</b><br>{need}<b>Installs:</b> {files}'
+            + (f'<br><b>Description:</b> {desc}' if desc else ''))
+        self.d_reinstall.setEnabled(True)
+        self.d_skip.setEnabled(r['status'] != engine.STATUS_IGNORED)
+
+    # ================================================================ Preferences
+    def _pref_status(self, g):
+        physics = (g.get('used_by') or '').endswith('physics')
+        if not g['picked']:
+            base = 'unknown' if (g['gtype'] in engine.SINGLE and g['how'] != 'record') else 'notchosen'
+            return 'physics' if physics and base == 'unknown' else base
+        if g.get('overridden'):
+            return 'physics_over' if physics else 'overridden'
+        if physics:
+            return 'physics'
+        return 'expected' if g.get('expected') else 'active'
+
+    def _fill_prefs(self, check=False):
+        sc = self.p._scanner
+        if (check or not self._overrides_done) and not self.p.scanning() and not getattr(self, '_ov_running', False):
+            self._ov_running = True
+            self.tabs.setTabText(self.TAB_PREFS, 'Preferences (⏳ checking overrides…)')
+
+            def done(_):
+                self._ov_running = False
+                self._overrides_done = True
+                self._fill_prefs()
+            self.p.run_bg(sc.check_overrides, done)
+        prefs = getattr(sc, 'prefs', {}) or {}
+        q = self.psearch.text().strip().lower()
+        only_over = self.pshow.grp.checkedId() == 1
+        by_cat = self.pgroup.grp.checkedId() == 1
+        OVER = ('overridden', 'physics_over')
+        groups = {}
+        for mod, gs in prefs.items():
+            for g in gs:
+                st = self._pref_status(g)
+                if only_over and st not in OVER:
+                    continue
+                hay = ' '.join([mod, g['group'], g['step'], g.get('used_by') or '']
+                               + [c['option'] for c in g['choices']]).lower()
+                if q and q not in hay:
+                    continue
+                groups.setdefault(g['category'] if by_cat else mod, []).append((mod, g, st))
+        self._pref_groups = groups
+        entries = []
+        for k, items in groups.items():
+            n_over = sum(st in OVER for _, _, st in items)
+            entries.append({'key': k, 'cols': [k, str(len(items)), str(n_over) if n_over else ''],
+                            'colors': {3: QColor('#e07b1a')} if n_over else {},
+                            'tips': {3: f'{n_over} overridden'} if n_over else {},
+                            'section': 'over' if n_over else 'rest'})
+        entries.sort(key=lambda e: e['key'].lower())
+        self._fill_left(self.pmods, entries, [('over', 'Has overridden choices', '#40e07b1a'),
+                                              ('rest', 'Everything else', None)])
+        self._fill_pref_choices()
+        n = sum(len(g) for g in prefs.values())
+        n_over = sum(1 for gs in prefs.values() for g in gs if g.get('overridden') and g['picked'])
+        if not getattr(self, '_ov_running', False):
+            self.tabs.setTabText(self.TAB_PREFS, f'Preferences ({n})' + (f' · {n_over} overridden' if n_over else ''))
+
+    def _pref_mod(self):
+        r = self._pref_cur()
+        if r:
+            return r['mod']
+        if self.pgroup.grp.checkedId() == 0:
+            return self._sel(self.pmods)
+        return None
+
+    def _pref_cur(self):
+        it = self.prefs.currentItem()
+        r = it.data(0, MOD_ROLE) if it is not None else None
+        return r if isinstance(r, dict) else None
+
+    def _fill_pref_choices(self):
+        k = self._sel(self.pmods)
+        items = getattr(self, '_pref_groups', {}).get(k, []) if k else []
+        by_cat = self.pgroup.grp.checkedId() == 1
+        OVER = ('overridden', 'physics_over')
+        with bulk(self.prefs):
+            t = self.prefs
+            t.clear()
+            for mod, g, st in sorted(items, key=lambda e: (e[2] not in OVER, e[0].lower(), e[1]['step'].lower(),
+                                                           e[1]['group'].lower())):
+                gname = f'{g["step"]} → {g["group"]}' if g['step'] and g['step'] != g['group'] else g['group']
+                if by_cat:
+                    gname = f'{mod}: {gname}'
+                others = [c['option'] for c in g['choices'] if c['option'] not in g['picked']]
+                picked = ', '.join(g['picked']) or ('(none)' if st == 'notchosen' else '?')
+                wins = g.get('winners') or []
+                real = [w for w in wins if not w['expected']]
+                if wins:
+                    by = {}
+                    for w in wins:
+                        by[w['winner']] = by.get(w['winner'], 0) + 1
+                    actual = '; '.join(f'{n} file{"s" * (n != 1)} from {m}' for m, n in by.items())
+                    if not real:
+                        actual += ' (expected)'
+                elif g['picked']:
+                    actual = 'yours loads'
+                else:
+                    actual = '—'
+                it = QTreeWidgetItem([gname, ('● ' if g['picked'] else '') + picked,
+                                      ', '.join('○ ' + o for o in others), '', '', actual])
+                it.setData(0, MOD_ROLE, {'mod': mod, 'g': g, 'st': st})
+                if g['how'] in ('files', 'size') and g['picked']:
+                    f = QFont(it.font(1))
+                    f.setItalic(True)
+                    it.setFont(1, f)
+                    it.setToolTip(1, 'No saved choices for this mod: worked out from '
+                                  + ('the sizes of the files it installed.' if g['how'] == 'size'
+                                     else 'the files it installed.'))
+                descs = {c['option']: c.get('desc') for c in g['choices']}
+                pd = '\n\n'.join(f'{o}: {descs[o]}' for o in g['picked'] if descs.get(o))
+                if pd and g['how'] == 'record':
+                    it.setToolTip(1, pd[:800])
+                od = '\n\n'.join(f'{o}: {descs[o]}' for o in others if descs.get(o))
+                it.setToolTip(2, od[:800] or ', '.join(others))
+                it.setToolTip(0, f'Mod: {mod}\nInstaller page: {g["step"]}\nGroup: {g["group"]} '
+                                 f'({engine.GROUP_TYPES.get(g["gtype"], g["gtype"])})\nCategory: {g["category"]}')
+                ub = g.get('used_by')
+                if ub:
+                    set_chip(it, 3, USED_BY_STYLE[ub])
+                tip = PREF_STYLE[st][3]
+                if st in OVER:
+                    tip = 'Your pick is being replaced by:\n' + '\n'.join(
+                        f'• {m} (loads later): {", ".join(fs[:3])}{"…" if len(fs) > 3 else ""}'
+                        for m, fs in g['overridden'].items())
+                elif st == 'expected':
+                    tip = PREF_STYLE[st][3] + '\n' + '\n'.join(f'• {m}' for m in g['expected'])
+                if st.startswith('physics'):
+                    tip = ('Picked: ' + (', '.join(g['picked']) if g['picked'] else
+                                         'can\'t tell from the files')) + '\n\n' + tip
+                set_chip(it, 4, PREF_STYLE[st], tip)
+                if wins:
+                    it.setToolTip(5, '\n'.join(f'{w["real"]}: {w["winner"]} wins'
+                                               + (' (expected)' if w['expected'] else '') for w in wins[:12]))
+                t.addTopLevelItem(it)
+            if t.currentItem() is None and items:
+                t.setCurrentItem(t.topLevelItem(0))
+        self.p_note.setText(f'{k}: {len(items)} choice{"s" * (len(items) != 1)}' if k else '')
+        self._fill_pref_files()
+
+    def _fill_pref_files(self):
+        r = self._pref_cur()
+        wins = (r['g'].get('winners') or []) if r else []
+        mods_path = self.p._org.modsPath()
+        with bulk(self.pfiles):
+            t = self.pfiles
+            t.clear()
+            for w in wins:
+                mine = os.path.join(mods_path, w['mine'], *w['mine_real'].split('/'))
+                act_ = os.path.join(mods_path, w['winner'], *w['real'].split('/'))
+                it = QTreeWidgetItem([w['real'], f'{w["mine"]}  ✗', f'{w["winner"]}  ✓'
+                                      + ('  (expected)' if w['expected'] else '')])
+                it.setData(0, MOD_ROLE, {'mine': mine, 'actual': act_, 'w': w, 'used': r['g'].get('used_by')})
+                it.setToolTip(1, mine)
+                it.setToolTip(2, act_)
+                it.setForeground(1, QBrush(QColor('#e07b1a')))
+                it.setForeground(2, QBrush(QColor('#888888' if w['expected'] else '#3c9a4a')))
+                t.addTopLevelItem(it)
+            if not wins:
+                e = QTreeWidgetItem(['No other mod replaces this choice\'s files.' if r else
+                                     'Select a choice above to see its files.'])
+                e.setFlags(Qt.ItemFlag.NoItemFlags)
+                t.addTopLevelItem(e)
+                e.setFirstColumnSpanned(True)
+            elif t.currentItem() is None:
+                t.setCurrentItem(t.topLevelItem(0))
+        self._pref_buttons()
+
+    def _pf(self):
+        it = self.pfiles.currentItem()
+        d = it.data(0, MOD_ROLE) if it is not None else None
+        return d if isinstance(d, dict) else None
+
+    def _pref_buttons(self):
+        r, f = self._pref_cur(), self._pf()
+        text = bool(f and f['actual'].lower().endswith(engine.CONFIG_EXTS))
+        self.pb_view.setEnabled(text)
+        self.pb_edit.setEnabled(text)
+        self.pb_cmp.setEnabled(bool(f))
+        self.pb_folder.setEnabled(bool(f))
+        ub = r['g'].get('used_by') if r else None
+        self.pb_body.setEnabled(ub == 'BodySlide')
+        self.pb_cfg.setEnabled(bool(ub and ub.endswith('physics')))
+        self.pb_change.setEnabled(bool(self._pref_mod()))
+
+    def _pref_bodyslide(self):
+        r = self._pref_cur()
+        if r:
+            self.p.open_bodyslide(', '.join(r['g']['picked']) or r['g']['group'])
+
+    def _pref_edit_config(self):
+        r = self._pref_cur()
+        if not r:
+            return
+        path = self._config_path_for(r['mod'], r['g'], r['g'].get('winners') or [])
+        if path:
+            self._edit_path(path)
+        else:
+            QMessageBox.information(self, 'Fomod & Config Manager', 'No config file found for this choice in the mod folder.')
+
+    # ================================================================ Mod checks
+    def _fill_checks(self):
+        rows = self.p._check_rows
+        problems_only = self.cshow.grp.checkedId() == 0
+        q = self.ksearch.text().strip().lower()
+        by = {}
+        for r in rows:
+            if problems_only and r['ok']:
+                continue
+            if q and q not in r['mod'].lower():
+                continue
+            by.setdefault(r['mod'], []).append(r)
+        self._chk_groups = by
+        entries = []
+        for m, rs in by.items():
+            bad = sum(not r['ok'] for r in rs)
+            entries.append({'key': m, 'cols': [m, str(bad) if bad else '✓'],
+                            'colors': {2: QColor('#e07b1a' if bad else '#3c9a4a')},
+                            'section': 'bad' if bad else 'ok'})
+        entries.sort(key=lambda e: e['key'].lower())
+        self._fill_left(self.kmods, entries, [('bad', 'Problems', '#40c0392b'), ('ok', 'OK', None)])
+        self._fill_check_rows()
+        bad = sum(not r['ok'] for r in rows)
+        self.clast.setText(f'  {self.p._check_label}' + (f' · {bad} problem{"s" * (bad != 1)}' if rows else ''))
+        self.cfixall.setVisible(sum(r['kind'] == 'kid' and not r['ok'] for r in rows) > 1)
+        self.tabs.setTabText(self.TAB_CHECKS, 'Mod checks' + (f' ({bad} ⚠)' if bad else ''))
+
+    def _fill_check_rows(self):
+        m = self._sel(self.kmods)
+        rows = getattr(self, '_chk_groups', {}).get(m, []) if m else []
+        with bulk(self.checks):
+            t = self.checks
+            t.clear()
+            for r in sorted(rows, key=lambda r: (r['ok'], r['kind'])):
+                name = engine.CHECK_INFO[r['kind']][0]
+                it = QTreeWidgetItem([name, '', r['detail'], r['todo'] or '—'])
+                it.setData(0, MOD_ROLE, r)
+                it.setToolTip(0, engine.CHECK_INFO[r['kind']][1])
+                it.setToolTip(2, r['detail'])
+                it.setToolTip(3, r['todo'])
+                set_chip(it, 1, CHECK_OK if r['ok'] else CHECK_BAD)
+                t.addTopLevelItem(it)
+            if t.currentItem() is None and rows:
+                t.setCurrentItem(t.topLevelItem(0))
+            if not self.p._check_rows:
+                e = QTreeWidgetItem(['Nothing checked yet. Checks run after each install, or press "Check all mods now".'])
+                e.setFlags(Qt.ItemFlag.NoItemFlags)
+                t.addTopLevelItem(e)
+                e.setFirstColumnSpanned(True)
+        self.k_note.setText(f'{m}: {len(rows)} check{"s" * (len(rows) != 1)}' if m else '')
+        self._chk_buttons()
+
+    def _kr(self):
+        it = self.checks.currentItem()
+        r = it.data(0, MOD_ROLE) if it is not None else None
+        return r if isinstance(r, dict) else None
+
+    def _chk_buttons(self):
+        r = self._kr()
+        self.k_fix.setEnabled(bool(r and r['kind'] == 'kid' and not r['ok'] and r.get('data')))
+        self.k_edit.setEnabled(bool(r and r.get('data') and str(r['data']).lower().endswith(engine.CONFIG_EXTS)))
+
+    # ================================================================ Storage
+    def _fill_storage(self):
+        rows = self.p.storage_rows()
+        keep = self.storage.currentItem().text(0) if self.storage.currentItem() is not None else 'All activity'
+        with bulk(self.storage):
+            self.storage.clear()
+            top = QTreeWidgetItem(['All activity', '', '', ''])
+            f = QFont(top.font(0))
+            f.setBold(True)
+            top.setFont(0, f)
+            top.setData(0, Qt.ItemDataRole.UserRole, None)
+            self.storage.addTopLevelItem(top)
+            pick = top
+            for what, loc, access, r, w, size, why, probe in rows:
+                it = QTreeWidgetItem([what, r, w, size])
+                it.setToolTip(0, f'{why}\n\n{loc}\nAccess: {access}')
+                it.setData(0, Qt.ItemDataRole.UserRole, probe)
+                it.setData(0, Qt.ItemDataRole.UserRole + 3, loc)
+                self.storage.addTopLevelItem(it)
+                if what == keep:
+                    pick = it
+            self.storage.setCurrentItem(pick)
+        self._fill_activity()
+
+    def _storage_loc(self):
+        it = self.storage.currentItem()
+        return it.data(0, Qt.ItemDataRole.UserRole) if it is not None else None
+
+    def _fill_activity(self):
+        loc = self._storage_loc()
+        allf = self.ashow.grp.checkedId() == 1
+        ents = self.p._activity.read_all() if allf else list(self.p._activity.entries)
+        q = self.asearch.text().strip().lower()
+        if loc:
+            nl = os.path.normcase(os.path.normpath(loc))
+            ents = [e for e in ents if os.path.normcase(os.path.normpath(e[2].split(' → ')[0])).startswith(nl)]
+        if q:
+            ents = [e for e in ents if q in ' '.join(e).lower()]
+        with bulk(self.activity):
+            self.activity.clear()
+            items = []
+            for e in reversed(ents[-3000:]):
+                it = QTreeWidgetItem(list(e))
+                it.setToolTip(2, e[2])
+                it.setToolTip(3, e[3])
+                items.append(it)
+            self.activity.addTopLevelItems(items)
+        cur = self.storage.currentItem()
+        self.s_note.setText((f'{cur.data(0, Qt.ItemDataRole.UserRole + 3)} · ' if cur is not None and loc else '')
+                            + f'{len(ents)} entr{"ies" if len(ents) != 1 else "y"}')
+
+    def _intro(self, html):
+        l = QLabel(html)
+        l.setWordWrap(True)
+        l.setTextFormat(Qt.TextFormat.RichText)
+        return l
+
+    def _legend(self):
+        row = QHBoxLayout()
+        row.addWidget(QLabel('Legend:'))
+        for k in PATCH_ORDER:
+            chip = status_chip(k, button=True)
+            chip.setCursor(Qt.CursorShape.PointingHandCursor)
+            chip.setToolTip(chip.toolTip() + '\n\nClick to show only these in "All patch options".')
+            chip.clicked.connect(lambda _, k=k: self._show_status(k))
+            row.addWidget(chip)
+        row.addStretch()
+        return row
+
+    def _show_status(self, k):
+        self.filter.setCurrentIndex(PATCH_ORDER.index(k) + 1)
+        self.tabs.setCurrentIndex(self.TAB_ALL)
+
+    def _remember(self, item, opened):
+        key = item.data(0, GROUP_ROLE)
+        if key:
+            self._open[key] = opened
+
+    def _tab_changed(self, i):
+        if i == self.TAB_HIST:
+            self.hist.setMarkdown(self.p._history.read())
+        elif i == self.TAB_STORAGE:
+            self._fill_storage()
+        elif i in self._stale:
+            self._fill_tab(i)
+
+    def _fill_tab(self, i):
+        """Build a tab only when it's looked at (and only if its data changed)."""
+        self._stale.discard(i)
+        QTimer.singleShot(0, self._apply_mark)
+        if i == self.TAB_FOMODS:
+            self._fill_fomods()
+        elif i == self.TAB_ALL:
+            self._fill_all()
+        elif i == self.TAB_PREFS:
+            self._fill_prefs(check=not self._overrides_done)
+        elif i == self.TAB_CHECKS:
+            self._fill_checks()
+        elif i == self.TAB_CONFIGS:
+            self._fill_configs(build=True)
+
+    def _patch_rows(self):
+        return [r for r in self.p._rows if r['status'] != engine.STATUS_CHOICE]
+
+
+    def _config_path_for(self, mod, g, wins):
+        """The config file of a physics/config group: the winning copy if another mod replaces it."""
+        mods_path = self.p._org.modsPath()
+        for w in wins:
+            if w['real'].lower().endswith(engine.CONFIG_EXTS):
+                return os.path.join(mods_path, w['winner'], *w['real'].split('/'))
+        sc = self.p._scanner
+        for c in g['choices']:
+            if c['option'] in g['picked'] or not g['picked']:
+                for f in c['files']:
+                    if f.endswith(engine.CONFIG_EXTS):
+                        p_ = os.path.join(mods_path, mod, *sc.real_case(mod, f).split('/'))
+                        if os.path.exists(p_):
+                            return p_
+        return None
+
+    def view_file(self, path, mod):
+        rel = os.path.relpath(path, os.path.join(self.p._org.modsPath(), mod)).replace('\\', '/')
+        dlg = cfg_editor.EditorDialog(self, path, mod, rel, self.p._data_dir, (), self.p._history, read_only=True)
+        dlg.exec()
+
+    def compare_files(self, a, b, w):
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f'Compare — {w["real"]}')
+        dlg.resize(1000, 650)
+        l = QVBoxLayout(dlg)
+        tb = QTextBrowser()
+        l.addWidget(tb)
+
+        def info(p_):
+            try:
+                st = os.stat(p_)
+                import datetime
+                return f'{st.st_size:,} bytes · modified {datetime.datetime.fromtimestamp(st.st_mtime):%Y-%m-%d %H:%M}'
+            except OSError:
+                return 'missing'
+        head = (f'<p><b>Yours</b> ({html.escape(w["mine"])}, loses): {html.escape(a)}<br>{info(a)}</p>'
+                f'<p><b>Actual</b> ({html.escape(w["winner"])}, loads in game): {html.escape(b)}<br>{info(b)}</p>')
+        if a.lower().endswith(engine.CONFIG_EXTS):
+            try:
+                ta, _, _ = cfg_editor.read_text(a)
+                tb_, _, _ = cfg_editor.read_text(b)
+                engine.act('read', a, 'Compared with the copy that loads')
+                body = cfg_editor.diff_html(ta, tb_, f'yours ({w["mine"]})', f'actual ({w["winner"]})')
+            except Exception as e:
+                body = html.escape(str(e))
+        else:
+            body = '<p><i>Not a text file: compared by size and date above.</i></p>'
+        tb.setHtml(head + body)
+        bb = QPushButton('Close')
+        bb.setToolTip('Close this comparison')
+        bb.clicked.connect(dlg.accept)
+        l.addWidget(bb)
+        dlg.exec()
+
+    # ------------------------------------------------------------- Mod checks
+    def _check_all(self):
+        self.clast.setText('  ⏳ Checking every mod in the background… (MO2 stays usable)')
+        self.b_checkall.setEnabled(False)
+
+        def done():
+            self.b_checkall.setEnabled(True)
+            self.cshow.grp.button(0).setChecked(True)
+            self._fill_checks()
+        self.p.check_all_mods(done)
+
+    def _fix_one(self, r):
+        if r.get('data') and os.path.exists(r['data']):
+            engine.move_kid_file(r['data'])
+            self.p._history.add('Moved KID file into KeywordItemDistributor\\', [f'{r["mod"]}: {os.path.basename(r["data"])}'])
+        self.p._check_rows = [x for x in self.p._check_rows if x is not r]
+        self.p._checks = [c for c in self.p._checks if c[2] != r.get('data')]
+        self._fill_checks()
+
+    def _fix_kid(self):
+        moved = []
+        for r in list(self.p._check_rows):
+            if r['kind'] == 'kid' and not r['ok'] and r.get('data') and os.path.exists(r['data']):
+                engine.move_kid_file(r['data'])
+                moved.append(f'{r["mod"]}: {os.path.basename(r["data"])}')
+        for kind, msg, path in list(self.p._checks):
+            if kind == 'kid' and os.path.exists(path):
+                engine.move_kid_file(path)
+                moved.append(os.path.basename(path))
+        self.p._checks = [c for c in self.p._checks if c[0] != 'kid']
+        self.p._check_rows = [r for r in self.p._check_rows if not (r['kind'] == 'kid' and not r['ok'])]
+        if moved:
+            self.p._history.add('Moved KID files into KeywordItemDistributor\\', moved)
+        self._fill_checks()
+
+    # ------------------------------------------------------------- Config files
+    def _fill_configs(self, build=False):
+        if build and not getattr(self, '_cfg_built', False) and not getattr(self, '_cfg_running', False):
+            self._cfg_running = True
+            self.cf_note.setText('⏳ Indexing config files in the background…')
+
+            def done():
+                self._cfg_running = False
+                self._cfg_built = True
+                self._cfg_gen = getattr(self.p, '_gen', 0)
+                self._fill_configs()
+            self.p.build_configs(done)
+        with bulk(self.cmods):
+            self._fill_cfg_mods()
+        self._fill_cfg_files()
+
+    def _cfg_visible(self):
+        """Config rows passing the Show ticks and search."""
+        want = set()
+        if self.c_set.isChecked():
+            want.add('Settings')
+        if self.c_dist.isChecked():
+            want.add('Distributor rules')
+        if self.cother.isChecked():
+            want.add('Other')
+        q = self.csearch.text().strip().lower()
+        off = {e for e, c in self.c_types.items() if not c.isChecked()}
+        out = []
+        for r in self.p._config_rows:
+            if r.get('section', 'Other') not in want:
+                continue
+            ext = os.path.splitext(r['rel'])[1].lower()
+            if ext in off or (ext not in self.c_types and off):
+                continue
+            if q and q not in r['rel'].lower() and q not in r['mod'].lower() \
+                    and not any(q in a.lower() for a, w in r['affects']) and q not in r.get('type', '').lower():
+                continue
+            out.append(r)
+        return out
+
+    def _cfg_keys(self, r):
+        if self.cgroup.grp.checkedId() == 1:          # by affected mod
+            keys = [a for a, w in r['affects']]
+            c = r.get('conflict')
+            if c and not c['wins']:
+                keys.append(c['to'][0])
+            elif c:
+                keys += [o for o, _ in c['over']]
+            return list(dict.fromkeys(keys))
+        return [r['mod']]
+
+    def _fill_cfg_mods(self):
+        rows = self._cfg_visible()
+        groups = {}
+        for r in rows:
+            for k in self._cfg_keys(r):
+                groups.setdefault(k, []).append(r)
+        t = self.cmods
+        keep = getattr(self, '_cfg_sel', None)
+        t.clear()
+        sel = None
+        favs = set(UI_STATE.setdefault('favorites', []))
+        for k in sorted(groups, key=lambda x: (x not in favs, x.lower())):      # favourites first
+            rs = groups[k]
+            lose = any(r.get('conflict') and not r['conflict']['wins'] and r['mod'] == k for r in rs)
+            win = any(r.get('conflict') and r['conflict']['wins'] and r['mod'] == k for r in rs)
+            fav = k in favs
+            it = QTreeWidgetItem(['★' if fav else '☆', k, str(len(rs)), '⚠' if lose else ('✓' if win else '')])
+            it.setData(0, MOD_ROLE, k)
+            it.setToolTip(0, 'Favourite: click to unpin' if fav else 'Click to make this a favourite (pinned at the top)')
+            it.setToolTip(1, k)
+            it.setTextAlignment(0, Qt.AlignmentFlag.AlignCenter)
+            if fav:
+                it.setForeground(0, QBrush(QColor('#d4a017')))
+                f = QFont(it.font(1))
+                f.setBold(True)
+                it.setFont(1, f)
+            if lose:
+                it.setForeground(3, QBrush(QColor('#e07b1a')))
+                it.setToolTip(3, 'Has a config file that another mod\'s copy replaces')
+            elif win:
+                it.setForeground(3, QBrush(QColor('#3c9a4a')))
+                it.setToolTip(3, 'Has a config file that wins over another mod\'s copy')
+            t.addTopLevelItem(it)
+            if k == keep:
+                sel = it
+        self._cfg_groups = groups
+        if sel is None and t.topLevelItemCount():
+            sel = t.topLevelItem(0)
+        if sel is not None:
+            t.setCurrentItem(sel)
+        n_main = sum(1 for r in self.p._config_rows if r.get('section') != 'Other')
+        n_other = len(self.p._config_rows) - n_main
+        self.cother.setText(f'Other files ({n_other})')
+        # file-type counts, within the ticked sections
+        secs = {'Settings': self.c_set.isChecked(), 'Distributor rules': self.c_dist.isChecked(),
+                'Other': self.cother.isChecked()}
+        cnt = {}
+        for r in self.p._config_rows:
+            if secs.get(r.get('section', 'Other')):
+                e = os.path.splitext(r['rel'])[1].lower()
+                cnt[e] = cnt.get(e, 0) + 1
+        for e, c in self.c_types.items():
+            c.setText(f'{e} ({cnt.get(e, 0)})')
+            c.setEnabled(cnt.get(e, 0) > 0 or not c.isChecked())
+        if not getattr(self, '_cfg_running', False):
+            self.cf_note.setText(f'{len(groups)} mods · {len(rows)} files shown' if self.p._config_rows else
+                                 'Open this tab to index config files (runs in the background).')
+        self.tabs.setTabText(self.TAB_CONFIGS, f'Config files ({n_main})' if self.p._config_rows else 'Config files')
+
+    def _type_toggled(self, ext, on):
+        offs = UI_STATE.setdefault('cfg_types_off', [])
+        if not on and ext not in offs:
+            offs.append(ext)
+        elif on and ext in offs:
+            offs.remove(ext)
+        if UI_SAVE[0]:
+            UI_SAVE[0]()
+        if not getattr(self, '_types_bulk', False):
+            self._fill_configs()
+
+    def _set_types(self, on):
+        self._types_bulk = True
+        try:
+            for c in self.c_types.values():
+                c.setChecked(on)
+        finally:
+            self._types_bulk = False
+        self._fill_configs()
+
+    def _fill_cfg_files(self):
+        cur = self.cmods.currentItem()
+        mod = cur.data(0, MOD_ROLE) if cur is not None else None
+        self._cfg_sel = mod
+        rows = getattr(self, '_cfg_groups', {}).get(mod, []) if mod else []
+        data = self.p._data_dir
+        keep_file = getattr(self, '_cfg_select_file', None)
+        if not keep_file:
+            cr = self._cfg_current()
+            keep_file = cr['rel'] if cr else None        # keep the selection when the list refreshes
+        GREEN, ORANGE = QColor(60, 154, 74, 70), QColor(224, 123, 26, 80)
+        with bulk(self.configs):
+            t = self.configs
+            t.clear()
+            pick = None
+            for r in sorted(rows, key=lambda r: (r.get('section') != 'Settings', r['rel'].lower())):
+                bk = cfg_editor.Backups(data, r['mod'], r['rel'])
+                idx = bk.index() if os.path.isdir(bk.dir) else []
+                c = r.get('conflict')
+                if c and c['wins']:
+                    conf = '✓ wins over → ' + ', '.join(o for o, _ in c['over'])
+                elif c:
+                    conf = '✗ loses to → ' + c['to'][0]
+                else:
+                    conf = '—'
+                aff = ', '.join(a for a, w in r['affects']) or '—'
+                it = QTreeWidgetItem([r.get('name') or r['rel'].split('/')[-1], r.get('location', ''),
+                                      r.get('type', ''), conf, aff, r['mod'], idx[-1]['time'] if idx else '—'])
+                it.setData(0, MOD_ROLE, r)
+                it.setToolTip(0, r['path'])
+                it.setToolTip(1, r['path'])
+                tip = '\n'.join(f'• {a}: {w}' for a, w in r['affects']) or 'No link to another mod found.'
+                if r.get('not_installed'):
+                    tip += f'\n\nAlso names {len(r["not_installed"])} plugin(s) you don\'t have, e.g. ' \
+                           + ', '.join(r['not_installed'][:5])
+                it.setToolTip(4, tip)
+                if c:
+                    it.setToolTip(3, ('This copy is the one the game uses. It replaces:\n' +
+                                      '\n'.join(f'• {o}: {p_}' for o, p_ in c['over'])) if c['wins'] else
+                                  f'Not used: {c["to"][0]}\'s copy replaces it:\n{c["to"][1]}'
+                                  + '\n\nClick to jump to the other half.')
+                    for col in range(7):
+                        it.setBackground(col, QBrush(GREEN if c['wins'] else ORANGE))
+                    f = QFont(it.font(3))
+                    f.setUnderline(True)
+                    it.setFont(3, f)
+                t.addTopLevelItem(it)
+                if keep_file and os.path.normcase(r['rel']) == os.path.normcase(keep_file):
+                    pick = it
+            if pick is not None:
+                self._cfg_select_file = None
+                t.setCurrentItem(pick)
+                t.scrollToItem(pick)
+            elif t.currentItem() is None and t.topLevelItemCount():
+                t.setCurrentItem(t.topLevelItem(0))
+        self._cfg_buttons()
+
+    def _cfg_current(self):
+        it = self.configs.currentItem()
+        r = it.data(0, MOD_ROLE) if it is not None else None
+        return r if isinstance(r, dict) else None
+
+    def _cfg_buttons(self):
+        r = self._cfg_current()
+        self.cf_edit.setEnabled(bool(r))
+        self.cf_open.setEnabled(bool(r))
+        self.cf_cmp.setEnabled(bool(r and r.get('conflict')))
+
+    def _cfg_double(self, item, col):
+        if col == 3:
+            return self._cfg_clicked(item, col)
+        self._edit_item(item)
+
+    def _cfg_clicked(self, item, col):
+        """Click the Conflict cell: jump to the other half of the pair."""
+        if col != 3:
+            return
+        r = item.data(0, MOD_ROLE)
+        c = r.get('conflict') if isinstance(r, dict) else None
+        if not c:
+            return
+        other = c['over'][0][0] if c['wins'] else c['to'][0]
+        self.cgroup.grp.button(0).setChecked(True)
+        self.csearch.blockSignals(True)
+        self.csearch.clear()
+        self.csearch.blockSignals(False)
+        self._cfg_sel = other
+        self._cfg_select_file = r['rel']
+        self._fill_configs()
+
+    def _cfg_compare(self):
+        r = self._cfg_current()
+        c = r.get('conflict') if r else None
+        if not c:
+            return
+        if c['wins']:
+            other_mod, other_path = c['over'][0]
+            w = {'real': r['rel'], 'mine': other_mod, 'winner': r['mod']}
+            self.compare_files(other_path, r['path'], w)
+        else:
+            w = {'real': r['rel'], 'mine': r['mod'], 'winner': c['to'][0]}
+            self.compare_files(r['path'], c['to'][1], w)
+
+    def show_configs_for(self, mod):
+        self.cgroup.grp.button(0).setChecked(True)
+        self.csearch.blockSignals(True)
+        self.csearch.clear()
+        self.csearch.blockSignals(False)
+        self._cfg_sel = mod
+        self.tabs.setCurrentIndex(self.TAB_CONFIGS)
+        self._fill_configs(build=True)
+
+    def _edit_item(self, item):
+        r = item.data(0, MOD_ROLE) if item is not None else None
+        if isinstance(r, dict) and 'rel' in r:
+            self.open_editor(r['path'], r['mod'], r['rel'], r['affects'])
+
+    def _edit_path(self, path):
+        if not path or not os.path.isfile(path) or not path.lower().endswith(engine.CONFIG_EXTS):
+            return
+        mods = os.path.normcase(self.p._org.modsPath())
+        np_ = os.path.normcase(path)
+        mod, rel = 'Overwrite', os.path.basename(path)
+        if np_.startswith(mods + os.sep):
+            parts = os.path.relpath(path, self.p._org.modsPath()).replace('\\', '/').split('/')
+            mod, rel = parts[0], '/'.join(parts[1:])
+        aff = next((r['affects'] for r in self.p._config_rows if os.path.normcase(r['path']) == np_), [])
+        self.open_editor(path, mod, rel, aff)
+
+    def open_editor(self, path, mod, rel, affects=()):
+        dlg = cfg_editor.EditorDialog(self, path, mod, rel, self.p._data_dir, affects, self.p._history)
+        dlg.exec()
+        if self.tabs.currentIndex() == self.TAB_CONFIGS:
+            self._fill_configs()
+
+    def _open_path(self, p, folder=False):
+        if not p:
+            return
+        p = p.split(' → ')[0]
+        if folder or not os.path.exists(p) or os.path.isfile(p):
+            p = p if os.path.isdir(p) else os.path.dirname(p)
+        while p and not os.path.exists(p):
+            p = os.path.dirname(p)
+        if p and hasattr(os, 'startfile'):
+            os.startfile(p)
+
+    def mark_mod(self, mod, state):
+        """Highlight the rows of a mod being reinstalled ('busy'), just changed ('done'), or clear (None)."""
+        self._marked = (mod, state) if state else None
+        self._apply_mark()
+        if state == 'busy':
+            from PyQt6.QtWidgets import QApplication as _QA
+            _QA.processEvents()
+
+    def _apply_mark(self):
+        m = getattr(self, '_marked', None)
+        for t in (self.fmods, self.agroups, self.pmods, self.kmods, getattr(self, 'cmods', None)):
+            if t is None:
+                continue
+            for it, path in _walk_items(t):
+                d = it.data(0, MOD_ROLE)
+                name = d if isinstance(d, str) else (d.get('installer') if isinstance(d, dict) else None)
+                is_mod_row = isinstance(d, str) and it.data(0, GROUP_ROLE) is None
+                if not m or name != m[0] or not is_mod_row:
+                    if it.data(0, Qt.ItemDataRole.UserRole + 9):
+                        old = it.data(0, Qt.ItemDataRole.UserRole + 11) or []
+                        for c in range(t.columnCount()):
+                            if c < len(old) and old[c] is not None:
+                                it.setBackground(c, old[c])
+                            else:
+                                it.setData(c, Qt.ItemDataRole.BackgroundRole, None)
+                        it.setData(0, Qt.ItemDataRole.UserRole + 9, None)
+                        it.setToolTip(0, it.data(0, Qt.ItemDataRole.UserRole + 10) or '')
+                    continue
+                col = QColor(74, 144, 217, 110) if m[1] == 'busy' else QColor(60, 154, 74, 90)
+                if not it.data(0, Qt.ItemDataRole.UserRole + 9):
+                    it.setData(0, Qt.ItemDataRole.UserRole + 11,
+                               [it.data(c, Qt.ItemDataRole.BackgroundRole) for c in range(t.columnCount())])
+                for c in range(t.columnCount()):
+                    it.setBackground(c, QBrush(col))
+                if not it.data(0, Qt.ItemDataRole.UserRole + 9):
+                    it.setData(0, Qt.ItemDataRole.UserRole + 10, it.toolTip(0))
+                it.setData(0, Qt.ItemDataRole.UserRole + 9, True)
+                it.setToolTip(0, '⏳ Reinstalling now…' if m[1] == 'busy' else '✓ Just changed')
+                if t.isVisible() and m[1] == 'busy':
+                    t.scrollToItem(it)
+
+    def show_scanning(self, on):
+        self._scanning_note = on
+        if on:
+            self.status.setText('⏳ Scanning in the background… (MO2 stays usable)')
+
+    # ------------------------------------------------------------- refresh / ignore
+    def refresh(self, rescan=False):
+        if rescan:
+            self._overrides_done = False
+
+            def done(todo):
+                self.p._known_todo = todo
+            self.p._rescan_async(done, full=True)          # refreshes this window again when finished
+            return
+        gen = getattr(self.p, '_gen', 0)
+        if gen != getattr(self, '_seen_gen', None):
+            self._seen_gen = gen
+            self._overrides_done = False
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS}
+        if gen != getattr(self, '_cfg_gen', None):
+            self._cfg_built = False
+        todo = [r for r in self.p._rows if r['status'] == engine.STATUS_TODO]
+        # tab titles from counts (cheap); the tables themselves are built when you open a tab
+        mods = set(getattr(self.p._scanner, 'fomods', {}) or {}) | {r['installer'] for r in self._patch_rows()}
+        n_need = len({r['installer'] for r in todo})
+        self.tabs.setTabText(self.TAB_FOMODS, f'FOMODs ({len(mods)})' + (f' · {n_need} need patch' if n_need else ''))
+        n = sum(len(g) for g in (getattr(self.p._scanner, 'prefs', {}) or {}).values())
+        self.tabs.setTabText(self.TAB_PREFS, f'Preferences ({n})')
+        bad = sum(not r['ok'] for r in self.p._check_rows)
+        self.tabs.setTabText(self.TAB_CHECKS, 'Mod checks' + (f' ({bad} ⚠)' if bad else ''))
+        cur = self.tabs.currentIndex()
+        if cur in self._stale:
+            self._fill_tab(cur)
+        self._apply_mark()
+        upd = f'Updated {self.p._results_time}' if self.p._results_time else 'Not scanned yet'
+        if self.p.scanning():
+            self.status.setText(f'⏳ Updating in the background… (showing results from {self.p._results_time or "—"})')
+        else:
+            self.status.setText(f'{upd} · {len(todo)} need patch · '
+                                f'{sum(r["status"] == engine.STATUS_WAIT for r in self.p._rows)} not needed yet')
+        if self.tabs.currentIndex() == self.TAB_HIST:
+            self.hist.setMarkdown(self.p._history.read())
+
+    def _ignore(self):
+        tab = self.tabs.currentIndex()
+        if tab == self.TAB_FOMODS:
+            self._skip_from(self.fopts)
+        elif tab == self.TAB_ALL:
+            self._skip_from(self.all)
+        else:
+            QMessageBox.information(self, 'Fomod & Config Manager', 'Select patch options on the FOMODs or '
+                                    'All patch options tab first.')
+
+    def _ignore_keys(self, keys):
+        keys = {k for k in keys if isinstance(k, tuple)}
+        if not keys:
+            return
+        reason, ok = QInputDialog.getText(self, 'Fomod & Config Manager', 'Reason (shown in history):')
+        if not ok:
+            return
+        for inst, group, opt in keys:
+            self.p._store.add_ignore(inst, opt, reason or 'ignored')
+        self.p._history.add('Ignored', [f'{i} · "{o}" — {reason or "ignored"}' for i, g, o in sorted(keys)])
+        self.refresh(rescan=True)
+
+
+def createPlugins():
+    return [PatchWatch(), PatchWatchInstaller()]
