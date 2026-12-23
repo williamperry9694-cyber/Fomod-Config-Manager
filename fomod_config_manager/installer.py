@@ -37,6 +37,7 @@ CHIPS['check'] = ('Read first', '#8e6c2a', '#ffffff', 'A patch for a mod you hav
                    'replaced, or only for some setups. Read the description before ticking it.')
 CHIPS['addon'] = ('Add-on', '#5d6d7e', '#ffffff', 'An optional tweak on top of another patch from this installer. '
                    'Tick it only if you want what it describes.')
+CHIPS['yours_not'] = ('Not a patch (you)', '#5d6d7e', '#ffffff', 'You marked this as not a patch. Right-click to change.')
 CHIPS['covered'] = ('Covered', '#6b6b6b', '#ffffff', 'A merged patch you ticked already covers the same mods '
                      '(and more), so this one isn\'t needed.')
 DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
@@ -380,6 +381,12 @@ class InstallerDialog(QDialog):
         b.clicked.connect(lambda: self.done(self.USE_MO2))
         bb.addWidget(b)
         b.setVisible(not ctx.get('preview'))
+        rb = QPushButton('Report an issue…')
+        rb.setToolTip('Open a new issue on GitHub about this installer page (details filled in). For a wrong tag on '
+                      'one option, right-click that option instead.')
+        rb.clicked.connect(self._report_page)
+        rb.setVisible(not ctx.get('preview'))
+        bb.addWidget(rb)
         bb.addStretch()
         self.b_back = QPushButton('Back')
         self.b_back.setToolTip('Go back to the previous page')
@@ -489,6 +496,10 @@ class InstallerDialog(QDialog):
                     b.setToolTip((d[:300] + ('…' if len(d) > 300 else '') + '\n\n' if d else '')
                                  + 'Hover to see what it needs, installs and conflicts with on the right.')
                 b.toggled.connect(lambda on, gi=gi, name=p.name, single=single: self._set(i, gi, name, on, single))
+                b.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                b.customContextMenuRequested.connect(lambda pos, b=b, gi=gi, p=p: self._opt_menu(b, pos, i, gi, p))
+                if not self.ctx.get('preview'):
+                    b.setToolTip(b.toolTip() + '\n\nRight-click: mark it a patch or not, or report a wrong tag.')
                 row.addWidget(b)
                 if ty in TYPE_NOTE and (ty != fm.REQUIRED or g.type != 'SelectAll'):
                     n = QLabel(f'<i>({"required by the installer" if ty == fm.REQUIRED else TYPE_NOTE[ty]})</i>')
@@ -706,7 +717,94 @@ class InstallerDialog(QDialog):
         files = [x for o in p.files for x in (o.source, o.target())]
         return engine.is_look_choice(g.type, p.name, files, sib, f'{st.name} {g.name}')
 
+    def _override(self, i, gi, p):
+        store = getattr(SHARED.get('tool'), '_store', None)
+        if store is None or self.ctx.get('preview'):
+            return None
+        return store.overrides().get(engine.override_key(self.ctx['name'], self.m.steps[i].groups[gi].name, p.name))
+
+    def _opt_menu(self, b, pos, i, gi, p):
+        """Right-click an option: your own call on whether it's a patch, or report a wrong tag on GitHub."""
+        if self.ctx.get('preview'):
+            return
+        from PyQt6.QtWidgets import QMenu
+        store = getattr(SHARED.get('tool'), '_store', None)
+        cur = self._override(i, gi, p)
+        m = QMenu(self)
+        a_not = m.addAction('Not a patch (remember)')
+        a_not.setCheckable(True)
+        a_not.setChecked(cur == 'notpatch')
+        a_is = m.addAction('This is a patch I need (remember)')
+        a_is.setCheckable(True)
+        a_is.setChecked(cur == 'patch')
+        a_auto = m.addAction('Let the plugin decide again')
+        a_auto.setEnabled(bool(cur))
+        m.addSeparator()
+        a_rep = m.addAction('Report a wrong tag on GitHub…')
+        for a, t in ((a_not, 'Never show Needs patch for this option (saved)'),
+                     (a_is, 'Always treat this option as a patch you need (saved)'),
+                     (a_auto, 'Forget your call and use the automatic rules'),
+                     (a_rep, 'Copy the details and open a new GitHub issue so the rules can be improved')):
+            a.setToolTip(t)
+        m.setToolTipsVisible(True)
+        a = m.exec(b.mapToGlobal(pos))
+        if a is None:
+            return
+        g = self.m.steps[i].groups[gi]
+        if a in (a_not, a_is, a_auto) and store is not None:
+            val = {a_not: 'notpatch', a_is: 'patch', a_auto: None}[a]
+            store.set_override(self.ctx['name'], g.name, p.name, val)
+            tool = SHARED.get('tool')
+            if tool is not None:
+                tool._history.add('Your call on a patch option',
+                                  [f'{self.ctx["name"]} → {g.name} → {p.name}: '
+                                   + {'notpatch': 'not a patch', 'patch': 'a patch you need', None: 'automatic again'}[val]])
+            self._dep_cache.pop((i, gi, p.name), None)
+            self._update_chips(i)
+            self._update_note()
+            self._dot_timer.start(150)
+        elif a == a_rep:
+            self._report(i, gi, p)
+
+    def _report_page(self):
+        import urllib.parse
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtGui import QDesktopServices
+        i = self._cur()
+        page = self.m.steps[i].name if i is not None else 'Summary'
+        body = (f'**Installer:** {self.ctx["name"]}\n**Page:** {page}\n\n**What happened:** \n\n'
+                '**What you expected:** \n\n**Screenshot (if you can):** \n')
+        title = f'[Installer] {self.ctx["name"]}: '
+        QApplication.clipboard().setText(body)
+        QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
+                                      + urllib.parse.urlencode({'title': title, 'body': body})))
+        self.note.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
+
+    def _report(self, i, gi, p):
+        import urllib.parse
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtGui import QDesktopServices
+        g = self.m.steps[i].groups[gi]
+        ck = self._chip_key(i, gi, p) or 'none'
+        deps = self._deps(i, gi, p)
+        body = (f'**Installer:** {self.ctx["name"]}\n**Page → group:** {self.m.steps[i].name} → {g.name} '
+                f'({FRIENDLY.get(g.type, g.type)})\n**Option:** {p.name}\n**Tag shown:** {CHIPS.get(ck, (ck,))[0]}\n'
+                f'**Needs:** ' + (', '.join(f'{d} ({self.s.env.plugin_state(d)})' for d in deps) or '—') + '\n'
+                f'**Description:** {" ".join((p.desc or "").split())[:600]}\n\n**What it should be (and why):** \n')
+        title = f'Wrong tag: {self.ctx["name"]} → {p.name}'
+        QApplication.clipboard().setText(f'{title}\n\n{body}')
+        url = ('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
+               + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'}))
+        QDesktopServices.openUrl(QUrl(url))
+        self.note.setText('Report opened on GitHub (also copied to the clipboard). Add what it should be, then submit.')
+
     def _chip_key(self, i, gi, p, sel=None):
+        ovr = self._override(i, gi, p)
+        if ovr == 'notpatch':
+            return 'yours_not'
+        if ovr == 'patch':
+            sel = self.s.sel if sel is None else sel
+            return 'patch' if p.name in sel.get((i, gi), []) else 'need'
         deps = self._outside_deps(i, gi, p)
         if not deps or self._is_look(i, gi, p):
             return None

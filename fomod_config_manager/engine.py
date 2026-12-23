@@ -144,6 +144,10 @@ def is_always_active(plugin):
 
 
 # --------------------------------------------------------------------------- store
+def override_key(mod, group, option):
+    return f'{(mod or "").strip().lower()}|{(group or "").strip().lower()}|{(option or "").strip().lower()}'
+
+
 class Store:
     """Data folder: cache.json (installer index), ignore.txt, settings mirror."""
 
@@ -181,6 +185,34 @@ class Store:
                     if len(parts) >= 2:
                         out.append((parts[0].lower(), parts[1].lower(), parts[2] if len(parts) > 2 else ''))
         return out
+
+    # ---- your own calls: "this is / isn't a patch", for the cases the rules get wrong
+    @property
+    def overrides_path(self):
+        return os.path.join(self.data_dir, 'patch overrides.json')
+
+    def overrides(self):
+        """{'mod|group|option' (lower): 'patch' | 'notpatch'}"""
+        if getattr(self, '_ovr', None) is None:
+            try:
+                with open(self.overrides_path, encoding='utf-8') as f:
+                    self._ovr = json.load(f)
+                io_seen('read', self.overrides_path)
+            except Exception:
+                self._ovr = {}
+        return self._ovr
+
+    def set_override(self, mod, group, option, value):
+        ov = self.overrides()
+        k = override_key(mod, group, option)
+        if value:
+            ov[k] = value
+        else:
+            ov.pop(k, None)
+        with open(self.overrides_path, 'w', encoding='utf-8') as f:
+            json.dump(ov, f, indent=1, ensure_ascii=False)
+        act('write', self.overrides_path, f'{"Set" if value else "Cleared"}: {mod} | {group} | {option}'
+                                         + (f' = {value}' if value else ''))
 
     def add_ignore(self, installer, option, reason):
         with open(self.ignore_path, 'a', encoding='utf-8') as f:
@@ -1274,6 +1306,13 @@ class Scanner:
                     row['status'] = STATUS_WAIT
                     row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
                 row['_outside'] = sorted({d.lower() for d in outside})
+                ovr = self.store.overrides().get(override_key(mod, o['group'], o['option']))
+                if ovr == 'notpatch' and row['status'] not in (STATUS_DONE, STATUS_IGNORED):
+                    row['status'], row['reason'] = STATUS_INFO, 'You marked this as not a patch.'
+                    row['override'] = ovr
+                elif ovr == 'patch' and row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_ALT):
+                    row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
+                    row['override'] = ovr
                 rows.append(row)
                 mine.append(row)
             covered_by(mine)

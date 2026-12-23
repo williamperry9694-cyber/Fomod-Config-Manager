@@ -1853,6 +1853,8 @@ class PatchWatchDialog(QDialog):
         self.fopts = make_tree(['Option', 'Page → group', 'Patch for', 'Status', 'Why'], chip_cols=(3,),
                                stretch=(0, 1, 2, 4), name='fom_right', mins={3: 150})
         self.fopts.setRootIsDecorated(False)
+        self.fopts.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.fopts.customContextMenuRequested.connect(lambda pos: self._opt_row_menu(self.fopts, pos))
         self.fmods.currentItemChanged.connect(lambda c, p_: self._fill_fom_opts())
         self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
         self.fopts.itemDoubleClicked.connect(lambda it, c: self._show_option(it.data(0, MOD_ROLE)))
@@ -1908,6 +1910,8 @@ class PatchWatchDialog(QDialog):
         self.all = make_tree(['Installer', 'Option', 'Patch for', 'Status', 'Why'], chip_cols=(3,), stretch=(0, 1, 2, 4),
                              name='all_right', mins={3: 150})
         self.all.setRootIsDecorated(False)
+        self.all.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.all.customContextMenuRequested.connect(lambda pos: self._opt_row_menu(self.all, pos))
         self.agroups.currentItemChanged.connect(lambda c, p_: self._fill_all_opts())
         self.all.currentItemChanged.connect(lambda cur, prev: self._details(cur))
         self.detail = QTextBrowser()
@@ -2175,6 +2179,11 @@ class PatchWatchDialog(QDialog):
         b.setToolTip('Skip the selected patch option(s) from now on (FOMODs or All patch options tab).')
         b.clicked.connect(self._ignore)
         btns.addWidget(b)
+        b = QPushButton('Report an issue…')
+        b.setToolTip('Open a new issue on GitHub with the current tab and selection filled in (also copied to the '
+                     'clipboard). For a wrong patch tag, right-click the option instead.')
+        b.clicked.connect(self._report_issue)
+        btns.addWidget(b)
         b = QPushButton('Open history file')
         b.setToolTip('Open the history file: a log of every install, reinstall and choice change')
         b.clicked.connect(lambda: os.startfile(self.p._history.path) if os.path.exists(self.p._history.path) else None)
@@ -2369,6 +2378,74 @@ class PatchWatchDialog(QDialog):
         from .creator import CreatorDialog
         dlg = CreatorDialog(self.p, mod, self)
         dlg.exec()
+
+    def _report_issue(self):
+        """A new GitHub issue with what you're looking at filled in."""
+        import urllib.parse
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtGui import QDesktopServices
+        tab = self.tabs.tabText(self.tabs.currentIndex())
+        page = self.tabs.currentWidget()
+        sel = []
+        for t in (page.findChildren(QTreeWidget) if page is not None else []):
+            it = t.currentItem()
+            if it is not None and t.isVisible():
+                sel.append(' | '.join(x for x in (it.text(c) for c in range(min(t.columnCount(), 5))) if x))
+        try:
+            mo2 = self.p._org.appVersion().canonicalString()
+        except Exception:
+            mo2 = '?'
+        body = (f'**Plugin:** Fomod & Config Manager {".".join(map(str, VERSION))}\n**MO2:** {mo2}\n'
+                f'**Tab:** {tab}\n**Selected:**\n' + ('\n'.join(f'- {x[:200]}' for x in sel[:4]) or '- (nothing)')
+                + '\n\n**What happened:** \n\n**What you expected:** \n\n**Screenshot (if you can):** \n')
+        title = f'[{tab.split(" (")[0].split(" ·")[0]}] '
+        QApplication.clipboard().setText(body)
+        QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
+                                      + urllib.parse.urlencode({'title': title, 'body': body})))
+        self.status.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
+
+    def _opt_row_menu(self, tree, pos):
+        """Right-click a patch option row: your own call on whether it's a patch, or report a wrong tag."""
+        it = tree.itemAt(pos)
+        key = it.data(0, KEY_ROLE) if it is not None else None
+        if not key:
+            return
+        mod, group, option = key
+        r = next((x for x in self.p._rows if (x['installer'], x['group'], x['option']) == key), None)
+        cur = self.p._store.overrides().get(engine.override_key(mod, group, option))
+        m = QMenu(self)
+        a_not = m.addAction('Not a patch (remember)')
+        a_not.setCheckable(True)
+        a_not.setChecked(cur == 'notpatch')
+        a_is = m.addAction('This is a patch I need (remember)')
+        a_is.setCheckable(True)
+        a_is.setChecked(cur == 'patch')
+        a_auto = m.addAction('Let the plugin decide again')
+        a_auto.setEnabled(bool(cur))
+        m.addSeparator()
+        a_rep = m.addAction('Report a wrong tag on GitHub…')
+        a = m.exec(tree.viewport().mapToGlobal(pos))
+        if a is None:
+            return
+        if a in (a_not, a_is, a_auto):
+            val = {a_not: 'notpatch', a_is: 'patch', a_auto: None}[a]
+            self.p._store.set_override(mod, group, option, val)
+            self.p._history.add('Your call on a patch option', [f'{mod} → {group} → {option}: ' + {
+                'notpatch': 'not a patch', 'patch': 'a patch you need', None: 'automatic again'}[val]])
+            self.p._rescan_async(changed=[mod])
+        elif a == a_rep and r is not None:
+            import urllib.parse
+            from PyQt6.QtCore import QUrl
+            from PyQt6.QtGui import QDesktopServices
+            st = STATUS_STYLE.get(r['status'], (r['status'],))[0] if 'STATUS_STYLE' in globals() else r['status']
+            body = (f'**Installer:** {mod}\n**Page → group:** {r.get("step", "")} → {group}\n**Option:** {option}\n'
+                    f'**Status shown:** {st}\n**Needs:** {", ".join(r.get("deps") or []) or "—"}\n'
+                    f'**Why (plugin):** {why_text(r)}\n**Description:** {" ".join((r.get("desc") or "").split())[:600]}\n\n'
+                    '**What it should be (and why):** \n')
+            title = f'Wrong tag: {mod} → {option}'
+            QApplication.clipboard().setText(f'{title}\n\n{body}')
+            QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
+                                          + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})))
 
     def _skip_from(self, tree):
         keys = {it.data(0, KEY_ROLE) for it in tree.selectedItems()}
