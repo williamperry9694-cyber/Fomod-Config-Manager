@@ -2458,19 +2458,7 @@ class PatchWatchDialog(QDialog):
         if cur == 'patch' and r['status'] == engine.STATUS_TODO:
             cur = 'need'
         m = QMenu(self)
-        m.setToolTipsVisible(True)
-        m.addSection('This should be…')
-        acts, last = {}, None
-        for k in ins.TAG_ORDER:
-            fam = ins.TAGS[k][1]
-            if last is not None and fam != last:
-                m.addSeparator()
-            last = fam
-            a = m.addAction(ins.TAGS[k][0])
-            a.setCheckable(True)
-            a.setChecked(k == cur)
-            a.setToolTip(f'{ins.FAMILY[fam][0]}: {ins.TAGS[k][2]}')
-            acts[a] = k
+        acts = ins.fill_tag_menu(m, cur, auto, bool(mine))
         m.addSeparator()
         a_auto = m.addAction('Let the plugin decide again')
         a_auto.setEnabled(bool(mine))

@@ -308,6 +308,40 @@ def install_tip_wrap():
 PREV_COLOR = '#8e44ad'   # purple: what you picked last time
 
 
+def fill_tag_menu(m, cur, auto=None, mine=False):
+    """The "This should be…" list: tags grouped under their page-dot colour, each with a heading.
+    Returns {action: tag key}."""
+    from PyQt6.QtGui import QColor, QIcon
+    from PyQt6.QtWidgets import QWidgetAction
+    m.setToolTipsVisible(True)
+    t = QWidgetAction(m)
+    tl = QLabel('<b>This should be…</b>')
+    tl.setContentsMargins(8, 4, 8, 2)
+    t.setDefaultWidget(tl)
+    m.addAction(t)
+    acts = {}
+    for fam, (fname, ftip) in FAMILY.items():
+        m.addSeparator()
+        h = QWidgetAction(m)
+        hl = QLabel(f'<span style="color:{DOT_COLOURS[fam]}; font-size:11pt">●</span> '
+                    f'<span style="color:#aaaaaa">{fname}</span>')
+        hl.setContentsMargins(8, 2, 8, 0)
+        hl.setToolTip(ftip)
+        h.setDefaultWidget(hl)
+        m.addAction(h)
+        for k in TAG_ORDER:
+            if TAGS[k][1] != fam:
+                continue
+            px = QPixmap(12, 12)
+            px.fill(QColor(TAG_COLOUR[k][0]))
+            a = m.addAction(QIcon(px), '   ' + TAGS[k][0] + ('   (the plugin\'s pick)' if k == auto and mine else ''))
+            a.setCheckable(True)
+            a.setChecked(k == cur)
+            a.setToolTip(TAGS[k][2])
+            acts[a] = k
+    return acts
+
+
 class FlowLayout(QLayout):
     """Lays widgets out left to right and wraps to a new line when the window is narrow, so a long page name,
     many page dots or the legend never force the installer wider than the screen."""
@@ -338,10 +372,6 @@ class FlowLayout(QLayout):
     def heightForWidth(self, w):
         return self._do(QRect(0, 0, w, 0), True)
 
-    def setGeometry(self, rect):
-        super().setGeometry(rect)
-        self._do(rect, False)
-
     def sizeHint(self):
         return self.minimumSize()
 
@@ -349,7 +379,20 @@ class FlowLayout(QLayout):
         size = QSize()
         for it in self._items:
             size = size.expandedTo(it.minimumSize())
+        w = self.geometry().width()
+        if w > 0:                       # tall enough for the lines it wraps into at the current width
+            size.setHeight(max(size.height(), self.heightForWidth(w)))
         return size
+
+    def setGeometry(self, rect):
+        old = self.geometry().width()
+        QLayout.setGeometry(self, rect)
+        self._do(rect, False)
+        if rect.width() != old:
+            self.invalidate()
+            w = self.parentWidget()
+            if w is not None:
+                w.updateGeometry()
 
     def _do(self, rect, test):
         x, y, line = rect.x(), rect.y(), 0
@@ -408,7 +451,7 @@ class InstallerDialog(QDialog):
         self._hovers = []
         self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
         self.resize(1150, 720)
-        self.setMinimumSize(560, 420)
+        self.setMinimumSize(820, 480)
         self.setSizeGripEnabled(True)
         try:                                     # never open bigger than the screen
             av = (parent.screen() if parent is not None else QApplication.primaryScreen()).availableGeometry()
@@ -448,30 +491,73 @@ class InstallerDialog(QDialog):
         dotw = QWidget()
         self.dot_box = FlowLayout(dotw, 3)
         sl.addWidget(dotw)
-        legw = QWidget()
-        legl = FlowLayout(legw, 10)
-        for k, t, tip in DOT_LEGEND:
-            x = QLabel(f'<span style="color:{DOT_COLOURS[k]}; font-size:11pt">●</span> {t}')
-            x.setToolTip(f'{tip}.\n\nTags in this colour (on the options and the page dots):\n'
-                         + '\n'.join(f'• {lab}: {tt}' for kk, (lab, fam, tt) in TAGS.items() if fam == k))
-            legl.addWidget(x)
-        x = QLabel('<span style="color:#9a9a9a">○ not visited yet</span>')
+        # tag key: every tag, in its own colour, under the page-dot colour it belongs to (collapsible)
+        from PyQt6.QtCore import QSettings
+        self._qs = QSettings('Fomod and Config Manager', 'installer')
+        top = QWidget()
+        tl_ = FlowLayout(top, 10)
+        self.key_btn = QPushButton()
+        self.key_btn.setFlat(True)
+        self.key_btn.setStyleSheet('QPushButton { color: #bbbbbb; text-align: left; padding: 0px 4px; }')
+        self.key_btn.setToolTip('Show or hide the tag key')
+        x = QLabel('<span style="color:#9a9a9a">○ hollow dot = not visited yet</span>')
         x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
                      'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.')
-        legl.addWidget(x)
+        tl_.addWidget(x)
         if not ctx.get('preview'):
             hint = QLabel('<span style="color:#9a9a9a">│ Right-click a tag to change it</span>')
             hint.setToolTip('Right-click any option or its tag and pick what it should be. Your change is '
                             'remembered, and the summary page lets you report all your changes on GitHub in one go.')
-            legl.addWidget(hint)
-        sl.addWidget(legw)
+            tl_.addWidget(hint)
+        sl.addWidget(top)
+        legw = QWidget()
+        legl = QHBoxLayout(legw)                    # four columns, families stacked, so it stays compact
+        legl.setContentsMargins(0, 0, 0, 0)
+        legl.setSpacing(14)
+        cols = [['patch', 'untick'], ['done', 'look'], ['option'], ['plain']]
+        for fams in cols:
+            col = QWidget()
+            cl = QVBoxLayout(col)
+            cl.setContentsMargins(0, 0, 0, 0)
+            cl.setSpacing(3)
+            for k in fams:
+                t, tip = FAMILY[k]
+                h = QLabel(f'<span style="color:{DOT_COLOURS[k]}; font-size:12pt">●</span> {t}')
+                h.setToolTip(f'{tip}.')
+                cl.addWidget(h)
+                for kk, (lab, fam, tt) in TAGS.items():
+                    if fam == k:
+                        c = chip_label(kk)
+                        c.setToolTip(tt)
+                        cl.addWidget(c)
+                cl.addSpacing(6)
+            cl.addStretch()
+            legl.addWidget(col)
+        legl.addStretch()
+        self.key_box = legw
+
+        def show_key(on):
+            legw.setVisible(on)
+            self.key_btn.setText(('▾ ' if on else '▸ ') + 'Tag key')
+            try:
+                self._qs.setValue('show_key', on)
+            except Exception:
+                pass
+        self.key_btn.clicked.connect(lambda: show_key(not legw.isVisible()))
+        try:
+            on = str(self._qs.value('show_key', True)).lower() not in ('false', '0')
+        except Exception:
+            on = True
+        show_key(on)
         lay.addLayout(sl)
         self._dot_timer = QTimer(self)
         self._dot_timer.setSingleShot(True)
         self._dot_timer.timeout.connect(self._refresh_dots)
 
         split = QSplitter(Qt.Orientation.Horizontal)
+        split.setChildrenCollapsible(False)          # neither side can be dragged away to nothing
         self.stack = QStackedWidget()
+        self.stack.setMinimumWidth(380)              # the options list stays readable
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.stack.addWidget(self.scroll)
@@ -483,12 +569,15 @@ class InstallerDialog(QDialog):
         split.addWidget(self.stack)
         right = QWidget()
         rl = QVBoxLayout(right)
+        rl.addWidget(self.key_btn)            # tag key above the mod's image
+        rl.addWidget(self.key_box)
         self.p_img = QLabel()
         self.p_img.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.p_img.setMinimumHeight(120)
         rl.addWidget(self.p_img, 3)
         self.p_text = QTextBrowser()
         rl.addWidget(self.p_text, 2)
+        right.setMinimumWidth(max(300, self.key_box.sizeHint().width() + 20))
         split.addWidget(right)
         split.setSizes([620, 500])
         lay.addWidget(split, 1)
@@ -916,20 +1005,7 @@ class InstallerDialog(QDialog):
         auto = self._auto_tag(i, gi, p)
         mine = self._override(i, gi, p)
         m = QMenu(self)
-        m.setToolTipsVisible(True)
-        m.addSection('This should be…')
-        acts = {}
-        last = None
-        for k in TAG_ORDER:
-            fam = TAGS[k][1]
-            if last is not None and fam != last:
-                m.addSeparator()
-            last = fam
-            a = m.addAction(TAGS[k][0] + ('   (the plugin\'s pick)' if k == auto and mine else ''))
-            a.setCheckable(True)
-            a.setChecked(k == cur)
-            a.setToolTip(f'{FAMILY[fam][0]}: {TAGS[k][2]}')
-            acts[a] = k
+        acts = fill_tag_menu(m, cur, auto, bool(mine))
         m.addSeparator()
         a_auto = m.addAction('Let the plugin decide again')
         a_auto.setEnabled(bool(mine))
