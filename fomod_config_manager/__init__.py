@@ -807,7 +807,7 @@ class PatchWatch(mobase.IPluginTool):
         out = []
         for m in mods:
             f = self._facts.get(m)
-            if f is None:
+            if f is None or any(not os.path.exists(x) for x in f['kid_bad']):      # new, or fixed since
                 f = self._facts[m] = engine.check_mod_facts(ctx, m)
             out += engine.check_rows_from_facts(ctx, m, f, self._problems)
             if m in fomods and m not in bad and fomods[m]:
@@ -2176,10 +2176,10 @@ class PatchWatchDialog(QDialog):
         cl.addWidget(self._pane(self.kmods, self.checks), 1)
         self.k_note = QLabel()
         self.k_fix = QPushButton('Fix')
-        self.k_fix.setToolTip('Move the selected KID file into KeywordItemDistributor\\')
+        self.k_fix.setToolTip('Move the selected KID file into KeywordItemDistributor\\, then list what was changed')
         self.k_fix.clicked.connect(lambda: self._kr() and self._fix_one(self._kr()))
         self.cfixall = QPushButton('Fix all KID files')
-        self.cfixall.setToolTip('Move every misplaced _KID.ini into KeywordItemDistributor\\ (asks first)')
+        self.cfixall.setToolTip('Move every misplaced _KID.ini into KeywordItemDistributor\\, then list what was changed')
         self.cfixall.clicked.connect(self._fix_kid)
         self.k_edit = QPushButton('Edit file')
         self.k_edit.setToolTip('Open the file behind the selected check in the editor')
@@ -3462,28 +3462,69 @@ class PatchWatchDialog(QDialog):
         self.p.check_all_mods(done)
 
     def _fix_one(self, r):
-        if r.get('data') and os.path.exists(r['data']):
-            engine.move_kid_file(r['data'])
-            self.p._history.add('Moved KID file into KeywordItemDistributor\\', [f'{r["mod"]}: {os.path.basename(r["data"])}'])
-        self.p._check_rows = [x for x in self.p._check_rows if x is not r]
-        self.p._checks = [c for c in self.p._checks if c[2] != r.get('data')]
-        self._fill_checks()
+        self._fix_files([(r['mod'], r.get('data'))])
 
     def _fix_kid(self):
-        moved = []
-        for r in list(self.p._check_rows):
-            if r['kind'] == 'kid' and not r['ok'] and r.get('data') and os.path.exists(r['data']):
-                engine.move_kid_file(r['data'])
-                moved.append(f'{r["mod"]}: {os.path.basename(r["data"])}')
-        for kind, msg, path in list(self.p._checks):
-            if kind == 'kid' and os.path.exists(path):
-                engine.move_kid_file(path)
-                moved.append(os.path.basename(path))
-        self.p._checks = [c for c in self.p._checks if c[0] != 'kid']
-        self.p._check_rows = [r for r in self.p._check_rows if not (r['kind'] == 'kid' and not r['ok'])]
-        if moved:
-            self.p._history.add('Moved KID files into KeywordItemDistributor\\', moved)
+        todo = [(r['mod'], r.get('data')) for r in self.p._check_rows if r['kind'] == 'kid' and not r['ok']]
+        have = {p_ for _m, p_ in todo}
+        base = self.p._org.modsPath()
+        for kind, _msg, path in self.p._checks:
+            if kind == 'kid' and path not in have:
+                todo.append((os.path.relpath(path, base).replace('\\', '/').split('/')[0], path))
+        self._fix_files(todo)
+
+    def _fix_files(self, todo):
+        """Move misplaced KID files, then list exactly what was changed."""
+        done, already, failed = [], [], []
+        for mod, path in todo:
+            if not path or not os.path.exists(path):
+                already.append((mod, os.path.basename(path or '')))
+                continue
+            try:
+                done.append((mod, engine.move_kid_file(path)))
+            except Exception as e:
+                failed.append((mod, os.path.basename(path), str(e)))
+        bad = {(m, f) for m, f, _e in failed}
+        gone = {p_ for m, p_ in todo if (m, os.path.basename(p_ or '')) not in bad}
+        self.p._check_rows = [x for x in self.p._check_rows if x.get('data') not in gone or x['kind'] != 'kid']
+        self.p._checks = [c for c in self.p._checks if c[2] not in gone]
+        for m in {m for m, _p in todo}:                 # the saved check results for these mods are out of date
+            self.p._facts.pop(m, None)
+        if done:
+            self.p._history.add(f'Fixed: moved {len(done)} KID file{"s" * (len(done) != 1)} into KeywordItemDistributor\\',
+                                [f'{m}: {self._fix_line(d)}' for m, d in done])
         self._fill_checks()
+        self.p._rescan_async(changed=[m for m, _p in todo])
+        self._show_fixes(done, already, failed)
+
+    @staticmethod
+    def _fix_line(d):
+        where = d['from'] + '\\' if d['from'] else 'the mod\'s main folder'
+        return f'{d["file"]}: moved from {where} to {d["to"]}\\' + (f' ({d["note"]})' if d['note'] else '')
+
+    def _show_fixes(self, done, already, failed):
+        e, out = html.escape, []
+
+        def block(title, items):
+            by = {}
+            for m, text in items:
+                by.setdefault(m, []).append(text)
+            if by:
+                out.append(f'<p><b>{title}</b></p>' + ''.join(
+                    f'<p style="margin-left:12px"><b>{e(m)}</b><br>' + '<br>'.join('• ' + e(x) for x in xs) + '</p>'
+                    for m, xs in by.items()))
+        block(f'✓ Changed {len(done)} file{"s" * (len(done) != 1)}', [(m, self._fix_line(d)) for m, d in done])
+        block('Already fixed', [(m, f'{f}: no longer in the wrong folder') for m, f in already])
+        block('⚠ Couldn\'t fix', [(m, f'{f}: {err}') for m, f, err in failed])
+        if done:
+            out.append('<p>KID only reads files in KeywordItemDistributor\\, so these now work in game. '
+                       'This is also in the History tab.</p>')
+        box = QMessageBox(self)
+        box.setWindowTitle('What was fixed')
+        box.setIcon(QMessageBox.Icon.Warning if failed else QMessageBox.Icon.Information)
+        box.setTextFormat(Qt.TextFormat.RichText)
+        box.setText(''.join(out) or 'Nothing needed fixing.')
+        box.exec()
 
     # ------------------------------------------------------------- Config files
     def _fill_configs(self, build=False):

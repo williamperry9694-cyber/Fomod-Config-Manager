@@ -25,6 +25,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
 - **Patched** replaces *Up to date* for mods with nothing waiting.
 - **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
+- **Fixing KID files** (Mod checks tab) lists exactly what was changed, and a fixed file no longer comes back as a problem after the next scan.
 
 ![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
 

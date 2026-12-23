@@ -1816,25 +1816,35 @@ def check_mod(ctx, mod):
 
 
 def move_kid_file(path):
-    dest = _move_kid(path)
-    act('move', path, f'Moved into {dest} (KID 5 only reads that folder)')
-    return dest
-
-
-def _move_kid(path):
-    folder = os.path.dirname(path)
-    # walk up to the mod root (folder containing meta.ini)
-    root = folder
-    while root and not os.path.exists(os.path.join(root, 'meta.ini')):
+    """Move a misplaced _KID.ini into its mod's KeywordItemDistributor folder. Returns what was done:
+    {'file', 'from', 'to', 'note'} with folders relative to the mod (from '' = the mod's main folder)."""
+    root = folder = os.path.dirname(path)
+    while not os.path.exists(os.path.join(root, 'meta.ini')):       # up to the mod's own folder
         parent = os.path.dirname(root)
         if parent == root:
             root = folder
             break
         root = parent
-    dest = os.path.join(root, 'KeywordItemDistributor')
+    name, dest, note = os.path.basename(path), os.path.join(root, 'KeywordItemDistributor'), ''
+    target = os.path.join(dest, name)
     os.makedirs(dest, exist_ok=True)
-    shutil.move(path, os.path.join(dest, os.path.basename(path)))
-    return dest
+    if os.path.exists(target):
+        with open(path, 'rb') as f1, open(target, 'rb') as f2:
+            same = f1.read() == f2.read()
+        if same:
+            os.remove(path)
+            note = 'the same file was already there, so the extra copy was removed'
+        else:
+            n = 1
+            while os.path.exists(f'{target}.old{n}'):
+                n += 1
+            os.rename(target, f'{target}.old{n}')
+            note = f'the file already there was kept as {name}.old{n}'
+    if os.path.exists(path):
+        shutil.move(path, target)
+    act('move', path, f'Moved into {dest} (KID 5 only reads that folder)' + (f'; {note}' if note else ''))
+    rel = os.path.relpath(folder, root).replace('/', '\\')
+    return {'file': name, 'from': '' if rel == '.' else rel, 'to': 'KeywordItemDistributor', 'note': note}
 
 
 # --------------------------------------------------------------------------- history
