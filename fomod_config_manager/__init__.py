@@ -34,13 +34,13 @@ VERSION = (2, 1, 0)
 STATUS_STYLE = {
     engine.STATUS_TODO: ('Needs patch', '#d4a017', '#1a1400',
                          'Mods detected, but the patch isn\'t installed. Reinstall and select this option.'),
-    engine.STATUS_WAIT: ('Not needed yet', '#6b6b6b', '#ffffff',
+    engine.STATUS_WAIT: ('Not needed yet', '#7d7d7d', '#ffffff',
                          'The mod this patch is for isn\'t installed or enabled. Nothing to do.'),
     engine.STATUS_DONE: ('Installed', '#3c9a4a', '#ffffff', 'Patch is installed. Nothing to do.'),
-    engine.STATUS_ALT: ('Other option picked', '#2a9d8f', '#ffffff',
+    engine.STATUS_ALT: ('Other option picked', '#6a7f94', '#ffffff',
                         'Pick-one choice; you selected a different option. Fine as is.'),
-    engine.STATUS_IGNORED: ('Skipped', '#4a90d9', '#ffffff', 'On your ignore list.'),
-    engine.STATUS_INFO: ('Unclear', '#8e5cc4', '#ffffff',
+    engine.STATUS_IGNORED: ('Skipped', '#8a7f72', '#ffffff', 'On your ignore list.'),
+    engine.STATUS_INFO: ('Unclear', '#c2185b', '#ffffff',
                          'Looks like a patch, but it only needs this mod\'s own plugins, or the mod it\'s for '
                          'can\'t be detected. See Why. Check yourself.'),
     engine.STATUS_CHOICE: ('Preference', '#5d6d7e', '#ffffff',

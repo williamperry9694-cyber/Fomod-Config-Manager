@@ -70,7 +70,15 @@ FAMILY = {'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so y
           'plain': ('nothing to do', 'Nothing on this page needs a decision')}
 GOLD = {k for k, v in TAGS.items() if v[1] == 'patch'}
 RED = {k for k, v in TAGS.items() if v[1] == 'untick'}
-CHIPS = {k: (lab, DOT_COLOURS[fam], '#1a1400' if fam == 'patch' else '#ffffff', tip)
+# every tag its own colour: shades of its dot's colour, so no two tags look alike (background, dark text?)
+TAG_COLOUR = {'need': ('#d4a017', 1), 'conflict': ('#e8742a', 1), 'check': ('#f2c94c', 1), 'wrongver': ('#8b5a2b', 0),
+              'unneeded': ('#8e6bbf', 0),
+              'patch': ('#3c9a4a', 0), 'covered': ('#7a8b2f', 0), 'required': ('#1f6b3a', 0),
+              'look': ('#4a90d9', 0),
+              'setting': ('#26a69a', 0), 'version': ('#00acc1', 0), 'extra': ('#148f77', 0), 'language': ('#3f7f8f', 0),
+              'addon': ('#40c4b0', 1), 'recommended': ('#7fd8be', 1), 'nodetect': ('#2f5f5f', 0),
+              'wait': ('#7d7d7d', 0), 'alt': ('#6a7f94', 0), 'skip': ('#8a7f72', 0), 'notpatch': ('#4a4a4a', 0)}
+CHIPS = {k: (lab, TAG_COLOUR[k][0], '#1a1400' if TAG_COLOUR[k][1] else '#ffffff', tip)
          for k, (lab, fam, tip) in TAGS.items()}
 DOT_LEGEND = [(k, t, tip) for k, (t, tip) in FAMILY.items()]
 TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'not usable',
