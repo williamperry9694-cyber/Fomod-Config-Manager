@@ -621,8 +621,11 @@ class InstallerDialog(QDialog):
             if p.name in picked:
                 return 'patch'
             g = self.m.steps[i].groups[gi]
-            if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and picked:
-                return 'alt'                 # pick-one group: another option is picked
+            if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
+                    self._outside_deps(i, gi, q) and all(self.s.env.plugin_state(d) == 'Active'
+                                                        for d in self._outside_deps(i, gi, q))
+                    for q in g.plugins if q.name in picked):
+                return 'alt'                 # pick-one group: another patch is picked (not "None")
             if self._covering(i, gi, p, sel):
                 return 'covered'             # a ticked merged patch covers the same mods
             return 'need'

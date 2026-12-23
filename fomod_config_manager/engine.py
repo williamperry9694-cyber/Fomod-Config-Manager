@@ -548,7 +548,9 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
                     words_here = set(_words(names_here))
                     named = any((len(family_base(d)) >= 4 and family_base(d) in here) or _named_after(d, words_here)
                                 for d in outside)
-                    patchy = bool(PATCHY.search(names_here))
+                    # "patch" in the option's or its plugin's own name; a group called "Icon Color Patch"
+                    # full of UI themes with no plugin of their own doesn't count
+                    patchy = bool(PATCHY.search(' '.join([pname] + [m.split('/')[-1] for m in pmembers])))
                     # no outside master but called a patch: kept as a row (shown as unclear / own extra,
                     # never "Needs patch"), e.g. a patch for a mod with no plugin of its own
                     patch = bool(named or patchy) if outside else patchy
