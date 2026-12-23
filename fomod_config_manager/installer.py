@@ -33,6 +33,8 @@ CHIPS = {
 VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits?|armou?rs?|cloth|body|bodies|'
                     r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
+CHIPS['covered'] = ('Covered', '#6b6b6b', '#ffffff', 'A merged patch you ticked already covers the same mods '
+                     '(and more), so this one isn\'t needed.')
 DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
 DOT_LEGEND = [('patch', 'patch needed (!)', 'A patch for a mod you have isn\'t ticked on this page'),
               ('done', 'patches ticked', 'Every patch on this page for mods you have is ticked'),
@@ -444,6 +446,8 @@ class InstallerDialog(QDialog):
                 ck = self._chip_key(i, gi, p)
                 if ck:
                     c = chip_label(ck)
+                    if ck == 'covered':
+                        c.setToolTip(self._chip_tip(i, gi, p, ck))
                     row.addWidget(c)
                     b.setProperty('pw_chip', ck)
                     self._chips[(gi, p.name)] = c
@@ -489,27 +493,56 @@ class InstallerDialog(QDialog):
             cur.append(name)
         elif not on and name in cur:
             cur.remove(name)
-        self._update_chips(i, gi)
+        self._update_chips(i)
         self._update_note()
         self._dot_timer.start(150)
 
-    def _update_chips(self, i, gi):
-        """Picking an option changes its group's chips (Needs patch → Patch ✓ / Other one picked)."""
-        for p in self.m.steps[i].groups[gi].plugins:
-            c = getattr(self, '_chips', {}).get((gi, p.name))
-            b = self._buttons.get((gi, p.name))
-            if c is None or b is None:
+    def _covering(self, i, gi, p, sel=None):
+        """The ticked merged / all-in-one patch (any page) whose other-mod requirements include all of this
+        one's and more. Combo patches without "merged" in the name don't count: patch hubs usually want
+        those as well as the single patches."""
+        mine = {d.lower() for d in self._outside_deps(i, gi, p)}
+        if not mine:
+            return None
+        sel = self.s.sel if sel is None else sel
+        picked = dict(self.s.sel)
+        picked.update({k: v for k, v in sel.items() if k[0] == i})
+        for (i2, g2), names in picked.items():
+            if i2 >= len(self.m.steps) or g2 >= len(self.m.steps[i2].groups):
                 continue
-            ck = self._chip_key(i, gi, p)
-            if not ck or ck == c.property('pwchip'):
-                continue
-            label, bg, fg, tip = CHIPS[ck]
-            c.setText(label)
-            c.setToolTip(tip)
-            c.setProperty('pwchip', ck)
-            c.style().unpolish(c)
-            c.style().polish(c)
-            b.setProperty('pw_chip', ck)
+            for q in self.m.steps[i2].groups[g2].plugins:
+                if q.name in names and (i2, g2, q.name) != (i, gi, p.name) and \
+                        engine.is_merged(q.name, [o.source for o in q.files] + [o.target() or '' for o in q.files]):
+                    theirs = {d.lower() for d in self._outside_deps(i2, g2, q)}
+                    if mine < theirs and all(self.s.env.plugin_state(d) == 'Active' for d in theirs):
+                        return q.name
+        return None
+
+    def _chip_tip(self, i, gi, p, ck):
+        tip = CHIPS[ck][3]
+        if ck == 'covered':
+            tip = f'Covered by "{self._covering(i, gi, p)}", which you ticked: it patches the same mods and more.'
+        return tip
+
+    def _update_chips(self, i):
+        """Picking an option changes the page's chips (Needs patch → Patch ✓ / Other one picked / Covered)."""
+        for gi, g in enumerate(self.m.steps[i].groups):
+            for p in g.plugins:
+                c = getattr(self, '_chips', {}).get((gi, p.name))
+                b = self._buttons.get((gi, p.name))
+                if c is None or b is None:
+                    continue
+                ck = self._chip_key(i, gi, p)
+                if not ck:
+                    continue
+                c.setToolTip(self._chip_tip(i, gi, p, ck))
+                if ck == c.property('pwchip'):
+                    continue
+                c.setText(CHIPS[ck][0])
+                c.setProperty('pwchip', ck)
+                c.style().unpolish(c)
+                c.style().polish(c)
+                b.setProperty('pw_chip', ck)
 
     def _deps(self, i, gi, p):
         d = p.file_deps()
@@ -590,6 +623,8 @@ class InstallerDialog(QDialog):
             g = self.m.steps[i].groups[gi]
             if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and picked:
                 return 'alt'                 # pick-one group: another option is picked
+            if self._covering(i, gi, p, sel):
+                return 'covered'             # a ticked merged patch covers the same mods
             return 'need'
         return 'wait'
 
@@ -610,8 +645,8 @@ class InstallerDialog(QDialog):
                 if types.get((gi, p.name)) == fm.NOT_USABLE:
                     continue
                 ck = self._chip_key(i, gi, p, sel)
-                if ck in ('need', 'patch', 'alt'):
-                    patches += ck != 'alt'
+                if ck in ('need', 'patch', 'alt', 'covered'):
+                    patches += ck not in ('alt', 'covered')
                     need += ck == 'need'
                 elif ck is None and g.type != 'SelectAll' and types.get((gi, p.name)) != fm.REQUIRED \
                         and not engine.PATCHY.search(p.name):

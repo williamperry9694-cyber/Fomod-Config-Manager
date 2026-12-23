@@ -657,6 +657,29 @@ def load_fomodplus_db(instance_dir):
     return out
 
 
+MERGED = re.compile(r'merged|all[\s_-]*in[\s_-]*one|\baio\b|combined|\bunified\b', re.I)
+
+
+def is_merged(name, files=()):
+    """Says it's a merged / all-in-one patch. Only those replace single patches: a "combo" patch in
+    a patch hub (JK's Skyrim + Thieves Night) is usually installed *as well as* the single ones."""
+    return bool(MERGED.search(name or '') or any(MERGED.search(str(f).split('/')[-1]) for f in files or ()))
+
+
+def covered_by(rows):
+    """A patch you need is already covered when a merged patch you installed from the same installer needs
+    every mod it needs, and more ("Merged patch - All-in-One" covers the single "Dawnstar" patch). Marked as
+    the other option picked, with the merged one named."""
+    done = [r for r in rows if r['status'] == STATUS_DONE and r.get('_outside')
+            and is_merged(r['option'], r.get('dests'))]
+    for r in rows:
+        if r['status'] != STATUS_TODO or not r.get('_outside'):
+            continue
+        big = next((d for d in done if d is not r and set(r['_outside']) < set(d['_outside'])), None)
+        if big is not None:
+            r['status'], r['covered_by'] = STATUS_ALT, big['option']
+
+
 def _unquote_ini(v):
     s = v.strip()
     if s.startswith('"') and s.endswith('"') and len(s) >= 2:
@@ -1149,6 +1172,7 @@ class Scanner:
             # plugins this installer ships itself (any option): needing one never makes a patch
             shipped = {x.split('/')[-1].lower() for oo in options for x in oo.get('dests', [])
                        if x and x.lower().endswith(PLUGIN_EXTS) and '/' not in x.strip('/')}
+            mine = []
             for o in options:
                 o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
                 k = (o['group'].lower(), o['option'].lower())
@@ -1196,7 +1220,10 @@ class Scanner:
                 else:
                     row['status'] = STATUS_WAIT
                     row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
+                row['_outside'] = sorted({d.lower() for d in outside})
                 rows.append(row)
+                mine.append(row)
+            covered_by(mine)
         self.save_if_dirty()
         act('read', ctx.mods_path, f'Scan: read {n_meta} meta.ini files; file lists of {self.walked - walked0} '
                                    f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods')

@@ -1791,6 +1791,9 @@ def why_text(r):
         return f'Needs {", ".join(miss)}: not installed or not enabled'
     if st == engine.STATUS_DONE:
         return 'Patch installed'
+    if st == engine.STATUS_ALT and r.get('covered_by'):
+        return (f'Covered by "{r["covered_by"]}", which you installed: it patches the same mods '
+                f'({", ".join(r.get("triggers") or [])}) and more')
     if st == engine.STATUS_ALT:
         return (f'You picked "{", ".join(r["picked"])}" in this group' if r.get('picked')
                 else 'You picked another option in this group')
