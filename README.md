@@ -156,6 +156,10 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 
 ---
 
+## Support
+
+If this saves you time and you'd like to say thanks, you can buy me a coffee on [Ko-fi](https://ko-fi.com/reiji_kishigami). It's never expected, and the mod stays free either way.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE). Reuse, fork and include it in modlists freely.
