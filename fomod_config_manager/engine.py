@@ -354,6 +354,53 @@ def read_archive_masters(path, members, extractors, sizes=None):
     return out
 
 
+def extract_members(path, members, extractors):
+    """Unpack the given files from an archive into a new temporary folder.
+    -> (temp folder, {member: local path}). The caller deletes the folder."""
+    members = list(dict.fromkeys(members))
+    tmp = tempfile.mkdtemp(prefix='pw_patch_')
+    out = {}
+    act('write', tmp, f'Temporary: unpacking {len(members)} files from {os.path.basename(path)} for a patch-only change')
+    if path.lower().endswith('.zip'):
+        with zipfile.ZipFile(path) as z:
+            real = {n.replace('\\', '/').lower(): n for n in z.namelist()}
+            for m in members:
+                n = real.get(m.replace('\\', '/').lower())
+                if n is None:
+                    continue
+                dst = os.path.join(tmp, *m.replace('\\', '/').split('/'))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with z.open(n) as fi, open(dst, 'wb') as fo:
+                    shutil.copyfileobj(fi, fo)
+                out[m] = dst
+        return tmp, out
+    for kind, exe in extractors:
+        lst = os.path.join(tmp, '_list.txt')
+        with open(lst, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(members))
+        dest = os.path.join(tmp, 'x')
+        os.makedirs(dest, exist_ok=True)
+        try:
+            if kind == '7z':
+                _run([exe, 'x', path, f'-o{dest}', '-y', '-scsUTF-8', f'@{lst}'])
+            else:
+                _run([exe, '-xf', path, '-C', dest, '-T', lst])
+        except Exception:
+            continue
+        idx = {}
+        for r, ds, fs in os.walk(dest):
+            for x in fs:
+                full = os.path.join(r, x)
+                idx[os.path.relpath(full, dest).replace('\\', '/').lower()] = full
+        for m in members:
+            fp = idx.get(m.replace('\\', '/').lower())
+            if fp:
+                out[m] = fp
+        if len(out) == len(members):
+            break
+    return tmp, out
+
+
 def _expand_folder(src, dst, names, prefix, exts=CHECK_EXTS, limit=8):
     """Files under an installer folder, mapped to where they land (exts=None: any file)."""
     out = []

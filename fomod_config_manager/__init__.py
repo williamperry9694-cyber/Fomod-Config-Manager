@@ -26,6 +26,8 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
 from . import engine
 from .installer import SHARED, PatchWatchInstaller
 from . import editor as cfg_editor
+from . import fomod as fm
+from . import patcher
 
 VERSION = (2, 0, 0)
 # status -> (label, background, text colour, hover explanation)
@@ -229,6 +231,7 @@ class PatchWatch(mobase.IPluginTool):
         for src, dst in moved:
             engine.act('move', dst, f'Renamed to {engine.NAME} (was {src})')
         self._store = engine.Store(data)
+        self._changes = patcher.Changes(data)
         engine.SEVENZIP = (self._setting('sevenzip_path') or '').strip()
         self._scanner = engine.Scanner(self._store)
         self._history = engine.History(hist, inst)
@@ -404,6 +407,8 @@ class PatchWatch(mobase.IPluginTool):
             ('Activity log', self._activity.path, 'write', 'Every file read/write/move/backup (this list below).'),
             ('Config editor backups', os.path.join(data, 'backups'), 'write',
              'A copy of each config file before every save or restore.'),
+            ('Patch backups', self._changes.root, 'write',
+             'Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.'),
             ('Saved choices', os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), 'read / write',
              f'[Plugins] {engine.KEY}\\choices in each FOMOD mod\'s meta.ini (~{n_rec} mods). Written through MO2.'),
             ('Downloads', self._org.downloadsPath(), 'read only', 'Installers are read, never changed.'),
@@ -497,7 +502,7 @@ class PatchWatch(mobase.IPluginTool):
         if move:
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
-                for n in ('cache.json', 'ignore.txt', 'backups', f'results - {inst}.json', f'ui - {inst}.json'):
+                for n in ('cache.json', 'ignore.txt', 'backups', 'patch backups', f'results - {inst}.json', f'ui - {inst}.json'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -511,6 +516,7 @@ class PatchWatch(mobase.IPluginTool):
         cache = self._store.cache
         self._data_dir = data
         self._store = engine.Store(data)
+        self._changes = patcher.Changes(data)
         if not self._store.cache:
             self._store.cache = cache            # nothing at the new place yet: keep what's in memory
         self._scanner.store = self._store
@@ -761,6 +767,193 @@ class PatchWatch(mobase.IPluginTool):
             self.display(start_tab=0)
 
     # ------------------------------------------------------------- reinstall
+    # ------------------------------------------------------------- patch-only changes
+    def install_needed(self, mod):
+        """Add just the needed patches to a mod already installed: no reinstall."""
+        from .installer import make_env, find_fomod
+        parent = self._dialog or self._parentWidget()
+        rows = [r for r in self._rows if r['installer'] == mod and r['status'] == engine.STATUS_TODO]
+        if not rows:
+            QMessageBox.information(parent, 'Install needed patches', f'{mod} has no needed patches.')
+            return
+
+        def fallback(why):
+            r = QMessageBox.question(parent, 'Install needed patches',
+                                     f'{why}\n\nReinstall {mod} through its installer instead?')
+            if r == QMessageBox.StandardButton.Yes:
+                self.reinstall(mod)
+        mdir = os.path.join(self._org.modsPath(), mod)
+        meta = engine.read_meta(mdir)
+        arch = self._scanner._archive_for(self._context(), meta)
+        if not arch:
+            QMessageBox.warning(parent, 'Install needed patches',
+                                f'The original download for "{mod}" is not in your downloads folder.')
+            return
+        rec = SHARED['records'].get(mod) or ((meta.get('choices') or {}).get('rec'))
+        if not rec:
+            return fallback('Fomod & Config Manager doesn\'t know what you picked last time.')
+        if patcher.has_unsure(rec):
+            return fallback('Some of your earlier choices for this mod couldn\'t be told apart from its files, '
+                            'so adding files on top could mix versions.')
+        res = self._scanner.index_archive(arch)
+        names = [n.replace('\\', '/') for n in (res.get('names') or [])]
+        if not res.get('xml') or not names or len(names) >= 20000:
+            return fallback('The download\'s file list isn\'t available.')
+        module = fm.parse(res['xml'].encode('utf-8'))
+        prefix = find_fomod(names)[0] or ''
+        env = make_env(self._org)
+        old_map = patcher.plan_map(patcher.session_from_record(module, env, rec), names, prefix)
+        new_s = patcher.session_from_record(module, env, patcher.with_options(rec, rows))
+        got = patcher.picked_in(new_s, rows)
+        if not got:
+            return fallback('The installer wouldn\'t accept these patches with your other choices.')
+        new_rec = new_s.record(os.path.basename(arch))
+        add, remove = patcher.diff(old_map, patcher.plan_map(new_s, names, prefix))
+        skipped = [r['option'] for r in rows if r not in got]
+        msg = (f'Add to {mod}:\n' + '\n'.join(f'  • {r["option"]}' for r in got)
+               + (f'\n\nNot possible with your other choices: {", ".join(skipped)}' if skipped else '')
+               + f'\n\n{len(add)} file{"s" * (len(add) != 1)} added or updated'
+               + (f', {len(remove)} removed' if remove else '')
+               + '. Nothing else in the mod changes; anything overwritten is backed up, '
+                 'and Revert change undoes it.')
+        if QMessageBox.question(parent, 'Install needed patches', msg) != QMessageBox.StandardButton.Yes:
+            return
+        tmp = {}
+
+        def fetch(srcs):
+            folder, out = engine.extract_members(arch, srcs, self._scanner.extractors)
+            tmp['dir'] = folder
+            return out
+        try:
+            self.apply_patch_change(mod, add, remove, fetch, rec, new_rec,
+                                    'Added ' + ', '.join(f'"{r["option"]}"' for r in got),
+                                    [f'➕ "{r["option"]}" ({r["group"]})' for r in got], len(old_map))
+        finally:
+            if tmp.get('dir'):
+                shutil.rmtree(tmp['dir'], ignore_errors=True)
+                engine.io_seen('delete', tmp['dir'])
+
+    def apply_patch_change(self, mod, add, remove, fetch, prev_rec, new_rec, label, lines=(), old_size=0,
+                           parent=None):
+        """Copy/remove just these files in the mod folder. Returns False if the user would rather do a
+        full reinstall (the change is too big), True when handled."""
+        parent = parent or self._dialog or self._parentWidget()
+        n = len(add) + len(remove)
+        if n == 0:
+            QMessageBox.information(parent, 'Apply changes', 'Nothing to change: the mod already has these files.')
+            return True
+        if n > max(patcher.TOO_BIG_MIN, patcher.TOO_BIG * old_size):
+            r = QMessageBox.question(parent, 'Apply changes',
+                                     f'This changes {n} of the mod\'s {old_size} files. A full reinstall is cleaner '
+                                     'for a change this big.\n\nApply only the changes anyway?')
+            if r != QMessageBox.StandardButton.Yes:
+                return False
+        mdir = os.path.join(self._org.modsPath(), mod)
+        try:
+            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, prev_rec, new_rec, lines)
+        except Exception as e:
+            self._history.add(f'Patch-only change failed: {mod}', [str(e)])
+            QMessageBox.warning(parent, 'Apply changes', f'Couldn\'t apply the change:\n{e}')
+            return True
+        if change is None:
+            QMessageBox.information(parent, 'Apply changes', 'Nothing to change: the mod already has these files.')
+            return True
+        self._save_record(mod, new_rec)
+        self._history.add(f'Patch-only change: {mod}', list(lines) + [
+            f'{len(change["added"])} added, {len(change["replaced"])} replaced (backed up), '
+            f'{len(change["removed"])} removed (backed up). No reinstall.'] +
+            ([f'Plugins switched on: {", ".join(change["plugins"])}'] if change['plugins'] else []))
+        self._after_patch(mod, change.get('plugins', []), on=True)
+        return True
+
+    def _save_record(self, mod, rec):
+        try:
+            m = self._org.modList().getMod(mod)
+            if m is not None and rec:
+                m.setPluginSetting(engine.KEY, 'choices', json.dumps(rec, ensure_ascii=False))
+                engine.act('write', os.path.join(self._org.modsPath(), mod, 'meta.ini'),
+                           f'Saved choices ([Plugins] {engine.KEY}\\choices, patch-only change)')
+        except Exception:
+            pass
+        if rec:
+            SHARED['records'][mod] = rec
+        else:
+            SHARED['records'].pop(mod, None)
+
+    def _after_patch(self, mod, plugins, on):
+        """Let MO2 see the new files, switch the patch plugins on (or off), and rescan."""
+        def states():
+            pl = self._org.pluginList()
+            for p in plugins:
+                try:
+                    pl.setState(p, mobase.PluginState.ACTIVE if on else mobase.PluginState.INACTIVE)
+                except Exception:
+                    pass
+        if plugins and on:
+            try:
+                self._org.onNextRefresh(states, True)
+            except Exception:
+                QTimer.singleShot(2000, states)
+        elif plugins:
+            states()
+        try:
+            self._org.refresh(True)
+        except Exception:
+            pass
+        self._scanner.forget(mod)
+        if self._dialog is not None:
+            self._dialog.mark_mod(mod, 'done')
+        self._rescan_async(changed=[mod])
+
+    def revert_change(self, mod, change):
+        parent = self._dialog or self._parentWidget()
+        items = self._changes.list(mod)
+        ids = [c.get('id') for c in items]
+        if change.get('id') not in ids or change.get('kind') != 'patch' or change.get('reverted'):
+            return
+        later = items[ids.index(change['id']) + 1:]
+        if any(c.get('kind') == 'full' for c in later):
+            QMessageBox.information(parent, 'Revert change',
+                                    'The mod was fully reinstalled after this change, which rewrote its files, '
+                                    'so this change can\'t be reverted any more.')
+            return
+        newer = [c for c in later if c.get('kind') == 'patch' and not c.get('reverted')]
+        if newer:
+            r = QMessageBox.question(parent, 'Revert change',
+                                     f'{len(newer)} newer change{"s" * (len(newer) != 1)} must be reverted first:\n'
+                                     + '\n'.join(f'  • {c["time"]}: {c["label"]}' for c in reversed(newer))
+                                     + '\n\nRevert them all, newest first?')
+            if r != QMessageBox.StandardButton.Yes:
+                return
+        mdir = os.path.join(self._org.modsPath(), mod)
+        todo = list(reversed(newer)) + [change]
+        touched = [t for c in todo for t in patcher.modified_since(mdir, c)]
+        if touched:
+            r = QMessageBox.question(parent, 'Revert change',
+                                     'These files were changed after the patch went in (e.g. in the config editor):\n'
+                                     + '\n'.join(f'  • {t}' for t in touched[:12])
+                                     + '\n\nRevert anyway? Your later edits to them are lost.')
+            if r != QMessageBox.StandardButton.Yes:
+                return
+        elif not newer and QMessageBox.question(
+                parent, 'Revert change', f'Undo "{change["label"]}" ({change["time"]}) in {mod}?\n\n'
+                f'Removes {len(change.get("added", []))} added file(s), restores '
+                f'{len(change.get("replaced", [])) + len(change.get("removed", []))} backed-up file(s) and your '
+                'earlier choices.') != QMessageBox.StandardButton.Yes:
+            return
+        plugins, rec = [], None
+        try:
+            for c in todo:
+                rec = patcher.revert(mdir, mod, c, self._changes)
+                plugins += c.get('plugins', [])
+        except Exception as e:
+            self._history.add(f'Revert failed: {mod}', [str(e)])
+            QMessageBox.warning(parent, 'Revert change', f'Couldn\'t revert:\n{e}')
+            return
+        self._save_record(mod, rec)
+        self._history.add(f'Reverted: {mod}', [f'↩ {c["time"]}: {c["label"]}' for c in todo])
+        self._after_patch(mod, plugins, on=False)
+
     def reinstall(self, installer, prefs=False):
         mdir = os.path.join(self._org.modsPath(), installer)
         meta = engine.read_meta(mdir)
@@ -783,6 +976,10 @@ class PatchWatch(mobase.IPluginTool):
             result = self._org.installMod(arch, installer)
         finally:
             self._busy = False
+        if result is None and SHARED.pop('applied', None) == installer:
+            if self._dialog is not None:
+                self._dialog.mark_mod(installer, 'done')
+            return                         # "Apply changes only": already done, logged and rescanned
         if result is None:
             # cancelled or failed: nothing changed, so leave the lists exactly as they are
             self._history.add(f'Reinstall cancelled: {installer}', ['Nothing changed.'])
@@ -818,6 +1015,11 @@ class PatchWatch(mobase.IPluginTool):
                              f'{"installed" if ok else "still not installed"}')
         ver = engine.read_meta(mdir)['general'].get('version', '')
         self._history.add(f'Reinstalled: {installer} {ver}'.strip(), lines)
+        if result is not None:
+            try:
+                self._changes.add_full(installer, lines)
+            except Exception:
+                pass
         if self._dialog is not None:
             self._dialog.mark_mod(installer, 'done')
         self._known_todo = {(r['installer'], r['group'], r['option']) for r in self._rows
@@ -1303,8 +1505,20 @@ class PatchWatchDialog(QDialog):
         self.fmods.currentItemChanged.connect(lambda c, p_: self._fill_fom_opts())
         self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
         self.fopts.itemDoubleClicked.connect(lambda it, c: self._show_option(it.data(0, MOD_ROLE)))
-        fl.addWidget(self._pane(self.fmods, self.fopts), 1)
+        self.fchanges = make_tree(['When', 'Change', 'Files', 'Status'], stretch=(1,), name='fom_changes',
+                                  mins={0: 120, 2: 110, 3: 170})
+        self.fchanges.setRootIsDecorated(False)
+        self.fchanges.setToolTip('Changes this plugin made to the mod. Patch-only changes can be reverted.')
+        self.fchanges.currentItemChanged.connect(lambda c, p_: self._fom_buttons())
+        fl.addWidget(self._pane(self.fmods, self.fopts, self.fchanges), 1)
         self.f_note = QLabel()
+        self.f_patch = QPushButton('Install needed patches')
+        self.f_patch.setToolTip('Add only the needed patches to this mod: no reinstall, no Merge/Replace question.\n'
+                                'Anything it overwrites is backed up, and Revert change undoes it.')
+        self.f_patch.clicked.connect(lambda: self._sel(self.fmods) and self.p.install_needed(self._sel(self.fmods)))
+        self.f_revert = QPushButton('Revert change')
+        self.f_revert.setToolTip('Undo the selected change below: puts the mod\'s files and choices back as they were')
+        self.f_revert.clicked.connect(self._revert_selected)
         self.f_reinstall = QPushButton('Reinstall mod')
         self.f_reinstall.setToolTip('Open this mod\'s installer with your previous choices restored.')
         self.f_reinstall.clicked.connect(lambda: self._sel(self.fmods) and self.p.reinstall(self._sel(self.fmods)))
@@ -1314,7 +1528,7 @@ class PatchWatchDialog(QDialog):
         self.f_cfg = QPushButton('Config files')
         self.f_cfg.setToolTip('Show this mod\'s config files in the Config files tab.')
         self.f_cfg.clicked.connect(lambda: self._sel(self.fmods) and self.show_configs_for(self._sel(self.fmods)))
-        fl.addLayout(self._bar(self.f_note, self.f_reinstall, self.f_skip, self.f_cfg))
+        fl.addLayout(self._bar(self.f_note, self.f_patch, self.f_revert, self.f_reinstall, self.f_skip, self.f_cfg))
         self.tabs.addTab(fw, 'FOMODs')
 
         # ---- All patch options ---------------------------------------------------
@@ -1825,10 +2039,58 @@ class PatchWatchDialog(QDialog):
                                 + (f', {n} needed' if n else ''))
         else:
             self.f_note.setText('')
+        self._fill_fom_changes()
         self._fom_buttons()
+
+    def _fill_fom_changes(self):
+        mod = self._sel(self.fmods)
+        t = self.fchanges
+        with bulk(t):
+            t.clear()
+            if mod:
+                self._add_changes(t, mod)
+
+    def _add_changes(self, t, mod):
+        for c in reversed(self.p._changes.list(mod)):
+            if c.get('kind') == 'full':
+                files, status = '—', 'Full reinstall: can\'t revert'
+            else:
+                files = (f'+{len(c.get("added", []))}  ↺{len(c.get("replaced", []))}  '
+                         f'−{len(c.get("removed", []))}')
+                status = f'Reverted {c["reverted"]}' if c.get('reverted') else ''
+            it = QTreeWidgetItem([c.get('time', ''), c.get('label', ''), files, status])
+            it.setData(0, MOD_ROLE, c.get('id'))
+            tip = '\n'.join(c.get('lines', [])[:15])
+            if c.get('kind') != 'full':
+                tip = (tip + '\n\n' if tip else '') + '\n'.join(
+                    [f'+ {x}' for x in c.get('added', [])[:10]] + [f'↺ {x}' for x in c.get('replaced', [])[:10]] +
+                    [f'− {x}' for x in c.get('removed', [])[:10]])
+            for col in range(4):
+                it.setToolTip(col, tip)
+            if c.get('reverted'):
+                for col in range(4):
+                    it.setForeground(col, QBrush(QColor('#888888')))
+            t.addTopLevelItem(it)
+
+    def _sel_change(self):
+        mod = self._sel(self.fmods)
+        it = self.fchanges.currentItem()
+        if not mod or it is None:
+            return mod, None
+        cid = it.data(0, MOD_ROLE)
+        return mod, next((c for c in self.p._changes.list(mod) if c.get('id') == cid), None)
+
+    def _revert_selected(self):
+        mod, c = self._sel_change()
+        if c is not None:
+            self.p.revert_change(mod, c)
 
     def _fom_buttons(self):
         mod = self._sel(self.fmods)
+        need = bool(mod) and any(r['installer'] == mod and r['status'] == engine.STATUS_TODO for r in self.p._rows)
+        self.f_patch.setEnabled(need)
+        _m, c = self._sel_change()
+        self.f_revert.setEnabled(bool(c) and c.get('kind') == 'patch' and not c.get('reverted'))
         self.f_reinstall.setEnabled(bool(mod))
         self.f_cfg.setEnabled(bool(mod))
         self.f_skip.setEnabled(any(it.data(0, KEY_ROLE) for it in self.fopts.selectedItems()))

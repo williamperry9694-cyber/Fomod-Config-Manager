@@ -149,7 +149,7 @@ right, and action buttons in a bar underneath** (they light up when they apply).
 
 | Tab | Left list | Right side | Buttons |
 |---|---|---|---|
-| FOMODs | Mods (*Mods to patch* / *Everything else*) with their status | That mod's patch options: page → group, patch for, status, why | Reinstall mod · Skip option… · Config files |
+| FOMODs | Mods (*Mods to patch* / *Everything else*) with their status | That mod's patch options: page → group, patch for, status, why; below, **Changes to this mod** | Install needed patches · Revert change · Reinstall mod · Skip option… · Config files |
 | All patch options | Groups: *Patch for* (which mod) or *Installer* | Options in the group + a details panel (page, requirements ✔/✘, files, description) | Reinstall mod · Skip option… |
 | Preferences | Mods (or categories), with ⚠ overridden counts | Choices; below, the **files** of the selected choice: yours (loses) vs actual (loads) | View yours · Edit actual · Compare · Open folder · Open BodySlide · Edit config · Change choices |
 | Config files | Mods with config files | Files: location, type, conflict, affects… | Edit · Compare · Open folder |
@@ -191,6 +191,28 @@ To skip an option, expand the mod, select the option row, press **Ignore selecte
    (`✅ "Clockwork" installed`).
 
 If one installer has several new patches, one reinstall covers all of them.
+
+### Patch-only changes (no reinstall)
+Adding a patch to a mod you already have doesn't need a full reinstall, so MO2 never asks
+*Merge / Replace / Rename*.
+- **FOMODs tab → Install needed patches**: adds just the needed patches to the selected mod.
+  It lists what it will add and how many files first.
+- **Installer → Apply changes only** (on the summary page of a reinstall): adds and removes only
+  the files your changed choices need.
+
+Either way the plugin works out exactly which files change (using the installer's own rules,
+so options that depend on choices on other pages come out right), copies only those from the
+download, **backs up** anything it overwrites or removes, switches new patch plugins on, saves
+your new choices and rescans. It falls back to a normal reinstall when it can't do this safely:
+the download is missing, your earlier choices couldn't be told apart, or the change would
+rewrite most of the mod.
+
+**Changes to this mod** (FOMODs tab, under the patch options) lists every change: when, what,
+files added (+), replaced (↺) and removed (−). Hover a row for the file list.
+**Revert change** puts the mod back exactly as it was before the selected change (files and
+choices); newer changes are reverted first, and you're asked before overwriting files you
+edited since. Full reinstalls are listed too but can't be reverted (MO2 rewrites the whole
+folder). Backups: `<data>\patch backups\<mod>\` (see the Storage tab).
 
 ### All patch options tab
 Every patch option inside every FOMOD you've installed, across all mods.

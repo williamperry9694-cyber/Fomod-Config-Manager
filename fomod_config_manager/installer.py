@@ -71,6 +71,34 @@ def find_fomod(files):
     return best[0], best[1], info
 
 
+def make_env(org):
+    """FOMOD condition environment from MO2: plugin states, game version, script extender."""
+    pl = org.pluginList()
+
+    def plugin_state(n):
+        try:
+            st = pl.state(n.strip())     # some installers write names with a stray space
+        except Exception:
+            return 'Missing'
+        if st == mobase.PluginState.ACTIVE:
+            return 'Active'
+        if st == mobase.PluginState.INACTIVE:
+            return 'Inactive'
+        return 'Missing'
+    game = org.managedGame()
+    try:
+        gv = game.gameVersion()
+    except Exception:
+        gv = ''
+    try:
+        gdir = game.gameDirectory().absolutePath()
+        skse = any(os.path.exists(os.path.join(gdir, x)) for x in ('skse64_loader.exe', 'sksevr_loader.exe',
+                                                                    'skse_loader.exe'))
+    except Exception:
+        skse = True
+    return fm.Env(plugin_state, gv, skse)
+
+
 # --------------------------------------------------------------------------- dialog
 class _Hover(QObject):
     def __init__(self, cb):
@@ -110,6 +138,7 @@ PAGE_STYLE = ''.join(
 
 class InstallerDialog(QDialog):
     USE_MO2 = 2
+    APPLY_ONLY = 3
 
     def __init__(self, parent, module, session, info, ctx):
         super().__init__(parent)
@@ -215,7 +244,13 @@ class InstallerDialog(QDialog):
         b_cancel = QPushButton('Cancel')
         b_cancel.setToolTip('Close the installer without installing or changing anything')
         b_cancel.clicked.connect(self.reject)
-        for b in (self.b_back, self.b_next, b_cancel):
+        self.b_apply = QPushButton('Apply changes only')
+        self.b_apply.setToolTip('Add and remove only the files your changed choices need, right in the installed mod:\n'
+                                'no reinstall, no Merge/Replace question. Anything overwritten is backed up,\n'
+                                'and the FOMODs tab\'s Revert change undoes it.')
+        self.b_apply.clicked.connect(lambda: self.done(self.APPLY_ONLY))
+        self.b_apply.setVisible(False)
+        for b in (self.b_back, self.b_apply, self.b_next, b_cancel):
             bb.addWidget(b)
         lay.addLayout(bb)
         from .engine import fill_missing_tips
@@ -342,6 +377,7 @@ class InstallerDialog(QDialog):
         self.stack.setCurrentIndex(0)
         self.b_back.setEnabled(self.pos > 0)
         self.b_next.setText('Next')
+        self.b_apply.setVisible(False)
         for b in (self.b_need, self.b_prev, self.b_clear):
             b.setVisible(True)
         self.b_prev.setEnabled(bool(self.s.previous))
@@ -629,6 +665,7 @@ class InstallerDialog(QDialog):
         self.note.setText('')
         self.b_back.setEnabled(bool(self.order))
         self.b_next.setText('Install')
+        self.b_apply.setVisible(bool(self.ctx.get('apply_ok')))
         self.step_label.setText('<b>Summary</b>')
         self._refresh_dots()
         self._set_pix(self.p_img, self.m.image, 220)
@@ -931,7 +968,11 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             except Exception:
                 return ''
 
-        ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
+        from . import patcher
+        prev_rec = rec
+        apply_ok = bool(self._reinstall and tool and rec and not patcher.has_unsure(rec)
+                        and os.path.isdir(os.path.join(mods_path, mod_name)))
+        ctx = {'apply_ok': apply_ok, 'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
         # open on top of whatever window started it (the tool window, a message box, or MO2 itself),
@@ -949,6 +990,25 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         res = dlg.exec()
         if res == InstallerDialog.USE_MO2:
             return mobase.InstallResult.NOT_ATTEMPTED
+        if res == InstallerDialog.APPLY_ONLY:
+            new_map = fm.expand(session.plan(), names, prefix)
+            new_rec = session.record(os.path.basename(self._archive or ''))
+            old_map = patcher.plan_map(patcher.session_from_record(module, make_env(self._org), prev_rec),
+                                       names, prefix)
+            add, remove = patcher.diff(old_map, new_map)
+
+            def fetch(srcs):
+                have = [x for x in srcs if x in files]
+                got = self._manager().extractFiles([files[x] for x in have], True) if have else []
+                return dict(zip(have, got))
+            lines = [f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}'
+                     for st, g, p, s in getattr(dlg, '_summary_changes', [])]
+            handled = tool.apply_patch_change(mod_name, add, remove, fetch, prev_rec, new_rec,
+                                              'Installer: changes only', lines, len(old_map), parent=parent)
+            if handled:
+                SHARED['applied'] = mod_name
+                return mobase.InstallResult.CANCELED
+            # too big: carry on with a normal install (MO2 asks Merge / Replace as usual)
         if res != QDialog.DialogCode.Accepted:
             return mobase.InstallResult.CANCELED
 
