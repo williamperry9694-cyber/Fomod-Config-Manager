@@ -1492,24 +1492,55 @@ UI_STATE = {'columns': {}}
 UI_SAVE = [None]          # set by the plugin: function that writes UI_STATE
 
 
+def _col_min(t, i):
+    """A column never gets narrower than its own name (or what its status block / buttons need)."""
+    h = t.header()
+    name = t.headerItem().text(i) if t.headerItem() is not None else ''
+    return max(h.minimumSectionSize(), getattr(t, '_pw_min', {}).get(i, 0),
+               h.fontMetrics().horizontalAdvance(name) + 18)
+
+
+def _share(t, widths, cols, delta):
+    """Give (delta > 0) or take (delta < 0) space across `cols`, each in proportion to its width,
+    never below its minimum. Returns what couldn't be placed."""
+    left = delta
+    for _ in range(6):                                   # a column that hits its minimum drops out
+        if not left:
+            break
+        live = [c for c in cols if left > 0 or widths[c] > _col_min(t, c)]
+        tot = sum(widths[c] for c in live)
+        if not live or tot <= 0:
+            break
+        done = 0
+        for c in live:
+            share = int(left * widths[c] / tot)
+            nw = max(_col_min(t, c), widths[c] + share)
+            done += nw - widths[c]
+            widths[c] = nw
+        if done == 0:                                    # rounding: hand out single pixels
+            step = 1 if left > 0 else -1
+            for c in live:
+                if left == 0:
+                    break
+                if step > 0 or widths[c] > _col_min(t, c):
+                    widths[c] += step
+                    left -= step
+            continue
+        left -= done
+    return left
+
+
 def _apply(t, widths):
     """Set all widths so they add up exactly to the visible width (right edge anchored)."""
     h = t.header()
     total = t.viewport().width()
     n = len(widths)
-    mn = h.minimumSectionSize()
-    mins = getattr(t, '_pw_min', {})
-    widths = [max(mn, mins.get(i, 0), int(w)) for i, w in enumerate(widths)]
+    widths = [max(_col_min(t, i), int(w)) for i, w in enumerate(widths)]
     diff = total - sum(widths)
-    order = list(t._pw_stretch) or [n - 1]
-    k = 0
-    while diff and k < 200:                 # spread the remainder over the wide columns
-        i = order[k % len(order)]
-        step = diff // len(order) or (1 if diff > 0 else -1)
-        nw = max(mn, mins.get(i, 0), widths[i] + step)
-        diff -= nw - widths[i]
-        widths[i] = nw
-        k += 1
+    if diff:
+        rest = _share(t, widths, list(t._pw_stretch) or [n - 1], diff)
+        if rest:                                         # wide columns at their minimum: everyone gives a little
+            _share(t, widths, list(range(n)), rest)
     t._pw_sizing = True
     try:
         for i, w in enumerate(widths):
@@ -1563,7 +1594,8 @@ def _save_props(t):
 
 
 def _col_moved(t, i, old, new):
-    """Dragging an edge only trades space with the column to its right; the last edge stays at the border."""
+    """Dragging an edge shares the change out over every column to its right, each giving (or getting)
+    a little in proportion to its width, never narrower than its own name. The right edge stays put."""
     if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
         return
     h = t.header()
@@ -1573,18 +1605,16 @@ def _col_moved(t, i, old, new):
         if i >= n - 1:
             h.resizeSection(i, old)                 # the right border doesn't move
             return
-        j = i + 1
-        mins = getattr(t, '_pw_min', {})
-        if new < mins.get(i, 0):
-            new = mins[i]
-            h.resizeSection(i, new)
-        mn = max(h.minimumSectionSize(), mins.get(j, 0))
-        nj = h.sectionSize(j) - (new - old)
-        if nj < mn:                                 # neighbour can't shrink further: stop the drag there
-            new = old + (h.sectionSize(j) - mn)
-            h.resizeSection(i, new)
-            nj = mn
-        h.resizeSection(j, nj)
+        widths = [h.sectionSize(c) for c in range(n)]
+        widths[i] = old
+        new = max(_col_min(t, i), new)
+        right = list(range(i + 1, n))
+        rest = _share(t, widths, right, -(new - old))  # widen = the others give; shrink = they get
+        new -= -rest if rest else 0                   # couldn't take it all: stop the drag there
+        widths[i] = max(_col_min(t, i), new)
+        for c in range(n):
+            if h.sectionSize(c) != widths[c]:
+                h.resizeSection(c, widths[c])
     finally:
         t._pw_sizing = False
     _save_props(t)
@@ -1636,7 +1666,8 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
         if m.exec(t.header().viewport().mapToGlobal(pos)) == a:
             size_columns(t, fit=True)
     h.customContextMenuRequested.connect(menu)
-    h.setToolTip('Drag a column edge to resize (remembered). Right-click: fit columns to contents.')
+    h.setToolTip('Drag a column edge to resize: the columns to its right all give a little (never narrower than '
+                 'their name). Remembered. Right-click: fit columns to contents.')
     for c in chip_cols:
         t.setItemDelegateForColumn(c, ChipDelegate(t))
     return t
