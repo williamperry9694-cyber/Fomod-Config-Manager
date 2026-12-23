@@ -936,7 +936,9 @@ class InstallerDialog(QDialog):
         ticked = p.name in self.s.sel.get((i, gi), [])
         ck = self._chips[(gi, p.name)].property('pwchip') if (gi, p.name) in self._chips else None
         kind = 'none'
-        if prev is not None:
+        if not p.files:
+            pass                                  # installs nothing, so ticking it changes nothing
+        elif prev is not None:
             was = p.name.lower() in [x.lower() for x in prev]
             kind = 'add' if ticked and not was else 'remove' if was and not ticked else 'none'
         elif ticked and ck in ('need', 'unneeded'):
@@ -1285,7 +1287,12 @@ class InstallerDialog(QDialog):
                 if self._addon_to(i, gi, p):
                     return 'addon'               # needs another patch from this installer: a tweak on top
                 return 'need'
-            return 'unneeded' if ticked and ty != fm.REQUIRED and g.type != 'SelectAll' else 'wait'
+            if ticked and ty != fm.REQUIRED and g.type != 'SelectAll':
+                if not any(self.s.env.plugin_state(d) == 'Active' for d in deps):
+                    return 'unneeded'            # none of the mods it's for are active
+                if self._installed_before(i, gi, p):
+                    return 'patch'               # one listed name missing isn't proof (often an "if you have X" note)
+            return 'wait'
         # not a patch for another mod
         if ty == fm.REQUIRED or g.type == 'SelectAll':
             return 'required'

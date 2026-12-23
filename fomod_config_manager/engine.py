@@ -1396,6 +1396,19 @@ class Scanner:
                 elif installed[k]:
                     row['status'] = STATUS_DONE
                     miss = [d for d in outside if not ctx.is_active(d) and not is_always_active(d)]
+                    # Installers often list "use the other patch if you have X" conditions next to the real
+                    # target, so one missing name isn't proof. Count it only when the patch's own plugin needs it
+                    # as a master (that one really breaks), or when none of its targets are active.
+                    if miss and len(miss) < len([d for d in outside if not is_always_active(d)]):
+                        need_m = set()
+                        for dst in o.get('dests', []):
+                            if dst.lower().endswith(PLUGIN_EXTS):
+                                fp = os.path.join(mdir, *dst.split('/'))
+                                try:
+                                    need_m |= {m_.lower() for m_ in plugin_masters(fp)} if os.path.isfile(fp) else set()
+                                except Exception:
+                                    pass
+                        miss = [d for d in miss if d.lower() in need_m]
                     if miss and not look:
                         row['status'] = STATUS_UNNEEDED  # ticked, but the mod it patches is gone or disabled
                         row['missing'] = miss
