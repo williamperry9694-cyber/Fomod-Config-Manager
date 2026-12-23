@@ -23,6 +23,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 ### The installer
 - **Remembers what you picked.** When you reinstall, last time's choices are already selected and shown in **purple** with a *↺ last time* tag.
 - **Works out old choices.** For mods installed before you had this plugin, it works out what you picked from the files you have.
+- **Switching from FOMOD Plus?** The choices it saved are imported automatically on first start (read from its saved data in `fomod.db` and `meta.ini`; none of its code is used and nothing of its is changed). Use one installer or the other: if both are installed, MO2 only opens one of them.
 - **Patch options are marked:** *Needs patch*, *Patch ✓*, *Not needed yet*, *Other one picked* (a pick-one group where another version is already ticked).
 - **Needs patch only means a real patch:** an option that needs an active plugin from a *different* mod you have. Plugins the installer ships itself (like `Lux - Resources.esp` for Lux), plugins from the mod being installed or its own family, and the base game or Creation Club never count, so a mod's own optional extras are never flagged as patches.
 - **Page dots** jump to any page, with a legend: patch needed (!), patches ticked, looks, options, nothing to choose.

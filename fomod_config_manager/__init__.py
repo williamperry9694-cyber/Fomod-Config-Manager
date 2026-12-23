@@ -1271,10 +1271,25 @@ class PatchWatch(mobase.IPluginTool):
     def _compute_records(self, ctx):
         """(background thread) Work out choices for FOMOD mods that have no saved record yet."""
         out, skipped = [], []
+        fpdb = None
         for mod, arch in list((getattr(self._scanner, 'fomods', {}) or {}).items()):
+            meta = engine.read_meta(os.path.join(ctx.mods_path, mod))
+            have = SHARED['records'].get(mod) or (meta.get('choices') or {}).get('rec')
+            if not have or have.get('source') not in engine.TRUSTED_SOURCES:
+                # choices FOMOD Plus saved for this mod: better than working them out from the files
+                rec = engine.record_from_fomodplus_meta(meta['fomodplus_raw']) if meta.get('fomodplus_raw') else None
+                if rec is None:
+                    if fpdb is None:
+                        fpdb = engine.load_fomodplus_db(self._org.basePath())
+                    mid = str(meta['general'].get('modid', '')).strip().strip('"')
+                    rec = fpdb.get('name:' + mod.strip().lower()) or (fpdb.get('id:' + mid) if mid not in ('', '0', '-1') else None)
+                if rec is not None:
+                    rec = json.loads(json.dumps(rec))
+                    rec['archive'] = os.path.basename(arch) if arch else ''
+                    out.append((mod, rec, 0, 'imported'))
+                    continue
             if mod in SHARED['records'] or not arch:
                 continue
-            meta = engine.read_meta(os.path.join(ctx.mods_path, mod))
             if meta.get('old_choices') and not meta.get('choices_raw'):
                 out.append((mod, meta['old_choices']['rec'], 0, 'copied'))      # saved under the old name
                 continue
@@ -1297,7 +1312,7 @@ class PatchWatch(mobase.IPluginTool):
         """(UI thread) Save worked-out choices into each mod's meta.ini through MO2."""
         out, skipped = recs
         ml = self._org.modList()
-        done, unsure_mods, copied = [], [], []
+        done, unsure_mods, copied, imported = [], [], [], []
         for mod, rec, unsure, how in out:
             m = ml.getMod(mod)
             if m is None:
@@ -1309,9 +1324,16 @@ class PatchWatch(mobase.IPluginTool):
             if how == 'copied':
                 copied.append(mod)
                 continue
+            if how == 'imported':
+                imported.append(mod)
+                continue
             done.append(mod)
             if unsure:
                 unsure_mods.append(f'{mod} ({unsure})')
+        if imported:
+            self._history.add('Imported choices from FOMOD Plus',
+                              [f'{len(imported)} mods: ' + ', '.join(imported),
+                               'Read from FOMOD Plus\'s saved data (fomod.db / meta.ini); nothing of theirs was changed'])
         if copied:
             self._history.add('Copied saved choices to the new name',
                               [f'{len(copied)} mods: choices saved under an older name → [Plugins] {engine.KEY}\\choices '

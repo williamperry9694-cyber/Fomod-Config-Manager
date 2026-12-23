@@ -588,6 +588,8 @@ def read_meta(mod_dir):
             elif section == 'Plugins' and k.replace('%20', ' ').lower() == RECORD_KEY:
                 out['choices'] = parse_record(v)
                 out['choices_raw'] = v
+            elif section == 'Plugins' and k.replace('%20', ' ').lower() == 'fomod plus\\fomod':
+                out['fomodplus_raw'] = v                   # choices saved by FOMOD Plus (for importing)
             elif section == 'Plugins' and k.replace('%20', ' ').lower() in OLD_RECORD_KEYS:
                 rank = OLD_RECORD_KEYS.index(k.replace('%20', ' ').lower())
                 if rank < out.get('_old_rank', 99):
@@ -596,6 +598,62 @@ def read_meta(mod_dir):
                     out['old_choices_raw'] = v
     if out['choices'] is None and out.get('old_choices'):
         out['choices'] = out['old_choices']            # saved under an older name
+    return out
+
+
+TRUSTED_SOURCES = ('installer', 'resolved', 'imported')
+
+
+def record_from_fomodplus_meta(raw):
+    """FOMOD Plus's saved choices in a mod's meta.ini ([Plugins] FOMOD Plus\\fomod = {"steps":[{"name",
+    "groups":[{"name","plugins":[...],"deselected":[...]}]}]}) -> our record. Our own reader of their
+    saved data (no FOMOD Plus code)."""
+    try:
+        d = json.loads(_unquote_ini(raw))
+    except Exception:
+        return None
+    steps = []
+    for st in d.get('steps') or []:
+        groups = [{'name': g.get('name') or '', 'selected': [p for p in g.get('plugins') or [] if p]}
+                  for g in st.get('groups') or []]
+        steps.append({'name': st.get('name') or '', 'groups': groups})
+    if not steps:
+        return None
+    return {'v': 1, 'source': 'imported', 'from': 'FOMOD Plus', 'steps': steps}
+
+
+def load_fomodplus_db(instance_dir):
+    """FOMOD Plus's fomod.db (a JSON list in the MO2 instance folder) -> {key: record}, keyed by
+    'name:<display name lower>' and 'id:<nexus mod id>'."""
+    path = os.path.join(instance_dir, 'fomod.db')
+    if not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+    except Exception:
+        return {}
+    act('read', path, 'Read FOMOD Plus choices (for importing)')
+    out = {}
+    for m in data if isinstance(data, list) else []:
+        steps, order = {}, []
+        for o in m.get('options') or []:
+            sk = o.get('step') or ''
+            if sk not in steps:
+                steps[sk] = {}
+                order.append(sk)
+            grp = steps[sk].setdefault(o.get('group') or '', [])
+            if o.get('selectionState') == 'Selected' and o.get('name'):
+                grp.append(o['name'])
+        if not order:
+            continue
+        rec = {'v': 1, 'source': 'imported', 'from': 'FOMOD Plus',
+               'steps': [{'name': sk, 'groups': [{'name': g, 'selected': sel} for g, sel in steps[sk].items()]}
+                         for sk in order]}
+        if m.get('displayName'):
+            out['name:' + m['displayName'].strip().lower()] = rec
+        if m.get('modId'):
+            out[f'id:{m["modId"]}'] = rec
     return out
 
 
@@ -1063,7 +1121,7 @@ class Scanner:
             ch = meta['choices']
             if mod in self.records:               # saved this session, meta.ini may not be written yet
                 ch = parse_record(self.records[mod])
-            fp = ch if ch and ch.get('source') in ('installer', 'resolved') else None   # trusted record
+            fp = ch if ch and ch.get('source') in TRUSTED_SOURCES else None   # trusted record
             if res.get('groups'):
                 self.prefs[mod] = self._prefs_for(ctx, mod, res['groups'], fp)
             if not options:

@@ -272,6 +272,13 @@ installed mod, FOMOD or not). It opens an editor laid out like the installer:
 - If the mod came from Nexus, a banner reminds you to share it only if it's yours or you have the author's
   permission; for a patch, list the other mod's plugin under **Needs** instead of shipping its files.
 
+### Coming from FOMOD Plus
+On first start, choices that FOMOD Plus saved (its `fomod.db` in the instance folder, and the
+`FOMOD Plus\fomod` entry in each mod's meta.ini) are imported for any mod that doesn't already have
+choices saved by the installer. Only its saved data is read: none of its code is used and its files are
+left as they are. The History tab lists the imported mods. Use one installer or the other: with both
+installed, MO2 only opens one.
+
 ### Preferences tab
 Options that swap a look using another mod (an outfit from Immersive Armors on an *Outfit* page, or a pick-one group whose other option needs nothing) are listed here as choices, not as patches.
 
