@@ -72,7 +72,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
 - **Patched** replaces *Up to date* for mods with nothing waiting.
-- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
+- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2 (reported by darkphoenixff4).
 - **Fixing KID files** (Mod checks tab) lists exactly what was changed, and a fixed file no longer comes back as a problem after the next scan.
 
 ![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
@@ -316,5 +316,9 @@ MIT. See [LICENSE](LICENSE). Reuse, fork and include it in modlists freely.
 By **Reiji_Kishigami**, built with Claude.
 
 Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.
+
+Thanks to the players whose suggestions and reports made it into the plugin:
+- **Andyg65**: the FOMOD badge and filter
+- **darkphoenixff4**: Swap not marking downloads as installed
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
