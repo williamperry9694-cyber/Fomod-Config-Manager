@@ -168,6 +168,9 @@ VERSIONY = re.compile(r"\b(?:lite|light|full|performance|quality|potato|esl|esp-
                       r"main\s+file|core|base\s+(?:mod|files?)|standalone|replacer|loose|bsa|archive)\b", re.I)
 
 
+STANDALONE = re.compile(r"\bstandalone\s+(?:version|variant|mod|plugin|esp)\b|\bworks\s+as\s+a\s+standalone\b", re.I)
+
+
 def conflict_with(desc, names):
     """The mod (from names: active mod / plugin names) the description says not to use this option with."""
     for m in CONFLICT.finditer(desc or ''):
@@ -1396,6 +1399,10 @@ class Scanner:
                                          'untick it (reinstall).')
                 elif look:
                     row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
+                elif outside and STANDALONE.search(o.get('desc', '')):
+                    row['status'] = STATUS_CHOICE        # a standalone variant made for another mod, not a patch
+                    row['reason'] = ('A standalone version made for ' + ', '.join(row['triggers'] or outside)
+                                     + ', not a patch. Tick it if you want it.')
                 elif addon_to(o, shipped, depcount, shippers):
                     row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
                     row['reason'] = (f'An optional add-on to {", ".join(addon_to(o, shipped, depcount, shippers))} (another '

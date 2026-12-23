@@ -1844,6 +1844,8 @@ def why_text(r):
         return f'On your ignore list: {r.get("reason") or "no reason given"}'
     if st == engine.STATUS_INFO:
         return r.get('reason') or 'The installer doesn\'t say which mod this is for'
+    if st == engine.STATUS_CHOICE and r.get('reason'):
+        return r['reason']
     if st == engine.STATUS_CHOICE:
         return 'A look you can pick (uses another mod), not a patch: see Preferences'
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]

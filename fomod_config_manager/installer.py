@@ -1145,7 +1145,8 @@ class InstallerDialog(QDialog):
             return str(x).replace('|', '/').replace('\n', ' ')
         tool = SHARED.get('tool')
         try:
-            ver = tool.version().canonicalString()
+            import sys
+            ver = '.'.join(map(str, sys.modules[type(tool).__module__].VERSION))
         except Exception:
             ver = ''
         lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
@@ -1206,6 +1207,8 @@ class InstallerDialog(QDialog):
                     return 'wrongver'
                 if engine.conflict_with(p.desc, self._active_names()):
                     return 'conflict'
+                if engine.STANDALONE.search(p.desc or ''):
+                    return 'extra'               # a standalone variant made for that mod, not a patch
                 if ticked:      # "Patch ✓" once it's installed; ticked but not installed yet stays "Needs patch"
                     return 'patch' if (self._installed_before(i, gi, p) or ty == fm.REQUIRED) else 'need'
                 picked = sel.get((i, gi), [])
@@ -1539,6 +1542,7 @@ class InstallerDialog(QDialog):
             prev = self.s.previous.get((st.lower(), g.lower()))
             mark = ''
             if prev is not None:
+                prev = [x for x in prev if x.lower() != 'none']      # "None" picked = nothing picked
                 pl, sl = {x.lower() for x in prev}, {x.lower() for x in sel}
                 add = [x for x in sel if x.lower() not in pl]
                 rem = [x for x in prev if x.lower() not in sl]

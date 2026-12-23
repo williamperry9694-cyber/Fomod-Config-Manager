@@ -119,6 +119,12 @@ Scans run in the background and results are cached, so the window opens instantl
 
 ---
 
+### Found a wrong tag? Fix it and report it
+
+![Reporting a wrong tag, step by step](docs/images/report-steps.png)
+
+Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report.
+
 ## Where updates come out
 
 - **GitHub gets live updates:** fixes and new features land here as soon as they're ready, so this repo always has the newest version.
