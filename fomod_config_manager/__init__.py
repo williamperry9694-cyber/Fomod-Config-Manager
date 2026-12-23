@@ -1650,7 +1650,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'More about it, or what clearing the group does', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -3362,21 +3362,29 @@ class PatchWatchDialog(QDialog):
         w = QWidget()
         l = QVBoxLayout(w)
         l.setContentsMargins(0, 0, 0, 0)
-        l.addWidget(self._intro('<b>Everything the plugin has saved.</b> Tick what it should forget, a whole group or single '
-                                'lines, then <b>Forget ticked</b>. Your mods and downloads aren\'t touched, and cleared files '
-                                'go to the recycle bin. Settings and folders have their own tabs.'))
+        l.addWidget(self._intro(
+            '<b>This is everything the plugin has saved. You can clear any of it.</b><br>'
+            '<b>1.</b> Tick a line, or tick a group to pick everything in it. Ticking only marks it: nothing is cleared yet.<br>'
+            '<b>2.</b> Press <b>Clear ticked…</b>. You see what you\'d lose, and it asks before it does anything.<br>'
+            '<b>Safe to know:</b> your mods and downloads are never deleted. Cleared files go to the recycle bin, so you can get '
+            'them back. Single entries (choices, tags, ignored options, favourites) are removed for good.'))
         self.msearch = self._search(self._fill_memory, 'mod, file or option…')
         l.addWidget(self.msearch)
-        self.mem = make_tree(['What', 'Details', 'Last changed', 'Size'], stretch=(0, 1), name='mem_list',
+        self.mem = make_tree(['What', 'If you clear it', 'Last changed', 'Size'], stretch=(0, 1), name='mem_list',
                              mins={2: 130, 3: 80})
         self.mem.itemChanged.connect(lambda it, c: self._mem_ticked())
         l.addWidget(self.mem, 1)
+        self.m_effect = QLabel()
+        self.m_effect.setWordWrap(True)
+        self.m_effect.setStyleSheet('QLabel { background: #5a3a10; color: #ffd9a0; padding: 6px; border-radius: 3px; }')
+        self.m_effect.hide()
+        l.addWidget(self.m_effect)
         self.m_note = QLabel()
         b1 = QPushButton('Open folder')
         b1.setToolTip('Open the folder where the selected line is kept')
         b1.clicked.connect(self._mem_open)
-        self.b_forget = QPushButton('Forget ticked…')
-        self.b_forget.setToolTip('Clear everything you ticked. It shows you the list and asks first.')
+        self.b_forget = QPushButton('Clear ticked…')
+        self.b_forget.setToolTip('Clear what you ticked. It shows what you\'d lose and asks first.')
         self.b_forget.clicked.connect(self._mem_forget)
         l.addLayout(self._bar(self.m_note, b1, self.b_forget))
         return w
@@ -3428,9 +3436,15 @@ class PatchWatchDialog(QDialog):
         return out
 
     def _mem_ticked(self):
-        n = len(self._mem_picked())
+        from . import memory
+        got = self._mem_picked()
+        n, kinds = len(got), {x['kind'] for x in got}
         self.b_forget.setEnabled(n > 0)
-        self.m_note.setText(f'{n} ticked' if n else 'Nothing ticked')
+        self.b_forget.setText(f'Clear {n} ticked…' if n else 'Clear ticked…')
+        self.m_note.setText('Nothing has been cleared yet.' if n else 'Nothing ticked.')
+        self.m_effect.setText('<b>If you clear what you ticked:</b><br>' + '<br>'.join(
+            f'• <b>{t}:</b> {effect}' for k, (t, effect, own) in memory.KINDS.items() if k in kinds))
+        self.m_effect.setVisible(n > 0)
 
     def _mem_open(self):
         it = self.mem.currentItem()
@@ -3444,7 +3458,7 @@ class PatchWatchDialog(QDialog):
         if not got:
             return
         if self.p.scanning():
-            QMessageBox.information(self, 'Forget', 'A scan is still running. Try again when it\'s done.')
+            QMessageBox.information(self, 'Clear', 'A scan is still running. Try again when it\'s done.')
             return
         lines, own = [], False
         for kind, (title, effect, mine) in memory.KINDS.items():
@@ -3453,11 +3467,12 @@ class PatchWatchDialog(QDialog):
                 lines.append(f'<li><b>{title}: {n}</b><br>{effect}</li>')
                 own = own or mine
         box = QMessageBox(self)
-        box.setWindowTitle('Forget')
+        box.setWindowTitle('Clear')
         box.setIcon(QMessageBox.Icon.Warning if own else QMessageBox.Icon.Question)
-        box.setText('<b>Forget these?</b><ul>' + ''.join(lines) + '</ul>Files go to the recycle bin. Single entries in a '
-                    'list (tags, choices, ignored options…) are just removed.')
-        yes = box.addButton(f'Forget {len(got)}', QMessageBox.ButtonRole.DestructiveRole)
+        box.setText('<b>Clear these?</b><ul>' + ''.join(lines) + '</ul>Your mods and downloads are not deleted. '
+                    'Cleared files go to the recycle bin. Single entries (choices, tags, ignored options, favourites) are '
+                    'removed for good.')
+        yes = box.addButton(f'Clear {len(got)}', QMessageBox.ButtonRole.DestructiveRole)
         no = box.addButton('Cancel', QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(no)
         box.exec()
@@ -3476,12 +3491,12 @@ class PatchWatchDialog(QDialog):
         self._stale |= {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS}
         self._fill_memory()
         n = sum(done.values())
-        self.m_note.setText(f'Forgot {n} thing{"s" * (n != 1)}.')
+        self.m_note.setText(f'Done: cleared {n}.')
         if {'tags', 'ignored', 'choices', 'index'} & set(done):
             self._overrides_done = False
             self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo), full='index' in done)
         if bad:
-            QMessageBox.warning(self, 'Forget', 'Couldn\'t clear these, so they\'re still there:\n\n' + '\n'.join(bad[:15]))
+            QMessageBox.warning(self, 'Clear', 'Couldn\'t clear these, so they\'re still there:\n\n' + '\n'.join(bad[:15]))
 
     def _fill_storage(self):
         if self.sview.currentIndex() == 1:

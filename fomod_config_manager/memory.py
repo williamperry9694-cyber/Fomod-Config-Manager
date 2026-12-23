@@ -13,20 +13,18 @@ from .installer import SHARED
 
 # key: (title, what clearing it does, important = your own work, ticked one by one)
 KINDS = {
-    'copies': ('Your copies of config files', 'The plugin\'s own copy and the older versions of each file you edited. The '
-               'files in your mods stay as they are, but you can\'t put your version back any more.', True),
-    'choices': ('Installer choices', 'What you picked in each mod\'s installer. It gets worked out from the mod\'s files at '
-                'the next start, which can be less exact.', True),
-    'changes': ('Backups of changes to mods', 'What Swap, Merge and Install needed patches replaced or removed. The mods stay '
-                'as they are, but Revert change stops working for them.', True),
+    'copies': ('Your copies of config files', 'You can\'t put your version back any more. The files in your mods stay as '
+               'they are.', True),
+    'choices': ('Installer choices', 'It forgets what you picked in that mod\'s installer, and guesses it from the mod\'s '
+                'files at the next start.', True),
+    'changes': ('Backups of changes to mods', 'Revert change stops working for that mod. The mod stays as it is.', True),
     'tags': ('Tags you set', 'The option goes back to the tag the plugin gives it.', True),
     'ignored': ('Ignored options', 'The option can show up as a needed patch again.', True),
-    'expected': ('Files marked as expected', 'The file counts as overridden again in Preferences.', True),
-    'reports': ('Tag reports', 'Tag changes waiting to be reported on GitHub, and ones already sent.', False),
-    'window': ('Window layout and favourites', 'Column widths and starred mods.', False),
-    'index': ('Installer index and last results', 'Nothing is lost: it\'s all read again at the next scan, which takes longer '
-              'that one time.', False),
-    'logs': ('History and logs', 'History, the activity log and the crash log start again from empty.', False),
+    'expected': ('Files marked as expected', 'The file shows as overridden again in Preferences.', True),
+    'reports': ('Tag reports', 'Tag changes you haven\'t reported on GitHub yet won\'t be offered again.', False),
+    'window': ('Window layout and favourites', 'Column widths go back to normal, and mods lose their star.', False),
+    'index': ('Installer index and last results', 'You lose nothing. The next scan just takes longer.', False),
+    'logs': ('History and logs', 'They start again from empty.', False),
 }
 
 

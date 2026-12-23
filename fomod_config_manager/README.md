@@ -433,8 +433,9 @@ config** (physics rows) opens the physics file the game actually uses.
 ### Storage tab: what it remembers
 **Storage → What it remembers** lists everything the plugin has saved: your copies of config files, installer choices,
 backups of changes, tags you set, ignored options, files marked as expected, tag reports, window layout and favourites,
-the installer index, and the history and logs. Tick a group or single lines and press **Forget ticked…**. It says what
-each one does and asks first. Files go to the Windows recycle bin; your mods and downloads aren't touched.
+the installer index, and the history and logs. Tick a line, or a group for everything in it: ticking only marks it, and
+a box shows what you'd lose. **Clear ticked…** asks before it does anything. Your mods and downloads are never deleted.
+Cleared files go to the Windows recycle bin; single entries (choices, tags, ignored options, favourites) are removed for good.
 
 ### Config editor
 Double-click a file (Config files tab, or a file row in Mod checks).
