@@ -1628,10 +1628,12 @@ class FirstColumn(QTreeView):
         h.valueChanged.connect(self.bar.setValue)
         self.bar.valueChanged.connect(h.setValue)
         h.rangeChanged.connect(self._range)
-        self._range(0, 0)
+        for w in (self.bar, self.gap):
+            w.hide()
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
         self._fit_timer.timeout.connect(self._fit)
+        a.valueChanged.connect(lambda _: self._fit_timer.start(0))
         for sig in (self.model().rowsInserted, self.model().rowsRemoved, self.model().modelReset, self.model().dataChanged):
             sig.connect(lambda *_: self._fit_timer.start(0))
 
@@ -1646,22 +1648,64 @@ class FirstColumn(QTreeView):
             l.addWidget(top, 1)
             l.addWidget(under)
             out.append(w)
+        self.panel, self.want = out[0], 260             # want = the width you gave it with the divider
+        self.panel.setMinimumWidth(80)
         return out
+
+    def _panel_width(self, longest):
+        """The panel is never wider than its longest name. A shorter list makes it narrower, a longer one gives it back
+        the width you chose."""
+        sp = self.panel.parentWidget()
+        if not isinstance(sp, QSplitter):
+            return
+        if not getattr(self, '_split', False):
+            self._split = True
+            sp.splitterMoved.connect(self._dragged)
+        self.panel.setMaximumWidth(max(80, longest))
+        i, sizes = sp.indexOf(self.panel), sp.sizes()
+        new = min(max(80, longest), self.want)
+        if sizes[i] and sizes[i] != new and i + 1 < len(sizes):
+            sizes[i + 1] += sizes[i] - new
+            sizes[i] = new
+            sp.setSizes(sizes)
+
+    def _dragged(self, *_):
+        w = self.panel.width()
+        if w < self.panel.maximumWidth() or w > self.want:
+            self.want = w
+
+    def updateGeometries(self):
+        super().updateGeometries()                      # Qt still counts the hidden columns: count only this one
+        self.horizontalScrollBar().setRange(0, max(0, self.header().sectionSize(0) - self.viewport().width()))
 
     def _range(self, lo, hi):
         self.bar.setRange(lo, hi)
         self.bar.setPageStep(max(1, self.viewport().width()))
         self.bar.setSingleStep(20)
-        self.bar.setVisible(hi > lo)
-        self.gap.setVisible(hi > lo)
+        self.bar.setEnabled(hi > lo)
 
     def _fit(self):
-        """As wide as the longest name, and never narrower than the panel."""
+        """Sideways, you can go as far as the longest name you can see right now, no further."""
         f = QFont(self.font())
         f.setBold(True)
         fm, m = QFontMetrics(f), self.model()
-        need = max((fm.horizontalAdvance(str(m.index(r, 0).data() or '')) for r in range(m.rowCount())), default=0) + 20
-        self.header().resizeSection(0, max(need, self.viewport().width()))
+        for c in range(1, m.columnCount()):             # refilling the list brings the other columns back
+            if not self.isColumnHidden(c):
+                self.setColumnHidden(c, True)
+
+        def widest(rows):
+            return max((fm.horizontalAdvance(str(m.index(r, 0).data() or '')) for r in rows), default=0) + 20
+        n = m.rowCount()
+        self._panel_width(max(widest(range(n)), fm.horizontalAdvance('File') + 60) + 2 * self.frameWidth())
+        room = self.viewport().width()
+        # the bar's place is kept while any name in the list is too long, so the rows don't jump as you scroll
+        for w in (self.bar, self.gap):
+            w.setVisible(widest(range(n)) > room)
+        top = self.indexAt(self.viewport().rect().topLeft()).row()
+        end = self.indexAt(self.viewport().rect().bottomLeft()).row()
+        seen = range(max(0, top), (end if end >= 0 else n - 1) + 1)
+        self.header().resizeSection(0, max(widest(seen), room))
+        self.updateGeometries()
 
     def resizeEvent(self, ev):
         super().resizeEvent(ev)
@@ -2393,9 +2437,14 @@ class PatchWatchDialog(QDialog):
         self.configs.itemEntered.connect(self._cfg_hover)
         self.cfiles = FirstColumn(self.configs)             # the File column, in its own panel
         self.cfiles.doubleClicked.connect(lambda ix: self._cfg_double(self.configs.itemFromIndex(ix), 0))
+        self.cfsplit = QSplitter(Qt.Orientation.Horizontal)  # its own splitter: the mod list keeps its width
         for w in self.cfiles.panels():
-            csplit.addWidget(w)
-        csplit.setSizes([280, 260, 760])
+            self.cfsplit.addWidget(w)
+        self.cfsplit.setStretchFactor(0, 0)
+        self.cfsplit.setStretchFactor(1, 1)
+        self.cfsplit.setSizes([260, 760])
+        csplit.addWidget(self.cfsplit)
+        csplit.setSizes([280, 1020])
         self.cview = QTabBar()
         self.cview.setDrawBase(False)
         self.cview.setExpanding(False)
