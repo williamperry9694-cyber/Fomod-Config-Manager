@@ -320,8 +320,9 @@ Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by agl
 <details>
 <summary><b>Thanks to everyone who suggested ideas and reported bugs</b> (click to open)</summary>
 
-> [!IMPORTANT]
-> **Found a bug? Please report it on [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).** That's where I'd prefer to get bug reports, so none of them get lost in the comments.
+### 🐞 Found a bug? Please report it on [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues)
+
+That's where I'd prefer to get bug reports, so none of them get lost in the comments.
 
 - **Andyg65**: the FOMOD badge and filter idea
 - **IAmJustANeromalHuman**: asking for a way to make your own FOMODs
