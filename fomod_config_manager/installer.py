@@ -7,6 +7,7 @@ everything to Fomod & Config Manager's history.
 import html
 import json
 import os
+import re
 import threading
 
 import mobase
@@ -26,7 +27,18 @@ CHIPS = {
     'patch': ('Patch ✓', '#3c9a4a', '#ffffff', 'A patch for a mod you have, selected.'),
     'wait': ('Not needed yet', '#6b6b6b', '#ffffff', 'A patch for a mod you don\'t have (or haven\'t enabled).'),
     'skip': ('Skipped', '#4a90d9', '#ffffff', 'On your Fomod & Config Manager ignore list.'),
+    'alt': ('Other one picked', '#6b6b6b', '#ffffff', 'A patch for a mod you have, but this group allows only one '
+            'pick and another option is picked, so this one isn\'t needed.'),
 }
+VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits?|armou?rs?|cloth|body|bodies|'
+                    r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
+                    r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
+DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
+DOT_LEGEND = [('patch', 'patch needed (!)', 'A patch for a mod you have isn\'t ticked on this page'),
+              ('done', 'patches ticked', 'Every patch on this page for mods you have is ticked'),
+              ('look', 'looks', 'Choices about how things look: textures, outfits, body, colours…'),
+              ('option', 'options', 'Other choices: settings, versions, features'),
+              ('plain', 'nothing to choose', 'Nothing on this page needs a decision')]
 TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'not usable',
              fm.COULD_BE_USABLE: 'may not work'}
 FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none', 'SelectAny': 'pick any',
@@ -258,6 +270,12 @@ class InstallerDialog(QDialog):
         self.dot_box.setSpacing(3)
         sl.addLayout(self.dot_box)
         sl.addStretch()
+        leg = QLabel('   '.join(f'<span style="color:{DOT_COLOURS[k]}; font-size:11pt">●</span> {t}'
+                                   for k, t, _tip in DOT_LEGEND) + '   <span style="color:#9a9a9a">○ not visited yet</span>')
+        leg.setToolTip('Page dot colours:\n' + '\n'.join(f'• {t}: {tip}' for k, t, tip in DOT_LEGEND)
+                       + '\n• Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
+                         'Click a dot to go to that page.')
+        sl.addWidget(leg)
         lay.addLayout(sl)
         self._dot_timer = QTimer(self)
         self._dot_timer.setSingleShot(True)
@@ -380,6 +398,7 @@ class InstallerDialog(QDialog):
         page = QWidget()
         pl = QVBoxLayout(page)
         self._buttons = {}
+        self._chips = {}
         self._hovers = []
         first = None
         for gi, g in enumerate(st.groups):
@@ -415,14 +434,19 @@ class InstallerDialog(QDialog):
                                  + 'Hover to see what it needs, installs and conflicts with on the right.')
                 b.toggled.connect(lambda on, gi=gi, name=p.name, single=single: self._set(i, gi, name, on, single))
                 row.addWidget(b)
-                if ty in TYPE_NOTE and ty != fm.REQUIRED:
-                    n = QLabel(f'<i>({TYPE_NOTE[ty]})</i>')
+                if ty in TYPE_NOTE and (ty != fm.REQUIRED or g.type != 'SelectAll'):
+                    n = QLabel(f'<i>({"required by the installer" if ty == fm.REQUIRED else TYPE_NOTE[ty]})</i>')
+                    if ty == fm.REQUIRED:
+                        n.setToolTip('The installer itself makes this option required, so it is always '
+                                     'picked and greyed out.')
+                        b.setToolTip('Required by the installer: always picked.')
                     row.addWidget(n)
                 ck = self._chip_key(i, gi, p)
                 if ck:
                     c = chip_label(ck)
                     row.addWidget(c)
                     b.setProperty('pw_chip', ck)
+                    self._chips[(gi, p.name)] = c
                 if prevl is not None and p.name.lower() in prevl:
                     b.setProperty('pwprev', '1')
                     b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
@@ -465,8 +489,27 @@ class InstallerDialog(QDialog):
             cur.append(name)
         elif not on and name in cur:
             cur.remove(name)
+        self._update_chips(i, gi)
         self._update_note()
         self._dot_timer.start(150)
+
+    def _update_chips(self, i, gi):
+        """Picking an option changes its group's chips (Needs patch → Patch ✓ / Other one picked)."""
+        for p in self.m.steps[i].groups[gi].plugins:
+            c = getattr(self, '_chips', {}).get((gi, p.name))
+            b = self._buttons.get((gi, p.name))
+            if c is None or b is None:
+                continue
+            ck = self._chip_key(i, gi, p)
+            if not ck or ck == c.property('pwchip'):
+                continue
+            label, bg, fg, tip = CHIPS[ck]
+            c.setText(label)
+            c.setToolTip(tip)
+            c.setProperty('pwchip', ck)
+            c.style().unpolish(c)
+            c.style().polish(c)
+            b.setProperty('pw_chip', ck)
 
     def _deps(self, i, gi, p):
         d = p.file_deps()
@@ -485,6 +528,15 @@ class InstallerDialog(QDialog):
                 and d.lower() not in engine.BASE_PLUGINS
                 and not engine.same_family(self.ctx['name'], d, origin(d))]
         return got
+
+    def _visual(self, i, gi, p):
+        """For the page dots: is this a choice about how things look?"""
+        st, g = self.m.steps[i], self.m.steps[i].groups[gi]
+        if VISUAL.search(f'{st.name} {g.name} {p.name}'):
+            return True
+        srcs = [o.source.lower().replace('\\', '/') for o in p.files]
+        return bool(srcs) and all(x.endswith(('.dds', '.nif', '.png', '.tga')) or '/textures' in x
+                                  or x.startswith(('textures', 'meshes')) or '/meshes' in x for x in srcs)
 
     def _is_look(self, i, gi, p):
         key = (i, gi, p.name)
@@ -507,7 +559,13 @@ class InstallerDialog(QDialog):
             return 'skip'
         if all(self.s.env.plugin_state(d) == 'Active' for d in deps):
             sel = self.s.sel if sel is None else sel
-            return 'patch' if p.name in sel.get((i, gi), []) else 'need'
+            picked = sel.get((i, gi), [])
+            if p.name in picked:
+                return 'patch'
+            g = self.m.steps[i].groups[gi]
+            if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and picked:
+                return 'alt'                 # pick-one group: another option is picked
+            return 'need'
         return 'wait'
 
     # ---------------------------------------------------------------- page dots
@@ -520,30 +578,36 @@ class InstallerDialog(QDialog):
             types = self.s.types(i)
         except Exception:
             types = {}
-        patches = need = choices = 0
+        patches = need = choices = looks = 0
         for gi, g in enumerate(st.groups):
-            ch = 0
+            ch = lk = 0
             for p in g.plugins:
                 if types.get((gi, p.name)) == fm.NOT_USABLE:
                     continue
                 ck = self._chip_key(i, gi, p, sel)
-                if ck in ('need', 'patch'):
-                    patches += 1
+                if ck in ('need', 'patch', 'alt'):
+                    patches += ck != 'alt'
                     need += ck == 'need'
                 elif ck is None and g.type != 'SelectAll' and types.get((gi, p.name)) != fm.REQUIRED \
                         and not engine.PATCHY.search(p.name):
                     ch += 1
+                    lk += bool(self._visual(i, gi, p))
             if ch >= 2 or (ch and g.type not in ('SelectExactlyOne', 'SelectAtMostOne')) or \
                     (ch and g.type == 'SelectAtMostOne'):
                 choices += ch
+                looks += lk
         name = st.name or 'Page'
         if need:                         # yellow only while a patch for a mod you have isn't ticked
             tip = f'{name}: {need} of {patches} patch{"es" * (patches != 1)} for mods you have not ticked'
             return 'patch', tip, need
         done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
+        if looks:
+            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} about how things look{done}', 0
         if choices:
-            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} for you to make{done}', 0
-        return 'plain', f'{name}{done}', 0
+            return 'option', f'{name}: {choices} option{"s" * (choices != 1)} to choose (settings, versions…){done}', 0
+        if patches:
+            return 'done', f'{name}{done}', 0
+        return 'plain', f'{name}: nothing to choose', 0
 
     def _refresh_dots(self):
         box = self.dot_box
@@ -556,7 +620,7 @@ class InstallerDialog(QDialog):
         summary = self.stack.currentIndex() == 1
         if not summary:
             self.order = self.s.visible_steps()
-        colours = {'patch': '#d4a017', 'look': '#4a90d9', 'plain': '#9a9a9a'}
+        colours = DOT_COLOURS
         for k, i in enumerate(self.order + [None]):
             cur = (k == len(self.order)) if summary else (i is not None and k == self.pos)
             if i is None:

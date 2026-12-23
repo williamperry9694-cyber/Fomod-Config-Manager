@@ -109,11 +109,14 @@ recommended**: it reads big solid `.7z` files much faster.
   (✔ / ✘ for each plugin), what it **installs**, and **conflicts** with your other
   mods (and which one wins).
 - **Blocks next to options:** 🟨 **Needs patch** (you have the mod, not selected) ·
-  🟩 **Patch ✓** (selected) · ⬜ **Not needed yet** · 🔷 **Skipped** (ignore list).
-  Notes like *(recommended)*, *(required)*, *(not usable)* come from the installer.
+  🟩 **Patch ✓** (selected) · ⬜ **Not needed yet** · 🔷 **Skipped** (ignore list) ·
+  ⬜ **Other one picked** (a pick-one group where another option is already picked, so this patch isn't needed).
+  Notes like *(recommended)*, *(required by the installer)*, *(not usable)* come from the installer; a required option is always picked and greyed out.
 - **Page dots** next to the step name: click one to jump to that page (the last one, after the bar,
-  is the summary). 🟡 **Yellow** = the page has a patch for a mod you have that isn't ticked yet (shown with a **!**; once
-  every patch on it is ticked the dot stops being yellow), 🔵 **blue** = your own choices (looks, versions, options), grey = everything else.
+  is the summary). A legend next to the dots says what each colour means:
+  🟡 **patch needed** (with a **!**: a patch for a mod you have isn't ticked) · 🟢 **patches ticked** ·
+  🔵 **looks** (textures, outfits, body, colours…) · **teal = options** (settings, versions, features) ·
+  grey = **nothing to choose**.
   Filled = pages you've seen. Jumping ahead fills in each page on the way and stops at one that
   still needs a pick. Hover a dot for what's on that page.
 - **Purple** text with a **↺ last time** tag marks what you picked last time. On a reinstall your previous choices are
