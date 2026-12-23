@@ -385,6 +385,8 @@ config** (physics rows) opens the physics file the game actually uses.
   stays against the border (no sideways scrolling). A column can't shrink below
   what its status blocks/buttons need.
 - **Resizing the window** stretches the wide text columns; narrow ones keep their width.
+- **Dragging a column edge** pushes the columns on that side together, starting at the far end: the last one shrinks to its
+  own name first, then the next one in.
 - Widths are remembered (as proportions) in `ui - <instance>.json`.
   Right-click a header → **Fit columns to contents** to reset.
 
@@ -393,6 +395,9 @@ config** (physics rows) opens the physics file the game actually uses.
 
 - **Two views**, above the lists: **All files** (listed by mod) and **Current projects**: only the files you've edited,
   from every mod together, the last one you worked on first. Files you edited are blue with a ✎ in both.
+  In **All files** they're at the top of their mod, and mods with edited files come right below your favourites.
+- **The File column has its own panel.** The mouse wheel over it goes sideways, to read long names; over the other columns
+  it scrolls the files up and down.
 - **Your copy:** the plugin always keeps its own copy of your version of every file you edit (in the editor, or with
   *Open in external program*: what you save there within a day counts as yours). The **Your copy** column says **In use**,
   **Replaced** (an update or another program changed the file) or **Missing** (the file is gone from the mod).

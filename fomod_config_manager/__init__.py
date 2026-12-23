@@ -18,9 +18,9 @@ from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                             QMenu, QMessageBox, QPushButton, QRadioButton, QSizePolicy, QSplitter, QStyle, QStyledItemDelegate,
+                             QMenu, QMessageBox, QPushButton, QRadioButton, QScrollBar, QSizePolicy, QSplitter, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
-                             QTabBar, QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
+                             QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
 from . import crashlog
@@ -1526,6 +1526,8 @@ USED_BY_STYLE = {
     'Skeleton': ('Skeleton', '#6d7f3a', '#ffffff', 'A skeleton (.nif / .hkx) that every animated body loads.'),
     'Animations': ('Animations', '#2f8a7a', '#ffffff', 'Animation files (.hkx), read through the animation engine.'),
 }
+EDITED_BLUE = QColor(58, 134, 224, 90)       # config files you edited, and the mods they're in
+EDITED_ROLE = Qt.ItemDataRole.UserRole + 78
 COPY_CHIP = {'same': ('In use', '#3c9a4a', '#ffffff', 'Your version is the one in the mod. The plugin keeps its own copy too.'),
              'changed': ('Replaced', '#c0392b', '#ffffff', 'The file isn\'t your version any more (a mod update or another '
                          'program changed it).\nThe plugin still has your copy: "Put my copy back".'),
@@ -1578,6 +1580,99 @@ class ChipDelegate(QStyledItemDelegate):
             s.setWidth(max(s.width(), w))
             s.setHeight(max(s.height(), fm.height() + 8))
         return s
+
+
+class TallRow(QStyledItemDelegate):
+    """Rows as tall as a row with a status block, so two lists side by side always line up."""
+
+    def sizeHint(self, option, index):
+        s = super().sizeHint(option, index)
+        f = QFont(option.font)
+        f.setBold(True)
+        s.setHeight(max(s.height(), QFontMetrics(f).height() + 8))
+        return s
+
+
+class FirstColumn(QTreeView):
+    """A table's first column in its own panel: same rows, same selection, and it follows the table up and down.
+    The mouse wheel here goes sideways, to read long names; over the table it goes up and down."""
+
+    def __init__(self, t):
+        super().__init__()
+        self.t = t
+        self.setRootIsDecorated(False)
+        self.setUniformRowHeights(True)
+        self.setSelectionMode(t.selectionMode())
+        self.setModel(t.model())
+        self.setSelectionModel(t.selectionModel())
+        for c in range(t.columnCount()):
+            self.setColumnHidden(c, c != 0)
+        self.header().setStretchLastSection(False)
+        self.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setTextElideMode(Qt.TextElideMode.ElideNone)
+        self.setAutoScroll(False)                       # clicking a long name doesn't shove the list sideways
+        t.setColumnHidden(0, True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setItemDelegate(TallRow(self))
+        t.setItemDelegate(TallRow(t))
+        a, b = self.verticalScrollBar(), t.verticalScrollBar()
+        a.valueChanged.connect(b.setValue)
+        b.valueChanged.connect(a.setValue)
+        b.rangeChanged.connect(lambda *_: a.setValue(b.value()))
+        # the sideways bar sits under the panel, with an equal gap under the table, so the rows stay level
+        self.bar, self.gap = QScrollBar(Qt.Orientation.Horizontal), QWidget()
+        self.gap.setFixedHeight(self.bar.sizeHint().height())
+        h = self.horizontalScrollBar()
+        h.valueChanged.connect(self.bar.setValue)
+        self.bar.valueChanged.connect(h.setValue)
+        h.rangeChanged.connect(self._range)
+        self._range(0, 0)
+        self._fit_timer = QTimer(self)
+        self._fit_timer.setSingleShot(True)
+        self._fit_timer.timeout.connect(self._fit)
+        for sig in (self.model().rowsInserted, self.model().rowsRemoved, self.model().modelReset, self.model().dataChanged):
+            sig.connect(lambda *_: self._fit_timer.start(0))
+
+    def panels(self):
+        """The two halves to put side by side."""
+        out = []
+        for top, under in ((self, self.bar), (self.t, self.gap)):
+            w = QWidget()
+            l = QVBoxLayout(w)
+            l.setContentsMargins(0, 0, 0, 0)
+            l.setSpacing(0)
+            l.addWidget(top, 1)
+            l.addWidget(under)
+            out.append(w)
+        return out
+
+    def _range(self, lo, hi):
+        self.bar.setRange(lo, hi)
+        self.bar.setPageStep(max(1, self.viewport().width()))
+        self.bar.setSingleStep(20)
+        self.bar.setVisible(hi > lo)
+        self.gap.setVisible(hi > lo)
+
+    def _fit(self):
+        """As wide as the longest name, and never narrower than the panel."""
+        f = QFont(self.font())
+        f.setBold(True)
+        fm, m = QFontMetrics(f), self.model()
+        need = max((fm.horizontalAdvance(str(m.index(r, 0).data() or '')) for r in range(m.rowCount())), default=0) + 20
+        self.header().resizeSection(0, max(need, self.viewport().width()))
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self._fit_timer.start(0)
+
+    def wheelEvent(self, ev):
+        d = ev.angleDelta()
+        step = d.x() or d.y()
+        h = self.horizontalScrollBar()
+        h.setValue(h.value() - step * 60 // 120)
+        ev.accept()                                     # never on to the page or the table
 
 
 def _item_key(it):
@@ -1650,7 +1745,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -1661,6 +1756,8 @@ UI_SAVE = [None]          # set by the plugin: function that writes UI_STATE
 def _col_min(t, i):
     """A column never gets narrower than its own name. (The per-table widths given to make_tree are only
     the starting widths for status blocks; you can drag those narrower too.)"""
+    if t.isColumnHidden(i):
+        return 0
     h = t.header()
     name = t.headerItem().text(i) if t.headerItem() is not None else ''
     return max(h.minimumSectionSize(), h.fontMetrics().horizontalAdvance(name) + 18)
@@ -1696,12 +1793,24 @@ def _share(t, widths, cols, delta):
     return left
 
 
+def _push(t, widths, cols, room):
+    """Take `room` pixels from `cols` one after another: the first one down to its name, then the next.
+    Returns what couldn't be taken."""
+    for c in cols:
+        give = min(room, max(0, widths[c] - _col_min(t, c)))
+        widths[c] -= give
+        room -= give
+        if room <= 0:
+            break
+    return room
+
+
 def _apply(t, widths):
     """Set all widths so they add up exactly to the visible width (right edge anchored)."""
     h = t.header()
     total = t.viewport().width()
     n = len(widths)
-    widths = [max(_col_min(t, i), int(w)) for i, w in enumerate(widths)]
+    widths = [0 if t.isColumnHidden(i) else max(_col_min(t, i), int(w)) for i, w in enumerate(widths)]
     diff = total - sum(widths)
     if diff:
         rest = _share(t, widths, list(t._pw_stretch) or [n - 1], diff)
@@ -1760,8 +1869,8 @@ def _save_props(t):
 
 
 def _col_moved(t, i, old, new):
-    """Drag an edge and the columns on the side you drag towards all give a little, in proportion to their
-    width, never narrower than their own name. The table's right edge stays put.
+    """Drag an edge and it pushes the columns on that side together, starting at the far end: the last one shrinks
+    down to its own name, then the next one in, and so on. The table's right edge stays put.
     Worked out from the widths when the drag started (Qt reports start width + mouse distance), so
     each step is exactly as far as the mouse moved."""
     if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
@@ -1785,14 +1894,11 @@ def _col_moved(t, i, old, new):
         widths = list(base)
         d = new - base[i]
         if d >= 0:
-            # dragged right: this column grows, every column to the right gives a little
-            rest = _share(t, widths, list(range(i + 1, n)), -d)
-            widths[i] = base[i] + d + rest           # rest < 0: they were all down to their name
+            # dragged right: this column grows, the right-most column makes room first
+            widths[i] = base[i] + d - _push(t, widths, range(n - 1, i, -1), d)
         else:
-            # dragged left: every column to the left (this one included) gives a little,
-            # the column just right of the edge gets the room
-            rest = _share(t, widths, list(range(0, i + 1)), d)
-            widths[i + 1] += -d + rest
+            # dragged left: the left-most column makes room first, the one right of the edge gets it
+            widths[i + 1] += -d - _push(t, widths, range(0, i + 1), -d)
         for c in range(n):
             if h.sectionSize(c) != widths[c]:
                 h.resizeSection(c, widths[c])
@@ -2218,7 +2324,7 @@ class PatchWatchDialog(QDialog):
                                   '<span style="color:#e07b1a"><b>orange</b></span> lose (another mod\'s copy replaces '
                                   'them): the <b>Conflict</b> column names the other half. Double-click a file to edit '
                                   'it: the original is backed up first and every version is kept. Files you edited are '
-                                  '<span style="color:#5a9ae6"><b>blue</b></span> and gathered under <b>Current '
+                                  '<span style="color:#5a9ae6"><b>blue</b></span>, at the top, and gathered under <b>Current '
                                   'projects</b>.'))
         row = QHBoxLayout()
         row.addWidget(QLabel('Search:'))
@@ -2274,7 +2380,7 @@ class PatchWatchDialog(QDialog):
         csplit.addWidget(self.cmods)
         self.configs = make_tree(['File', 'Location', 'Type', 'Conflict', 'Affects', 'In mod', 'Last edited',
                                   'Your copy'], chip_cols=(7,),
-                                 stretch=(0, 1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110, 7: 90})
+                                 stretch=(1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110, 7: 90})
         self.configs.setRootIsDecorated(False)
         self.configs.itemDoubleClicked.connect(self._cfg_double)
         self.configs.itemClicked.connect(self._cfg_clicked)
@@ -2282,8 +2388,11 @@ class PatchWatchDialog(QDialog):
         self.configs.itemSelectionChanged.connect(self._cfg_buttons)
         self.configs.setMouseTracking(True)
         self.configs.itemEntered.connect(self._cfg_hover)
-        csplit.addWidget(self.configs)
-        csplit.setSizes([300, 900])
+        self.cfiles = FirstColumn(self.configs)             # the File column, in its own panel
+        self.cfiles.doubleClicked.connect(lambda ix: self._cfg_double(self.configs.itemFromIndex(ix), 0))
+        for w in self.cfiles.panels():
+            csplit.addWidget(w)
+        csplit.setSizes([280, 260, 760])
         self.cview = QTabBar()
         self.cview.setDrawBase(False)
         self.cview.setExpanding(False)
@@ -4269,7 +4378,10 @@ class PatchWatchDialog(QDialog):
         t.clear()
         sel = None
         favs = set(UI_STATE.setdefault('favorites', []))
-        for k in sorted(groups, key=lambda x: (x not in favs, x.lower())):      # favourites first
+        mine = {os.path.normcase(r['path']) for r in self._cfg_projects(search=False)}
+        worked = {k for k, rs in groups.items() if any(os.path.normcase(r['path']) in mine for r in rs)}
+        # favourites first, then mods with files you edited, then the rest
+        for k in sorted(groups, key=lambda x: (x not in favs, x not in worked, x.lower())):
             rs = groups[k]
             lose = any(r.get('conflict') and not r['conflict']['wins'] and r['mod'] == k for r in rs)
             win = any(r.get('conflict') and r['conflict']['wins'] and r['mod'] == k for r in rs)
@@ -4284,6 +4396,11 @@ class PatchWatchDialog(QDialog):
                 f = QFont(it.font(1))
                 f.setBold(True)
                 it.setFont(1, f)
+            if k in worked:
+                for col in range(t.columnCount()):
+                    it.setBackground(col, QBrush(EDITED_BLUE))
+                it.setData(0, EDITED_ROLE, True)
+                it.setToolTip(1, f'{k}\nHas files you edited, so it\'s kept near the top')
             if lose:
                 it.setForeground(3, QBrush(QColor('#e07b1a')))
                 it.setToolTip(3, 'Has a config file that another mod\'s copy replaces')
@@ -4454,7 +4571,6 @@ class PatchWatchDialog(QDialog):
             cr = self._cfg_current()
             keep_file = cr['path'] if cr else None       # keep the selection when the list refreshes
         GREEN, ORANGE = QColor(60, 154, 74, 70), QColor(224, 123, 26, 80)
-        BLUE = QColor(58, 134, 224, 90)
         with bulk(self.configs):
             t = self.configs
             t.clear()
@@ -4476,8 +4592,8 @@ class PatchWatchDialog(QDialog):
                     state[id(r)] = 'none'
                 edited[id(r)] = (bk.master() or idx[-1])['time']
             order = sorted(rows, key=lambda r: (r.get('section') != 'Settings', r['rel'].lower()))
-            if projects:                                    # what you worked on last comes first
-                order = sorted((r for r in order if id(r) in edited), key=lambda r: edited[id(r)], reverse=True)
+            mine = sorted((r for r in order if id(r) in edited), key=lambda r: edited[id(r)], reverse=True)
+            order = mine if projects else mine + [r for r in order if id(r) not in edited]      # last edited on top
             self._cfg_state = {os.path.normcase(r['path']): state[id(r)] for r in rows if id(r) in state}
             for r in order:
                 when = edited.get(id(r))
@@ -4514,11 +4630,11 @@ class PatchWatchDialog(QDialog):
                     set_chip(it, 7, COPY_CHIP[state[id(r)]])
                     it.setText(0, '✎ ' + it.text(0))
                     for col in ((0, 6, 7) if c else range(8)):      # a conflict keeps its own colour in between
-                        it.setBackground(col, QBrush(BLUE))
+                        it.setBackground(col, QBrush(EDITED_BLUE))
                     f = QFont(it.font(0))
                     f.setBold(True)
                     it.setFont(0, f)
-                    note = f'You edited this file (last: {when}), so it\'s in Current projects.'
+                    note = f'You edited this file (last: {when}), so it\'s at the top, and in Current projects.'
                     it.setToolTip(0, f'{note}\n{r["path"]}')
                     it.setToolTip(6, note)
                 t.addTopLevelItem(it)
@@ -4547,12 +4663,13 @@ class PatchWatchDialog(QDialog):
         t = self.cmods
         for it in getattr(self, '_cfg_marked', []):
             try:
+                was = QBrush(EDITED_BLUE) if it.data(0, EDITED_ROLE) else None
                 for col in range(t.columnCount()):
-                    it.setData(col, Qt.ItemDataRole.BackgroundRole, None)
+                    it.setData(col, Qt.ItemDataRole.BackgroundRole, was)
                 f = QFont(it.font(1))
                 f.setBold(it.data(1, Qt.ItemDataRole.UserRole + 77) or False)
                 it.setFont(1, f)
-                it.setToolTip(1, it.data(0, MOD_ROLE))
+                it.setToolTip(1, it.data(0, MOD_ROLE) + ('\nHas files you edited, so it\'s kept near the top' if was else ''))
             except RuntimeError:
                 pass
         self._cfg_marked = []
