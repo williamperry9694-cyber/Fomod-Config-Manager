@@ -147,6 +147,16 @@ Everything you chose is logged in the history, e.g.
 
 ---
 
+### Your own call, and reporting wrong tags
+
+- **Right-click any option** (in the installer, the FOMODs tab or All patch options):
+  **Not a patch (remember)** hides *Needs patch* for it; **This is a patch I need (remember)** does the opposite;
+  **Let the plugin decide again** forgets your call. Your calls are saved in `patch overrides.json` and show in the history.
+- **Report a wrong tag on GitHub…** (same menu) opens a new GitHub issue with the mod, page, option, requirements and
+  description filled in (also copied to the clipboard).
+- **Report an issue…** (main window and installer) opens a GitHub issue with your version and what you were looking at.
+- Please send all reports to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
+
 ## Using it
 
 ### Layout (every tab)
