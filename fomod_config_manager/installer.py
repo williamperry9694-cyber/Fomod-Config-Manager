@@ -410,6 +410,35 @@ class FlowLayout(QLayout):
         return y + line - rect.y()
 
 
+class _FitImage(QLabel):
+    """Shows the whole picture, scaled down (never cropped) to whatever space the panel gives it."""
+    def __init__(self):
+        super().__init__()
+        self._src = QPixmap()
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    def set_source(self, px):
+        self._src = px
+        self._fit()
+
+    def clear(self):
+        self._src = QPixmap()
+        super().clear()
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self._fit()
+
+    def _fit(self):
+        if self._src.isNull() or self.width() < 2 or self.height() < 2:
+            return
+        w = min(self.width(), self._src.width() * 2)
+        h = min(self.height(), self._src.height() * 2)
+        self.setPixmap(self._src.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio,
+                                        Qt.TransformationMode.SmoothTransformation))
+
+
 class _Dot(QLabel):
     """A clickable page dot. A label, not a button: themes give buttons minimum sizes and
     default-button frames that squash a small round dot."""
@@ -480,13 +509,19 @@ class InstallerDialog(QDialog):
         head.addLayout(tl, 1)
         self.prev_note = QLabel()
         self.prev_note.setWordWrap(True)
-        head.addWidget(self.prev_note, 1)
-        lay.addLayout(head)
+        self._top = QHBoxLayout()
+        self._lcol = QVBoxLayout()
+        self._lcol.addLayout(head)
+        self._rcol = QVBoxLayout()
+        self._rcol.addWidget(self.prev_note)
+        self._top.addLayout(self._lcol, 1)
+        self._top.addLayout(self._rcol, 1)
+        lay.addLayout(self._top)
 
         self.step_label = QLabel()
         self.step_label.setWordWrap(True)
         self.step_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        lay.addWidget(self.step_label)
+        self._lcol.addWidget(self.step_label)
         sl = QVBoxLayout()
         dotw = QWidget()
         self.dot_box = FlowLayout(dotw, 3)
@@ -496,9 +531,7 @@ class InstallerDialog(QDialog):
         self._qs = QSettings('Fomod and Config Manager', 'installer')
         top = QWidget()
         tl_ = FlowLayout(top, 10)
-        self.key_btn = QPushButton()
-        self.key_btn.setFlat(True)
-        self.key_btn.setStyleSheet('QPushButton { color: #bbbbbb; text-align: left; padding: 0px 4px; }')
+        self.key_btn = QLabel()
         self.key_btn.setToolTip('Show or hide the tag key')
         x = QLabel('<span style="color:#9a9a9a">○ hollow dot = not visited yet</span>')
         x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
@@ -529,27 +562,34 @@ class InstallerDialog(QDialog):
                     if fam == k:
                         c = chip_label(kk)
                         c.setToolTip(tt)
+                        c.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
                         cl.addWidget(c)
                 cl.addSpacing(6)
             cl.addStretch()
             legl.addWidget(col)
         legl.addStretch()
+        legw.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.key_box = legw
+        self._rcol.addWidget(self.key_btn)       # under "Restored your previous choices", above the image
+        self._rcol.addWidget(legw)
+        self._rcol.addStretch()
 
         def show_key(on):
             legw.setVisible(on)
-            self.key_btn.setText(('▾ ' if on else '▸ ') + 'Tag key')
+            self.key_btn.setText(f'<a href="#" style="color:#bbbbbb; text-decoration:none">'
+                                 f'{"▾" if on else "▸"} Tag key</a>')
             try:
                 self._qs.setValue('show_key', on)
             except Exception:
                 pass
-        self.key_btn.clicked.connect(lambda: show_key(not legw.isVisible()))
+        self.key_btn.linkActivated.connect(lambda _l: show_key(not legw.isVisible()))
         try:
             on = str(self._qs.value('show_key', True)).lower() not in ('false', '0')
         except Exception:
             on = True
         show_key(on)
-        lay.addLayout(sl)
+        self._lcol.addLayout(sl)
+        self._lcol.addStretch()
         self._dot_timer = QTimer(self)
         self._dot_timer.setSingleShot(True)
         self._dot_timer.timeout.connect(self._refresh_dots)
@@ -569,15 +609,12 @@ class InstallerDialog(QDialog):
         split.addWidget(self.stack)
         right = QWidget()
         rl = QVBoxLayout(right)
-        rl.addWidget(self.key_btn)            # tag key above the mod's image
-        rl.addWidget(self.key_box)
-        self.p_img = QLabel()
-        self.p_img.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.p_img = _FitImage()
         self.p_img.setMinimumHeight(120)
         rl.addWidget(self.p_img, 3)
         self.p_text = QTextBrowser()
         rl.addWidget(self.p_text, 2)
-        right.setMinimumWidth(max(300, self.key_box.sizeHint().width() + 20))
+        right.setMinimumWidth(300)
         split.addWidget(right)
         split.setSizes([620, 500])
         lay.addWidget(split, 1)
@@ -644,16 +681,21 @@ class InstallerDialog(QDialog):
 
     # ---------------------------------------------------------------- pictures
     def _set_pix(self, label, path, h):
+        if isinstance(label, _FitImage):
+            h = 0                                  # full size: the label scales it to fit
         key = ((path or '').lower(), h)
         px = self._pix.get(key)
         if px is None:
             f = self.images.get(key[0])
             px = QPixmap(f) if f and os.path.exists(f) else QPixmap()
-            if not px.isNull():
+            if not px.isNull() and h:
                 px = px.scaledToHeight(h, Qt.TransformationMode.SmoothTransformation)
             self._pix[key] = px
         if not px.isNull():
-            label.setPixmap(px)
+            if isinstance(label, _FitImage):
+                label.set_source(px)
+            else:
+                label.setPixmap(px)
             return True
         label.clear()
         return False
