@@ -747,7 +747,6 @@ class Scanner:
 
     def scan(self, ctx):
         ign = self.store.ignores()
-        fpdb = {}
         rows, problems = [], []
         walked0, n_meta = self.walked, 0
         self.fomods = {}          # every enabled mod installed through a FOMOD: mod -> archive
@@ -772,18 +771,6 @@ class Scanner:
                         self.fomods[mod] = arch
             if meta['choices'] or mod in self.records:
                 self.fomods.setdefault(mod, arch)
-            # FOMOD Plus's own record adds plugin-master conditions the XML may not state
-            seen = {(o['group'].lower(), o['option'].lower()) for o in options}
-            for o in fpdb.get(mod.lower(), []):
-                k = (o['group'].lower(), o['option'].lower())
-                if k not in seen:
-                    options.append(o)
-                else:
-                    for oo in options:   # merge masters into existing entry
-                        if (oo['group'].lower(), oo['option'].lower()) == k:
-                            oo['deps'] = sorted(set(oo['deps']) | set(o['deps']))
-                            oo.setdefault('dests', [])
-                            oo['dests'] = sorted(set(oo['dests']) | set(o['dests']))
             ch = meta['choices']
             if mod in self.records:               # saved this session, meta.ini may not be written yet
                 ch = parse_record(self.records[mod])

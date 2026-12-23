@@ -16,7 +16,7 @@ Fomod & Config Manager is a **FOMOD installer and patch manager** for MO2:
 - It **checks mods** for missing masters, wrong-version SKSE DLLs and misplaced KID files.
 - It keeps a **readable history** of everything.
 
-Written from the public FOMOD format. It doesn't need FOMOD Plus (uninstall it).
+Written from scratch from the public FOMOD format.
 
 ---
 
@@ -60,11 +60,7 @@ installing anything).
 ## Installation
 
 1. **Close Mod Organizer 2.**
-2. **Uninstall FOMOD Plus** if you have it: delete its files from the instance's
-   `plugins` folder (`fomod_plus_installer.dll`, `fomod_plus_scanner.dll`, and its
-   folder if present). Fomod & Config Manager replaces it. Its old saved data in `meta.ini`
-   is simply ignored.
-3. Copy the **`fomod_config_manager`** folder into the instance's **`plugins`** folder:
+2. Copy the **`fomod_config_manager`** folder into the instance's **`plugins`** folder:
    ```
    <MO2 instance>\plugins\fomod_config_manager\__init__.py
    <MO2 instance>\plugins\fomod_config_manager\engine.py
@@ -76,10 +72,10 @@ installing anything).
    Repeat for every instance you use. Each instance loads its own plugins.
    (Or unzip **Fomod and Config Manager 2.0.zip** into the instance folder: it contains
    `plugins\fomod_config_manager\`.)
-4. Start MO2. You get two things:
+3. Start MO2. You get two things:
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.
    - **Fomod & Config Manager Installer**: opens by itself whenever you install a FOMOD mod.
-5. **First start takes longer** (up to a minute or two on a big list). Fomod & Config Manager
+4. **First start takes longer** (up to a minute or two on a big list). Fomod & Config Manager
    reads every FOMOD download once and works out the choices of the mods you
    already have. The **History** tab then shows *"Saved FOMOD choices for
    existing mods"*. After that, starts are quick (everything is cached).
@@ -381,7 +377,7 @@ installer). Delete a line to un-ignore.
 
 ---
 
-## Renamed (Patch Watch → Fomod & Config Manager → Fomod & Config Manager)
+## Renamed (Patch Watch → FOMOD Manager → Fomod & Config Manager)
 On first start, Fomod & Config Manager moves its data from the old `tools\FOMOD Manager\`
 (or `tools\Patch Watch\`) folder to `tools\Fomod and Config Manager\`, renames the
 history and activity files, copies each mod's saved choices to
@@ -410,3 +406,6 @@ Fomod & Config Manager.
 | `<data>\backups\` | Config editor backups (one folder per file, with `index.json`) |
 | `Fomod and Config Manager Activity - <instance>.md` | Every read / write / move / backup Fomod & Config Manager did |
 | `Fomod and Config Manager History - <instance>.md` | Readable history |
+
+## Credits
+Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.

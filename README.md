@@ -14,7 +14,7 @@ You install a big patch hub, pick the patches for the mods you have, and move on
 
 Fomod & Config Manager watches for that. Every time you install, remove or enable something, it re-checks every FOMOD you own and tells you which ones now have a patch you need. One click reopens the installer with your old choices already selected.
 
-It doesn't need FOMOD Plus. It has its own installer, written from scratch from the public FOMOD format.
+It has its own installer, written from scratch from the public FOMOD format.
 
 ---
 
@@ -89,7 +89,6 @@ Scans run in the background and results are cached, so the window opens instantl
 3. Start MO2.
    - The tool is in the **Tools** menu (puzzle-piece icon).
    - The installer opens automatically for FOMOD mods.
-4. Optional: uninstall FOMOD Plus. This plugin does its job, and two FOMOD installers may conflict.
 
 The first start scans your downloads once in the background. After that it only reads what changed.
 
@@ -117,3 +116,5 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 MIT. See [LICENSE](LICENSE). Reuse, fork and include it in modlists freely.
 
 By **Reiji_Kishigami**, built with Claude.
+
+Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.
