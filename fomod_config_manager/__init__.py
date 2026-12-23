@@ -29,7 +29,7 @@ from . import editor as cfg_editor
 from . import fomod as fm
 from . import patcher
 
-VERSION = (2, 0, 0)
+VERSION = (2, 1, 0)
 # status -> (label, background, text colour, hover explanation)
 STATUS_STYLE = {
     engine.STATUS_TODO: ('Needs patch', '#d4a017', '#1a1400',

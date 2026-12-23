@@ -946,7 +946,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         return 'FOMOD installer that remembers your choices and shows which patches you need.'
 
     def version(self):
-        return mobase.VersionInfo(2, 0, 0, mobase.ReleaseType.FINAL)
+        return mobase.VersionInfo(2, 1, 0, mobase.ReleaseType.FINAL)
 
     def settings(self):
         return [mobase.PluginSetting('enabled', 'Use Fomod & Config Manager for FOMOD installers', True)]

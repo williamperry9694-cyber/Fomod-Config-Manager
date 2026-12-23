@@ -1,6 +1,6 @@
 # Fomod & Config Manager — MO2 plugin
 
-**Version 2.0.0** (formerly *Fomod & Config Manager* and *Patch Watch*) · for Mod Organizer 2.5.x (Skyrim SE / AE, tested layout: 1.6.1170)
+**Version 2.1.0** (formerly *Fomod & Config Manager* and *Patch Watch*) · for Mod Organizer 2.5.x (Skyrim SE / AE, tested layout: 1.6.1170)
 
 Fomod & Config Manager is a **FOMOD installer and patch manager** for MO2:
 
@@ -71,7 +71,7 @@ installing anything).
    <MO2 instance>\plugins\fomod_config_manager\README.md
    ```
    Repeat for every instance you use. Each instance loads its own plugins.
-   (Or unzip **Fomod and Config Manager 2.0.zip** into the instance folder: it contains
+   (Or unzip **Fomod and Config Manager 2.1.zip** into the instance folder: it contains
    `plugins\fomod_config_manager\`.)
 3. Start MO2. You get two things:
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.

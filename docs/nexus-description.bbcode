@@ -10,9 +10,41 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 
 [line]
 
+[size=5][b]What's new in 2.1[/b][/size]
+[b]Installer[/b]
+[list]
+[*][b]"Needs patch" is far more accurate.[/b] It only appears for a real patch for another mod you have. The installer's own plugins (on any page), the mod being installed and its family, and the base game / Creation Club never count. An option whose only requirements are its plugin's masters counts only when it's named after the other mod or called a patch. Checked against 62 real installers.
+[*]New tags: [b]Other one picked[/b] (a pick-one group where another version is ticked) and [b]Covered[/b] (a merged / all-in-one patch you ticked already covers it). Tags update as you click.
+[*]Options the installer forces show [i](required by the installer)[/i].
+[*]Page dots now use five colours with a legend: [color=#d4a017]patch needed (!)[/color], [color=#3c9a4a]patches ticked[/color], [color=#4a90d9]looks[/color], [color=#26a69a]options[/color], grey for nothing to choose.
+[/list]
+[b]Preferences[/b]
+[list]
+[*]"Can't tell" is settled automatically by comparing your installed files with each option in the download. Identical options show [b]Either (identical)[/b]; anything left can be set with [b]Set my choice[/b].
+[*]New [b]conflicts window[/b]: every copy of every file and which one loads. Make yours win, hide the other copy, or mark it expected; edit, compare, or open files in your own editor (backed up first).
+[*][b]Used by[/b] names the mods in your list that read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed.
+[/list]
+[b]Config files[/b]
+[list]
+[*]Selecting a conflict highlights the other mod, and the Conflict cell is a link straight to the winning file.
+[/list]
+[b]Everywhere[/b]
+[list]
+[*]Column dragging: the columns on the side you drag towards all give a little, never narrower than their name, and the edge follows the mouse.
+[*]Every column name has a tooltip saying what it shows.
+[*]Paths tab: choose an external program for "Open in external program".
+[/list]
+[b]New[/b]
+[list]
+[*][b]Make a FOMOD[/b] [color=#e67e22](experimental)[/color]: build a standard FOMOD installer from any mod.
+[*][b]Switching from FOMOD Plus?[/b] The choices it saved are imported on first start (its saved data only, none of its code).
+[/list]
+
+[line]
+
 [size=5][b]Features[/b][/size]
 
-[size=4][b]The installer[/b][/size]
+[size=4][b]The installer[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 [list]
 [*]Remembers what you picked. Reinstall a mod and last time's choices are already selected and shown in [color=#8e44ad][b]purple[/b][/color].
 [*]For mods you installed before Fomod & Config Manager, it works out what you picked from the files you have.
@@ -32,10 +64,10 @@ Every mod you installed with a FOMOD, with the ones that need a patch at the top
 [size=4][b]All patch options[/b][/size]
 Every patch option in every FOMOD you own, grouped by the mod it patches or by installer. Search "Rare Curios" and see every installer that has a patch for it.
 
-[size=4][b]Preferences[/b][/size]
+[size=4][b]Preferences[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 The choices that aren't patches: body type, armor style, texture size, physics presets. See which of your picks are [color=#e67e22][b]overridden[/b][/color] by a mod lower in your list, file by file, with your copy next to the one the game loads. See which mods actually read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed. A conflicts window lists every copy of every file: make yours win, hide the other copy, or mark it expected, and edit, compare or open files in your own editor. Choices it can't tell apart are settled by comparing file contents, or by Set my choice.
 
-[size=4][b]Config files[/b][/size]
+[size=4][b]Config files[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 The .ini, .toml, .yaml and distributor files your mods ship, linked to the mods and DLLs they affect. Conflicts are paired: the [color=#3c9a4a]winning[/color] copy and the [color=#e67e22]losing[/color] copy. Filter by file type, star the mods you edit often.
 
 [size=4][b]Built-in config editor[/b][/size]
@@ -50,10 +82,10 @@ Every file and folder Fomod & Config Manager reads or writes, when, and why, wit
 [size=4][b]Patch-only changes, with undo[/b][/size]
 Adding a patch to a mod you already have no longer needs a reinstall: [b]Install needed patches[/b] in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's Merge / Replace question is replaced by the plugin's own [b]Swap / Merge / Rename[/b]. [b]Swap[/b] writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and [b]Revert change[/b] puts the mod back exactly as it was.
 
-[size=4][b]Make a FOMOD [color=#e67e22](experimental)[/color][/b][/size]
+[size=4][b]Make a FOMOD [color=#e67e22](experimental)[/color][/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 Right-click a mod → [b]Make a FOMOD from this mod[/b]. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and [b]Needs[/b] for patches. [b]Preview installer[/b] shows it exactly as players will see it, and [b]Pack into downloads[/b] writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
-[size=4][b]Paths: every folder in one place[/b][/size]
+[size=4][b]Paths: every folder in one place[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game), each with an Open button, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
 
 [size=4][b]Doesn't slow MO2 down[/b][/size]
