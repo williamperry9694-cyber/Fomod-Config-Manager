@@ -17,8 +17,8 @@ import html
 from PyQt6.QtCore import QEvent, QObject, QRectF, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
-                             QButtonGroup, QDialog, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                             QMenu, QMessageBox, QPushButton, QRadioButton, QSplitter, QStyle, QStyledItemDelegate,
+                             QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+                             QMenu, QMessageBox, QPushButton, QRadioButton, QSizePolicy, QSplitter, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
                              QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
@@ -109,11 +109,13 @@ class PatchWatch(mobase.IPluginTool):
 
     def settings(self):
         return [
-            mobase.PluginSetting('data_folder', 'Folder for the plugin\'s own files (blank = "Fomod and Config Manager" inside this MO2 instance)', ''),
-            mobase.PluginSetting('history_file', 'History file path (blank = inside the folder above)', ''),
+            mobase.PluginSetting('data_folder', 'Folder for cache.json and ignore.txt (blank = auto)', ''),
+            mobase.PluginSetting('history_file', 'History file path (blank = auto)', ''),
             mobase.PluginSetting('popup_on_change', 'Show the window when new patches become available', True),
             mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
+            mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
+            mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
 
     def displayName(self):
@@ -138,79 +140,100 @@ class PatchWatch(mobase.IPluginTool):
                 pass
         return v
 
-    def _paths(self):
-        """Where the plugin keeps its own files: one folder inside the MO2 instance (next to
-        ModOrganizer.ini), unless the user picked other paths in Settings → Plugins."""
+    def _paths(self, data_setting=None, hist_setting=None):
+        """Plugin data folder + history file: the Paths-tab settings, else the defaults."""
+        if data_setting is None:
+            data_setting = self._setting('data_folder')
+        if hist_setting is None:
+            hist_setting = self._setting('history_file')
         base = self._org.basePath()
-        inst = os.path.basename(os.path.normpath(base))
-        data = self._setting('data_folder') or os.path.join(base, engine.KEY)
-        hist = self._setting('history_file') or os.path.join(data, f'History - {inst}.md')
+        parent = os.path.dirname(base)
+        project = os.path.dirname(parent) if os.path.basename(parent).lower() == 'instances' else base
+        data = data_setting or os.path.join(project, 'tools', engine.KEY)
+        if os.path.normcase(project) == os.path.normcase(base):
+            data = data_setting or os.path.join(base, engine.KEY)
+        inst = os.path.basename(base)
+        hist = hist_setting or os.path.join(project, f'{engine.KEY} History - {inst}.md')
         return data, hist, inst
 
-    def _old_locations(self, base):
-        """Folders earlier versions used (guessed from the old project layout). Read only for the move."""
-        parent = os.path.dirname(os.path.normpath(base))
-        project = os.path.dirname(parent) if os.path.basename(parent).lower() == 'instances' else base
-        names = (engine.KEY,) + engine.OLD_NAMES
-        dirs = [os.path.join(project, 'tools', n) for n in names] + [os.path.join(base, n) for n in engine.OLD_NAMES]
-        logs = [os.path.join(project, f'{n} {{kind}} - {{inst}}.md') for n in names]
-        return dirs, logs
-
-    def _migrate(self, data, hist, activity, inst):
-        """One-time move from the old locations into this instance's folder.
-        Shared files (installer index, ignore list, backups) are copied, since other instances may still
-        need them; this instance's own results, layout, history and activity log are moved."""
+    def _migrate(self, data, hist, project, inst):
+        """One-time move from older names (FOMOD Manager, Patch Watch): data files, history, activity log."""
         moved = []
-        dirs, logs = self._old_locations(self._org.basePath())
-        for old in dirs:
-            if not os.path.isdir(old) or os.path.normcase(os.path.abspath(old)) == os.path.normcase(os.path.abspath(data)):
-                continue
-            os.makedirs(data, exist_ok=True)
-            for n in ('cache.json', 'ignore.txt', 'backups'):
-                src, dst = os.path.join(old, n), os.path.join(data, n)
-                if os.path.exists(src) and not os.path.exists(dst):
-                    (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
-                    moved.append(('copy', src, dst))
-            for n in (f'results - {inst}.json', f'ui - {inst}.json'):
-                src, dst = os.path.join(old, n), os.path.join(data, n)
-                if os.path.exists(src) and not os.path.exists(dst):
-                    shutil.move(src, dst)
-                    moved.append(('move', src, dst))
-        for kind, new in (('History', hist), ('Activity', activity)):
-            for pat in logs:
-                src = pat.format(kind=kind, inst=inst)
+        keep = ('cache.json', 'ignore.txt', 'backups')
+        for old in engine.OLD_NAMES:
+            old_data = os.path.join(os.path.dirname(data), old)
+            if os.path.isdir(old_data) and os.path.normcase(old_data) != os.path.normcase(data):
+                os.makedirs(data, exist_ok=True)
+                for n in os.listdir(old_data):
+                    if n in keep or (n.startswith(('results - ', 'ui - ')) and n.endswith('.json')):
+                        src, dst = os.path.join(old_data, n), os.path.join(data, n)
+                        if not os.path.exists(dst):
+                            shutil.move(src, dst)
+                            moved.append((src, dst))
+                try:
+                    os.rmdir(old_data)          # only removes the old folder if nothing else is left in it
+                except OSError:
+                    pass
+            for kind in ('History', 'Activity'):
+                new = hist if kind == 'History' else os.path.join(project, f'{engine.KEY} Activity - {inst}.md')
+                src = os.path.join(os.path.dirname(new), f'{old} {kind} - {inst}.md')
                 if os.path.exists(src) and not os.path.exists(new):
-                    os.makedirs(os.path.dirname(new), exist_ok=True)
                     with open(src, encoding='utf-8') as f:
                         txt = f.read()
-                    for n in (engine.KEY,) + engine.OLD_NAMES:
-                        txt = txt.replace(f'# {n} {kind}', f'# {engine.NAME} {kind}', 1)
+                    txt = txt.replace(f'# {old} {kind}', f'# {engine.NAME} {kind}', 1)
                     with open(new, 'w', encoding='utf-8') as f:
                         f.write(txt)
                     os.remove(src)
-                    moved.append(('move', src, new))
+                    moved.append((src, new))
+        # a short-lived build kept everything in <instance>\Fomod and Config Manager\: bring it back
+        inst_dir = os.path.join(self._org.basePath(), engine.KEY) if self._org else ''
+        if inst_dir and os.path.isdir(inst_dir) and os.path.normcase(os.path.abspath(inst_dir)) != os.path.normcase(os.path.abspath(data)):
+            back = {f'results - {inst}.json': os.path.join(data, f'results - {inst}.json'),
+                    f'ui - {inst}.json': os.path.join(data, f'ui - {inst}.json'),
+                    f'History - {inst}.md': hist,
+                    f'Activity - {inst}.md': os.path.join(project, f'{engine.KEY} Activity - {inst}.md'),
+                    'cache.json': os.path.join(data, 'cache.json'),
+                    'ignore.txt': os.path.join(data, 'ignore.txt'),
+                    'backups': os.path.join(data, 'backups')}
+            for n, dst in back.items():
+                src = os.path.join(inst_dir, n)
+                if not os.path.exists(src):
+                    continue
+                if not os.path.exists(dst):
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.move(src, dst)
+                    moved.append((src, dst))
+                elif n in ('cache.json', 'ignore.txt') or (n.endswith('.md') and os.path.getmtime(src) <= os.path.getmtime(dst)):
+                    os.remove(src)                # an extra copy of a file that's still in place
+                elif n.endswith('.md') or n.endswith('.json'):
+                    os.replace(src, dst)          # the newer copy wins
+                    moved.append((src, dst))
+            try:
+                os.rmdir(inst_dir)
+            except OSError:
+                pass
         return moved
 
     def init(self, organizer):
         self._org = organizer
         data, hist, inst = self._paths()
-        activity = os.path.join(data, f'Activity - {inst}.md')
+        project = os.path.dirname(hist)
         try:
-            moved = self._migrate(data, hist, activity, inst)
+            moved = self._migrate(data, hist, project, inst)
         except Exception as e:
-            moved = [('error', str(e), '')]
+            moved = [('error', str(e))]
         self._data_dir = data
-        self._activity = engine.Activity(activity, inst)
+        self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
         engine.ACTIVITY = self._activity
-        for how, src, dst in moved:
-            engine.act(how, dst, f'Moved into this instance\'s folder (was {src})' if how != 'error' else src)
+        for src, dst in moved:
+            engine.act('move', dst, f'Renamed to {engine.NAME} (was {src})')
         self._store = engine.Store(data)
+        engine.SEVENZIP = (self._setting('sevenzip_path') or '').strip()
         self._scanner = engine.Scanner(self._store)
         self._history = engine.History(hist, inst)
         if moved:
-            self._history.add(f'Files moved into {data}',
-                              [f'{h.capitalize()}: {s_} → {d}' if h != 'error' else f'Error: {s_}'
-                               for h, s_, d in moved])
+            self._history.add(f'Renamed to {engine.NAME}',
+                              [f'Moved {os.path.basename(s_)} → {d}' for s_, d in moved])
         self._configs = engine.ConfigIndex()
         self._config_rows = []
         self._scanner.records = SHARED['records']
@@ -402,6 +425,106 @@ class PatchWatch(mobase.IPluginTool):
                         why, probe))
         return out
 
+    # ------------------------------------------------------------- paths (Paths tab)
+    def mo2_paths(self):
+        """Folders MO2 itself reports: (label, path, what it's used for)."""
+        org = self._org
+        out = [('MO2 instance', org.basePath(), 'Where ModOrganizer.ini lives. Plugin settings are saved there.'),
+               ('Mods', org.modsPath(), 'Scanned for installed files and saved choices (meta.ini).'),
+               ('Downloads', org.downloadsPath(), 'FOMOD installers are read from here, never changed.'),
+               ('Overwrite', getattr(org, 'overwritePath', lambda: os.path.join(org.basePath(), 'overwrite'))(),
+                'Config files here are listed and editable.')]
+        try:
+            out.append(('Profile', org.profilePath(), 'Active mod list and plugin list.'))
+        except Exception:
+            pass
+        try:
+            g = org.managedGame()
+            out.append(('Game', g.gameDirectory().absolutePath(), 'The game folder MO2 runs.'))
+            out.append(('Game Data', g.dataDirectory().absolutePath(),
+                        'Base game and Creation Club plugins are read from here.'))
+        except Exception:
+            pass
+        return out
+
+    def mo2_executables(self):
+        """Titles of the executables set up in MO2 (Executables → Edit)."""
+        titles = []
+        try:
+            ini = os.path.join(self._org.basePath(), 'ModOrganizer.ini')
+            for line in open(ini, encoding='utf-8', errors='ignore'):
+                m = re.match(r'\d+\\title=(.*)', line.strip())
+                if m:
+                    titles.append(m.group(1).strip().strip('"'))
+        except Exception:
+            pass
+        return titles
+
+    def sevenzip(self):
+        """(path in use or '', 'setting' | 'found' | '')"""
+        p = (self._setting('sevenzip_path') or '').strip()
+        if p and os.path.isfile(p):
+            return p, 'setting'
+        for kind, exe in engine.find_extractors():
+            if kind == '7z':
+                return exe, 'found'
+        return '', ''
+
+    def default_paths(self):
+        return self._paths('', '')
+
+    def set_tool_paths(self, sevenzip, bodyslide):
+        self._org.setPluginSetting(self.name(), 'sevenzip_path', sevenzip or '')
+        self._org.setPluginSetting(self.name(), 'bodyslide_exe', bodyslide or '')
+        engine.SEVENZIP = sevenzip or ''
+        self._scanner.extractors = engine.find_extractors()
+        engine.act('write', os.path.join(self._org.basePath(), 'ModOrganizer.ini'),
+                   f'Tool paths saved (7-Zip: {sevenzip or "auto"}, BodySlide: {bodyslide or "auto"})')
+
+    def set_paths(self, data_setting, hist_setting, move):
+        """Change where the plugin keeps its own files. '' = default. move=True carries the files over.
+        Returns a list of lines describing what happened."""
+        old_data, old_hist, inst = self._paths()
+        old_act = self._activity.path
+        self._org.setPluginSetting(self.name(), 'data_folder', data_setting or '')
+        self._org.setPluginSetting(self.name(), 'history_file', hist_setting or '')
+        data, hist, inst = self._paths()
+        act_path = os.path.join(os.path.dirname(hist), os.path.basename(old_act))
+        done = []
+        os.makedirs(data, exist_ok=True)
+        os.makedirs(os.path.dirname(hist), exist_ok=True)
+        if move:
+            pairs = []
+            if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
+                for n in ('cache.json', 'ignore.txt', 'backups', f'results - {inst}.json', f'ui - {inst}.json'):
+                    pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
+            pairs += [(old_hist, hist), (old_act, act_path)]
+            for src, dst in pairs:
+                if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)):
+                    continue
+                if os.path.exists(src) and not os.path.exists(dst):
+                    shutil.move(src, dst)
+                    done.append(f'Moved {src} → {dst}')
+                elif os.path.exists(src):
+                    done.append(f'Kept {dst} (already there); {src} left where it was')
+        cache = self._store.cache
+        self._data_dir = data
+        self._store = engine.Store(data)
+        if not self._store.cache:
+            self._store.cache = cache            # nothing at the new place yet: keep what's in memory
+        self._scanner.store = self._store
+        self._results_path = os.path.join(data, f'results - {inst}.json')
+        self._ui_path = os.path.join(data, f'ui - {inst}.json')
+        self._history.path = hist
+        self._activity.path = act_path
+        self._save_results()
+        self._write_ui()
+        engine.act('write', os.path.join(self._org.basePath(), 'ModOrganizer.ini'),
+                   f'Paths saved: data folder {data}, history {hist}')
+        self._history.add('Changed where the plugin keeps its files',
+                          [f'Data folder: {old_data} → {data}', f'History file: {old_hist} → {hist}'] + done)
+        return done
+
     def open_bodyslide(self, hint=''):
         """Start BodySlide through MO2 (so it sees your mods). The name to look for goes to the clipboard."""
         if hint:
@@ -415,9 +538,10 @@ class PatchWatch(mobase.IPluginTool):
                 if m:
                     cur.setdefault(m.group(1), {})[m.group(2)] = m.group(3).strip().strip('"')
             engine.act('read', ini, 'Looked up the BodySlide executable')
+            want = (self._setting('bodyslide_exe') or '').strip()
             for e in cur.values():
                 t = e.get('title', '')
-                if 'bodyslide' in t.lower() and 'outfit' not in t.lower():
+                if (t == want) if want else ('bodyslide' in t.lower() and 'outfit' not in t.lower()):
                     title, binary = t, e.get('binary')
                     break
         except Exception:
@@ -1140,7 +1264,7 @@ def why_text(r):
 
 
 class PatchWatchDialog(QDialog):
-    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_HIST = range(7)
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_PATHS, TAB_HIST = range(8)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -1452,6 +1576,9 @@ class PatchWatchDialog(QDialog):
         b2.clicked.connect(lambda: self._storage_loc() and self._open_path(self._storage_loc(), folder=True))
         sl.addLayout(self._bar(self.s_note, b1, b2))
         self.tabs.addTab(sw, 'Storage')
+
+        # ---- Paths -------------------------------------------------------------------
+        self.tabs.addTab(self._build_paths(), 'Paths')
 
         # ---- History
         self.hist = QTextBrowser()
@@ -2108,6 +2235,191 @@ class PatchWatchDialog(QDialog):
         self.s_note.setText((f'{cur.data(0, Qt.ItemDataRole.UserRole + 3)} · ' if cur is not None and loc else '')
                             + f'{len(ents)} entr{"ies" if len(ents) != 1 else "y"}')
 
+    # ------------------------------------------------------------- Paths tab
+    def _build_paths(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.addWidget(self._intro('<b>Every folder Fomod & Config Manager uses.</b> Folders from MO2 are shown as MO2 '
+                                  'reports them and can\'t be changed here. Where the plugin keeps its own files, and '
+                                  'which tools it uses, are yours to choose: press <b>Apply</b> to save.'))
+        grid = QGridLayout()
+        grid.setColumnStretch(1, 1)
+        grid.setHorizontalSpacing(8)
+        self._path_grid = grid
+        lay.addLayout(grid)
+        lay.addStretch()
+        self.path_note = QLabel()
+        self.path_apply = QPushButton('Apply')
+        self.path_apply.setToolTip('Save the paths and tools above (asks before moving any files)')
+        self.path_apply.clicked.connect(self._apply_paths)
+        self.path_revert = QPushButton('Revert')
+        self.path_revert.setToolTip('Throw away unsaved changes on this tab')
+        self.path_revert.clicked.connect(self._fill_paths)
+        lay.addLayout(self._bar(self.path_note, self.path_apply, self.path_revert))
+        self._path_edits = {}
+        return w
+
+    def _path_row(self, row, label, value, tip, buttons=(), editable=False, placeholder=''):
+        g = self._path_grid
+        lab = QLabel(label)
+        lab.setToolTip(tip)
+        g.addWidget(lab, row, 0)
+        e = QLineEdit(value)
+        e.setReadOnly(not editable)
+        e.setToolTip(tip)
+        if placeholder:
+            e.setPlaceholderText(placeholder)
+        if not editable:
+            e.setStyleSheet('QLineEdit { background: transparent; border: none; }')
+        else:
+            e.textChanged.connect(lambda _=None: self._paths_dirty())
+        g.addWidget(e, row, 1)
+        box = QHBoxLayout()
+        box.setSpacing(4)
+        for text, btip, fn in buttons:
+            b = QPushButton(text)
+            b.setToolTip(btip)
+            b.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            b.clicked.connect(fn)
+            box.addWidget(b)
+        box.addStretch()
+        g.addLayout(box, row, 2)
+        return e
+
+    def _path_header(self, row, text):
+        l = QLabel(f'<b>{text}</b>')
+        l.setContentsMargins(0, 10 if row else 0, 0, 2)
+        self._path_grid.addWidget(l, row, 0, 1, 3)
+
+    def _fill_paths(self):
+        g = self._path_grid
+        while g.count():
+            it = g.takeAt(0)
+            if it.widget():
+                it.widget().deleteLater()
+            elif it.layout():
+                lay = it.layout()
+                while lay.count():
+                    x = lay.takeAt(0)
+                    if x.widget():
+                        x.widget().deleteLater()
+        p = self.p
+        r = 0
+        self._path_header(r, 'From MO2 (read only)'); r += 1
+        for label, path, tip in p.mo2_paths():
+            self._path_row(r, label, path, tip,
+                           [('Open', f'Open {label.lower()} in Explorer', lambda _=0, q=path: self._open_path(q, folder=True))])
+            r += 1
+        data, hist, inst = p._paths()
+        d_data, d_hist, _ = p.default_paths()
+        self._path_header(r, 'Plugin files (yours to choose)'); r += 1
+        e = self._path_row(r, 'Data folder', p._setting('data_folder') or '',
+                           'Installer index, ignore list, saved results, window layout and config backups.',
+                           [('Open', 'Open the data folder in Explorer', lambda: self._open_path(self._path_value('data', True), folder=True)),
+                            ('Change…', 'Pick another folder', lambda: self._pick_path('data')),
+                            ('Default', 'Use the default folder again', lambda: self._path_edits['data'].setText(''))],
+                           editable=True, placeholder=f'Default: {d_data}')
+        self._path_edits['data'] = e; r += 1
+        e = self._path_row(r, 'History file', p._setting('history_file') or '',
+                           'Readable history of installs, choices and edits. The activity log sits next to it.',
+                           [('Open', 'Open the history file', lambda: self._open_path(self._path_value('hist', True))),
+                            ('Change…', 'Pick another file', lambda: self._pick_path('hist')),
+                            ('Default', 'Use the default file again', lambda: self._path_edits['hist'].setText(''))],
+                           editable=True, placeholder=f'Default: {d_hist}')
+        self._path_edits['hist'] = e; r += 1
+        self._path_header(r, 'Tools'); r += 1
+        z, how = p.sevenzip()
+        e = self._path_row(r, '7-Zip', p._setting('sevenzip_path') or '',
+                           'Reads .7z / .rar downloads. Without it Windows\' built-in tar.exe is used, which can\'t open every archive.',
+                           [('Change…', 'Pick 7z.exe', lambda: self._pick_path('7z')),
+                            ('Auto', 'Find 7-Zip automatically', lambda: self._path_edits['7z'].setText(''))],
+                           editable=True,
+                           placeholder=(f'Auto: {z}  ✓ found' if how == 'found' else 'Auto: not found (tar.exe is used)'))
+        self._path_edits['7z'] = e; r += 1
+        lab = QLabel('BodySlide')
+        tip = 'The MO2 executable "Open BodySlide" starts (MO2 → Executables).'
+        lab.setToolTip(tip)
+        g.addWidget(lab, r, 0)
+        cb = QComboBox()
+        cb.setToolTip(tip)
+        cb.addItem('Auto: first executable named BodySlide', '')
+        for t in p.mo2_executables():
+            cb.addItem(t, t)
+        cur = p._setting('bodyslide_exe') or ''
+        i = cb.findData(cur)
+        cb.setCurrentIndex(i if i >= 0 else 0)
+        cb.currentIndexChanged.connect(lambda _=0: self._paths_dirty())
+        g.addWidget(cb, r, 1)
+        self._path_edits['body'] = cb
+        r += 1
+        self._paths_saved = self._path_state()
+        self._paths_dirty()
+        engine.fill_missing_tips(self)
+
+    def _path_state(self):
+        e = self._path_edits
+        return (e['data'].text().strip(), e['hist'].text().strip(), e['7z'].text().strip(), e['body'].currentData() or '')
+
+    def _path_value(self, key, resolved=False):
+        v = self._path_edits[key].text().strip()
+        if v or not resolved:
+            return v
+        data, hist, _ = self.p._paths()
+        return data if key == 'data' else hist
+
+    def _paths_dirty(self):
+        if not hasattr(self, '_paths_saved') or 'body' not in self._path_edits:
+            return
+        dirty = self._path_state() != self._paths_saved
+        self.path_apply.setEnabled(dirty)
+        self.path_revert.setEnabled(dirty)
+        data, hist, _ = self.p._paths()
+        self.path_note.setText('Unsaved changes' if dirty else f'In use: {data}')
+
+    def _pick_path(self, key):
+        from PyQt6.QtWidgets import QFileDialog
+        cur = self._path_value(key, resolved=key in ('data', 'hist'))
+        if key == 'data':
+            v = QFileDialog.getExistingDirectory(self, 'Data folder', cur)
+        elif key == 'hist':
+            v, _ = QFileDialog.getSaveFileName(self, 'History file', cur, 'Markdown (*.md)')
+        else:
+            v, _ = QFileDialog.getOpenFileName(self, '7-Zip program', cur or 'C:/Program Files/7-Zip',
+                                               '7z.exe (7z.exe 7za.exe);;Programs (*.exe)')
+        if v:
+            self._path_edits[key].setText(os.path.normpath(v))
+
+    def _apply_paths(self):
+        data_s, hist_s, z, body = self._path_state()
+        old = self._paths_saved
+        p = self.p
+        if z and not os.path.isfile(z):
+            QMessageBox.warning(self, 'Paths', f'7-Zip not found:\n{z}')
+            return
+        if (data_s, hist_s) != old[:2]:
+            if p.scanning():
+                QMessageBox.information(self, 'Paths', 'A scan is running. Try again when it has finished.')
+                return
+            new_data, new_hist, _ = p._paths(data_s, hist_s)
+            cur_data, cur_hist, _ = p._paths()
+            r = QMessageBox.question(
+                self, 'Paths',
+                f'Data folder:\n  {cur_data}\n→ {new_data}\n\nHistory file:\n  {cur_hist}\n→ {new_hist}\n\n'
+                'Move your existing files to the new place?\n'
+                'Yes = move them · No = start fresh there (old files stay put)',
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel)
+            if r == QMessageBox.StandardButton.Cancel:
+                return
+            try:
+                p.set_paths(data_s, hist_s, r == QMessageBox.StandardButton.Yes)
+            except Exception as e:
+                QMessageBox.warning(self, 'Paths', f'Couldn\'t change the paths:\n{e}')
+                return
+        if (z, body) != old[2:]:
+            p.set_tool_paths(z, body)
+        self._fill_paths()
+        self.path_note.setText('Saved.')
+
     def _intro(self, html):
         l = QLabel(html)
         l.setWordWrap(True)
@@ -2140,6 +2452,8 @@ class PatchWatchDialog(QDialog):
             self.hist.setMarkdown(self.p._history.read())
         elif i == self.TAB_STORAGE:
             self._fill_storage()
+        elif i == self.TAB_PATHS:
+            self._fill_paths()
         elif i in self._stale:
             self._fill_tab(i)
 

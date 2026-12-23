@@ -144,9 +144,14 @@ def _run(cmd):
     return subprocess.run(cmd, capture_output=True, timeout=300, creationflags=flags)
 
 
+SEVENZIP = ''      # 7z.exe chosen on the Paths tab ('' = find it)
+
+
 def find_extractors():
     """Archive tools to try, in order. Windows 10/11 ship tar.exe (libarchive)."""
     tools = []
+    if SEVENZIP and os.path.isfile(SEVENZIP):
+        tools.append(('7z', SEVENZIP))
     for exe in ('C:/Program Files/7-Zip/7z.exe', 'C:/Program Files (x86)/7-Zip/7z.exe'):
         if os.path.exists(exe):
             tools.append(('7z', exe))

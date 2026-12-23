@@ -77,6 +77,9 @@ Every file and folder the plugin reads or writes, with when and why, plus a full
 ![Storage](docs/images/storage.png)
 ![History](docs/images/history.png)
 
+### Paths: every folder in one place
+The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
+
 ### Doesn't slow MO2 down
 Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
 
@@ -92,9 +95,7 @@ Scans run in the background and results are cached, so the window opens instantl
 
 The first start scans your downloads once in the background. After that it only reads what changed.
 
-Everything the plugin saves for itself goes in one folder inside your MO2 instance: `Fomod and Config Manager\`, next to `ModOrganizer.ini`. Mods, downloads and overwrite are always the folders MO2 itself reports.
-
-**Uninstall:** delete `plugins\fomod_config_manager\`, and optionally the `Fomod and Config Manager\` folder in your instance. Saved choices stay in each mod's `meta.ini` and do no harm.
+**Uninstall:** delete `plugins\fomod_config_manager\`. Saved choices stay in each mod's `meta.ini` and do no harm.
 
 The full guide (every tab, every setting, where each file lives) is in [`fomod_config_manager/README.md`](fomod_config_manager/README.md).
 

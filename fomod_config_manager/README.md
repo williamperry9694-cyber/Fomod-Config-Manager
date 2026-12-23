@@ -33,6 +33,7 @@ Written from scratch from the public FOMOD format.
 | **Config editor** | Line numbers, find, JSON/TOML check, **Save** with an automatic backup first, full **version history** with differences and **Restore**. |
 | **Mod checks** | Missing masters, SKSE DLL version, KID file folder, installer read. After each install, or every mod with **Check all mods now**. |
 | **Storage** | Every file and folder Fomod & Config Manager reads or writes: location, purpose, last read/write, size, and a full **activity log**. |
+| **Paths** | Every folder the plugin uses in one place: the folders MO2 reports (instance, mods, downloads, overwrite, profile, game, game Data) with **Open** buttons, plus where the plugin keeps its own files and which 7-Zip / BodySlide it uses, changeable right there. |
 | **Automatic triggers** | Runs after every install and whenever plugins (`.esp` / `.esm` / `.esl`) are enabled or disabled. |
 | **History** | A Markdown file: installs, choices (and what changed), patches found, reinstalls, checks, ignores. |
 | **Ignore list** | Hide options you never want (VR files, alternatives you chose not to use). |
@@ -307,7 +308,7 @@ Complete transparency: **every file and folder Fomod & Config Manager reads or w
 
 | Column | Meaning |
 |---|---|
-| What / Location | e.g. *Installer index (cache)* → `<MO2 instance>\Fomod and Config Manager\cache.json` |
+| What / Location | e.g. *Installer index (cache)* → `tools\Fomod and Config Manager\cache.json` |
 | Access | read, write, read only… |
 | Last read / Last write | this session |
 | Size | file size, or item count for folders |
@@ -317,6 +318,20 @@ Hover **What** for what it's for. Double-click a row to open its folder.
 file and reason (*This session*, or *All* from the activity log file). Routine
 scans are one summary line each (e.g. *"read 245 meta.ini files; file lists of
 2 mods re-read"*), not thousands of lines.
+
+### Paths tab
+Every folder the plugin uses, in one place.
+- **From MO2 (read only):** MO2 instance, Mods, Downloads, Overwrite, Profile, Game, Game Data,
+  exactly as MO2 reports them. **Open** opens each one.
+- **Plugin files:** the **Data folder** (installer index, ignore list, results, window layout,
+  config backups) and the **History file** (the activity log sits next to it). Type a path or
+  use **Change…**; **Default** goes back to the automatic location. On **Apply** you're asked
+  whether to move your existing files to the new place.
+- **Tools:** the **7-Zip** program used for `.7z` / `.rar` downloads (**Auto** finds it), and
+  the MO2 executable **Open BodySlide** starts.
+
+Nothing is saved until you press **Apply**. **Revert** throws away unsaved changes. The
+values are the same plugin settings MO2 shows under Settings → Plugins, so both always agree.
 
 ### Speed (caching)
 - **Mod file lists are remembered.** A mod is re-read only when installed,
@@ -335,21 +350,23 @@ installer). Delete a line to un-ignore.
 
 ### History
 **History** tab, or **Open history file**. Default location:
-`<MO2 instance>\Fomod and Config Manager\History - <instance>.md` (newest first).
+`<project>\Fomod and Config Manager History - <instance>.md` (newest first).
 
 ---
 
-## Settings (Settings → Plugins)
+## Settings (Paths tab, or Settings → Plugins)
 
 **Fomod & Config Manager**
 
 | Setting | Default | Notes |
 |---|---|---|
-| `data_folder` | blank | Where the plugin keeps its own files (index, ignore list, results, layout, backups, history, activity log). Blank = `<MO2 instance>\Fomod and Config Manager\`, next to `ModOrganizer.ini`. Point several instances at one folder to share the installer index and ignore list. |
-| `history_file` | blank | Blank = `History - <instance>.md` inside the folder above. |
+| `data_folder` | auto | Holds `cache.json` (installer index) and `ignore.txt`. Auto = `<project>\tools\Fomod and Config Manager` when the instance lives in an `Instances` folder, else `<instance>\Fomod and Config Manager`. Instances pointing at the same folder share the index and ignore list. |
+| `history_file` | auto | Auto = `<project>\Fomod and Config Manager History - <instance>.md` |
 | `popup_on_change` | on | Open the window automatically when new patches appear. |
 | `check_installs` | on | Mod checks after each install. |
 | `game_version` | auto | Used for the DLL check. Auto asks MO2 (e.g. `1.6.1170.0`). |
+| `sevenzip_path` | auto | 7z.exe for `.7z` / `.rar` downloads. Auto = Program Files or PATH, else Windows' `tar.exe`. |
+| `bodyslide_exe` | auto | The MO2 executable **Open BodySlide** starts. Auto = the first one named BodySlide. |
 
 **Fomod & Config Manager Installer**
 
@@ -377,29 +394,22 @@ installer). Delete a line to un-ignore.
 
 ---
 
-## Where its files live
-Everything the plugin saves for itself is in one folder inside the MO2 instance,
-`<MO2 instance>\Fomod and Config Manager\` (next to `ModOrganizer.ini`). Mods, downloads and
-overwrite are always the folders MO2 itself reports. Nothing is written anywhere else,
-except short-lived temp folders and the saved choices in each mod's `meta.ini`.
-
-**Upgrading from an older version** (Patch Watch / FOMOD Manager): on first start the
-plugin copies the shared index, ignore list and backups from the old location into this
-instance's folder, moves this instance's results, layout, history and activity log there,
-copies each mod's saved choices to `[Plugins] Fomod and Config Manager\choices` (the old
-entry stays, unused) and keeps your settings. All of it is logged in the history.
+## Renamed (Patch Watch → FOMOD Manager → Fomod & Config Manager)
+On first start, Fomod & Config Manager moves its data from the old `tools\FOMOD Manager\`
+(or `tools\Patch Watch\`) folder to `tools\Fomod and Config Manager\`, renames the
+history and activity files, copies each mod's saved choices to
+`[Plugins] Fomod and Config Manager\choices` (the old entry stays, unused), and keeps
+your settings. All of it is logged in the history and the activity log.
 
 File and folder names spell out "and" because some tools mishandle `&` in paths.
 
 ## Uninstall
-Close MO2, delete `plugins\fomod_config_manager\`. Optionally delete
-`<MO2 instance>\Fomod and Config Manager\`. Your mods keep working. MO2's built-in FOMOD installer takes over.
+Close MO2, delete `plugins\fomod_config_manager\`. Optionally delete the data folder and
+history file. Your mods keep working. MO2's built-in FOMOD installer takes over.
 The saved choices stay in each `meta.ini` (harmless) and come back if you reinstall
 Fomod & Config Manager.
 
 ## Files
-`<data>` = `<MO2 instance>\Fomod and Config Manager\` (or the `data_folder` setting).
-
 | File | Purpose |
 |---|---|
 | `__init__.py` | MO2 tool plugin + window |
@@ -410,10 +420,9 @@ Fomod & Config Manager.
 | `<data>\cache.json` | Installer index (rebuilt automatically; safe to delete) |
 | `<data>\ignore.txt` | Your ignore list |
 | `<data>\results - <instance>.json` | Last results (window opens instantly at start) |
-| `<data>\ui - <instance>.json` | Column widths and favourites |
 | `<data>\backups\` | Config editor backups (one folder per file, with `index.json`) |
-| `<data>\Activity - <instance>.md` | Every read / write / move / backup the plugin did |
-| `<data>\History - <instance>.md` | Readable history |
+| `Fomod and Config Manager Activity - <instance>.md` | Every read / write / move / backup Fomod & Config Manager did |
+| `Fomod and Config Manager History - <instance>.md` | Readable history |
 
 ## Credits
 Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.
