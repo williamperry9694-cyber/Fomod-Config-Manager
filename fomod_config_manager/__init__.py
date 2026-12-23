@@ -714,10 +714,14 @@ class PatchWatch(mobase.IPluginTool):
             return
         self._resolving = True
         mods_path = self._org.modsPath()
+        self._scanner.progress = (0, len(todo), 'Comparing file contents', '')
+        if self._dialog is not None:
+            self._dialog._tick_progress()
 
         def work():
             out = []
-            for mod, arch, rec, unknown, sig in todo:
+            for k_, (mod, arch, rec, unknown, sig) in enumerate(todo):
+                self._scanner.progress = (k_, len(todo), 'Comparing file contents', mod)
                 try:
                     rec = json.loads(json.dumps(rec))
                     for st in rec.get('steps', []):
@@ -738,6 +742,8 @@ class PatchWatch(mobase.IPluginTool):
 
     def _resolve_done(self, out):
         self._resolving = False
+        if self._dialog is not None:
+            self._dialog._tick_progress()
         if not out:
             return
         tried = self._store.cache.setdefault('__resolve__', {})
@@ -1272,7 +1278,9 @@ class PatchWatch(mobase.IPluginTool):
         """(background thread) Work out choices for FOMOD mods that have no saved record yet."""
         out, skipped = [], []
         fpdb = None
-        for mod, arch in list((getattr(self._scanner, 'fomods', {}) or {}).items()):
+        items = list((getattr(self._scanner, 'fomods', {}) or {}).items())
+        for k_, (mod, arch) in enumerate(items):
+            self._scanner.progress = (k_, len(items), 'Saving earlier choices', mod)
             meta = engine.read_meta(os.path.join(ctx.mods_path, mod))
             have = SHARED['records'].get(mod) or (meta.get('choices') or {}).get('rec')
             if not have or have.get('source') not in engine.TRUSTED_SOURCES:
@@ -2169,6 +2177,15 @@ class PatchWatchDialog(QDialog):
         btns.addStretch()
         self.status = QLabel()
         btns.addWidget(self.status)
+        from PyQt6.QtWidgets import QProgressBar
+        self.progress = QProgressBar()
+        self.progress.setFixedWidth(220)
+        self.progress.setTextVisible(True)
+        self.progress.setToolTip('Background scan progress (MO2 stays usable)')
+        self.progress.hide()
+        btns.addWidget(self.progress)
+        self._prog_timer = QTimer(self)
+        self._prog_timer.timeout.connect(self._tick_progress)
         b = QPushButton('Close')
         b.setToolTip('Close this window (scans keep running in the background)')
         b.clicked.connect(self.hide)
@@ -3655,6 +3672,32 @@ class PatchWatchDialog(QDialog):
         self._scanning_note = on
         if on:
             self.status.setText('⏳ Scanning in the background… (MO2 stays usable)')
+            self.progress.setRange(0, 0)                      # busy until the first count arrives
+            self.progress.show()
+            self._prog_timer.start(200)
+        else:
+            self._tick_progress()
+
+    def _tick_progress(self):
+        """Progress bar for background work: the scan, saving earlier choices, the contents check."""
+        busy = self.p.scanning() or getattr(self.p, '_resolving', False)
+        if not busy:
+            self._prog_timer.stop()
+            self.progress.hide()
+            return
+        if not self.progress.isVisible():
+            self.progress.show()
+            self._prog_timer.start(200)
+        pr = getattr(self.p._scanner, 'progress', None)
+        if not pr or not pr[1]:
+            self.progress.setRange(0, 0)
+            return
+        done, total, what, mod = pr
+        self.progress.setRange(0, total)
+        self.progress.setValue(min(done, total))
+        self.progress.setFormat(f'{what}: {done}/{total}')
+        self.progress.setToolTip(f'{what}: {done} of {total}' + (f'\nNow: {mod}' if mod else ''))
+        self.status.setText(f'⏳ {what} in the background… (MO2 stays usable)')
 
     # ------------------------------------------------------------- refresh / ignore
     def refresh(self, rescan=False):

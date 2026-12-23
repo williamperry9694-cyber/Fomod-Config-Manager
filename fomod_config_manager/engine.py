@@ -1122,9 +1122,10 @@ class Scanner:
         self.fomods = {}          # every enabled mod installed through a FOMOD: mod -> archive
         self.prefs = {}           # mod -> list of preference groups
         self._ctx = ctx
-        for mod in ctx.mods:
-            if mod not in ctx.enabled_mods or mod.endswith('_separator'):
-                continue
+        todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+        self.progress = (0, len(todo_mods), 'Reading mods', '')
+        for k, mod in enumerate(todo_mods):
+            self.progress = (k, len(todo_mods), 'Reading mods', mod)
             mdir = os.path.join(ctx.mods_path, mod)
             meta = read_meta(mdir)
             n_meta += 1

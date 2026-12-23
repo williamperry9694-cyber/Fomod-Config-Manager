@@ -25,7 +25,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Page dots** in five colours with a legend.
 - **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
-- **Tables:** column dragging shares space with the columns on the side you drag towards (never narrower than their name); tooltips on every column name.
+- **Tables:** column dragging shares space with the columns on the side you drag towards (never narrower than their name); tooltips on every column name; a progress bar for background scans.
 - **New:** **Make a FOMOD** (experimental), FOMOD Plus choice import, external program setting in the Paths tab.
 
 ## Features
