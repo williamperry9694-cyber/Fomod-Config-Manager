@@ -170,7 +170,7 @@ def _parse_dep(el):
     for c in el:
         t = c.tag
         if t == 'fileDependency':
-            d.items.append(('file', c.get('file') or '', c.get('state') or 'Active'))
+            d.items.append(('file', (c.get('file') or '').strip(), (c.get('state') or 'Active').strip()))
         elif t == 'flagDependency':
             d.items.append(('flag', c.get('flag') or '', c.get('value') or ''))
         elif t == 'gameDependency':

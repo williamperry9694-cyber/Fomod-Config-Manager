@@ -699,8 +699,8 @@ class Context:
         self.game_version = game_version
 
     def is_active(self, plugin):
-        p = plugin.lower()
-        return p in self.active or is_always_active(p)
+        p = plugin.strip().lower()
+        return p in self.active or p in BASE_PLUGINS     # Creation Club plugins count only if you have them
 
 
 # --------------------------------------------------------------------------- scanner
@@ -856,9 +856,10 @@ class Scanner:
             from collections import Counter
             gmap = ({(g.get('step', '').lower(), g['group'].lower()): g for g in (res.get('groups') or [])}
                     if arch and isinstance(res, dict) else {})
-            freq = Counter(d.lower() for o in options for d in set(o['deps']))
+            freq = Counter(d.strip().lower() for o in options for d in set(o['deps']))
             baseline = {d for d, c in freq.items() if len(options) >= 4 and c >= 0.6 * len(options)}
             for o in options:
+                o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
                 k = (o['group'].lower(), o['option'].lower())
                 row = {'installer': mod, 'archive': arch, 'step': o['step'], 'group': o['group'],
                        'option': o['option'], 'deps': o['deps'], 'hidden_step': o.get('hidden_step', False),
@@ -1068,7 +1069,7 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
         rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=f'{f} is in the wrong folder',
                          todo='Move it into KeywordItemDistributor\\ (Fix button)'))
     for f, (full, masters) in facts['plugins'].items():
-        miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and not is_always_active(m)]
+        miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
         if miss:
             rows.append(dict(mod=mod, kind='master', ok=False, data=full, detail=f'{f} needs {", ".join(miss)}',
                              todo=f'Install the mod that provides {", ".join(miss)}, or disable {f}'))
@@ -1119,7 +1120,7 @@ def check_mod(ctx, mod):
             elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
                 mine = {x.lower() for x in fs if x.lower().endswith(PLUGIN_EXTS)}
                 miss = [m for m in plugin_masters(full)
-                        if m.lower() not in known and m.lower() not in mine and not is_always_active(m)]
+                        if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
                 if miss:
                     out.append(('master', f'{f} needs {", ".join(miss)} - not installed (game will crash on launch)', full))
             elif fl.endswith('.dll') and 'skse/plugins' in rel:

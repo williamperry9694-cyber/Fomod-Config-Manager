@@ -636,7 +636,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
         def plugin_state(n):
             try:
-                st = pl.state(n)
+                st = pl.state(n.strip())     # some installers write names with a stray space
             except Exception:
                 return 'Missing'
             if st == mobase.PluginState.ACTIVE:
