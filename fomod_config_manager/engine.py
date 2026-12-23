@@ -1062,8 +1062,8 @@ class Scanner:
             old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
             self._dirty = True
         if old is not None and old.get('v', 1) < CACHE_VERSION and old.get('xml') and old.get('names') \
-                and 'masters' in old:
-            res = parse_moduleconfig(old['xml'].encode('utf-8'), old['names'], old['masters'], None)   # no archive read needed
+                and ('masters' in old or old.get('v', 1) >= 5):      # v5+ stores masters whenever it read any
+            res = parse_moduleconfig(old['xml'].encode('utf-8'), old['names'], old.get('masters') or {}, None)   # no archive read needed
             res.pop('want_masters', None)
             for k_ in ('fomod', 'xml', 'names', 'masters', 'masters_read', 'sizes_note'):
                 if k_ in old:
