@@ -1399,7 +1399,7 @@ class Scanner:
                     # Installers often list "use the other patch if you have X" conditions next to the real
                     # target, so one missing name isn't proof. Count it only when the patch's own plugin needs it
                     # as a master (that one really breaks), or when none of its targets are active.
-                    if miss and len(miss) < len([d for d in outside if not is_always_active(d)]):
+                    if miss and any(ctx.is_active(d) for d in outside):      # some of its mods are here
                         need_m = set()
                         for dst in o.get('dests', []):
                             if dst.lower().endswith(PLUGIN_EXTS):
