@@ -168,7 +168,13 @@ A dot is gold (!) if anything on its page needs you, purple if a ticked patch th
 
 **Wrong tag?** Right-click the option or its tag and pick what it should be. It changes straight away (marked *· you*) and is remembered. All your tag changes are listed on the summary page before Install, with **Report these on GitHub**: one issue with all of them. Reporting is optional. The FOMODs and All patch options tables have the same right-click list.
 
-- **Report an issue…** (main window and installer) opens a GitHub issue with your version and what you were looking at.
+- **Report an issue…** (main window, installer, Make a FOMOD and config editor) opens a GitHub issue with your
+  version, what you were looking at and the kind of problem filled in (for example *Packing failed* or *Patch status
+  "Needs patch"*). If the plugin just ran into an error, the crash log entry goes in too. Nothing is sent until you
+  submit it on GitHub, and the contents of your config files are never included.
+- **Crash log:** errors in this plugin go into `crash log.txt` in its data folder, newest first (the last 40), with what
+  it was doing just before. Your Windows user name is left out. Open it with **Open crash log**. A hard crash of MO2
+  itself isn't in there: look in MO2's own `logs` and `crashDumps` folders for that.
 - Please send all reports to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
 
 ## Using it
@@ -385,6 +391,8 @@ config** (physics rows) opens the physics file the game actually uses.
 ### Config files tab
 **Pick a mod on the left; its settings files fill the table on the right.**
 
+- **Two views**, above the lists: **All files** (listed by mod) and **Current projects**: only the files you've edited,
+  from every mod together, the last one you worked on first. Files you edited are blue with a ✎ in both.
 - **Left list:** every mod with config files and how many. Click **☆** (or right-click
   → *Add to favourites*) to pin a mod to the top as a **★ favourite**. Favourites are
   saved with the window layout.

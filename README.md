@@ -91,6 +91,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Fix a wrong tag yourself:** right-click an option or its tag → pick what it should be. It's remembered, and the summary page lists all your tag changes with one **Report these on GitHub** button.
 - **Page dots** in five colours with a legend.
 - **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
+- **Current projects:** a view in the Config files tab with just the files you've edited, from every mod together, last one first.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
 - **Tables:** column dragging shares space with the columns on the side you drag towards (never narrower than their name); tooltips on every column name; a progress bar for background scans.
 - **New:** **Make a FOMOD** (experimental), FOMOD Plus choice import, external program setting in the Paths tab.
@@ -296,7 +297,7 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
 - **A "Needs patch" that isn't a patch for another mod?** Right-click the option or its tag and pick what it should be: it's fixed for you straight away. Before you install, the summary page lists your tag changes with **Report these on GitHub** — one [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with all of them. Please send all reports to GitHub Issues.
-- **Found a bug?** The **Report an issue…** button (main window and installer) opens a GitHub issue with your version and current tab filled in.
+- **Found a bug?** The **Report an issue…** button (main window, installer, Make a FOMOD and config editor) opens a GitHub issue with your version, what you had selected and the kind of problem filled in. If the plugin just ran into an error, the entry from its own **crash log** is added too.
 - If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>

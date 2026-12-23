@@ -1277,17 +1277,28 @@ class InstallerDialog(QDialog):
         self._dot_timer.start(150)
 
     def _report_page(self):
-        import urllib.parse
-        from PyQt6.QtCore import QUrl
-        from PyQt6.QtGui import QDesktopServices
+        """A GitHub issue about this page: the kind of problem comes from the option you're looking at."""
+        from . import report
         i = self._cur()
-        page = self.m.steps[i].name if (i is not None and self.stack.currentIndex() == 0) else 'Summary'
-        body = (f'**Installer:** {self.ctx["name"]}\n**Page:** {page}\n\n**What happened:** \n\n'
-                '**What you expected:** \n\n**Screenshot (if you can):** \n')
-        title = f'[Installer] {self.ctx["name"]}: '
-        QApplication.clipboard().setText(body)
-        QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body})))
-        self.note.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
+        on_page = i is not None and self.stack.currentIndex() == 0
+        gi, p = self._shown[1:] if on_page and self._shown and self._shown[0] == i else (None, None)
+        tag, miss = '', []
+        if not on_page:
+            kind = 'Summary page'
+        elif p is None:
+            kind = 'Installer page'
+        else:
+            c = self._chips.get((gi, p.name))
+            tag = c.text().strip() if c is not None else ''
+            miss = self._missing(i, gi, p)
+            kind = (f'Tag "{tag}"' if tag else 'Installer option') + (', missing plugin' if miss else '')
+        step = self.m.steps[i] if on_page else None
+        org = getattr(SHARED.get('tool'), '_org', None)
+        kind = report.open_issue(org, 'Installer', kind, self.ctx['name'], [
+            ('Installer', self.ctx['name']), ('Page', step.name if step else 'Summary'),
+            ('Option', f'{step.groups[gi].name} → {p.name}' if p is not None else ''), ('Tag shown', tag),
+            ('Plugins it needs that you don\'t have', [f'{d} ({find_mod("label", d) or "mod not known"})' for d in miss])])
+        self.note.setText(report.done_text(kind))
 
     def _report_tags(self):
         """One GitHub issue with every tag change you haven't reported yet."""
@@ -1624,7 +1635,10 @@ class InstallerDialog(QDialog):
             'Reset this page to the installer\'s defaults.'
         self._show_step()
 
+    _shown = None            # (page, group, option) on the right-hand side
+
     def _preview(self, p, i, gi, ty):
+        self._shown = (i, gi, p)
         has_img = self._set_pix(self.p_img, p.image, 240) if p.image else self._set_pix(self.p_img, self.m.image, 240)
         if not has_img:
             self.p_img.setText('<i>no image</i>')

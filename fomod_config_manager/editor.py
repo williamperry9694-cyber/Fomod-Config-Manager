@@ -276,6 +276,12 @@ class EditorDialog(QDialog):
         bb = QHBoxLayout()
         self.state = QLabel()
         bb.addWidget(self.state, 1)
+        b = QPushButton('Report an issue…')
+        b.setToolTip('Open a GitHub issue about this editor, with the mod and file name filled in (you need a free '
+                     'GitHub account).\nThe file\'s contents are not included, and nothing is sent until you submit '
+                     'it there.')
+        b.clicked.connect(self._report)
+        bb.addWidget(b)
         self.b_revert = QPushButton('Revert')
         self.b_revert.setToolTip('Throw away unsaved changes (reload the file).')
         self.b_revert.clicked.connect(self._revert)
@@ -331,6 +337,30 @@ class EditorDialog(QDialog):
     def _cursor(self):
         c = self.ed.textCursor()
         self.pos.setText(f'Line {c.blockNumber() + 1}, col {c.positionInBlock() + 1}')
+
+    def _report(self, _=False):
+        """A GitHub issue about the editor: file name only, never its contents."""
+        from . import report
+        from .installer import SHARED
+        dirty = self.ed.document().isModified()
+        err = validate(self.path, self.ed.toPlainText()) if self.path.lower().endswith(('.json', '.toml')) else None
+        if err:
+            kind = 'Syntax check (' + os.path.splitext(self.path)[1][1:].upper() + ')'
+        elif self.hist.hasFocus() or self.diff.hasFocus():
+            kind = 'Backups and history'
+        elif self.read_only:
+            kind = 'Viewing a file'
+        elif dirty:
+            kind = 'Editing a file'
+        else:
+            kind = 'Opening or saving a file'
+        kind = report.open_issue(getattr(SHARED.get('tool'), '_org', None), 'Config editor', kind,
+                                 os.path.basename(self.rel), [
+            ('Mod', self.mod), ('File', self.rel),
+            ('Line', f'{self.ed.textCursor().blockNumber() + 1} of {self.ed.blockCount()}'),
+            ('Unsaved changes', 'yes' if dirty else 'no'), ('Syntax error shown', err)])
+        self._changed()
+        self.state.setText(self.state.text() + f'   ·   Issue opened on GitHub as "{html.escape(kind)}"')
 
     def _find(self, forward):
         t = self.find.text()

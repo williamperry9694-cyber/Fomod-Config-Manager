@@ -212,6 +212,7 @@ class CreatorDialog(QDialog):
         self.proj = self._load()
         self.page = 0
         self.dirty = False
+        self._failed = None         # (kind, message) of the last thing that failed here, for a report
         self.setWindowTitle(f'Make a FOMOD — {mod}')
         self.resize(1350, 820)
         self._build()
@@ -458,6 +459,9 @@ class CreatorDialog(QDialog):
                                '(nothing is installed)', self.preview))
         bb.addWidget(self._btn('Save project', 'Save your work so you can come back to it later', self.save))
         bb.addWidget(self._btn('Show XML', 'The ModuleConfig.xml this writes (standard FOMOD)', self.show_xml))
+        bb.addWidget(self._btn('Report an issue…', 'Open a GitHub issue with the mod, page and option you\'re on '
+                               'filled in (you need a free GitHub account).\nNothing is sent until you submit it there.',
+                               self.report))
         bb.addStretch(1)
         bb.addWidget(self._btn('Pack into downloads…', 'Build the installable archive (.zip) in your downloads '
                                'folder. The installed mod is not changed.', self.do_pack))
@@ -952,6 +956,31 @@ class CreatorDialog(QDialog):
         l.addWidget(self._btn('Close', 'Close', d.accept))
         d.exec()
 
+    def report(self, _=False):
+        """A GitHub issue about this window: the kind of problem comes from what you were doing in it."""
+        from . import report
+        pg = self._pg() if self.proj['pages'] else None
+        g, o = self._obj() if pg else (None, None)
+        probs = problems(self.proj)
+        if self._failed:
+            kind = self._failed[0]
+        elif probs:
+            kind = 'Check before packing'
+        elif o:
+            kind = 'Editing an option'
+        elif g:
+            kind = 'Editing a group'
+        else:
+            kind = 'Pages and files'
+        where = [x['name'] for x in (pg, g, o) if x]
+        groups = [g for p in self.proj['pages'] for g in p['groups']]
+        kind = report.open_issue(self.org, 'Make a FOMOD', kind, self.mod, [
+            ('Mod', self.mod), ('Selected', ' → '.join(where) or '(nothing)'),
+            ('Project', f'{len(self.proj["pages"])} pages, {len(groups)} groups, '
+                        f'{sum(len(g["options"]) for g in groups)} options, {len(self.all_files)} files'),
+            ('Message shown', self._failed[1] if self._failed else ''), ('Checks before packing', probs)])
+        self.status.setText(report.done_text(kind))
+
     def _archive_names(self):
         files, _ = layout(self.proj)
         names = ['fomod/ModuleConfig.xml', 'fomod/info.xml'] + [a for a, r in files]
@@ -969,8 +998,10 @@ class CreatorDialog(QDialog):
         try:
             module = fm.parse(module_xml(self.proj).encode('utf-8'))
         except ValueError as e:
+            self._failed = ('Preview failed', str(e))
             QMessageBox.warning(self, 'Preview', str(e))
             return
+        self._failed = None
         names, imgs = self._archive_names()
         session = fm.Session(module, make_env(self.org))
         pl = self.org.pluginList()
@@ -1011,8 +1042,10 @@ class CreatorDialog(QDialog):
         try:
             n = pack(self.proj, self.mod_dir, out)
         except Exception as e:
+            self._failed = ('Packing failed', str(e))
             QMessageBox.warning(self, 'Pack', f'Couldn\'t write the archive:\n{e}')
             return
+        self._failed = None
         size = os.path.getsize(out)
         self.tool._history.add('Made a FOMOD', [f'From {self.mod}: {os.path.basename(out)} ({n} files, '
                                                 f'{size / 1048576:.1f} MB)', f'Saved to {out}',

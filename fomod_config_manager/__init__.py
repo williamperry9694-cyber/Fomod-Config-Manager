@@ -20,9 +20,10 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                              QMenu, QMessageBox, QPushButton, QRadioButton, QSizePolicy, QSplitter, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
-                             QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
+                             QTabBar, QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
+from . import crashlog
 from . import engine
 from .installer import SHARED, PatchWatchInstaller
 from . import editor as cfg_editor
@@ -244,6 +245,7 @@ class PatchWatch(mobase.IPluginTool):
         except Exception as e:
             moved = [('error', str(e))]
         self._data_dir = data
+        crashlog.install(data, self._show_error)
         self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
         engine.ACTIVITY = self._activity
         for src, dst in moved:
@@ -284,6 +286,12 @@ class PatchWatch(mobase.IPluginTool):
             self._content = None
         return True
 
+    def _show_error(self):
+        """Something broke that nothing caught: say so in the window instead of failing silently."""
+        if self._dialog is not None:
+            self._dialog.status.setText('<b style="color:#e06c6c">⚠ Something went wrong.</b> It\'s in the crash log: '
+                                        'press "Report an issue…" to send it with your report.')
+
     def _game_version(self):
         v = self._setting('game_version')
         if v:
@@ -316,6 +324,7 @@ class PatchWatch(mobase.IPluginTool):
                 box['res'] = fn()
             except Exception:
                 box['err'] = traceback.format_exc()
+                crashlog.log('Error in the background', box['err'])
         t = threading.Thread(target=work, daemon=True)
         t.start()
 
@@ -440,6 +449,7 @@ class PatchWatch(mobase.IPluginTool):
              'Column widths you set by dragging, and your favourite mods in Config files.'),
             ('History', self._history.path, 'write', 'Readable log of installs, choices, patches, edits.'),
             ('Activity log', self._activity.path, 'write', 'Every file read/write/move/backup (this list below).'),
+            ('Crash log', crashlog.path(), 'write', 'Errors in this plugin, newest first (the last 40).'),
             ('Config editor backups', os.path.join(data, 'backups'), 'write',
              'A copy of each config file before every save or restore.'),
             ('Patch backups', self._changes.root, 'write',
@@ -568,7 +578,7 @@ class PatchWatch(mobase.IPluginTool):
         if move:
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
-                for n in ('cache.json', 'ignore.txt', 'backups', 'patch backups', f'results - {inst}.json', f'ui - {inst}.json'):
+                for n in ('cache.json', 'ignore.txt', 'backups', 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -581,6 +591,7 @@ class PatchWatch(mobase.IPluginTool):
                     done.append(f'Kept {dst} (already there); {src} left where it was')
         cache = self._store.cache
         self._data_dir = data
+        crashlog.set_dir(data)
         self._store = engine.Store(data)
         self._changes = patcher.Changes(data)
         if not self._store.cache:
@@ -686,6 +697,7 @@ class PatchWatch(mobase.IPluginTool):
                     self._scanner.save_if_dirty()
             except Exception:
                 box['err'] = traceback.format_exc()
+                crashlog.log('Error in the background', box['err'])
 
         t = threading.Thread(target=work, name='PatchWatchScan', daemon=True)
         self._scan_thread = t
@@ -1621,7 +1633,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last saved it in the config editor'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎) and listed under Current projects'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2188,7 +2200,9 @@ class PatchWatchDialog(QDialog):
                                   '<span style="color:#3c9a4a"><b>green</b></span> win a conflict (the game uses them), '
                                   '<span style="color:#e07b1a"><b>orange</b></span> lose (another mod\'s copy replaces '
                                   'them): the <b>Conflict</b> column names the other half. Double-click a file to edit '
-                                  'it: the original is backed up first and every version is kept.'))
+                                  'it: the original is backed up first and every version is kept. Files you edited are '
+                                  '<span style="color:#5a9ae6"><b>blue</b></span> and gathered under <b>Current '
+                                  'projects</b>.'))
         row = QHBoxLayout()
         row.addWidget(QLabel('Search:'))
         self.csearch = QLineEdit()
@@ -2251,6 +2265,16 @@ class PatchWatchDialog(QDialog):
         self.configs.itemEntered.connect(self._cfg_hover)
         csplit.addWidget(self.configs)
         csplit.setSizes([300, 900])
+        self.cview = QTabBar()
+        self.cview.setDrawBase(False)
+        self.cview.setExpanding(False)
+        self.cview.addTab('All files')
+        self.cview.setTabToolTip(0, 'Every config file, listed by mod')
+        self.cview.addTab('Current projects')
+        self.cview.setTabToolTip(1, 'Only the files you\'ve edited, from every mod together. The last one you worked on '
+                                 'comes first. The search works here; the Show and File types ticks don\'t apply.')
+        self.cview.currentChanged.connect(self._cfg_view)
+        cfl.addWidget(self.cview)
         cfl.addWidget(csplit, 1)
         cb = QHBoxLayout()
         self.cf_note = QLabel()
@@ -2386,6 +2410,11 @@ class PatchWatchDialog(QDialog):
         b.setToolTip('Open a new issue on GitHub with the current tab and selection filled in (also copied to the '
                      'clipboard). For a wrong patch tag, right-click the option instead.')
         b.clicked.connect(self._report_issue)
+        btns.addWidget(b)
+        b = QPushButton('Open crash log')
+        b.setToolTip('Open the list of errors this plugin ran into, newest first. "Report an issue…" adds the '
+                     'newest one by itself if it just happened. Your Windows user name is left out.')
+        b.clicked.connect(self._open_crash_log)
         btns.addWidget(b)
         b = QPushButton('Open history file')
         b.setToolTip('Open the history file: a log of every install, reinstall and choice change')
@@ -2582,30 +2611,54 @@ class PatchWatchDialog(QDialog):
         dlg = CreatorDialog(self.p, mod, self)
         dlg.exec()
 
+    def _open_crash_log(self):
+        f = crashlog.path()
+        if f and os.path.exists(f):
+            os.startfile(f)
+        else:
+            self.status.setText('No crash log yet: the plugin hasn\'t run into any errors.')
+
     def _report_issue(self):
-        """A new GitHub issue with what you're looking at filled in."""
-        import urllib.parse
-        from PyQt6.QtCore import QUrl
-        from PyQt6.QtGui import QDesktopServices
-        tab = self.tabs.tabText(self.tabs.currentIndex())
+        """A GitHub issue about the tab you're on: the kind of problem comes from the row you selected."""
+        from . import report
+        k = self.tabs.currentIndex()
+        tab = re.split(r' \(| ·', self.tabs.tabText(k))[0].strip()
         page = self.tabs.currentWidget()
-        sel = []
-        for t in (page.findChildren(QTreeWidget) if page is not None else []):
+
+        def row(t):
             it = t.currentItem()
-            if it is not None and t.isVisible():
-                sel.append(' | '.join(x for x in (it.text(c) for c in range(min(t.columnCount(), 5))) if x))
-        try:
-            mo2 = self.p._org.appVersion().canonicalString()
-        except Exception:
-            mo2 = '?'
-        body = (f'**Plugin:** Fomod & Config Manager {".".join(map(str, VERSION))}\n**MO2:** {mo2}\n'
-                f'**Tab:** {tab}\n**Selected:**\n' + ('\n'.join(f'- {x[:200]}' for x in sel[:4]) or '- (nothing)')
-                + '\n\n**What happened:** \n\n**What you expected:** \n\n**Screenshot (if you can):** \n')
-        title = f'[{tab.split(" (")[0].split(" ·")[0]}] '
-        QApplication.clipboard().setText(body)
-        QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
-                                      + urllib.parse.urlencode({'title': title, 'body': body})))
-        self.status.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
+            if it is None or not t.isVisible():
+                return None
+            return [str((it.data(c, CHIP_ROLE) or (it.text(c),))[0]).strip() for c in range(t.columnCount())]
+        sel = [' | '.join(x for x in r[:5] if x) for r in map(row, page.findChildren(QTreeWidget)) if r]
+        kind, subject = tab, ''
+        if k == self.TAB_FOMODS:
+            r, left, ch = row(self.fopts), row(self.fmods), row(self.fchanges)
+            subject = left[1] if left else ''
+            if ch and (self.fchanges.hasFocus() or not r):
+                kind = 'Changes to a mod / Revert change'
+            elif r and r[3]:
+                kind = f'Patch status "{r[3]}"'
+            else:
+                kind = 'FOMOD list'
+        elif k == self.TAB_ALL:
+            r = row(self.all)
+            kind = f'Patch status "{r[3]}"' if r and r[3] else 'Patch list'
+            subject = r[0] if r else ''
+        elif k == self.TAB_PREFS:
+            r, left = row(self.prefs), row(self.pmods)
+            kind = f'Installer choice "{r[4]}"' if r and r[4] else 'Installer choices list'
+            subject = left[1] if left else ''
+        elif k == self.TAB_CONFIGS:
+            r = row(self.configs)
+            kind = 'Config file conflict' if r and r[3] not in ('', '—') else 'Config file list'
+            subject = r[0].lstrip('✎ ') if r else ''
+        elif k == self.TAB_CHECKS:
+            r, left = row(self.checks), row(self.kmods)
+            kind = f'Mod check "{r[0]}" says {r[1]}' if r and r[1] else 'Mod checks list'
+            subject = left[1] if left else ''
+        kind = report.open_issue(self.p._org, tab, kind, subject, [('Selected', sel or '(nothing)')])
+        self.status.setText(report.done_text(kind))
 
     def _opt_row_menu(self, tree, pos):
         """Right-click a patch option row: pick the tag it should have. Remembered, and listed on the next
@@ -3942,7 +3995,12 @@ class PatchWatchDialog(QDialog):
             self.p.build_configs(done)
         with bulk(self.cmods, keep_current=False):      # the list picks its own row (_cfg_sel)
             self._fill_cfg_mods()
+        n = len(self._cfg_projects(search=False))
+        self.cview.setTabText(1, f'Current projects ({n})')
         self._fill_cfg_files()
+        if self.cview.currentIndex() == 1 and not getattr(self, '_cfg_running', False):
+            self.cf_note.setText(f'{self.configs.topLevelItemCount()} of {n} files you edited' if n else
+                                 'Nothing here yet: edit a config file and it shows up here.')
 
     def _cfg_visible(self):
         """Config rows passing the Show ticks and search."""
@@ -4058,24 +4116,67 @@ class PatchWatchDialog(QDialog):
             self._types_bulk = False
         self._fill_configs()
 
+    # ---- "Current projects": the files you edited
+    def _cfg_edits(self):
+        """Backup folders that exist, as (mod folder, file folder): one look at the disk instead of one per file."""
+        base, out = os.path.join(self.p._data_dir, 'backups'), set()
+        try:
+            for m in os.listdir(base):
+                try:
+                    out |= {(m.lower(), f.lower()) for f in os.listdir(os.path.join(base, m))}
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        return out
+
+    def _cfg_key(self, r):
+        d = cfg_editor.Backups(self.p._data_dir, r['mod'], r['rel']).dir
+        return os.path.basename(os.path.dirname(d)).lower(), os.path.basename(d).lower()
+
+    def _cfg_projects(self, search=True):
+        made, q = self._cfg_edits(), self.csearch.text().strip().lower() if search else ''
+        return [r for r in self.p._config_rows if self._cfg_key(r) in made
+                and (not q or q in r['rel'].lower() or q in r['mod'].lower())]
+
+    def _cfg_show_all(self):
+        self.cview.blockSignals(True)
+        self.cview.setCurrentIndex(0)
+        self.cview.blockSignals(False)
+        self.cmods.setVisible(True)
+
+    def _cfg_view(self, i):
+        self.cmods.setVisible(i == 0)
+        self._fill_configs()
+
     def _fill_cfg_files(self):
         cur = self.cmods.currentItem()
         mod = cur.data(0, MOD_ROLE) if cur is not None else None
         self._cfg_sel = mod
-        rows = getattr(self, '_cfg_groups', {}).get(mod, []) if mod else []
+        projects = self.cview.currentIndex() == 1
+        if projects:
+            rows = self._cfg_projects()
+        else:
+            rows = getattr(self, '_cfg_groups', {}).get(mod, []) if mod else []
         data = self.p._data_dir
         keep_file = getattr(self, '_cfg_select_file', None)
         if not keep_file:
             cr = self._cfg_current()
-            keep_file = cr['rel'] if cr else None        # keep the selection when the list refreshes
+            keep_file = cr['path'] if cr else None       # keep the selection when the list refreshes
         GREEN, ORANGE = QColor(60, 154, 74, 70), QColor(224, 123, 26, 80)
+        BLUE = QColor(58, 134, 224, 90)
         with bulk(self.configs):
             t = self.configs
             t.clear()
             pick = None
-            for r in sorted(rows, key=lambda r: (r.get('section') != 'Settings', r['rel'].lower())):
-                bk = cfg_editor.Backups(data, r['mod'], r['rel'])
-                idx = bk.index() if os.path.isdir(bk.dir) else []
+            made = self._cfg_edits()
+            edited = {id(r): cfg_editor.Backups(data, r['mod'], r['rel']).index() if self._cfg_key(r) in made else []
+                      for r in rows}
+            order = sorted(rows, key=lambda r: (r.get('section') != 'Settings', r['rel'].lower()))
+            if projects:                                    # what you worked on last comes first
+                order = sorted((r for r in order if edited[id(r)]), key=lambda r: edited[id(r)][-1]['time'], reverse=True)
+            for r in order:
+                idx = edited[id(r)]
                 c = r.get('conflict')
                 if c and c['wins']:
                     conf = '✓ wins over → ' + ', '.join(o for o, _ in c['over'])
@@ -4105,8 +4206,18 @@ class PatchWatchDialog(QDialog):
                     f.setUnderline(True)
                     it.setFont(3, f)
                     it.setForeground(3, QBrush(QColor('#7cc4ff' if not c['wins'] else '#9be59b')))
+                if idx:
+                    it.setText(0, '✎ ' + it.text(0))
+                    for col in ((0, 6) if c else range(7)):      # a conflict keeps its own colour in between
+                        it.setBackground(col, QBrush(BLUE))
+                    f = QFont(it.font(0))
+                    f.setBold(True)
+                    it.setFont(0, f)
+                    note = f'You edited this file (last: {idx[-1]["time"]}), so it\'s in Current projects.'
+                    it.setToolTip(0, f'{note}\n{r["path"]}')
+                    it.setToolTip(6, note)
                 t.addTopLevelItem(it)
-                if keep_file and os.path.normcase(r['rel']) == os.path.normcase(keep_file):
+                if keep_file and os.path.normcase(keep_file) in (os.path.normcase(r['rel']), os.path.normcase(r['path'])):
                     pick = it
             if pick is not None:
                 self._cfg_select_file = None
@@ -4186,6 +4297,7 @@ class PatchWatchDialog(QDialog):
         self.csearch.blockSignals(True)
         self.csearch.clear()
         self.csearch.blockSignals(False)
+        self._cfg_show_all()
         self._cfg_sel = other
         self._cfg_select_file = r['rel']
         self._fill_configs()
@@ -4208,6 +4320,7 @@ class PatchWatchDialog(QDialog):
         self.csearch.blockSignals(True)
         self.csearch.clear()
         self.csearch.blockSignals(False)
+        self._cfg_show_all()
         self._cfg_sel = mod
         self.tabs.setCurrentIndex(self.TAB_CONFIGS)
         self._fill_configs(build=True)

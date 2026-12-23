@@ -1848,12 +1848,18 @@ def move_kid_file(path):
 
 
 # --------------------------------------------------------------------------- history
+LAST_ERROR = None        # the plugin's own last error, for "Report an issue…" (set by crashlog.py)
+ON_ERROR = None          # crashlog.from_history
+
+
 class History:
     def __init__(self, path, title):
         self.path = path
         self.title = title
 
     def add(self, heading, lines):
+        if ON_ERROR and re.search(r'\berror\b|could not', heading):
+            ON_ERROR(heading, lines)
         stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
         block = f'## {stamp}\n**{heading}**\n' + ''.join(f'- {l}\n' for l in lines) + '\n'
         old = ''
@@ -1980,7 +1986,12 @@ class Activity:
         return self._days
 
 
+ON_ACT = None            # crashlog.py: what the plugin did just before an error
+
+
 def act(action, target, detail=''):
+    if ON_ACT:
+        ON_ACT(action, target, detail)
     if ACTIVITY is not None:
         ACTIVITY.log(action, target, detail)
 
