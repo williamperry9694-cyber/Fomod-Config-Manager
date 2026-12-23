@@ -75,6 +75,8 @@ installing anything).
    `plugins\fomod_config_manager\`.)
 3. Start MO2. You get two things:
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.
+     The **orange F button on MO2's top bar** opens the same window (Settings tab: turn it off).
+   - **Click the F badge** of a mod in MO2's Content column: the window opens at that mod.
    - **Fomod & Config Manager Installer**: opens by itself whenever you install a FOMOD mod.
 4. **First start takes longer** (up to a minute or two on a big list). Fomod & Config Manager
    reads every FOMOD download once and works out the choices of the mods you

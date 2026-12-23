@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
 
 from . import crashlog
 from . import engine
+from . import entry
 from .installer import SHARED, PatchWatchInstaller
 from . import editor as cfg_editor
 from . import fomod as fm
@@ -132,6 +133,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
             mobase.PluginSetting('content_icon', 'Show an F badge in MO2\'s Content column (and a "Contains FOMOD" filter) '
                                  'for mods installed from a FOMOD', True),
+            mobase.PluginSetting('toolbar_button', 'Show a button for this window on MO2\'s top bar', True),
             mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
 
@@ -142,7 +144,7 @@ class PatchWatch(mobase.IPluginTool):
         return 'Needed patches highlighted, one-click reinstall, install checks and history'
 
     def icon(self):
-        return QIcon()
+        return QIcon(entry.ICON)
 
     # ------------------------------------------------------------- setup
     def _setting(self, key):
@@ -280,6 +282,7 @@ class PatchWatch(mobase.IPluginTool):
         organizer.modList().onModInstalled(self._on_mod_installed)
         organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(1500, self._initial_scan))
+        organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(0, lambda: entry.attach(w, self)))
         try:
             from . import content
             self._content = content.register(self)
@@ -1493,9 +1496,20 @@ class PatchWatch(mobase.IPluginTool):
         self._dialog.refresh()
         self._dialog.tabs.setCurrentIndex(start_tab)
         self._dialog.show_why(why)
+        if self._dialog.isMinimized():
+            self._dialog.showNormal()
         self._dialog.show()
         self._dialog.raise_()
         self._dialog.activateWindow()
+
+    def show_mod(self, mod):
+        """Open the window at this mod (its F badge was clicked in MO2's mod list)."""
+        self.display(PatchWatchDialog.TAB_FOMODS)
+        self._dialog.pick_fomod(mod)
+
+    def _on(self, key):
+        v = self._setting(key)
+        return True if v in (None, '') else v if isinstance(v, bool) else str(v).lower() not in ('false', '0')
 
 
 CHIP_ROLE = Qt.ItemDataRole.UserRole + 5
@@ -2955,7 +2969,27 @@ class PatchWatchDialog(QDialog):
                                               ('rest', 'Everything else (A–Z)', None)])
         self._fill_fom_opts()
         self.tabs.setTabText(self.TAB_FOMODS, f'FOMODs ({len(mods)})' + (f' · {n_need} need patch' if n_need else ''))
+        want = getattr(self, '_want_mod', None)
+        if want and want in mods and not q:
+            QTimer.singleShot(0, lambda: self.pick_fomod(want))
         return len(mods), n_need
+
+    def pick_fomod(self, mod):
+        """Select a mod in the FOMODs list. If the first scan isn't done yet, it's picked when the list fills."""
+        self._want_mod = None
+        if self.fsearch.text():
+            self.fsearch.clear()
+        for it, _path in _walk_items(self.fmods):
+            if it.data(0, MOD_ROLE) == mod:
+                if it.parent() is not None:
+                    it.parent().setExpanded(True)
+                self.fmods.setCurrentItem(it)
+                self.fmods.scrollToItem(it, QAbstractItemView.ScrollHint.PositionAtCenter)
+                return True
+        self._want_mod = mod
+        self.status.setText(f'Looking for {mod}…' if self.p.scanning() else
+                            f'{mod} isn\'t in the list yet: press Full rescan to look again.')
+        return False
 
     def _fill_fom_opts(self):
         mod = self._sel(self.fmods)
@@ -3887,9 +3921,12 @@ class PatchWatchDialog(QDialog):
              'When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.')
         tick(me, 'check_installs', 'Check every mod after it\'s installed',
              'Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).')
-        head('Mod list')
+        head('In MO2\'s own window')
+        tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
+             'The orange F, next to your programs. It opens this window.')
         tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
-             'Also adds "Contains FOMOD Badge" to the Filter panel. Takes effect after you restart MO2.')
+             'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD Badge" to the Filter panel. '
+             'Takes effect after you restart MO2.')
         head('Game version for the DLL check')
         row = QHBoxLayout()
         self.set_ver = QLineEdit()
@@ -3930,6 +3967,8 @@ class PatchWatchDialog(QDialog):
 
     def _set(self, plugin, key, value, label):
         self.p._org.setPluginSetting(plugin, key, value)
+        if key == 'toolbar_button':
+            entry.show_button(self.p, value)
         self.set_note.setText(f'✓ Saved: {label} is {"on" if value else "off"}'
                               + (' (restart MO2 to see it)' if key == 'content_icon' else ''))
         self.p._history.add('Changed a setting', [f'{label}: {"on" if value else "off"}'])
@@ -3953,6 +3992,8 @@ class PatchWatchDialog(QDialog):
         for (plugin, key), c in self._set_boxes.items():
             if not self._get(plugin, key):
                 self.p._org.setPluginSetting(plugin, key, True)
+                if key == 'toolbar_button':
+                    entry.show_button(self.p, True)
                 changed.append(f'{c.text()}: on')
         if self.p._setting('game_version'):
             self.p._org.setPluginSetting(self.p.name(), 'game_version', '')
