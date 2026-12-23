@@ -69,7 +69,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Settings tab**, and a line at the top that says why whenever the window opens by itself.
 - **History by day:** one page per day, with a date drop-down and a search bar that looks through every day.
 - **One click to get in:** an orange F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
-- **FOMOD badge and filter:** mods installed from a FOMOD get an orange F in MO2's Content column, and the Filter panel gets **Contains FOMOD Badge** (suggested by Andyg65; there's a setting to turn it off).
+- **FOMOD badge and filter:** mods installed from a FOMOD get an orange F in MO2's Content column, and the Filter panel gets **Contains FOMOD** (suggested by Andyg65; there's a setting to turn it off).
 - **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
 - **Patched** replaces *Up to date* for mods with nothing waiting.

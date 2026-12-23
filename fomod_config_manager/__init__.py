@@ -3925,7 +3925,7 @@ class PatchWatchDialog(QDialog):
         tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
              'The orange F, next to your programs. It opens this window.')
         tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
-             'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD Badge" to the Filter panel. '
+             'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
              'Takes effect after you restart MO2.')
         head('Game version for the DLL check')
         row = QHBoxLayout()

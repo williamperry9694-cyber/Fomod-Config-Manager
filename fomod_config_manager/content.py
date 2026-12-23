@@ -85,7 +85,7 @@ class FomodContent(mobase.ModDataContent):
 
     # ------------------------------------------------------------------ MO2 API
     def getAllContents(self):
-        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD Badge', ICON, False)]
+        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, False)]
 
     def getContentsFor(self, tree):
         try:
