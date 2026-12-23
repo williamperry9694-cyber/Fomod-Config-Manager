@@ -921,7 +921,7 @@ class PatchWatch(mobase.IPluginTool):
                                      f'{why}\n\nReinstall {mod} through its installer instead?')
             if r == QMessageBox.StandardButton.Yes:
                 self.reinstall(mod)
-        mdir = os.path.join(self._org.modsPath(), mod)
+        mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         meta = engine.read_meta(mdir)
         arch = self._scanner._archive_for(self._context(), meta)
         if not stuck and not rows:
@@ -1026,7 +1026,7 @@ class PatchWatch(mobase.IPluginTool):
         """Swap: write only files that really differ, delete only what the old version/choices had.
         Merge: write every differing file, delete nothing. Both backed up and revertable."""
         parent = parent or self._dialog or self._parentWidget()
-        mdir = os.path.join(self._org.modsPath(), mod)
+        mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         got = fetch([src for src, _ in new_map.values()])
         add, same = {}, 0
         for k, (src, tgt) in new_map.items():
@@ -1121,7 +1121,7 @@ class PatchWatch(mobase.IPluginTool):
                                      'for a change this big.\n\nApply only the changes anyway?')
             if r != QMessageBox.StandardButton.Yes:
                 return False
-        mdir = os.path.join(self._org.modsPath(), mod)
+        mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         try:
             change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, prev_rec, new_rec, lines)
         except Exception as e:
@@ -1201,7 +1201,7 @@ class PatchWatch(mobase.IPluginTool):
                                      + '\n\nRevert them all, newest first?')
             if r != QMessageBox.StandardButton.Yes:
                 return
-        mdir = os.path.join(self._org.modsPath(), mod)
+        mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         todo = list(reversed(newer)) + [change]
         touched = [t for c in todo for t in patcher.modified_since(mdir, c)]
         if touched:

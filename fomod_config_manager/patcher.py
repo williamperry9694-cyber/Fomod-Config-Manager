@@ -10,6 +10,7 @@ import json
 import os
 import re
 import shutil
+import stat
 
 from . import engine
 from . import fomod as fm
@@ -193,6 +194,39 @@ def _prune(mod_dir, path):
         d = os.path.dirname(d)
 
 
+def _unlock(path):
+    """Clear the read-only mark (copied files keep it, and Windows then refuses to overwrite or delete)."""
+    try:
+        if os.path.exists(path) and not os.access(path, os.W_OK):
+            os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+    except OSError:
+        pass
+
+
+def _blocked(path, e):
+    return RuntimeError(f'Windows won\'t let the plugin change this file:\n{os.path.normpath(path)}\n\n'
+                        f'It may be open in the game, xEdit, BodySlide or another tool. Close it and try again. '
+                        f'({e.strerror or e})')
+
+
+def _put(src, dst):
+    """Copy a file into the mod: overwrite even a read-only file, and leave the copy writable."""
+    _unlock(dst)
+    try:
+        shutil.copy2(src, dst)
+    except PermissionError as e:
+        raise _blocked(dst, e)
+    _unlock(dst)
+
+
+def _delete(path):
+    _unlock(path)
+    try:
+        os.remove(path)
+    except PermissionError as e:
+        raise _blocked(path, e)
+
+
 # --------------------------------------------------------------------------- apply / revert
 def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=()):
     """Copy `add` into the mod folder and delete `remove`, backing up whatever gets overwritten or
@@ -208,6 +242,8 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
               'added': [], 'replaced': [], 'removed': [], 'after': {}, 'plugins': [],
               'prev_record': prev_rec, 'new_record': new_rec}
     for key, (src, tgt) in sorted(add.items()):
+        if os.path.isdir(got[src]):
+            continue
         dst = os.path.join(mod_dir, *tgt.replace('\\', '/').split('/'))
         if os.path.exists(dst):
             if _same(dst, got[src]):
@@ -219,18 +255,18 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
         else:
             change['added'].append(tgt)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(got[src], dst)
+        _put(got[src], dst)
         change['after'][tgt] = _stat(dst)
         if tgt.lower().endswith(engine.PLUGIN_EXTS) and '/' not in tgt.replace('\\', '/'):
             change['plugins'].append(tgt)
     for key, tgt in sorted(remove.items()):
         dst = os.path.join(mod_dir, *tgt.replace('\\', '/').split('/'))
-        if not os.path.exists(dst):
-            continue
+        if not os.path.exists(dst) or os.path.isdir(dst):
+            continue                 # folders (7z lists them) aren't removed as files; empty ones are pruned
         b = os.path.join(bdir, 'removed', *tgt.replace('\\', '/').split('/'))
         os.makedirs(os.path.dirname(b), exist_ok=True)
         shutil.copy2(dst, b)
-        os.remove(dst)
+        _delete(dst)
         _prune(mod_dir, dst)
         change['removed'].append(tgt)
     if not (change['added'] or change['replaced'] or change['removed']):
@@ -260,8 +296,8 @@ def revert(mod_dir, mod, change, changes):
     bdir = os.path.join(changes.dir(mod), change['id'])
     for t in change.get('added', []):
         p = os.path.join(mod_dir, *t.replace('\\', '/').split('/'))
-        if os.path.exists(p):
-            os.remove(p)
+        if os.path.isfile(p):
+            _delete(p)
             _prune(mod_dir, p)
     for kind in ('replaced', 'removed'):
         for t in change.get(kind, []):
@@ -269,7 +305,7 @@ def revert(mod_dir, mod, change, changes):
             dst = os.path.join(mod_dir, *t.replace('\\', '/').split('/'))
             if os.path.exists(src):
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                shutil.copy2(src, dst)
+                _put(src, dst)
     items = changes.list(mod)
     for c in items:
         if c.get('id') == change['id']:

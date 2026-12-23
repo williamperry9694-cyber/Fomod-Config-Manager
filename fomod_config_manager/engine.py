@@ -418,7 +418,7 @@ def read_moduleconfig_sized(path, extractors):
                 allnames = list(sizes)
                 if not allnames:
                     r2 = _run([exe, '-tf', path])
-                    allnames = r2.stdout.decode('utf-8', 'replace').splitlines()
+                    allnames = [n for n in r2.stdout.decode('utf-8', 'replace').splitlines() if not n.endswith('/')]
                 names = [n for n in allnames if want(n)]
                 if not names:
                     return None, None, allnames, sizes
@@ -430,16 +430,20 @@ def read_moduleconfig_sized(path, extractors):
                 r = _run([exe, 'l', '-slt', '-ba', path])
                 if r.returncode != 0:
                     errs.append('7z: cannot list'); continue
-                allnames, sizes, cur = [], {}, None
+                allnames, sizes, cur, dirs = [], {}, None, set()
                 for l in r.stdout.decode('utf-8', 'replace').splitlines():
                     if l.startswith('Path = '):
                         cur = l[7:]
                         allnames.append(cur)
+                    elif (l.startswith('Folder = +') or (l.startswith('Attributes = ') and 'D' in l[13:].split(' ')[0])) \
+                            and cur is not None:
+                        dirs.add(cur)            # 7z lists folders too: they aren't files to install or remove
                     elif l.startswith('Size = ') and cur is not None:
                         try:
                             sizes[cur] = int(l[7:])
                         except ValueError:
                             pass
+                allnames = [n for n in allnames if n not in dirs]
                 names = [n for n in allnames if want(n)]
                 if not names:
                     return None, None, allnames, sizes

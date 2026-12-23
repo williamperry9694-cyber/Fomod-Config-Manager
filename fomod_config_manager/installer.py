@@ -13,7 +13,7 @@ import threading
 import mobase
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
+from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
@@ -127,6 +127,62 @@ def find_fomod(files):
     return best[0], best[1], info
 
 
+def name_choices(name, module=None, archive='', extra=()):
+    """Install-as suggestions like MO2's own dropdown: its guesses for the name first, then the
+    installer's own title and a tidied file name."""
+    out = []
+
+    def add(x):
+        x = (x or '').strip()
+        if x and x.lower() not in {o.lower() for o in out}:
+            out.append(x)
+    add(str(name))
+    try:
+        for v in name.variants():
+            add(str(v))
+    except Exception:
+        pass
+    for x in extra:
+        add(x)
+    if module is not None:
+        add(getattr(module, 'name', ''))
+    if archive:
+        stem = re.sub(r'\.(zip|7z|rar|fomod)$', '', os.path.basename(archive), flags=re.I)
+        add(re.sub(r'-\d+(-[\d-]+)?$', '', stem).replace('_', ' ').strip())   # "Mod-1234-1-0-1700000000" -> "Mod"
+        add(stem)
+    return out
+
+
+def _name_box(options, text, tip):
+    """Editable dropdown: pick a suggestion or type your own."""
+    cb = QComboBox()
+    cb.setEditable(True)
+    cb.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+    cb.addItems(options)
+    cb.setEditText(text)
+    cb.setToolTip(tip)
+    cb.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    cb.setMinimumContentsLength(20)
+    return cb
+
+
+def mark_download_installed(archive):
+    """Swap and Merge finish without MO2's own install step, so tell MO2's Downloads pane the download is
+    installed the way MO2 itself does: installed=true in the download's .meta file."""
+    if not archive or not os.path.isfile(archive):
+        return False
+    try:
+        from PyQt6.QtCore import QSettings
+        qs = QSettings(archive + '.meta', QSettings.Format.IniFormat)
+        qs.setValue('installed', True)
+        qs.setValue('uninstalled', False)
+        qs.sync()
+        engine.act('write', archive + '.meta', 'Marked the download as installed (after Swap / Merge)')
+        return qs.status() == QSettings.Status.NoError
+    except Exception:
+        return False
+
+
 def active_names(org):
     """Active plugins and enabled mods: what "don't use with X" in a description is checked against."""
     out = []
@@ -175,7 +231,7 @@ class ExistsDialog(QDialog):
     """The mod is already installed: Swap / Merge / Rename. The window's X cancels."""
     SWAP, MERGE, RENAME = 11, 12, 13
 
-    def __init__(self, parent, mod, n_new, n_remove, can_remove, mods_path):
+    def __init__(self, parent, mod, n_new, n_remove, can_remove, mods_path, options=()):
         super().__init__(parent)
         self.setWindowTitle(f'{mod} is already installed')
         self.mods_path = mods_path
@@ -206,10 +262,13 @@ class ExistsDialog(QDialog):
             'Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.',
             self.MERGE)
         nb = QHBoxLayout()
-        self.new_name = QLineEdit(self._free(f'{mod} (2)'))
-        self.new_name.setToolTip('Name of the new, separate mod')
+        free = self._free(f'{mod} (2)')
+        opts = [free] + [o for o in options if o.lower() != mod.lower()
+                         and not os.path.isdir(os.path.join(mods_path, o))]
+        self.name_box = _name_box(opts, free, 'Name of the new, separate mod. Pick a suggestion or type your own.')
+        self.new_name = self.name_box.lineEdit()
         nb.addWidget(QLabel('Install as a separate mod:'))
-        nb.addWidget(self.new_name, 1)
+        nb.addWidget(self.name_box, 1)
         w = QWidget()
         w.setLayout(nb)
         rb = QPushButton('Rename')
@@ -508,8 +567,10 @@ class InstallerDialog(QDialog):
         tl.addWidget(t)
         nl = QHBoxLayout()
         nl.addWidget(QLabel('Install as:'))
-        self.name_edit = QLineEdit(ctx['name'])
-        nl.addWidget(self.name_edit, 1)
+        self.name_box = _name_box(ctx.get('name_options') or [ctx['name']], ctx['name'],
+                                  'The mod\'s name in MO2. Pick a suggestion (like MO2\'s own list) or type your own.')
+        self.name_edit = self.name_box.lineEdit()
+        nl.addWidget(self.name_box, 1)
         tl.addLayout(nl)
         head.addLayout(tl, 1)
         self.prev_note = QLabel()
@@ -1854,7 +1915,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps,
-               'active_names': lambda: active_names(self._org)}
+               'active_names': lambda: active_names(self._org),
+               'name_options': name_choices(name, module, self._archive or '')}
         # open on top of whatever window started it (the tool window, a message box, or MO2 itself),
         # so it can never end up hidden behind another window while it blocks the rest of MO2
         tdlg = getattr(SHARED.get('tool'), '_dialog', None)
@@ -1895,7 +1957,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             new_map = fm.expand(session.plan(), names, prefix)
             old_map = tool.old_plan(target, prev_rec, self._archive, module, names, prefix)
             remove = {k: v[1] for k, v in old_map.items() if k not in new_map} if old_map is not None else {}
-            ex = ExistsDialog(parent, target, len(new_map), len(remove), old_map is not None, mods_path)
+            ex = ExistsDialog(parent, target, len(new_map), len(remove), old_map is not None, mods_path,
+                              ctx.get('name_options', []))
             pick = ex.exec()
             if pick == ExistsDialog.RENAME:
                 try:
@@ -1919,6 +1982,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                                         archive=self._archive, version=getattr(self, '_version', ''))
                 if ok:
                     SHARED['applied'] = target
+                    mark_download_installed(self._archive)
                 return mobase.InstallResult.CANCELED
             else:
                 return mobase.InstallResult.CANCELED          # closed with X
