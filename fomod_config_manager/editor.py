@@ -130,6 +130,15 @@ class Backups:
             return {'time': datetime.datetime.fromtimestamp(os.path.getmtime(self.master_path)).strftime(
                 '%Y-%m-%d %H:%M:%S')}
 
+    @classmethod
+    def at(cls, folder):
+        """The one that lives in this folder, when only the folder is known."""
+        b = cls.__new__(cls)
+        b.dir, b.index_path = folder, os.path.join(folder, 'index.json')
+        names = os.listdir(folder)
+        b.ext = next((os.path.splitext(n)[1] for n in names if n not in ('index.json',) and not n.endswith('.info')), '.txt')
+        return b
+
     def _save_info(self, m):
         with open(self._master_info, 'w', encoding='utf-8') as f:
             json.dump(m, f, indent=1)

@@ -133,6 +133,8 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
             mobase.PluginSetting('content_icon', 'Show an F badge in MO2\'s Content column (and a "Contains FOMOD" filter) '
                                  'for mods installed from a FOMOD', True),
+            mobase.PluginSetting('edited_icon', 'Show a blue pencil in MO2\'s Content column (and a "Contains File Edited" '
+                                 'filter) for mods with config files you edited', True),
             mobase.PluginSetting('toolbar_button', 'Show a button for this window on MO2\'s top bar', True),
             mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
@@ -545,6 +547,7 @@ class PatchWatch(mobase.IPluginTool):
                     import time
                     bk.set_master(path, mod, rel, external=time.time())     # what you save there becomes your copy
                 bk.add(path, 'Before opening in an external program')
+                self.refresh_edited([mod])
         except Exception:
             pass
         prog = (self._setting('external_editor') or '').strip()
@@ -1506,6 +1509,54 @@ class PatchWatch(mobase.IPluginTool):
         """Open the window at this mod (its F badge was clicked in MO2's mod list)."""
         self.display(PatchWatchDialog.TAB_FOMODS)
         self._dialog.pick_fomod(mod)
+
+    # ---- config files you edited, per mod
+    def edited_files(self, mod=None):
+        """{mod folder (lower): [(time, path in the mod or '')]}, newest first. Only from this MO2 instance."""
+        base, out = os.path.join(self._data_dir, 'backups'), {}
+        try:
+            mods = [m for m in os.listdir(base) if mod is None or m.lower() == cfg_editor.safe(mod).lower()]
+        except OSError:
+            return out
+        for m in mods:
+            for f in os.listdir(os.path.join(base, m)) if os.path.isdir(os.path.join(base, m)) else []:
+                try:
+                    bk = cfg_editor.Backups.at(os.path.join(base, m, f))
+                    info, idx = bk.master(), bk.mine()
+                except OSError:
+                    continue
+                rel = (info or {}).get('rel') or f.replace('__', '/')
+                if (info or idx) and rel.lower().endswith(engine.CONFIG_EXTS):
+                    out.setdefault(m.lower(), []).append(((info or idx[-1])['time'], rel))
+        return {m: sorted(v, reverse=True) for m, v in out.items()}
+
+    def edited_mods(self):
+        return set(self.edited_files())
+
+    def refresh_edited(self, mods):
+        """The pencil in MO2's Content column appears or goes when a mod gets its first edited file or loses its last."""
+        c = getattr(self, '_content', None)
+        if c is None or c._fomod is None:
+            return
+        for mod in dict.fromkeys(mods):
+            now = bool(self.edited_files(mod))
+            if now == (mod.lower() in c._edited):
+                continue
+            (c._edited.add if now else c._edited.discard)(mod.lower())
+            try:
+                ml = self._org.modList()
+                real = next((m for m in ml.allModsByProfilePriority() if m.lower() == mod.lower()), mod)
+                mi = ml.getMod(real)
+                if mi is not None:
+                    self._org.modDataChanged(mi)
+            except Exception:
+                pass
+
+    def open_edited(self, mod):
+        """The pencil was clicked: Config files at the file you edited last, with that file open in the editor."""
+        got = self.edited_files(mod).get(cfg_editor.safe(mod).lower())
+        self.display(PatchWatchDialog.TAB_CONFIGS)
+        self._dialog.open_edited(mod, got[0][1] if got else '')
 
     def _on(self, key):
         v = self._setting(key)
@@ -3712,6 +3763,9 @@ class PatchWatchDialog(QDialog):
                                 [f'{memory.KINDS[k][0]}: {n}' for k, n in done.items()])
         self._stale |= {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS}
         self._fill_memory()
+        if 'copies' in done:
+            c = getattr(self.p, '_content', None)
+            self.p.refresh_edited(sorted(c._edited) if c is not None else [])
         n = sum(done.values())
         self.m_note.setText(f'Done: cleared {n}.')
         if {'tags', 'ignored', 'choices', 'index'} & set(done):
@@ -3927,6 +3981,9 @@ class PatchWatchDialog(QDialog):
         tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
              'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
              'Takes effect after you restart MO2.')
+        tick(me, 'edited_icon', 'Show a blue pencil in MO2\'s Content column for config files you edited',
+             'Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
+             'Edited" to the Filter panel. Takes effect after you restart MO2.')
         head('Game version for the DLL check')
         row = QHBoxLayout()
         self.set_ver = QLineEdit()
@@ -3970,7 +4027,7 @@ class PatchWatchDialog(QDialog):
         if key == 'toolbar_button':
             entry.show_button(self.p, value)
         self.set_note.setText(f'✓ Saved: {label} is {"on" if value else "off"}'
-                              + (' (restart MO2 to see it)' if key == 'content_icon' else ''))
+                              + (' (restart MO2 to see it)' if key in ('content_icon', 'edited_icon') else ''))
         self.p._history.add('Changed a setting', [f'{label}: {"on" if value else "off"}'])
 
     def _set_version(self):
@@ -4467,7 +4524,7 @@ class PatchWatchDialog(QDialog):
             for k in self._cfg_keys(r):
                 groups.setdefault(k, []).append(r)
         t = self.cmods
-        keep = getattr(self, '_cfg_sel', None)
+        keep = getattr(self, '_cfg_want', None) or getattr(self, '_cfg_sel', None)
         t.clear()
         sel = None
         favs = set(UI_STATE.setdefault('favorites', []))
@@ -4503,6 +4560,7 @@ class PatchWatchDialog(QDialog):
             t.addTopLevelItem(it)
             if k == keep:
                 sel = it
+                self._cfg_want = None                   # until the list has been read, keep looking for it
         self._cfg_groups = groups
         if sel is None and t.topLevelItemCount():
             sel = t.topLevelItem(0)
@@ -4843,9 +4901,19 @@ class PatchWatchDialog(QDialog):
         self.csearch.clear()
         self.csearch.blockSignals(False)
         self._cfg_show_all()
-        self._cfg_sel = mod
+        self._cfg_sel = self._cfg_want = mod
         self.tabs.setCurrentIndex(self.TAB_CONFIGS)
         self._fill_configs(build=True)
+
+    def open_edited(self, mod, rel):
+        self._cfg_want = mod
+        self._cfg_select_file = rel or None
+        self.show_configs_for(mod)
+        path = os.path.normpath(os.path.join(self.p._org.modsPath(), mod, *rel.split('/'))) if rel else ''
+        if path and os.path.isfile(path):
+            QTimer.singleShot(0, lambda: self._edit_path(path))
+        elif rel:                                       # gone from the mod: Current projects can put it back
+            self.cview.setCurrentIndex(1)
 
     def _edit_item(self, item):
         r = item.data(0, MOD_ROLE) if item is not None else None
@@ -4867,6 +4935,7 @@ class PatchWatchDialog(QDialog):
     def open_editor(self, path, mod, rel, affects=()):
         dlg = cfg_editor.EditorDialog(self, path, mod, rel, self.p._data_dir, affects, self.p._history)
         dlg.exec()
+        self.p.refresh_edited([mod])
         if self.tabs.currentIndex() == self.TAB_CONFIGS:
             self._fill_configs()
 

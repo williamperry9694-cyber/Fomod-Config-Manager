@@ -77,6 +77,9 @@ installing anything).
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.
      The **orange F button on MO2's top bar** opens the same window (Settings tab: turn it off).
    - **Click the F badge** of a mod in MO2's Content column: the window opens at that mod.
+   - **Click the blue pencil** (*File Edited*, on mods with config files you edited): the file you edited last opens in the
+     editor, with its place in Config files behind it. Both badges say what they do when you hover them, and both can be
+     turned off in the Settings tab. The Filter panel gets *Contains FOMOD* and *Contains File Edited*.
    - **Fomod & Config Manager Installer**: opens by itself whenever you install a FOMOD mod.
 4. **First start takes longer** (up to a minute or two on a big list). Fomod & Config Manager
    reads every FOMOD download once and works out the choices of the mods you

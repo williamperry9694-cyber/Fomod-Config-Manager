@@ -1,4 +1,5 @@
-"""'FOMOD' in MO2's Content column (an orange F badge) and a 'Contains FOMOD' filter in the mod list.
+"""'FOMOD' in MO2's Content column (an orange F badge) and a 'Contains FOMOD' filter in the mod list, and the same
+for mods with config files you edited ('File Edited', a blue pencil).
 
 MO2 lets plugins add content types (game feature: ModDataContent). Each mod MO2 asks about is matched to
 its folder, and it counts as a FOMOD when Fomod & Config Manager has its choices on record (installer,
@@ -10,7 +11,8 @@ import mobase
 from . import engine
 
 ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fomod_badge.png')
-CONTENT_ID = 0
+EDITED_ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'edited_badge.png')
+CONTENT_ID, EDITED_ID = 0, 1
 KEYS = ('fomod and config manager\\choices', 'fomod manager\\choices', 'patch watch\\choices', 'fomod plus\\fomod')
 
 
@@ -31,6 +33,8 @@ class FomodContent(mobase.ModDataContent):
         super().__init__()
         self._tool = tool
         self._fomod = None        # mod folder name (lower) -> True
+        self._names = set()       # every mod folder name (lower)
+        self._edited = set()      # mod folder names (lower) with config files you edited
         self._sig = None          # top-level listing signature -> mod folder name (only when unique)
 
     # ------------------------------------------------------------------ what counts
@@ -65,6 +69,9 @@ class FomodContent(mobase.ModDataContent):
             except OSError:
                 continue
             sigs.setdefault(top, []).append(m.lower())
+        edited = self._tool.edited_mods()
+        self._edited = {m.lower() for m in names if m.lower() in edited}
+        self._names = {m.lower() for m in names}
         self._fomod = fom
         self._sig = {k: v[0] for k, v in sigs.items() if len(v) == 1}
 
@@ -75,7 +82,7 @@ class FomodContent(mobase.ModDataContent):
                 n = str(getattr(tree, getter)() or '').replace('\\', '/').rstrip('/').split('/')[-1].lower()
             except Exception:
                 n = ''
-            if n and (n in self._fomod or os.path.isdir(os.path.join(self._mods_path(), n))):
+            if n and (n in self._names or os.path.isdir(os.path.join(self._mods_path(), n))):
                 return n
         try:
             top = frozenset(e.name().lower() for e in tree if e.name().lower() != 'meta.ini')
@@ -85,16 +92,19 @@ class FomodContent(mobase.ModDataContent):
 
     # ------------------------------------------------------------------ MO2 API
     def getAllContents(self):
-        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, False)]
+        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, False),
+                mobase.ModDataContent.Content(EDITED_ID, 'File Edited', EDITED_ICON, False)]
 
     def getContentsFor(self, tree):
         try:
-            if not self._tool._setting('content_icon'):
+            fomod, edited = self._tool._on('content_icon'), self._tool._on('edited_icon')
+            if not fomod and not edited:
                 return []
             if self._fomod is None:
                 self._load()
             m = self._mod_of(tree)
-            return [CONTENT_ID] if m and m in self._fomod else []
+            return ([CONTENT_ID] if fomod and m and m in self._fomod else []) \
+                + ([EDITED_ID] if edited and m and m in self._edited else [])
         except Exception:
             return []
 

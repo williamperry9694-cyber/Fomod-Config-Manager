@@ -1,4 +1,4 @@
-"""Two quick ways in from MO2's own window: a button on its top bar, and clicking the F badge of a mod.
+"""Quick ways in from MO2's own window: a button on its top bar, and clicking a mod's badge (F or pencil).
 
 MO2 has no official way for a plugin to do either, so both look for the parts they need and leave everything alone if
 they aren't there. No files of MO2's are changed."""
@@ -6,7 +6,7 @@ import os
 
 from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer
 from PyQt6.QtGui import QAction, QIcon, QImage, QPainter
-from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QTreeView
+from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
 
 from . import engine
 
@@ -46,17 +46,20 @@ def show_button(tool, on):
     return True
 
 
-def _badge_span(image):
-    """Where the F badge is drawn in a picture of the cell: (left, right) in pixels, or None. Found by its orange: MO2
+def _badge_span(image, blue=False):
+    """Where the F badge (or the blue pencil) is drawn in a picture of the cell: (left, right) in pixels, or None. Found
+    by its colour: MO2
     doesn't tell plugins where it puts each icon, and shrinks them to a few pixels when the column is narrow."""
-    def orange(x, y):
+    def ours(x, y):
         c = image.pixelColor(x, y)
         r, g, b = c.red(), c.green(), c.blue()
+        if blue:
+            return b > 150 and b - r > 75 and b - g > 40 and g - r > 25
         return r > 170 and r - g > 55 and g - b > 22 and g < 190
 
     spans, start, last = [], None, None
     for x in range(image.width()):
-        if sum(orange(x, y) for y in range(image.height())) >= 2:
+        if sum(ours(x, y) for y in range(image.height())) >= 2:
             if start is None or x - last > 2:
                 start = x
                 spans.append([x, x])
@@ -67,11 +70,13 @@ def _badge_span(image):
 
 
 class _BadgeClick(QObject):
-    """A click on the F badge in the Content column opens the plugin at that mod. MO2 still gets the click."""
+    """A click on a badge in the Content column. F: the plugin opens at that mod. Pencil: the file you edited last opens
+    in the editor, with its place in Config files behind it. MO2 still gets the click."""
 
     def __init__(self, view, tool):
         super().__init__(view)
         self.view, self.tool, self.mod, self.misses = view, tool, None, 0
+        self.seen, self.hand = (None, {}), False
 
     def _content_column(self):
         m = self.view.model()
@@ -80,27 +85,51 @@ class _BadgeClick(QObject):
                 return c
         return 3                                        # MO2 in another language: the column's place in MO2 2.5
 
-    def _mod_at(self, pos):
-        v = self.view
-        ix = v.indexAt(pos)
+    def _badges(self, ix):
+        """{'fomod' or 'edited': (left, right)} for the badges in this cell. Remembered while you stay on the cell."""
+        name = str(ix.sibling(ix.row(), 0).data() or '')
+        cell = self.view.visualRect(ix)
+        c = getattr(self.tool, '_content', None)
+        ready = c is not None and c._fomod is not None
+        kinds = [k for k, key, mods in (('fomod', 'content_icon', c._fomod), ('edited', 'edited_icon', c._edited))
+                 if name.lower() in mods and self.tool._on(key)] if ready else ['fomod']
+        key = (name, cell.width(), cell.height(), tuple(kinds))
+        if self.seen[0] != key:
+            spans = {}
+            if name and kinds and self.tool._org.modList().getMod(name) is not None:
+                image = self._plain_cell(ix, cell)
+                spans = {k: _badge_span(image, k == 'edited') for k in kinds}
+                r = image.devicePixelRatio()
+                spans = {k: (s[0] / r, s[1] / r) for k, s in spans.items() if s}
+            self.seen = (key, spans)
+        return name, self.seen[1]
+
+    def _mod_at(self, pos, note=False):
+        """(mod, 'fomod' or 'edited') of the badge at this spot, or None."""
+        ix = self.view.indexAt(pos)
         if not ix.isValid() or ix.column() != self._content_column():
             return None
-        name = str(ix.sibling(ix.row(), 0).data() or '')
-        if not name or self.tool._org.modList().getMod(name) is None:
-            return None
-        known = getattr(getattr(self.tool, '_content', None), '_fomod', None)
-        if known is not None and name.lower() not in known:
-            return None                                 # no badge on this one, whatever is orange there
-        cell = v.visualRect(ix)
-        image = self._plain_cell(ix, cell)
-        span = _badge_span(image)
-        at = (pos.x() - cell.x()) * image.devicePixelRatio()
-        hit = bool(span) and span[0] - 1 <= at <= span[1] + 1
-        if not hit and self.misses < 5:                 # a few notes in the activity log, in case it never works
+        name, spans = self._badges(ix)
+        at = pos.x() - self.view.visualRect(ix).x()
+        for k, (left, right) in spans.items():
+            if left - 1 <= at <= right + 1:
+                return name, k
+        if note and spans and self.misses < 5:          # a few notes in the activity log, in case it never works
             self.misses += 1
-            engine.act('click', 'MO2 mod list', f'Content column of {name}: not on the F badge (clicked at {at:.0f}, '
-                                                f'badge at {span}, cell {image.width()} wide)')
-        return name if hit else None
+            engine.act('click', 'MO2 mod list', f'Content column of {name}: not on a badge (clicked at {at}, badges at {spans})')
+        return None
+
+    def _tip(self, mod, kind):
+        if kind == 'edited':
+            got = next(iter(self.tool.edited_files(mod).values()), [])
+            n = len(got)
+            return (f'File Edited: you edited {n} config file{"s" * (n != 1)} in {mod}'
+                    + (f'\nLast: {got[0][1].split("/")[-1]} ({got[0][0][:16]})' if got else '')
+                    + '\nClick to open it in the editor, at its place in Config files')
+        n = sum(r['installer'] == mod and r['status'] == engine.STATUS_TODO for r in self.tool._rows)
+        return (f'FOMOD: {mod} was installed with a FOMOD installer'
+                + (f'\n{n} patch{"es" * (n != 1)} needed' if n else '')
+                + '\nClick to see its patches and choices in Fomod & Config Manager')
 
     def _plain_cell(self, ix, cell):
         """The cell as MO2 draws it, but not selected and not under the mouse: some themes make those rows orange too."""
@@ -128,11 +157,26 @@ class _BadgeClick(QObject):
             if t == QEvent.Type.MouseButtonPress:
                 self.mod = None
                 if ev.button() == Qt.MouseButton.LeftButton and ev.modifiers() == Qt.KeyboardModifier.NoModifier:
-                    self.mod = self._mod_at(ev.position().toPoint())
+                    self.seen = (None, {})              # look again: the icons may have changed
+                    self.mod = self._mod_at(ev.position().toPoint(), note=True)
             elif t == QEvent.Type.MouseButtonRelease and self.mod:
                 mod, self.mod = self.mod, None
                 if self._mod_at(ev.position().toPoint()) == mod:        # not a drag that started on it
-                    QTimer.singleShot(0, lambda: self.tool.show_mod(mod))
+                    QTimer.singleShot(0, lambda: self.tool.open_edited(mod[0]) if mod[1] == 'edited'
+                                      else self.tool.show_mod(mod[0]))
+            elif t == QEvent.Type.ToolTip:
+                hit = self._mod_at(ev.pos())
+                if hit:                                 # anywhere else MO2 shows its own
+                    QToolTip.showText(ev.globalPos(), self._tip(*hit), self.view.viewport())
+                    return True
+            elif t in (QEvent.Type.MouseMove, QEvent.Type.HoverMove, QEvent.Type.Leave):
+                hand = t != QEvent.Type.Leave and self._mod_at(ev.position().toPoint()) is not None
+                if hand != self.hand:
+                    self.hand = hand
+                    if hand:
+                        self.view.viewport().setCursor(Qt.CursorShape.PointingHandCursor)
+                    else:
+                        self.view.viewport().unsetCursor()
             elif t == QEvent.Type.MouseButtonDblClick and self._mod_at(ev.position().toPoint()):
                 return True                             # or MO2's own mod window would open on top
         except Exception as e:
