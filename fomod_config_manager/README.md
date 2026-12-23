@@ -153,13 +153,14 @@ Every option has a tag, and every tag shares a colour with the page dots, so a d
 
 | Colour | Meaning | Tags |
 |---|---|---|
-| Gold | needs you | ! Needs patch · ⚠ Not needed (ticked, but its mod isn't active) · ⚠ Conflicts · ⚠ Read first · ⚠ Wrong version |
+| Purple | not needed | ○ Not needed (ticked, but its mod isn't active, so you can untick it) |
+| Gold | needs you | ! Needs patch · ⚠ Conflicts · ⚠ Read first · ⚠ Wrong version |
 | Green | patches sorted | Patch ✓ · Covered · Required |
 | Blue | looks | Look |
 | Teal | your choice | Setting · Version · Extra · Language · Add-on · Recommended · Can't detect |
 | Grey | nothing to do | Not needed yet · Other one picked · Skipped · Not a patch |
 
-A dot is gold if anything on its page needs you; otherwise it takes blue or teal (whichever the page has more of), green when its patches are all ticked, grey when there's nothing to choose. Hover a colour in the legend to see its tags.
+A dot is gold (!) if anything on its page needs you, purple if a ticked patch there isn't needed; otherwise it takes blue or teal (whichever the page has more of), green when its patches are all ticked, grey when there's nothing to choose. Hover a colour in the legend to see its tags.
 
 **Wrong tag?** Right-click the option or its tag and pick what it should be. It changes straight away (marked *· you*) and is remembered. All your tag changes are listed on the summary page before Install, with **Report these on GitHub**: one issue with all of them. Reporting is optional. The FOMODs and All patch options tables have the same right-click list.
 

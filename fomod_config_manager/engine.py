@@ -1386,8 +1386,8 @@ class Scanner:
                     if miss and not look:
                         row['status'] = STATUS_UNNEEDED  # ticked, but the mod it patches is gone or disabled
                         row['missing'] = miss
-                        row['reason'] = (f'Installed, but you don\'t have {", ".join(miss)} active. You can untick '
-                                         'it (reinstall). A patch whose mod is missing can crash the game at start-up.')
+                        row['reason'] = (f'Installed, but you don\'t have {", ".join(miss)} active, so you can '
+                                         'untick it (reinstall).')
                 elif look:
                     row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
                 elif addon_to(o, shipped, depcount, shippers):

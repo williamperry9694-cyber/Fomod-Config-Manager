@@ -26,14 +26,13 @@ VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits
                     r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
 ISSUES = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues'
-DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#7d7d7d'}
+DOT_COLOURS = {'untick': '#8e6bbf', 'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#7d7d7d'}
 # Every tag belongs to one of the five page-dot colours, so a dot tells you what kind of tags its page has.
 # key -> (label, dot family, explanation)
 TAGS = {
     # gold: needs you
     'need': ('! Needs patch', 'patch', 'You have the mod this patch is for, and it isn\'t ticked.'),
-    'unneeded': ('⚠ Not needed', 'patch', 'Ticked, but the mod it patches isn\'t active. Untick it: a patch whose '
-                 'mod is missing can crash the game at start-up.'),
+    'unneeded': ('○ Not needed', 'untick', 'Ticked, but the mod it patches isn\'t active, so you can untick it.'),
     'conflict': ('⚠ Conflicts', 'patch', 'The author says not to use this with a mod you have.'),
     'check': ('⚠ Read first', 'patch', 'A patch for a mod you have, but the author says it\'s old, replaced, or only '
               'for some setups. Read the description before ticking it.'),
@@ -63,12 +62,14 @@ TAGS = {
     'notpatch': ('Not a patch', 'plain', 'Not a patch for another mod.'),
 }
 TAG_ORDER = list(TAGS)
-FAMILY = {'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
+FAMILY = {'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it'),
+          'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
           'done': ('patches sorted', 'Patches for mods you have are all ticked (or covered / required)'),
           'look': ('looks', 'Choices about how things look'),
           'option': ('your choice', 'Settings, versions, extras, add-ons and other choices that are up to you'),
           'plain': ('nothing to do', 'Nothing on this page needs a decision')}
 GOLD = {k for k, v in TAGS.items() if v[1] == 'patch'}
+RED = {k for k, v in TAGS.items() if v[1] == 'untick'}
 CHIPS = {k: (lab, DOT_COLOURS[fam], '#1a1400' if fam == 'patch' else '#ffffff', tip)
          for k, (lab, fam, tip) in TAGS.items()}
 DOT_LEGEND = [(k, t, tip) for k, (t, tip) in FAMILY.items()]
@@ -653,8 +654,7 @@ class InstallerDialog(QDialog):
         if ck == 'unneeded':
             miss = [d for d in self._outside_deps(i, gi, p) if self.s.env.plugin_state(d) != 'Active']
             if miss:
-                tip = (f'Ticked, but you don\'t have {", ".join(miss)} active. Untick it: a patch whose mod is '
-                       'missing can crash the game at start-up.')
+                tip = f'Ticked, but you don\'t have {", ".join(miss)} active, so you can untick it.'
         if ck == 'conflict':
             w = engine.conflict_with(p.desc, self._active_names())
             if w:
@@ -993,13 +993,14 @@ class InstallerDialog(QDialog):
             types = self.s.types(i)
         except Exception:
             types = {}
-        gold, need, patches, looks, choices = [], 0, 0, 0, 0
+        gold, need, patches, looks, choices, red = [], 0, 0, 0, 0, 0
         for gi, g in enumerate(st.groups):
             lk = ch = 0
             for p in g.plugins:
                 if types.get((gi, p.name)) == fm.NOT_USABLE:
                     continue
                 ck = self._chip_key(i, gi, p, sel)
+                red += ck in RED
                 if ck in GOLD:
                     gold.append(ck)
                     need += ck == 'need'
@@ -1021,6 +1022,9 @@ class InstallerDialog(QDialog):
                                                                                          for k in gold if k != 'need'})) + ')']
                     if warn else [])
             return 'patch', f'{name}: ' + ' · '.join(bits), len(gold)
+        if red:
+            return 'untick', (f'{name}: {red} ticked patch{"es" * (red != 1)} for mods you don\'t have active '
+                              '(you can untick)'), -red
         done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
         if looks and looks >= choices:
             return 'look', f'{name}: {looks} choice{"s" * (looks != 1)} about how things look' + \
@@ -1053,12 +1057,12 @@ class InstallerDialog(QDialog):
             col = colours[kind]
             seen = i is None and summary or (i in self.s.visited)
             size = 18 if cur else 14
-            b = _Dot('!' if need else '', size, lambda k=k: self._goto(k))
+            b = _Dot('' if need < 0 else ('!' if need else ''), size, lambda k=k: self._goto(k))
             b.setToolTip(f'Step {k + 1}: {tip}' if i is not None else tip)
             b.setStyleSheet(
                 f'QLabel {{ border: {2 if cur else 1}px solid {"#ffffff" if cur else col}; '
                 f'border-radius: {size // 2}px; background: {col if (seen or cur or need) else "transparent"}; '
-                f'color: #1a1400; font-weight: bold; font-size: 8pt; padding: 0px; }}'
+                f'color: {"#ffffff" if kind == "untick" else "#1a1400"}; font-weight: bold; font-size: 8pt; padding: 0px; }}'
                 f'QLabel:hover {{ border: 2px solid #ffffff; }}')
             if i is None:
                 sep = QLabel('│')
@@ -1145,8 +1149,8 @@ class InstallerDialog(QDialog):
         extra = getattr(self, '_last_action', '')
         self.note.setText((f'<b style="color:#d4a017">{need} needed patch{"es" * (need != 1)} not selected on this page.</b> '
                            if need else '')
-                          + (f'<b style="color:#d4a017">⚠ {unneeded} ticked patch{"es" * (unneeded != 1)} for mods you '
-                             f'don\'t have active: untick {"them" if unneeded != 1 else "it"}.</b> ' if unneeded else '')
+                          + (f'<b style="color:#8e6bbf">○ {unneeded} ticked patch{"es" * (unneeded != 1)} for mods you '
+                             f'don\'t have active (you can untick {"them" if unneeded != 1 else "it"}).</b> ' if unneeded else '')
                           + extra)
 
     def _select_needed(self):

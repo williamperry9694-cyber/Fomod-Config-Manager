@@ -46,9 +46,9 @@ STATUS_STYLE = {
     engine.STATUS_CHOICE: ('Preference', '#5d6d7e', '#ffffff',
                            'A personal choice (outfits, colours), not a patch. Listed for review only.'),
 }
-STATUS_STYLE[engine.STATUS_UNNEEDED] = ('⚠ Not needed', '#d4a017', '#1a1400',
-                                       'Installed, but the mod it patches isn\'t active. Reinstall and untick it: a '
-                                       'patch whose mod is missing can crash the game at start-up.')
+STATUS_STYLE[engine.STATUS_UNNEEDED] = ('○ Not needed', '#8e6bbf', '#ffffff',
+                                       'Installed, but the mod it patches isn\'t active, so you can untick it '
+                                       '(reinstall).')
 # scan status -> the installer tag it stands for (right-click "This should be…")
 STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STATUS_DONE: 'patch',
               engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
@@ -3839,7 +3839,7 @@ class PatchWatchDialog(QDialog):
             self.status.setText(f'⏳ Updating in the background… (showing results from {self.p._results_time or "—"})')
         else:
             nn = sum(r['status'] == engine.STATUS_UNNEEDED for r in self.p._rows)
-            self.status.setText(f'{upd} · {len(todo)} need patch · ' + (f'⚠ {nn} not needed · ' if nn else '') +
+            self.status.setText(f'{upd} · {len(todo)} need patch · ' + (f'{nn} not needed · ' if nn else '') +
                                 f'{sum(r["status"] == engine.STATUS_WAIT for r in self.p._rows)} not needed yet')
         if self.tabs.currentIndex() == self.TAB_HIST:
             self.hist.setMarkdown(self.p._history.read())
