@@ -68,7 +68,7 @@ def is_look_choice(gtype, name, files, siblings, where=''):
         return False
     return any(not c.get('deps') and (c.get('files') or c.get('dests')) for c in siblings
                if c.get('option') != name)
-CACHE_VERSION = 5
+CACHE_VERSION = 6
 NAME = 'Fomod & Config Manager'          # what the user sees
 KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder names (no '&')
 OLD_NAMES = ('FOMOD Manager', 'Patch Watch')   # earlier names, newest first: read as fallbacks
