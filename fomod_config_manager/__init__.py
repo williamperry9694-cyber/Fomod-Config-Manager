@@ -2284,6 +2284,9 @@ class PatchWatchDialog(QDialog):
         a_re = m.addAction('Reinstall mod') if is_mod else None
         a_cfg = m.addAction(f'Show config files') if is_mod else None
         a_dir = m.addAction('Open mod folder') if is_mod else None
+        m.addSeparator()
+        a_mk = m.addAction('Make a FOMOD from this mod…') if is_mod else None
+        a_mk2 = m.addAction('Make a FOMOD from another mod…')
         a = m.exec(tree.viewport().mapToGlobal(pos))
         if a is None:
             return
@@ -2295,6 +2298,30 @@ class PatchWatchDialog(QDialog):
             self.show_configs_for(mod)
         elif a == a_dir:
             self._open_path(os.path.join(self.p._org.modsPath(), mod))
+        elif a == a_mk:
+            self.make_fomod(mod)
+        elif a == a_mk2:
+            self.make_fomod(None)
+
+    def make_fomod(self, mod=None):
+        """Open the FOMOD creator for a mod (asks which one when mod is None)."""
+        mods_path = self.p._org.modsPath()
+        if mod is None:
+            try:
+                names = [m for m in self.p._org.modList().allModsByProfilePriority()
+                         if not m.endswith('_separator') and os.path.isdir(os.path.join(mods_path, m))]
+            except Exception:
+                names = sorted(x for x in os.listdir(mods_path) if os.path.isdir(os.path.join(mods_path, x)))
+            names = sorted(names, key=str.lower)
+            if not names:
+                return
+            mod, ok = QInputDialog.getItem(self, 'Make a FOMOD', 'Make a FOMOD from which mod? (start typing to search)',
+                                           names, 0, True)
+            if not ok or mod not in names:
+                return
+        from .creator import CreatorDialog
+        dlg = CreatorDialog(self.p, mod, self)
+        dlg.exec()
 
     def _skip_from(self, tree):
         keys = {it.data(0, KEY_ROLE) for it in tree.selectedItems()}

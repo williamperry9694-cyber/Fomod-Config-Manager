@@ -243,6 +243,28 @@ Every patch option inside every FOMOD you've installed, across all mods.
   each requirement ✔/✘, files it installs, the option's description, and
   **Reinstall mod** / **Skip this option…** buttons.
 
+### Make a FOMOD (new)
+Right-click a mod in any mod list → **Make a FOMOD from this mod…** (or *…from another mod…* to pick any
+installed mod, FOMOD or not). It opens an editor laid out like the installer:
+
+- **Files** on the left: every file of the mod, with where it goes (*Always installed*, an option, or
+  *not shipped*). Drag files or folders onto an option, or use **→ Selected option**, **Always install**,
+  **Leave out**.
+- **Pages** with dots at the top (**+ Page**, rename, ◀ ▶, delete), and on each page **groups** (*Pick one*,
+  *Pick one or none*, *Pick at least one*, *Pick any*, *All*) with their **options**.
+- For each option: name, whether it starts ticked, a description, a picture (from the mod or anywhere) and
+  **Needs**: plugins from your load order that must be active. An option with needs is ticked when they're
+  active and greyed out when they're not, which is how patches work.
+- **Preview installer** opens the real installer with your pages (nothing is installed).
+- **Pack into downloads…** writes a normal `.zip` with `fomod/ModuleConfig.xml` and `fomod/info.xml` into
+  your downloads folder, so it shows in MO2's Downloads tab. The installed mod is never changed.
+  Plugins kept in a subfolder are installed at the top of the mod, where the game loads them.
+- Only the standard FOMOD format is written, so the archive works in MO2's own installer and Vortex too.
+- Your work is saved as a project (`fomod projects\<mod>.json` in the data folder) and reopens where you
+  left off.
+- If the mod came from Nexus, a banner reminds you to share it only if it's yours or you have the author's
+  permission; for a patch, list the other mod's plugin under **Needs** instead of shipping its files.
+
 ### Preferences tab
 Options that swap a look using another mod (an outfit from Immersive Armors on an *Outfit* page, or a pick-one group whose other option needs nothing) are listed here as choices, not as patches.
 
