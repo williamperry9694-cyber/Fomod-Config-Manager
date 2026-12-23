@@ -816,7 +816,13 @@ class PatchWatch(mobase.IPluginTool):
                + (f', {len(remove)} removed' if remove else '')
                + '. Nothing else in the mod changes; anything overwritten is backed up, '
                  'and Revert change undoes it.')
-        if QMessageBox.question(parent, 'Install needed patches', msg) != QMessageBox.StandardButton.Yes:
+        answer = self._ask_patch(parent, msg)
+        if answer == 'open':
+            first = got[0]
+            SHARED['jump_to'] = (first.get('step') or '', first['group'], first['option'])
+            self.reinstall(mod)
+            return
+        if answer != 'yes':
             return
         tmp = {}
 
@@ -832,6 +838,25 @@ class PatchWatch(mobase.IPluginTool):
             if tmp.get('dir'):
                 shutil.rmtree(tmp['dir'], ignore_errors=True)
                 engine.io_seen('delete', tmp['dir'])
+
+    @staticmethod
+    def _ask_patch(parent, msg):
+        """Yes / Open in installer / No -> 'yes' | 'open' | 'no'."""
+        box = QMessageBox(parent)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle('Install needed patches')
+        box.setText(msg)
+        yes = box.addButton(QMessageBox.StandardButton.Yes)
+        yes.setToolTip('Add just these files to the mod now (no reinstall)')
+        op = box.addButton('Open in installer', QMessageBox.ButtonRole.ActionRole)
+        op.setToolTip('Open the mod\'s installer on the page with this patch, to look or change more first.\n'
+                      'Finish there with "Apply changes only" to still skip the reinstall.')
+        no = box.addButton(QMessageBox.StandardButton.No)
+        no.setToolTip('Change nothing')
+        box.setDefaultButton(yes)
+        box.exec()
+        c = box.clickedButton()
+        return 'yes' if c is yes else 'open' if c is op else 'no'
 
     def apply_patch_change(self, mod, add, remove, fetch, prev_rec, new_rec, label, lines=(), old_size=0,
                            parent=None):

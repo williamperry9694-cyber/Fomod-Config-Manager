@@ -513,6 +513,27 @@ class InstallerDialog(QDialog):
                 box.addWidget(sep)
             box.addWidget(b)
 
+    def jump_to(self, step, group, option):
+        """Open on the page with this option (filling in the pages before it) and point at it."""
+        i = next((n for n, st in enumerate(self.m.steps) if st.name.lower() == (step or '').lower()
+                  and any(g.name.lower() == group.lower() for g in st.groups)), None)
+        if i is None or i not in self.s.visible_steps():
+            self.note.setText(f'"{html.escape(option)}" isn\'t on a page you can reach with your current choices.')
+            return
+        self._goto(self.s.visible_steps().index(i))
+        if self._cur() != i:
+            return                                   # stopped earlier: a page needs a pick first
+        gi = next(n for n, g in enumerate(self.m.steps[i].groups) if g.name.lower() == group.lower())
+        b = self._buttons.get((gi, next((p.name for p in self.m.steps[i].groups[gi].plugins
+                                         if p.name.lower() == option.lower()), option)))
+        if b is not None:
+            self.scroll.ensureWidgetVisible(b, 50, 80)
+            b.setFocus()
+            self._preview(next(p for p in self.m.steps[i].groups[gi].plugins if p.name == b.text()), i, gi,
+                          self.s.types(i)[(gi, b.text())])
+            self.note.setText(f'<b>Here: "{html.escape(option)}".</b> Tick it, then finish with '
+                              '<b>Apply changes only</b> to skip the reinstall.')
+
     def _goto(self, k):
         """Jump to page k (k == number of pages: the summary). Going forward fills in each page
         on the way and stops at one that still needs a pick."""
@@ -987,6 +1008,9 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             dlg.activateWindow()
         QTimer.singleShot(0, front)
         QTimer.singleShot(400, front)
+        jump = SHARED.pop('jump_to', None)
+        if jump:
+            QTimer.singleShot(50, lambda: dlg.jump_to(*jump))
         res = dlg.exec()
         if res == InstallerDialog.USE_MO2:
             return mobase.InstallResult.NOT_ATTEMPTED

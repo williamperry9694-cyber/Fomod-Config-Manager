@@ -196,7 +196,8 @@ If one installer has several new patches, one reinstall covers all of them.
 Adding a patch to a mod you already have doesn't need a full reinstall, so MO2 never asks
 *Merge / Replace / Rename*.
 - **FOMODs tab → Install needed patches**: adds just the needed patches to the selected mod.
-  It lists what it will add and how many files first.
+  It lists what it will add and how many files first; **Open in installer** there opens the
+  mod's installer on the page with that patch instead (finish with *Apply changes only*).
 - **Installer → Apply changes only** (on the summary page of a reinstall): adds and removes only
   the files your changed choices need.
 
