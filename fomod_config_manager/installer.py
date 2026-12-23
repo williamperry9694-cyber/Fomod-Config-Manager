@@ -11,11 +11,11 @@ import re
 import threading
 
 import mobase
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
-                             QStackedWidget, QTextBrowser, QVBoxLayout, QWidget)
+                             QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
 from . import engine
 from . import fomod as fm
@@ -308,6 +308,65 @@ def install_tip_wrap():
 PREV_COLOR = '#8e44ad'   # purple: what you picked last time
 
 
+class FlowLayout(QLayout):
+    """Lays widgets out left to right and wraps to a new line when the window is narrow, so a long page name,
+    many page dots or the legend never force the installer wider than the screen."""
+    def __init__(self, parent=None, spacing=4):
+        super().__init__(parent)
+        self._items = []
+        self.setSpacing(spacing)
+        self.setContentsMargins(0, 0, 0, 0)
+
+    def addItem(self, item):
+        self._items.append(item)
+
+    def count(self):
+        return len(self._items)
+
+    def itemAt(self, i):
+        return self._items[i] if 0 <= i < len(self._items) else None
+
+    def takeAt(self, i):
+        return self._items.pop(i) if 0 <= i < len(self._items) else None
+
+    def expandingDirections(self):
+        return Qt.Orientation(0)
+
+    def hasHeightForWidth(self):
+        return True
+
+    def heightForWidth(self, w):
+        return self._do(QRect(0, 0, w, 0), True)
+
+    def setGeometry(self, rect):
+        super().setGeometry(rect)
+        self._do(rect, False)
+
+    def sizeHint(self):
+        return self.minimumSize()
+
+    def minimumSize(self):
+        size = QSize()
+        for it in self._items:
+            size = size.expandedTo(it.minimumSize())
+        return size
+
+    def _do(self, rect, test):
+        x, y, line = rect.x(), rect.y(), 0
+        sp = self.spacing()
+        for it in self._items:
+            if it.widget() is not None and it.widget().isHidden():
+                continue
+            hint = it.sizeHint()
+            if x + hint.width() > rect.right() and line > 0:
+                x, y, line = rect.x(), y + line + sp, 0
+            if not test:
+                it.setGeometry(QRect(QPoint(x, y), hint))
+            x += hint.width() + sp
+            line = max(line, hint.height())
+        return y + line - rect.y()
+
+
 class _Dot(QLabel):
     """A clickable page dot. A label, not a button: themes give buttons minimum sizes and
     default-button frames that squash a small round dot."""
@@ -349,6 +408,13 @@ class InstallerDialog(QDialog):
         self._hovers = []
         self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
         self.resize(1150, 720)
+        self.setMinimumSize(560, 420)
+        self.setSizeGripEnabled(True)
+        try:                                     # never open bigger than the screen
+            av = (parent.screen() if parent is not None else QApplication.primaryScreen()).availableGeometry()
+            self.resize(min(1150, av.width() - 40), min(720, av.height() - 60))
+        except Exception:
+            pass
         self.setStyleSheet(PAGE_STYLE)
         lay = QVBoxLayout(self)
 
@@ -360,6 +426,8 @@ class InstallerDialog(QDialog):
         t = QLabel(f'<b style="font-size:14pt">{html.escape(module.name or ctx["name"])}</b>'
                    + (f'  v{html.escape(info.get("version"))}' if info.get('version') else '')
                    + (f'  by {html.escape(info.get("author"))}' if info.get('author') else ''))
+        t.setWordWrap(True)
+        t.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         tl.addWidget(t)
         nl = QHBoxLayout()
         nl.addWidget(QLabel('Install as:'))
@@ -373,16 +441,15 @@ class InstallerDialog(QDialog):
         lay.addLayout(head)
 
         self.step_label = QLabel()
-        sl = QHBoxLayout()
-        sl.setSpacing(4)
-        sl.addWidget(self.step_label)
-        self.dot_box = QHBoxLayout()
-        self.dot_box.setSpacing(3)
-        sl.addLayout(self.dot_box)
-        sl.addStretch()
+        self.step_label.setWordWrap(True)
+        self.step_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        lay.addWidget(self.step_label)
+        sl = QVBoxLayout()
+        dotw = QWidget()
+        self.dot_box = FlowLayout(dotw, 3)
+        sl.addWidget(dotw)
         legw = QWidget()
-        legl = QHBoxLayout(legw)
-        legl.setContentsMargins(0, 0, 0, 0)
+        legl = FlowLayout(legw, 10)
         for k, t, tip in DOT_LEGEND:
             x = QLabel(f'<span style="color:{DOT_COLOURS[k]}; font-size:11pt">●</span> {t}')
             x.setToolTip(f'{tip}.\n\nTags in this colour (on the options and the page dots):\n'
@@ -418,7 +485,7 @@ class InstallerDialog(QDialog):
         rl = QVBoxLayout(right)
         self.p_img = QLabel()
         self.p_img.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.p_img.setMinimumHeight(200)
+        self.p_img.setMinimumHeight(120)
         rl.addWidget(self.p_img, 3)
         self.p_text = QTextBrowser()
         rl.addWidget(self.p_text, 2)
@@ -811,6 +878,20 @@ class InstallerDialog(QDialog):
         except Exception:
             return None
 
+    def _scan_status(self, group, option):
+        """The FOMODs tab's status for this option (scan results), so the installer and the tables agree."""
+        if getattr(self, '_scan', None) is None:
+            self._scan = {}
+            tool = SHARED.get('tool')
+            names = {self.ctx['name'].lower(), (self.ctx.get('target') or '').lower()} - {''}
+            for r in (getattr(tool, '_rows', None) or []) if tool is not None and not self.ctx.get('preview') else []:
+                try:
+                    if r['installer'].lower() in names:
+                        self._scan[(r['group'].lower(), r['option'].lower())] = r.get('auto_status', r['status'])
+                except Exception:
+                    pass
+        return self._scan.get((group.lower(), option.lower()))
+
     def _active_names(self):
         f = self.ctx.get('active_names')
         if getattr(self, '_names', None) is None:
@@ -944,6 +1025,13 @@ class InstallerDialog(QDialog):
         except Exception:
             ty = None
         ticked = p.name in sel.get((i, gi), []) or ty == fm.REQUIRED or g.type == 'SelectAll'
+        scan = self._scan_status(g.name, p.name)
+        other = g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
+            x != p.name for x in sel.get((i, gi), []))
+        if scan == engine.STATUS_TODO and not other and not self.ctx['ignored'](p.name, g.name):
+            return 'patch' if ticked else 'need'     # the scan says it's a patch you need: same verdict here
+        if scan == engine.STATUS_UNNEEDED and ticked:
+            return 'unneeded'
         deps = self._outside_deps(i, gi, p)
         wrong = engine.wrong_version(f'{g.name} {p.name}', self.s.env.game_version)
         look = self._is_look(i, gi, p)

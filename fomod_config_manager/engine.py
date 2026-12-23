@@ -1343,6 +1343,8 @@ class Scanner:
                 installed[k] = bool(d) and all(
                     x in files or 'keyworditemdistributor/' + x.split('/')[-1] in files for x in d)
             groups_done = {k[0] for k, v in installed.items() if v}
+            if fp:      # options that aren't patches (Core Files…) aren't in `options`: the record knows them
+                groups_done |= {g for g, _o in fp['selected']}
             # plugins that nearly every option needs (e.g. Lux.esp for the Lux patch hub) are the
             # installer's own requirements, not the mod a patch is *for*
             from collections import Counter
