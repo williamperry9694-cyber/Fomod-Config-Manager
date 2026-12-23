@@ -50,7 +50,7 @@ above the tables (click a chip to show only that status).
 | 🟩 Green | Installed | Patch is installed (saved choice, or its files are in the mod folder). |
 | 🟦 Teal | Other option picked | Pick-one choice; you selected a different option. Fine as is. |
 | 🔷 Blue | Skipped | On your ignore list (your reason shown on hover). |
-| 🟪 Purple | Unclear | Looks like a patch, but the installer doesn't say what it needs. Check yourself. |
+| 🟪 Purple | Unclear | Looks like a patch, but it only needs the mod's own plugins (an optional extra, e.g. *Lux SPO* needing only `Lux.esp`), or the mod it's for has no plugin so it can't be detected. The **Why** column says which. Check yourself. |
 
 How Fomod & Config Manager knows what a patch is for: the installer's own conditions, plus
 the **masters of the patch plugins inside the download** (it reads them without
@@ -205,6 +205,8 @@ Every patch option inside every FOMOD you've installed, across all mods.
   **Reinstall mod** / **Skip this option…** buttons.
 
 ### Preferences tab
+Options that swap a look using another mod (an outfit from Immersive Armors on an *Outfit* page, or a pick-one group whose other option needs nothing) are listed here as choices, not as patches.
+
 The choices you made that **aren't patches**: armor replacers, body type,
 texture size, colours, outfits, physics presets.
 

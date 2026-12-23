@@ -23,6 +23,51 @@ PATCHY = re.compile(r'patch|compat|support|addon|add-on|integration', re.I)
 STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
 STATUS_ALT, STATUS_IGNORED, STATUS_INFO = 'alternative', 'ignored', 'info'
 STATUS_CHOICE = 'choice'
+
+_SUFFIX = re.compile(r'(patchhub|patchcollection|patches|patch|official|fomod)$')
+MANUAL = re.compile(r'not (?:be )?auto-?\s?detect|no plugin for|select (?:it|this) manually|manually select'
+                    r'|must (?:be )?select', re.I)
+
+
+def family_base(name):
+    """'Lux (patch hub)' -> 'lux', 'Legacy of the Dragonborn Patches (Official)' and
+    'LegacyoftheDragonborn 11802 6.11.0 2026' -> 'legacyofthedragonborn'."""
+    n = re.sub(r'\(.*?\)|\[.*?\]', ' ', (name or '').lower())
+    n = re.sub(r'\.(esp|esm|esl)$', '', n.strip())
+    words = [w for w in re.findall(r'[a-z0-9]+', n) if not w.isdigit()]
+    out = ''.join(words)
+    prev = None
+    while out != prev and len(out) > 3:
+        prev, out = out, _SUFFIX.sub('', out)
+    return out
+
+
+def same_family(installer, plugin, origin):
+    """True when a required plugin belongs to the installer's own mod family (Lux.esp for the Lux
+    patch hub): needing it doesn't make an option a patch *for another mod*."""
+    base = family_base(installer)
+    if not base:
+        return False
+    return base in (family_base(origin or ''), family_base(plugin))
+
+
+LOOKS = re.compile(r'\boutfits?\b|appearance|cosmetic|alternative (?:armou?rs?|outfits?)|\blooks?\b', re.I)
+
+
+def is_look_choice(gtype, name, files, siblings, where=''):
+    """An option that swaps a look (an outfit from another mod) rather than patching: no plugin of
+    its own and not called a patch, and either on an outfit/appearance page or in a pick-one group
+    whose other option needs nothing."""
+    if PATCHY.search(name or ''):
+        return False
+    if any(str(f).lower().endswith(PLUGIN_EXTS) for f in files or ()):
+        return False
+    if LOOKS.search(where or ''):
+        return True
+    if gtype not in SINGLE:
+        return False
+    return any(not c.get('deps') and (c.get('files') or c.get('dests')) for c in siblings
+               if c.get('option') != name)
 CACHE_VERSION = 4
 NAME = 'Fomod & Config Manager'          # what the user sees
 KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder names (no '&')
@@ -142,6 +187,15 @@ def _decode(raw):
 def _run(cmd):
     flags = 0x08000000 if os.name == 'nt' else 0  # CREATE_NO_WINDOW
     return subprocess.run(cmd, capture_output=True, timeout=300, creationflags=flags)
+
+
+def walk_set(base):
+    """All files and folders under a mod folder, as normalised relative paths."""
+    out = set()
+    for r, ds, fs in os.walk(base):
+        for x in fs + ds:
+            out.add(norm(os.path.relpath(os.path.join(r, x), base).replace('\\', '/')))
+    return out
 
 
 SEVENZIP = ''      # 7z.exe chosen on the Paths tab ('' = find it)
@@ -800,6 +854,8 @@ class Scanner:
             # plugins that nearly every option needs (e.g. Lux.esp for the Lux patch hub) are the
             # installer's own requirements, not the mod a patch is *for*
             from collections import Counter
+            gmap = ({(g.get('step', '').lower(), g['group'].lower()): g for g in (res.get('groups') or [])}
+                    if arch and isinstance(res, dict) else {})
             freq = Counter(d.lower() for o in options for d in set(o['deps']))
             baseline = {d for d, c in freq.items() if len(options) >= 4 and c >= 0.6 * len(options)}
             for o in options:
@@ -813,7 +869,11 @@ class Scanner:
                                   and installed.get((oo['group'].lower(), oo['option'].lower()))]}
                 igm = next((r for m, opt, r in ign if m == mod.lower() and opt in (k[1], '*', k[0])), None)
                 own = {p for p, m in ctx.origin.items() if m == mod}
-                outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline]
+                outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline
+                           and not same_family(mod, d, ctx.origin.get(d.lower()))]
+                g = gmap.get(((o.get('step') or '').lower(), k[0]))
+                look = is_look_choice(o.get('gtype'), o['option'], o.get('dests', []),
+                                      g['choices'] if g else [], f"{o.get('step', '')} {o['group']}")
                 row['triggers'] = sorted({ctx.origin.get(d.lower()) or
                                           ('Base game / Creation Club' if is_always_active(d) or d.lower()
                                            in ctx.game_data else d)
@@ -822,8 +882,16 @@ class Scanner:
                     row['status'], row['reason'] = STATUS_IGNORED, igm
                 elif installed[k]:
                     row['status'] = STATUS_DONE
+                elif look:
+                    row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
                 elif not o['deps'] or not outside:
                     row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
+                    if o['deps'] and MANUAL.search(o.get('desc', '')):
+                        row['reason'] = ('Can\'t be detected: the mod it\'s for has no plugin. '
+                                         'Tick it yourself if you have that mod.')
+                    elif o['deps']:
+                        row['reason'] = (f'Only needs {mod}\'s own plugins ({", ".join(o["deps"])}): '
+                                         'an optional extra, not a patch for another mod.')
                 elif all(ctx.is_active(d) for d in o['deps']):
                     single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
                     only_base = all(is_always_active(d) for d in outside)
@@ -859,7 +927,9 @@ class Scanner:
                 continue
             single = g['gtype'] in SINGLE
             ch = [c for c in g['choices']
-                  if not c['patch'] or (single and c['deps'] and all(is_always_active(d) for d in c['deps']))]
+                  if not c['patch'] or (single and c['deps'] and all(is_always_active(d) for d in c['deps']))
+                  or is_look_choice(g['gtype'], c['option'], c.get('files', []), g['choices'],
+                                    f"{g.get('step', '')} {g['group']}")]
             if not ch or (len(ch) == 1 and single):
                 continue
             picked, how = [], None

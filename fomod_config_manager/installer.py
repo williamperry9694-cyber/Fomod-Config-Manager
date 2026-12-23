@@ -7,9 +7,10 @@ everything to Fomod & Config Manager's history.
 import html
 import json
 import os
+import threading
 
 import mobase
-from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QDialog, QFrame, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
@@ -76,7 +77,7 @@ class _Hover(QObject):
 
     def eventFilter(self, obj, ev):
         if ev.type() == QEvent.Type.Enter:
-            self.cb()
+            self.cb()          # the dialog delays the preview until the mouse settles
         return False
 
 
@@ -90,6 +91,12 @@ class InstallerDialog(QDialog):
         super().__init__(parent)
         self.m, self.s, self.ctx = module, session, ctx
         self.images = ctx.get('images', {})
+        self._pix = {}                       # (image, height) -> scaled picture, loaded once
+        self._expanded = {}                  # option -> files it installs, worked out once
+        self._pv_args = None
+        self._pv_timer = QTimer(self)
+        self._pv_timer.setSingleShot(True)
+        self._pv_timer.timeout.connect(lambda: self._pv_args and self._preview(*self._pv_args))
         self.result_name = ctx['name']
         self._hovers = []
         self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
@@ -194,14 +201,23 @@ class InstallerDialog(QDialog):
 
     # ---------------------------------------------------------------- pictures
     def _set_pix(self, label, path, h):
-        f = self.images.get((path or '').lower())
-        if f and os.path.exists(f):
-            px = QPixmap(f)
+        key = ((path or '').lower(), h)
+        px = self._pix.get(key)
+        if px is None:
+            f = self.images.get(key[0])
+            px = QPixmap(f) if f and os.path.exists(f) else QPixmap()
             if not px.isNull():
-                label.setPixmap(px.scaledToHeight(h, Qt.TransformationMode.SmoothTransformation))
-                return True
+                px = px.scaledToHeight(h, Qt.TransformationMode.SmoothTransformation)
+            self._pix[key] = px
+        if not px.isNull():
+            label.setPixmap(px)
+            return True
         label.clear()
         return False
+
+    def _hover_preview(self, *args):
+        self._pv_args = args
+        self._pv_timer.start(120)
 
     # ---------------------------------------------------------------- pages
     def _cur(self):
@@ -280,7 +296,7 @@ class InstallerDialog(QDialog):
                     row.addWidget(r)
                 row.addStretch()
                 bl.addLayout(row)
-                h = _Hover(lambda p=p, gi=gi, ty=ty: self._preview(p, i, gi, ty))
+                h = _Hover(lambda p=p, gi=gi, ty=ty: self._hover_preview(p, i, gi, ty))
                 b.installEventFilter(h)
                 self._hovers.append(h)
                 self._buttons[(gi, p.name)] = b
@@ -387,12 +403,19 @@ class InstallerDialog(QDialog):
         need = ''.join(f'{"✔" if self.s.env.plugin_state(d) == "Active" else "✘"} {html.escape(d)}'
                        f'{"" if self.s.env.plugin_state(d) == "Active" else " (" + self.s.env.plugin_state(d).lower() + ")"}<br>'
                        for d in deps) or '—<br>'
-        files = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
+        files = self._expanded.get(id(p))
+        if files is None:
+            files = self._expanded[id(p)] = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
         shown = [v[1] for v in list(files.values())[:12]]
         conflicts = self.ctx['conflicts']([k for k in list(files)[:25]])
-        conf = ('<br>'.join(f'{html.escape(m)}: {n} file{"s" * (n != 1)} '
-                            f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
-                if conflicts else 'none (checked the first 25 files)')
+        if conflicts is None:
+            conf = '<i>checking…</i>'
+            self._pv_args = (p, i, gi, ty)
+            self._pv_timer.start(500)        # try again once the file lists are read
+        else:
+            conf = ('<br>'.join(f'{html.escape(m)}: {n} file{"s" * (n != 1)} '
+                                f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
+                    if conflicts else 'none (checked the first 25 files)')
         desc = html.escape(p.desc).replace('\n', '<br>')
         self.p_text.setHtml(
             f'<b>{html.escape(p.name)}</b>' + (f' <i>({TYPE_NOTE[ty]})</i>' if ty in TYPE_NOTE else '') + '<br>'
@@ -702,20 +725,51 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             except Exception:
                 pass
 
+        # file lists of the enabled mods: the ones the scanner remembers, the rest read once in the
+        # background, so previews never touch the disk while you flip pages
+        tool = SHARED.get('tool')
+        scanner = getattr(tool, '_scanner', None)
+        lists = {}
+        ready = {'done': False}
+
+        def build():
+            for m in list(order):
+                try:
+                    lists[m] = scanner._files(mods_path, m) if scanner is not None else engine.walk_set(
+                        os.path.join(mods_path, m))
+                except Exception:
+                    lists[m] = set()
+            ready['done'] = True
+        threading.Thread(target=build, daemon=True).start()
+
         def conflicts(targets):
+            """None while the file lists are still being read."""
+            if not ready['done']:
+                return None
+            want = [engine.norm(t) for t in targets]
             hits = {}
             for idx, m in enumerate(order):
-                base = os.path.join(mods_path, m)
-                for t in targets:
-                    if os.path.exists(os.path.join(base, t)):
-                        hits.setdefault((idx, m), 0)
-                        hits[(idx, m)] += 1
+                fs = lists.get(m) or ()
+                n = sum(1 for t in want if t in fs)
+                if n:
+                    hits[(idx, m)] = n
             return [(m, n, idx < my_pos) for (idx, m), n in sorted(hits.items(), key=lambda kv: -kv[1])]
 
         ctx = {'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
-        dlg = InstallerDialog(self._parentWidget(), module, session, info, ctx)
+        # open on top of whatever window started it (the tool window, a message box, or MO2 itself),
+        # so it can never end up hidden behind another window while it blocks the rest of MO2
+        tdlg = getattr(SHARED.get('tool'), '_dialog', None)
+        parent = tdlg if (tdlg is not None and tdlg.isVisible()) else self._parentWidget()
+        dlg = InstallerDialog(parent, module, session, info, ctx)
+        dlg.setWindowModality(Qt.WindowModality.ApplicationModal)
+
+        def front():
+            dlg.raise_()
+            dlg.activateWindow()
+        QTimer.singleShot(0, front)
+        QTimer.singleShot(400, front)
         res = dlg.exec()
         if res == InstallerDialog.USE_MO2:
             return mobase.InstallResult.NOT_ATTEMPTED

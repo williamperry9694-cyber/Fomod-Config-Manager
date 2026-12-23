@@ -39,7 +39,8 @@ STATUS_STYLE = {
                         'Pick-one choice; you selected a different option. Fine as is.'),
     engine.STATUS_IGNORED: ('Skipped', '#4a90d9', '#ffffff', 'On your ignore list.'),
     engine.STATUS_INFO: ('Unclear', '#8e5cc4', '#ffffff',
-                         'Looks like a patch, but the installer doesn\'t say what it needs. Check yourself.'),
+                         'Looks like a patch, but it only needs this mod\'s own plugins, or the mod it\'s for '
+                         'can\'t be detected. See Why. Check yourself.'),
     engine.STATUS_CHOICE: ('Preference', '#5d6d7e', '#ffffff',
                            'A personal choice (outfits, colours), not a patch. Listed for review only.'),
 }
@@ -1259,7 +1260,9 @@ def why_text(r):
     if st == engine.STATUS_IGNORED:
         return f'On your ignore list: {r.get("reason") or "no reason given"}'
     if st == engine.STATUS_INFO:
-        return 'The installer doesn\'t say which mod this is for'
+        return r.get('reason') or 'The installer doesn\'t say which mod this is for'
+    if st == engine.STATUS_CHOICE:
+        return 'A look you can pick (uses another mod), not a patch: see Preferences'
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]
 
 
