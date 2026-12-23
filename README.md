@@ -22,7 +22,9 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 - **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.
 - **New tags:** *Other one picked* (pick-one group) and *Covered* (a merged / all-in-one patch you ticked covers it); tags update as you click. Forced options show *(required by the installer)*. **Read first** replaces *Needs patch* when the author says a patch is old, replaced or only for some setups; **Add-on** marks optional tweaks built on another patch from the same installer.
-- **Your own call:** right-click any option (installer, FOMODs tab or All patch options) → *Not a patch* / *This is a patch I need*; it's remembered. **Report a wrong tag on GitHub…** and a **Report an issue…** button open a prefilled GitHub issue.
+- **Every option gets a tag, colour-matched to the page dots:** gold = needs you (Needs patch, ⚠ Not needed, ⚠ Conflicts, ⚠ Read first, ⚠ Wrong version), green = patches sorted, blue = looks, teal = your choice (Setting, Version, Extra, Language, Add-on, Recommended, Can't detect), grey = nothing to do.
+- **⚠ Not needed:** a patch you have installed whose mod is no longer active is flagged by the scan and in the installer (it can crash the game at start-up).
+- **Fix a wrong tag yourself:** right-click an option or its tag → pick what it should be. It's remembered, and the summary page lists all your tag changes with one **Report these on GitHub** button.
 - **Page dots** in five colours with a legend.
 - **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
@@ -141,7 +143,7 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 ## Known limits
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
-- **A "Needs patch" that isn't a patch for another mod?** Right-click the option → **Not a patch (remember)** fixes it for you straight away (or **This is a patch I need** for the opposite). Then use **Report a wrong tag on GitHub…** in the same menu — it opens a [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with the details filled in. Please send all reports to GitHub Issues.
+- **A "Needs patch" that isn't a patch for another mod?** Right-click the option or its tag and pick what it should be: it's fixed for you straight away. Before you install, the summary page lists your tag changes with **Report these on GitHub** — one [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with all of them. Please send all reports to GitHub Issues.
 - **Found a bug?** The **Report an issue…** button (main window and installer) opens a GitHub issue with your version and current tab filled in.
 - If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
 

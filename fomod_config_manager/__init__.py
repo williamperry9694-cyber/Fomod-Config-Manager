@@ -46,7 +46,14 @@ STATUS_STYLE = {
     engine.STATUS_CHOICE: ('Preference', '#5d6d7e', '#ffffff',
                            'A personal choice (outfits, colours), not a patch. Listed for review only.'),
 }
-STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_WAIT, engine.STATUS_DONE, engine.STATUS_ALT,
+STATUS_STYLE[engine.STATUS_UNNEEDED] = ('⚠ Not needed', '#d4a017', '#1a1400',
+                                       'Installed, but the mod it patches isn\'t active. Reinstall and untick it: a '
+                                       'patch whose mod is missing can crash the game at start-up.')
+# scan status -> the installer tag it stands for (right-click "This should be…")
+STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STATUS_DONE: 'patch',
+              engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
+              engine.STATUS_CHOICE: 'look', engine.STATUS_UNNEEDED: 'unneeded'}
+STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_WAIT, engine.STATUS_DONE, engine.STATUS_ALT,
                 engine.STATUS_IGNORED, engine.STATUS_INFO, engine.STATUS_CHOICE]
 STATUS_TEXT = {k: v[0] for k, v in STATUS_STYLE.items()}
 MOD_UPTODATE = ('Up to date', '#3c9a4a', '#ffffff', 'Nothing needed: every patch you can use is installed.')
@@ -1804,6 +1811,8 @@ def why_text(r):
         return f'Needs {", ".join(miss)}: not installed or not enabled'
     if st == engine.STATUS_DONE:
         return 'Patch installed'
+    if st == engine.STATUS_UNNEEDED:
+        return r.get('reason') or 'Installed, but the mod it patches isn\'t active'
     if st == engine.STATUS_ALT and r.get('covered_by'):
         return (f'Covered by "{r["covered_by"]}", which you installed: it patches the same mods '
                 f'({", ".join(r.get("triggers") or [])}) and more')
@@ -2405,47 +2414,56 @@ class PatchWatchDialog(QDialog):
         self.status.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
 
     def _opt_row_menu(self, tree, pos):
-        """Right-click a patch option row: your own call on whether it's a patch, or report a wrong tag."""
+        """Right-click a patch option row: pick the tag it should have. Remembered, and listed on the next
+        installer summary page so all your tag changes can be reported on GitHub in one issue."""
+        from . import installer as ins
         it = tree.itemAt(pos)
         key = it.data(0, KEY_ROLE) if it is not None else None
         if not key:
             return
         mod, group, option = key
         r = next((x for x in self.p._rows if (x['installer'], x['group'], x['option']) == key), None)
-        cur = self.p._store.overrides().get(engine.override_key(mod, group, option))
-        m = QMenu(self)
-        a_not = m.addAction('Not a patch (remember)')
-        a_not.setCheckable(True)
-        a_not.setChecked(cur == 'notpatch')
-        a_is = m.addAction('This is a patch I need (remember)')
-        a_is.setCheckable(True)
-        a_is.setChecked(cur == 'patch')
-        a_auto = m.addAction('Let the plugin decide again')
-        a_auto.setEnabled(bool(cur))
-        m.addSeparator()
-        a_rep = m.addAction('Report a wrong tag on GitHub…')
-        a = m.exec(tree.viewport().mapToGlobal(pos))
-        if a is None:
+        if r is None:
             return
-        if a in (a_not, a_is, a_auto):
-            val = {a_not: 'notpatch', a_is: 'patch', a_auto: None}[a]
-            self.p._store.set_override(mod, group, option, val)
-            self.p._history.add('Your call on a patch option', [f'{mod} → {group} → {option}: ' + {
-                'notpatch': 'not a patch', 'patch': 'a patch you need', None: 'automatic again'}[val]])
-            self.p._rescan_async(changed=[mod])
-        elif a == a_rep and r is not None:
-            import urllib.parse
-            from PyQt6.QtCore import QUrl
-            from PyQt6.QtGui import QDesktopServices
-            st = STATUS_STYLE.get(r['status'], (r['status'],))[0] if 'STATUS_STYLE' in globals() else r['status']
-            body = (f'**Installer:** {mod}\n**Page → group:** {r.get("step", "")} → {group}\n**Option:** {option}\n'
-                    f'**Status shown:** {st}\n**Needs:** {", ".join(r.get("deps") or []) or "—"}\n'
-                    f'**Why (plugin):** {why_text(r)}\n**Description:** {" ".join((r.get("desc") or "").split())[:600]}\n\n'
-                    '**What it should be (and why):** \n')
-            title = f'Wrong tag: {mod} → {option}'
-            QApplication.clipboard().setText(f'{title}\n\n{body}')
-            QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
-                                          + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})))
+        mine = self.p._store.overrides().get(engine.override_key(mod, group, option))
+        auto = STATUS_TAG.get(r.get('auto_status', r['status']), 'notpatch')
+        if r.get('auto_status', r['status']) == engine.STATUS_ALT and r.get('covered_by'):
+            auto = 'covered'
+        cur = mine if mine else auto
+        if cur == 'patch' and r['status'] == engine.STATUS_TODO:
+            cur = 'need'
+        m = QMenu(self)
+        m.setToolTipsVisible(True)
+        m.addSection('This should be…')
+        acts, last = {}, None
+        for k in ins.TAG_ORDER:
+            fam = ins.TAGS[k][1]
+            if last is not None and fam != last:
+                m.addSeparator()
+            last = fam
+            a = m.addAction(ins.TAGS[k][0])
+            a.setCheckable(True)
+            a.setChecked(k == cur)
+            a.setToolTip(f'{ins.FAMILY[fam][0]}: {ins.TAGS[k][2]}')
+            acts[a] = k
+        m.addSeparator()
+        a_auto = m.addAction('Let the plugin decide again')
+        a_auto.setEnabled(bool(mine))
+        a = m.exec(tree.viewport().mapToGlobal(pos))
+        if a is None or (a in acts and acts[a] == cur):
+            return
+        val = None if a == a_auto else acts[a]
+        if val == auto and not mine:
+            return
+        self.p._store.set_override(mod, group, option, val)
+        self.p._store.queue_report({'mod': mod, 'step': r.get('step', ''), 'group': group, 'option': option,
+                                    'auto': auto, 'yours': val, 'needs': r.get('deps') or [],
+                                    'desc': ' '.join((r.get('desc') or '').split())[:500]})
+        self.p._history.add('You changed a tag', [f'{mod} → {group} → {option}: ' + (
+            f'{engine.TAG_NAMES.get(auto, auto)} → {engine.TAG_NAMES.get(val, val)}' if val else 'back to the plugin\'s pick')])
+        self.status.setText('Tag changed. Your tag changes are listed on the next installer summary page, '
+                            'where you can report them on GitHub in one go.')
+        self.p._rescan_async(changed=[mod])
 
     def _skip_from(self, tree):
         keys = {it.data(0, KEY_ROLE) for it in tree.selectedItems()}
@@ -2472,6 +2490,12 @@ class PatchWatchDialog(QDialog):
             if n:
                 lab, bg, fg, tip = STATUS_STYLE[engine.STATUS_TODO]
                 st = (f'{lab} · {n}', bg, fg, tip)
+                n_need += 1
+            elif any(r['status'] == engine.STATUS_UNNEEDED for r in rows):
+                k = sum(r['status'] == engine.STATUS_UNNEEDED for r in rows)
+                lab, bg, fg, tip = STATUS_STYLE[engine.STATUS_UNNEEDED]
+                st = (f'{lab} · {k}', bg, fg, tip)
+                n += k
                 n_need += 1
             else:
                 st = MOD_UPTODATE if rows else MOD_NOPATCH
@@ -3814,7 +3838,8 @@ class PatchWatchDialog(QDialog):
         if self.p.scanning():
             self.status.setText(f'⏳ Updating in the background… (showing results from {self.p._results_time or "—"})')
         else:
-            self.status.setText(f'{upd} · {len(todo)} need patch · '
+            nn = sum(r['status'] == engine.STATUS_UNNEEDED for r in self.p._rows)
+            self.status.setText(f'{upd} · {len(todo)} need patch · ' + (f'⚠ {nn} not needed · ' if nn else '') +
                                 f'{sum(r["status"] == engine.STATUS_WAIT for r in self.p._rows)} not needed yet')
         if self.tabs.currentIndex() == self.TAB_HIST:
             self.hist.setMarkdown(self.p._history.read())

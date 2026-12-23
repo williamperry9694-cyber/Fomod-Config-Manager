@@ -11,6 +11,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import time
 import zipfile
 import xml.etree.ElementTree as ET
 
@@ -23,6 +24,7 @@ PATCHY = re.compile(r'patch|compat|support|addon|add-on|integration', re.I)
 STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
 STATUS_ALT, STATUS_IGNORED, STATUS_INFO = 'alternative', 'ignored', 'info'
 STATUS_CHOICE = 'choice'
+STATUS_UNNEEDED = 'unneeded'     # installed, but the mod it patches isn't active
 
 _SUFFIX = re.compile(r'(patchhub|patchcollection|patches|patch|official|fomod)$')
 MANUAL = re.compile(r'not (?:be )?auto-?\s?detect|no plugin for|select (?:it|this) manually|manually select'
@@ -144,6 +146,66 @@ def is_always_active(plugin):
 
 
 # --------------------------------------------------------------------------- store
+# Tags a user can give an option themselves (installer right-click). Patch-like tags make it a patch you need;
+# every other tag means "not a patch for another mod".
+PATCH_TAGS = ('need', 'patch')
+TAG_NAMES = {'need': 'Needs patch', 'unneeded': 'Not needed', 'conflict': 'Conflicts', 'check': 'Read first',
+             'wrongver': 'Wrong version', 'patch': 'Patch', 'covered': 'Covered', 'required': 'Required',
+             'look': 'Look', 'setting': 'Setting', 'version': 'Version', 'extra': 'Extra', 'language': 'Language',
+             'addon': 'Add-on', 'recommended': 'Recommended', 'nodetect': "Can't detect", 'wait': 'Not needed yet',
+             'alt': 'Other one picked', 'skip': 'Skipped', 'notpatch': 'Not a patch'}
+CONFLICT = re.compile(r"(?:\bnot\s+compatible|\bincompatible|\bdo\s*n[o']t\s+(?:use|install)\b[^.]*?\bwith|\bconflicts?\s+with"
+                      r"|\bdon't\s+use\s+(?:this\s+)?(?:with|alongside)|\bnot\s+(?:to\s+be\s+)?used\s+(?:with|alongside))"
+                      r"\s+(?:with\s+)?([^.;\n]{3,80})", re.I)
+WRONGVER = re.compile(r"\b(?:LE|Oldrim|Legendary\s+Edition)\b(?!\s*(?:and|&|/)\s*(?:SE|AE))|\bVR\s+only\b|\bfor\s+VR\b"
+                      r"|\bSkyrim\s*VR\b", re.I)
+WRONGVER_OLDSE = re.compile(r"\b1\.5\.97\b|\bpre[- ]?AE\b|\bSE\s+only\b|\b(?:for\s+)?SE\s*\(?1\.5", re.I)
+LANGUAGE = re.compile(r"\b(?:translation|translated|language|english|german|deutsch|french|fran[cç]ais|spanish|"
+                      r"espa[nñ]ol|italian|italiano|russian|polish|polski|portuguese|portugu[eê]s|brazilian|czech|"
+                      r"chinese|japanese|korean|turkish|hungarian|ukrainian)\b|русск|中文|日本語|한국어", re.I)
+VERSIONY = re.compile(r"\b(?:lite|light|full|performance|quality|potato|esl|esp-?fe|esl-?flagged|esm|no\s*esp|"
+                      r"plugin-?(?:free|less)|without\s+(?:the\s+)?(?:esp|plugin)|version|edition|vanilla|v\d|"
+                      r"main\s+file|core|base\s+(?:mod|files?)|standalone|replacer|loose|bsa|archive)\b", re.I)
+
+
+def conflict_with(desc, names):
+    """The mod (from names: active mod / plugin names) the description says not to use this option with."""
+    for m in CONFLICT.finditer(desc or ''):
+        part = m.group(1).lower()
+        for n in names:
+            stem = re.sub(r'\.(esp|esm|esl)$', '', (n or '').lower()).strip()
+            if len(stem) >= 4 and re.search(r'(?<![a-z0-9])' + re.escape(stem) + r'(?![a-z0-9])', part):
+                return n
+    return None
+
+
+def wrong_version(text, game_version=''):
+    """The option is made for another game version (LE / VR, or 1.5.97 on a 1.6 game)."""
+    m = WRONGVER.search(text or '')
+    if m:
+        return m.group(0)
+    if str(game_version).startswith('1.6'):
+        m = WRONGVER_OLDSE.search(text or '')
+        if m:
+            return m.group(0)
+    return None
+
+
+def tag_status(tag):
+    """Which scan status a tag you gave an option stands for."""
+    if tag in PATCH_TAGS:
+        return STATUS_TODO
+    if tag in ('alt', 'covered'):
+        return STATUS_ALT
+    if tag == 'skip':
+        return STATUS_IGNORED
+    if tag == 'wait':
+        return STATUS_WAIT
+    if tag in ('look', 'setting', 'version', 'extra', 'language', 'addon', 'recommended', 'required'):
+        return STATUS_CHOICE
+    return STATUS_INFO
+
+
 def override_key(mod, group, option):
     return f'{(mod or "").strip().lower()}|{(group or "").strip().lower()}|{(option or "").strip().lower()}'
 
@@ -213,6 +275,50 @@ class Store:
             json.dump(ov, f, indent=1, ensure_ascii=False)
         act('write', self.overrides_path, f'{"Set" if value else "Cleared"}: {mod} | {group} | {option}'
                                          + (f' = {value}' if value else ''))
+
+    # ---- tags you changed, waiting to be reported on GitHub (one report at the next install's summary)
+    @property
+    def reports_path(self):
+        return os.path.join(self.data_dir, 'tag reports.json')
+
+    def pending_reports(self):
+        try:
+            with open(self.reports_path, encoding='utf-8') as f:
+                got = json.load(f)
+            return [r for r in got if not r.get('reported')]
+        except Exception:
+            return []
+
+    def _save_reports(self, items):
+        with open(self.reports_path, 'w', encoding='utf-8') as f:
+            json.dump(items, f, indent=1, ensure_ascii=False)
+
+    def queue_report(self, entry):
+        """entry: mod, step, group, option, auto, yours, needs, desc. A later change to the same option replaces
+        it; going back to automatic drops it."""
+        try:
+            with open(self.reports_path, encoding='utf-8') as f:
+                items = json.load(f)
+        except Exception:
+            items = []
+        k = override_key(entry['mod'], entry['group'], entry['option'])
+        items = [r for r in items if r.get('reported') or override_key(r['mod'], r['group'], r['option']) != k]
+        if entry.get('yours') and entry['yours'] != entry.get('auto'):
+            items.append(dict(entry, time=time.strftime('%Y-%m-%d %H:%M')))
+        self._save_reports(items)
+        act('write', self.reports_path, f'Tag change waiting to be reported: {entry["mod"]} | {entry["option"]}')
+
+    def mark_reported(self, items):
+        try:
+            with open(self.reports_path, encoding='utf-8') as f:
+                allr = json.load(f)
+        except Exception:
+            allr = []
+        keys = {override_key(r['mod'], r['group'], r['option']) for r in items}
+        for r in allr:
+            if override_key(r['mod'], r['group'], r['option']) in keys:
+                r['reported'] = True
+        self._save_reports(allr)
 
     def add_ignore(self, installer, option, reason):
         with open(self.ignore_path, 'a', encoding='utf-8') as f:
@@ -1276,6 +1382,12 @@ class Scanner:
                     row['status'], row['reason'] = STATUS_IGNORED, igm
                 elif installed[k]:
                     row['status'] = STATUS_DONE
+                    miss = [d for d in outside if not ctx.is_active(d) and not is_always_active(d)]
+                    if miss and not look:
+                        row['status'] = STATUS_UNNEEDED  # ticked, but the mod it patches is gone or disabled
+                        row['missing'] = miss
+                        row['reason'] = (f'Installed, but you don\'t have {", ".join(miss)} active. You can untick '
+                                         'it (reinstall). A patch whose mod is missing can crash the game at start-up.')
                 elif look:
                     row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
                 elif addon_to(o, shipped, depcount, shippers):
@@ -1306,13 +1418,20 @@ class Scanner:
                     row['status'] = STATUS_WAIT
                     row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
                 row['_outside'] = sorted({d.lower() for d in outside})
+                row['auto_status'] = row['status']
                 ovr = self.store.overrides().get(override_key(mod, o['group'], o['option']))
-                if ovr == 'notpatch' and row['status'] not in (STATUS_DONE, STATUS_IGNORED):
-                    row['status'], row['reason'] = STATUS_INFO, 'You marked this as not a patch.'
+                if ovr:
                     row['override'] = ovr
-                elif ovr == 'patch' and row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_ALT):
-                    row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
-                    row['override'] = ovr
+                    name = TAG_NAMES.get(ovr, ovr)
+                    if ovr in PATCH_TAGS:
+                        if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_ALT):
+                            row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
+                    elif row['status'] not in (STATUS_IGNORED,):
+                        if row['status'] == STATUS_DONE and ovr == 'unneeded':
+                            row['status'] = STATUS_UNNEEDED
+                        elif row['status'] != STATUS_DONE:
+                            row['status'] = tag_status(ovr)
+                        row['reason'] = f'You tagged this "{name}".'
                 rows.append(row)
                 mine.append(row)
             covered_by(mine)

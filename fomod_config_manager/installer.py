@@ -22,30 +22,56 @@ from . import fomod as fm
 
 SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
 
-CHIPS = {
-    'need': ('Needs patch', '#d4a017', '#1a1400', 'You have the mod this patch is for, and it isn\'t selected.'),
-    'patch': ('Patch ✓', '#3c9a4a', '#ffffff', 'A patch for a mod you have, selected.'),
-    'wait': ('Not needed yet', '#6b6b6b', '#ffffff', 'A patch for a mod you don\'t have (or haven\'t enabled).'),
-    'skip': ('Skipped', '#4a90d9', '#ffffff', 'On your Fomod & Config Manager ignore list.'),
-    'alt': ('Other one picked', '#6b6b6b', '#ffffff', 'A patch for a mod you have, but this group allows only one '
-            'pick and another option is picked, so this one isn\'t needed.'),
-}
 VISUAL = re.compile(r'textures?|retex|meshe?s?\b|\b[1-8] ?k\b|resolution|outfits?|armou?rs?|cloth|body|bodies|'
                     r'hair|skin|face|eyes?|brows?|colou?rs?|tints?|looks?|style|appearance|cosmetic|visual|'
                     r'glow|model|variant|recolou?r|lod|grass|trees?|water|sky|weather|lighting|ENB|shader', re.I)
-CHIPS['check'] = ('Read first', '#8e6c2a', '#ffffff', 'A patch for a mod you have, but the author says it\'s old, '
-                   'replaced, or only for some setups. Read the description before ticking it.')
-CHIPS['addon'] = ('Add-on', '#5d6d7e', '#ffffff', 'An optional tweak on top of another patch from this installer. '
-                   'Tick it only if you want what it describes.')
-CHIPS['yours_not'] = ('Not a patch (you)', '#5d6d7e', '#ffffff', 'You marked this as not a patch. Right-click to change.')
-CHIPS['covered'] = ('Covered', '#6b6b6b', '#ffffff', 'A merged patch you ticked already covers the same mods '
-                     '(and more), so this one isn\'t needed.')
-DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#9a9a9a'}
-DOT_LEGEND = [('patch', 'patch needed (!)', 'A patch for a mod you have isn\'t ticked on this page'),
-              ('done', 'patches ticked', 'Every patch on this page for mods you have is ticked'),
-              ('look', 'looks', 'Choices about how things look: textures, outfits, body, colours…'),
-              ('option', 'options', 'Other choices: settings, versions, features'),
-              ('plain', 'nothing to choose', 'Nothing on this page needs a decision')]
+ISSUES = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues'
+DOT_COLOURS = {'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#7d7d7d'}
+# Every tag belongs to one of the five page-dot colours, so a dot tells you what kind of tags its page has.
+# key -> (label, dot family, explanation)
+TAGS = {
+    # gold: needs you
+    'need': ('! Needs patch', 'patch', 'You have the mod this patch is for, and it isn\'t ticked.'),
+    'unneeded': ('⚠ Not needed', 'patch', 'Ticked, but the mod it patches isn\'t active. Untick it: a patch whose '
+                 'mod is missing can crash the game at start-up.'),
+    'conflict': ('⚠ Conflicts', 'patch', 'The author says not to use this with a mod you have.'),
+    'check': ('⚠ Read first', 'patch', 'A patch for a mod you have, but the author says it\'s old, replaced, or only '
+              'for some setups. Read the description before ticking it.'),
+    'wrongver': ('⚠ Wrong version', 'patch', 'Made for another version of the game or of the other mod.'),
+    # green: patches sorted
+    'patch': ('Patch ✓', 'done', 'A patch for a mod you have, ticked.'),
+    'covered': ('Covered', 'done', 'A merged patch you ticked already covers the same mods (and more), so this one '
+                'isn\'t needed.'),
+    'required': ('Required', 'done', 'The installer always installs this one.'),
+    # blue: looks
+    'look': ('Look', 'look', 'A choice about how things look: textures, outfits, body, colours.'),
+    # teal: your choice
+    'setting': ('Setting', 'option', 'Turns a feature on or off, or changes a value. Your choice.'),
+    'version': ('Version', 'option', 'Picks an edition of the mod itself (lite / full, with or without a plugin…).'),
+    'extra': ('Extra', 'option', 'An optional extra that only uses this mod\'s own files.'),
+    'language': ('Language', 'option', 'A translation.'),
+    'addon': ('Add-on', 'option', 'An optional tweak on top of another patch from this installer. Tick it only if '
+              'you want what it describes.'),
+    'recommended': ('Recommended', 'option', 'The mod author recommends this option.'),
+    'nodetect': ("Can't detect", 'option', 'A patch for a mod with no plugin (textures, animations…), so only you '
+                 'know if you have it. Tick it if you do.'),
+    # grey: nothing to do
+    'wait': ('Not needed yet', 'plain', 'A patch for a mod you don\'t have (or haven\'t enabled).'),
+    'alt': ('Other one picked', 'plain', 'A patch for a mod you have, but this group allows only one pick and another '
+            'option is picked, so this one isn\'t needed.'),
+    'skip': ('Skipped', 'plain', 'On your Fomod & Config Manager ignore list.'),
+    'notpatch': ('Not a patch', 'plain', 'Not a patch for another mod.'),
+}
+TAG_ORDER = list(TAGS)
+FAMILY = {'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
+          'done': ('patches sorted', 'Patches for mods you have are all ticked (or covered / required)'),
+          'look': ('looks', 'Choices about how things look'),
+          'option': ('your choice', 'Settings, versions, extras, add-ons and other choices that are up to you'),
+          'plain': ('nothing to do', 'Nothing on this page needs a decision')}
+GOLD = {k for k, v in TAGS.items() if v[1] == 'patch'}
+CHIPS = {k: (lab, DOT_COLOURS[fam], '#1a1400' if fam == 'patch' else '#ffffff', tip)
+         for k, (lab, fam, tip) in TAGS.items()}
+DOT_LEGEND = [(k, t, tip) for k, (t, tip) in FAMILY.items()]
 TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'not usable',
              fm.COULD_BE_USABLE: 'may not work'}
 FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none', 'SelectAny': 'pick any',
@@ -58,6 +84,7 @@ def chip_label(key, parent=None):
     label, bg, fg, tip = CHIPS[key]
     w = QLabel(label, parent)
     w.setProperty('pwchip', key)
+    w.setToolTip(tip)
     w.setToolTip(tip)
     return w
 
@@ -88,6 +115,22 @@ def find_fomod(files):
         return None, None, None
     info = next((p for p in files if p.lower() == (best[0] + 'fomod/info.xml').lower()), None)
     return best[0], best[1], info
+
+
+def active_names(org):
+    """Active plugins and enabled mods: what "don't use with X" in a description is checked against."""
+    out = []
+    try:
+        pl = org.pluginList()
+        out += [n for n in pl.pluginNames() if pl.state(n) == mobase.PluginState.ACTIVE]
+    except Exception:
+        pass
+    try:
+        ml = org.modList()
+        out += [m for m in ml.allModsByProfilePriority() if ml.state(m) & mobase.ModState.ACTIVE]
+    except Exception:
+        pass
+    return out
 
 
 def make_env(org):
@@ -327,12 +370,19 @@ class InstallerDialog(QDialog):
         self.dot_box.setSpacing(3)
         sl.addLayout(self.dot_box)
         sl.addStretch()
-        leg = QLabel('   '.join(f'<span style="color:{DOT_COLOURS[k]}; font-size:11pt">●</span> {t}'
-                                   for k, t, _tip in DOT_LEGEND) + '   <span style="color:#9a9a9a">○ not visited yet</span>')
-        leg.setToolTip('Page dot colours:\n' + '\n'.join(f'• {t}: {tip}' for k, t, tip in DOT_LEGEND)
-                       + '\n• Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
-                         'Click a dot to go to that page.')
-        sl.addWidget(leg)
+        legw = QWidget()
+        legl = QHBoxLayout(legw)
+        legl.setContentsMargins(0, 0, 0, 0)
+        for k, t, tip in DOT_LEGEND:
+            x = QLabel(f'<span style="color:{DOT_COLOURS[k]}; font-size:11pt">●</span> {t}')
+            x.setToolTip(f'{tip}.\n\nTags in this colour (on the options and the page dots):\n'
+                         + '\n'.join(f'• {lab}: {tt}' for kk, (lab, fam, tt) in TAGS.items() if fam == k))
+            legl.addWidget(x)
+        x = QLabel('<span style="color:#9a9a9a">○ not visited yet</span>')
+        x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
+                     'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.')
+        legl.addWidget(x)
+        sl.addWidget(legw)
         lay.addLayout(sl)
         self._dot_timer = QTimer(self)
         self._dot_timer.setSingleShot(True)
@@ -344,6 +394,9 @@ class InstallerDialog(QDialog):
         self.scroll.setWidgetResizable(True)
         self.stack.addWidget(self.scroll)
         self.summary = QTextBrowser()
+        self.summary.setOpenLinks(False)
+        self.summary.anchorClicked.connect(lambda u: self._report_tags() if u.toString() == 'fcm:report-tags'
+                                           else None)
         self.stack.addWidget(self.summary)
         split.addWidget(self.stack)
         right = QWidget()
@@ -499,23 +552,20 @@ class InstallerDialog(QDialog):
                 b.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 b.customContextMenuRequested.connect(lambda pos, b=b, gi=gi, p=p: self._opt_menu(b, pos, i, gi, p))
                 if not self.ctx.get('preview'):
-                    b.setToolTip(b.toolTip() + '\n\nRight-click: mark it a patch or not, or report a wrong tag.')
+                    b.setToolTip(b.toolTip() + '\n\nRight-click (or right-click its tag) to change the tag.')
+                if ty == fm.REQUIRED:
+                    b.setToolTip('Required by the installer: always picked.')
                 row.addWidget(b)
-                if ty in TYPE_NOTE and (ty != fm.REQUIRED or g.type != 'SelectAll'):
-                    n = QLabel(f'<i>({"required by the installer" if ty == fm.REQUIRED else TYPE_NOTE[ty]})</i>')
-                    if ty == fm.REQUIRED:
-                        n.setToolTip('The installer itself makes this option required, so it is always '
-                                     'picked and greyed out.')
-                        b.setToolTip('Required by the installer: always picked.')
-                    row.addWidget(n)
+                if ty in (fm.NOT_USABLE, fm.COULD_BE_USABLE):
+                    row.addWidget(QLabel(f'<i>({TYPE_NOTE[ty]})</i>'))
                 ck = self._chip_key(i, gi, p)
-                if ck:
-                    c = chip_label(ck)
-                    if ck in ('covered', 'check', 'addon'):
-                        c.setToolTip(self._chip_tip(i, gi, p, ck))
-                    row.addWidget(c)
-                    b.setProperty('pw_chip', ck)
-                    self._chips[(gi, p.name)] = c
+                c = chip_label(ck)
+                self._style_chip(c, i, gi, p, ck)
+                c.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                c.customContextMenuRequested.connect(lambda pos, c=c, gi=gi, p=p: self._opt_menu(c, pos, i, gi, p))
+                row.addWidget(c)
+                b.setProperty('pw_chip', ck)
+                self._chips[(gi, p.name)] = c
                 if prevl is not None and p.name.lower() in prevl:
                     b.setProperty('pwprev', '1')
                     b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
@@ -583,8 +633,37 @@ class InstallerDialog(QDialog):
                         return q.name
         return None
 
+    def _style_chip(self, c, i, gi, p, ck):
+        mine = bool(self._override(i, gi, p))
+        c.setText(CHIPS[ck][0] + (' · you' if mine else ''))
+        tip = self._chip_tip(i, gi, p, ck)
+        if mine:
+            auto = self._auto_tag(i, gi, p)
+            tip += f'\n\nYou set this tag (the plugin said "{TAGS[auto][0]}").'
+        if not self.ctx.get('preview'):
+            tip += '\n\nRight-click to change this tag.'
+        c.setToolTip(tip)
+        if c.property('pwchip') != ck:
+            c.setProperty('pwchip', ck)
+            c.style().unpolish(c)
+            c.style().polish(c)
+
     def _chip_tip(self, i, gi, p, ck):
         tip = CHIPS[ck][3]
+        if ck == 'unneeded':
+            miss = [d for d in self._outside_deps(i, gi, p) if self.s.env.plugin_state(d) != 'Active']
+            if miss:
+                tip = (f'Ticked, but you don\'t have {", ".join(miss)} active. Untick it: a patch whose mod is '
+                       'missing can crash the game at start-up.')
+        if ck == 'conflict':
+            w = engine.conflict_with(p.desc, self._active_names())
+            if w:
+                tip = f'The author says not to use this with {w}, which you have.'
+        if ck == 'wrongver':
+            g = self.m.steps[i].groups[gi]
+            w = engine.wrong_version(f'{g.name} {p.name}', self.s.env.game_version)
+            if w:
+                tip = f'Made for another version ("{w}"). Your game is {self.s.env.game_version or "unknown"}.'
         if ck == 'addon':
             tip = (f'An optional add-on to {", ".join(self._addon_to(i, gi, p))} (another patch from this '
                    'installer). Tick it only if you want what it describes.')
@@ -603,15 +682,7 @@ class InstallerDialog(QDialog):
                 if c is None or b is None:
                     continue
                 ck = self._chip_key(i, gi, p)
-                if not ck:
-                    continue
-                c.setToolTip(self._chip_tip(i, gi, p, ck))
-                if ck == c.property('pwchip'):
-                    continue
-                c.setText(CHIPS[ck][0])
-                c.setProperty('pwchip', ck)
-                c.style().unpolish(c)
-                c.style().polish(c)
+                self._style_chip(c, i, gi, p, ck)
                 b.setProperty('pw_chip', ck)
 
     def _deps(self, i, gi, p):
@@ -721,154 +792,242 @@ class InstallerDialog(QDialog):
         store = getattr(SHARED.get('tool'), '_store', None)
         if store is None or self.ctx.get('preview'):
             return None
-        return store.overrides().get(engine.override_key(self.ctx['name'], self.m.steps[i].groups[gi].name, p.name))
+        try:
+            return store.overrides().get(engine.override_key(self.ctx['name'], self.m.steps[i].groups[gi].name, p.name))
+        except Exception:
+            return None
 
-    def _opt_menu(self, b, pos, i, gi, p):
-        """Right-click an option: your own call on whether it's a patch, or report a wrong tag on GitHub."""
+    def _active_names(self):
+        f = self.ctx.get('active_names')
+        if getattr(self, '_names', None) is None:
+            try:
+                own = self._own_plugins() | {self.ctx['name'].lower(), (self.ctx.get('target') or '').lower()}
+                self._names = [n for n in (f() if f else []) if n.lower() not in own
+                               and not engine.same_family(self.ctx['name'], n, '')]
+            except Exception:
+                self._names = []
+        return self._names
+
+    def _opt_menu(self, w, pos, i, gi, p):
+        """Right-click an option or its tag: pick the tag it should have. Remembered, and listed on the summary
+        page so you can report all your changes in one GitHub issue before installing."""
         if self.ctx.get('preview'):
             return
         from PyQt6.QtWidgets import QMenu
         store = getattr(SHARED.get('tool'), '_store', None)
-        cur = self._override(i, gi, p)
+        if store is None:
+            return
+        cur = self._chip_key(i, gi, p)
+        auto = self._auto_tag(i, gi, p)
+        mine = self._override(i, gi, p)
         m = QMenu(self)
-        a_not = m.addAction('Not a patch (remember)')
-        a_not.setCheckable(True)
-        a_not.setChecked(cur == 'notpatch')
-        a_is = m.addAction('This is a patch I need (remember)')
-        a_is.setCheckable(True)
-        a_is.setChecked(cur == 'patch')
-        a_auto = m.addAction('Let the plugin decide again')
-        a_auto.setEnabled(bool(cur))
-        m.addSeparator()
-        a_rep = m.addAction('Report a wrong tag on GitHub…')
-        for a, t in ((a_not, 'Never show Needs patch for this option (saved)'),
-                     (a_is, 'Always treat this option as a patch you need (saved)'),
-                     (a_auto, 'Forget your call and use the automatic rules'),
-                     (a_rep, 'Copy the details and open a new GitHub issue so the rules can be improved')):
-            a.setToolTip(t)
         m.setToolTipsVisible(True)
-        a = m.exec(b.mapToGlobal(pos))
-        if a is None:
+        m.addSection('This should be…')
+        acts = {}
+        last = None
+        for k in TAG_ORDER:
+            fam = TAGS[k][1]
+            if last is not None and fam != last:
+                m.addSeparator()
+            last = fam
+            a = m.addAction(TAGS[k][0] + ('   (the plugin\'s pick)' if k == auto and mine else ''))
+            a.setCheckable(True)
+            a.setChecked(k == cur)
+            a.setToolTip(f'{FAMILY[fam][0]}: {TAGS[k][2]}')
+            acts[a] = k
+        m.addSeparator()
+        a_auto = m.addAction('Let the plugin decide again')
+        a_auto.setEnabled(bool(mine))
+        a = m.exec(w.mapToGlobal(pos))
+        if a is None or (a in acts and acts[a] == cur and not (mine and acts[a] == auto)):
             return
         g = self.m.steps[i].groups[gi]
-        if a in (a_not, a_is, a_auto) and store is not None:
-            val = {a_not: 'notpatch', a_is: 'patch', a_auto: None}[a]
-            store.set_override(self.ctx['name'], g.name, p.name, val)
-            tool = SHARED.get('tool')
-            if tool is not None:
-                tool._history.add('Your call on a patch option',
-                                  [f'{self.ctx["name"]} → {g.name} → {p.name}: '
-                                   + {'notpatch': 'not a patch', 'patch': 'a patch you need', None: 'automatic again'}[val]])
-            self._dep_cache.pop((i, gi, p.name), None)
-            self._update_chips(i)
-            self._update_note()
-            self._dot_timer.start(150)
-        elif a == a_rep:
-            self._report(i, gi, p)
+        val = None if a == a_auto else acts[a]
+        if val == auto:
+            val = None                                   # same as the plugin's own pick: nothing to remember
+        store.set_override(self.ctx['name'], g.name, p.name, val)
+        store.queue_report({'mod': self.ctx['name'], 'step': self.m.steps[i].name, 'group': g.name, 'option': p.name,
+                            'auto': auto, 'yours': val, 'needs': self._deps(i, gi, p),
+                            'desc': ' '.join((p.desc or '').split())[:500]})
+        tool = SHARED.get('tool')
+        if tool is not None:
+            tool._history.add('You changed a tag', [f'{self.ctx["name"]} → {g.name} → {p.name}: '
+                                                    + (f'{TAGS[auto][0]} → {TAGS[val][0]}' if val else
+                                                       'back to the plugin\'s pick')])
+        self._dep_cache.pop((i, gi, p.name), None)
+        self._update_chips(i)
+        self._last_action = ('Tag changed. You can report your tag changes on the summary page before you install.'
+                             if val else 'Back to the plugin\'s own tag.')
+        self._update_note()
+        self._dot_timer.start(150)
 
     def _report_page(self):
         import urllib.parse
         from PyQt6.QtCore import QUrl
         from PyQt6.QtGui import QDesktopServices
         i = self._cur()
-        page = self.m.steps[i].name if i is not None else 'Summary'
+        page = self.m.steps[i].name if (i is not None and self.stack.currentIndex() == 0) else 'Summary'
         body = (f'**Installer:** {self.ctx["name"]}\n**Page:** {page}\n\n**What happened:** \n\n'
                 '**What you expected:** \n\n**Screenshot (if you can):** \n')
         title = f'[Installer] {self.ctx["name"]}: '
         QApplication.clipboard().setText(body)
-        QDesktopServices.openUrl(QUrl('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
-                                      + urllib.parse.urlencode({'title': title, 'body': body})))
+        QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body})))
         self.note.setText('Issue opened on GitHub (details also copied). Add what happened, then submit.')
 
-    def _report(self, i, gi, p):
+    def _report_tags(self):
+        """One GitHub issue with every tag change you haven't reported yet."""
         import urllib.parse
         from PyQt6.QtCore import QUrl
         from PyQt6.QtGui import QDesktopServices
-        g = self.m.steps[i].groups[gi]
-        ck = self._chip_key(i, gi, p) or 'none'
-        deps = self._deps(i, gi, p)
-        body = (f'**Installer:** {self.ctx["name"]}\n**Page → group:** {self.m.steps[i].name} → {g.name} '
-                f'({FRIENDLY.get(g.type, g.type)})\n**Option:** {p.name}\n**Tag shown:** {CHIPS.get(ck, (ck,))[0]}\n'
-                f'**Needs:** ' + (', '.join(f'{d} ({self.s.env.plugin_state(d)})' for d in deps) or '—') + '\n'
-                f'**Description:** {" ".join((p.desc or "").split())[:600]}\n\n**What it should be (and why):** \n')
-        title = f'Wrong tag: {self.ctx["name"]} → {p.name}'
+        store = getattr(SHARED.get('tool'), '_store', None)
+        items = store.pending_reports() if store else []
+        if not items:
+            return
+        def cell(x):
+            return str(x).replace('|', '/').replace('\n', ' ')
+        tool = SHARED.get('tool')
+        try:
+            ver = tool.version().canonicalString()
+        except Exception:
+            ver = ''
+        lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
+                 '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
+        for r in items:
+            lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
+                         f'{cell(engine.TAG_NAMES.get(r["auto"], r["auto"]))} | '
+                         f'{cell(engine.TAG_NAMES.get(r["yours"], r["yours"]))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
+        lines += ['', '<details><summary>Option descriptions</summary>', '']
+        lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
+        lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
+        body = '\n'.join(lines)
+        title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
+                 else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
         QApplication.clipboard().setText(f'{title}\n\n{body}')
-        url = ('https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
-               + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'}))
+        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
+        if len(url) > 7500:              # too long for a link: the report is on the clipboard
+            short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
+            url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
         QDesktopServices.openUrl(QUrl(url))
-        self.note.setText('Report opened on GitHub (also copied to the clipboard). Add what it should be, then submit.')
+        store.mark_reported(items)
+        self._show_summary()
+        self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
 
     def _chip_key(self, i, gi, p, sel=None):
         ovr = self._override(i, gi, p)
-        if ovr == 'notpatch':
-            return 'yours_not'
-        if ovr == 'patch':
-            sel = self.s.sel if sel is None else sel
-            return 'patch' if p.name in sel.get((i, gi), []) else 'need'
+        if ovr:
+            if ovr in engine.PATCH_TAGS:
+                sel = self.s.sel if sel is None else sel
+                return 'patch' if p.name in sel.get((i, gi), []) else 'need'
+            return ovr if ovr in TAGS else 'notpatch'
+        return self._auto_tag(i, gi, p, sel)
+
+    def _auto_tag(self, i, gi, p, sel=None):
+        """The plugin's own tag for an option (before any tag you set yourself)."""
+        sel = self.s.sel if sel is None else sel
+        g = self.m.steps[i].groups[gi]
+        try:
+            ty = self.s.types(i).get((gi, p.name))
+        except Exception:
+            ty = None
+        ticked = p.name in sel.get((i, gi), []) or ty == fm.REQUIRED or g.type == 'SelectAll'
         deps = self._outside_deps(i, gi, p)
-        if not deps or self._is_look(i, gi, p):
-            return None
-        if self.ctx['ignored'](p.name, self.m.steps[i].groups[gi].name):
-            return 'skip'
-        if all(self.s.env.plugin_state(d) == 'Active' for d in deps):
-            sel = self.s.sel if sel is None else sel
-            picked = sel.get((i, gi), [])
-            if p.name in picked:
-                return 'patch'
-            g = self.m.steps[i].groups[gi]
-            if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
-                    self._outside_deps(i, gi, q) and all(self.s.env.plugin_state(d) == 'Active'
-                                                        for d in self._outside_deps(i, gi, q))
-                    for q in g.plugins if q.name in picked):
-                return 'alt'                 # pick-one group: another patch is picked (not "None")
-            if self._covering(i, gi, p, sel):
-                return 'covered'             # a ticked merged patch covers the same mods
-            if engine.caution(p.desc):
-                return 'check'               # the author says it's old / replaced / only for some setups
-            if self._addon_to(i, gi, p):
-                return 'addon'               # needs another patch from this installer: a tweak on top
-            return 'need'
-        return 'wait'
+        wrong = engine.wrong_version(f'{g.name} {p.name}', self.s.env.game_version)
+        look = self._is_look(i, gi, p)
+        if deps and not look:
+            if self.ctx['ignored'](p.name, g.name):
+                return 'skip'
+            if all(self.s.env.plugin_state(d) == 'Active' for d in deps):
+                if wrong:
+                    return 'wrongver'
+                if engine.conflict_with(p.desc, self._active_names()):
+                    return 'conflict'
+                if ticked:
+                    return 'patch'
+                picked = sel.get((i, gi), [])
+                if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and any(
+                        self._outside_deps(i, gi, q) and all(self.s.env.plugin_state(d) == 'Active'
+                                                            for d in self._outside_deps(i, gi, q))
+                        for q in g.plugins if q.name in picked):
+                    return 'alt'                 # pick-one group: another patch is picked (not "None")
+                if self._covering(i, gi, p, sel):
+                    return 'covered'             # a ticked merged patch covers the same mods
+                if engine.caution(p.desc):
+                    return 'check'               # the author says it's old / replaced / only for some setups
+                if self._addon_to(i, gi, p):
+                    return 'addon'               # needs another patch from this installer: a tweak on top
+                return 'need'
+            return 'unneeded' if ticked and ty != fm.REQUIRED and g.type != 'SelectAll' else 'wait'
+        # not a patch for another mod
+        if ty == fm.REQUIRED or g.type == 'SelectAll':
+            return 'required'
+        if re.fullmatch(r'\s*(?:none|nothing|no(?:ne)?\s*(?:patch|thanks)?|skip|disabled?|off)\s*', p.name, re.I):
+            return 'notpatch'
+        if wrong:
+            return 'wrongver'
+        if engine.conflict_with(p.desc, self._active_names()):
+            return 'conflict'
+        if not deps and (engine.MANUAL.search(p.desc or '') or
+                         (engine.PATCHY.search(p.name) and not self._deps(i, gi, p) and not look)):
+            return 'nodetect'
+        if engine.LANGUAGE.search(p.name):
+            return 'language'
+        if self._visual(i, gi, p) or (deps and look):
+            return 'look'
+        if self._addon_to(i, gi, p):
+            return 'addon'
+        if ty == fm.RECOMMENDED:
+            return 'recommended'
+        if engine.VERSIONY.search(p.name):
+            return 'version'
+        if self._deps(i, gi, p):
+            return 'extra'
+        return 'setting'
 
     # ---------------------------------------------------------------- page dots
     def _page_info(self, i):
-        """(kind, tooltip, needed): 'patch' when a patch on the page applies to mods you have,
-        'look' when the page is your own choices (looks, versions, options), else 'plain'."""
+        """(colour family, tooltip, gold count). Gold when anything on the page needs you; otherwise blue or
+        teal (whichever kind of choice the page has more of), green when its patches are all sorted, else grey."""
         st = self.m.steps[i]
         sel = self.s.sel if i in self.s.visited else self.s.default_pick(i)
         try:
             types = self.s.types(i)
         except Exception:
             types = {}
-        patches = need = choices = looks = 0
+        gold, need, patches, looks, choices = [], 0, 0, 0, 0
         for gi, g in enumerate(st.groups):
-            ch = lk = 0
+            lk = ch = 0
             for p in g.plugins:
                 if types.get((gi, p.name)) == fm.NOT_USABLE:
                     continue
                 ck = self._chip_key(i, gi, p, sel)
-                if ck in ('need', 'patch', 'alt', 'covered'):
-                    patches += ck not in ('alt', 'covered')
-                elif ck in ('addon', 'check'):
-                    ch += 1
+                if ck in GOLD:
+                    gold.append(ck)
                     need += ck == 'need'
-                elif ck is None and g.type != 'SelectAll' and types.get((gi, p.name)) != fm.REQUIRED \
-                        and not engine.PATCHY.search(p.name):
+                if ck in ('patch', 'covered', 'required', 'need', 'alt', 'unneeded'):
+                    patches += ck in ('patch', 'covered', 'need')
+                elif ck == 'look':
+                    lk += 1
+                elif TAGS.get(ck, ('', ''))[1] == 'option':
                     ch += 1
-                    lk += bool(self._visual(i, gi, p))
-            if ch >= 2 or (ch and g.type not in ('SelectExactlyOne', 'SelectAtMostOne')) or \
-                    (ch and g.type == 'SelectAtMostOne'):
-                choices += ch
+            n = lk + ch
+            if g.type != 'SelectAll' and (n >= 2 or (n and g.type not in ('SelectExactlyOne',))):
                 looks += lk
+                choices += ch
         name = st.name or 'Page'
-        if need:                         # yellow only while a patch for a mod you have isn't ticked
-            tip = f'{name}: {need} of {patches} patch{"es" * (patches != 1)} for mods you have not ticked'
-            return 'patch', tip, need
+        if gold:
+            warn = len(gold) - need
+            bits = ([f'{need} patch{"es" * (need != 1)} for mods you have not ticked'] if need else []) + \
+                   ([f'{warn} warning{"s" * (warn != 1)} to read (' + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
+                                                                                         for k in gold if k != 'need'})) + ')']
+                    if warn else [])
+            return 'patch', f'{name}: ' + ' · '.join(bits), len(gold)
         done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
-        if looks:
-            return 'look', f'{name}: {choices} choice{"s" * (choices != 1)} about how things look{done}', 0
+        if looks and looks >= choices:
+            return 'look', f'{name}: {looks} choice{"s" * (looks != 1)} about how things look' + \
+                (f', {choices} other' if choices else '') + done, 0
         if choices:
-            return 'option', f'{name}: {choices} option{"s" * (choices != 1)} to choose (settings, versions…){done}', 0
+            return 'option', f'{name}: {choices} choice{"s" * (choices != 1)} up to you (settings, versions…)' + \
+                (f', {looks} about looks' if looks else '') + done, 0
         if patches:
             return 'done', f'{name}{done}', 0
         return 'plain', f'{name}: nothing to choose', 0
@@ -973,7 +1132,7 @@ class InstallerDialog(QDialog):
         i = self._cur()
         if i is None:
             return
-        need = sel = 0
+        need = sel = unneeded = 0
         for (gi, name), b in self._buttons.items():
             ck = b.property('pw_chip')
             if ck in ('need', 'patch'):
@@ -981,10 +1140,14 @@ class InstallerDialog(QDialog):
                     sel += 1
                 else:
                     need += 1
+            unneeded += ck == 'unneeded' and b.isChecked()
         self.b_need.setEnabled(need > 0)
         extra = getattr(self, '_last_action', '')
         self.note.setText((f'<b style="color:#d4a017">{need} needed patch{"es" * (need != 1)} not selected on this page.</b> '
-                           if need else '') + extra)
+                           if need else '')
+                          + (f'<b style="color:#d4a017">⚠ {unneeded} ticked patch{"es" * (unneeded != 1)} for mods you '
+                             f'don\'t have active: untick {"them" if unneeded != 1 else "it"}.</b> ' if unneeded else '')
+                          + extra)
 
     def _select_needed(self):
         i = self._cur()
@@ -1112,7 +1275,22 @@ class InstallerDialog(QDialog):
         conf = ''.join(f'<li>{html.escape(m)}: {n} file{"s" * (n != 1)} — {"yours wins" if win else "it wins"}</li>'
                        for m, n, win in conflicts[:15])
         auto = self.ctx['auto']
+        store = getattr(SHARED.get('tool'), '_store', None)
+        try:
+            pend = store.pending_reports() if (store and not self.ctx.get('preview')) else []
+        except Exception:
+            pend = []
+        rep = ''
+        if pend:
+            li = ''.join(f'<li>{html.escape(r["mod"])} → {html.escape(r["option"])}: '
+                         f'{html.escape(engine.TAG_NAMES.get(r["auto"], r["auto"]))} → '
+                         f'<b>{html.escape(engine.TAG_NAMES.get(r["yours"], r["yours"]))}</b></li>' for r in pend)
+            rep = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td>'
+                   f'<b>You changed {len(pend)} tag{"s" * (len(pend) != 1)}</b> (not reported yet):<ul>{li}</ul>'
+                   f'<a href="fcm:report-tags" style="color:#ffd166"><b>Report these on GitHub</b></a> — one issue with all of them, '
+                   f'so the rules get better for everyone. Optional: Install works either way.</td></tr></table>')
         self.summary.setHtml(
+            rep +
             f'<h3>Ready to install "{html.escape(self.name_edit.text())}"</h3>'
             f'<p>{len(files)} files will be installed.'
             + (f' Selected by "Select needed patches": {html.escape(", ".join(auto))}.' if auto else '') + '</p>'
@@ -1394,7 +1572,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         prev_rec = rec
         ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
-               'prev_source': prev_source, 'auto': [], 'known_deps': known_deps}
+               'prev_source': prev_source, 'auto': [], 'known_deps': known_deps,
+               'active_names': lambda: active_names(self._org)}
         # open on top of whatever window started it (the tool window, a message box, or MO2 itself),
         # so it can never end up hidden behind another window while it blocks the rest of MO2
         tdlg = getattr(SHARED.get('tool'), '_dialog', None)

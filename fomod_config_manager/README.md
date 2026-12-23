@@ -147,13 +147,22 @@ Everything you chose is logged in the history, e.g.
 
 ---
 
-### Your own call, and reporting wrong tags
+### Tags and page dots
 
-- **Right-click any option** (in the installer, the FOMODs tab or All patch options):
-  **Not a patch (remember)** hides *Needs patch* for it; **This is a patch I need (remember)** does the opposite;
-  **Let the plugin decide again** forgets your call. Your calls are saved in `patch overrides.json` and show in the history.
-- **Report a wrong tag on GitHub…** (same menu) opens a new GitHub issue with the mod, page, option, requirements and
-  description filled in (also copied to the clipboard).
+Every option has a tag, and every tag shares a colour with the page dots, so a dot tells you what its page holds:
+
+| Colour | Meaning | Tags |
+|---|---|---|
+| Gold | needs you | ! Needs patch · ⚠ Not needed (ticked, but its mod isn't active) · ⚠ Conflicts · ⚠ Read first · ⚠ Wrong version |
+| Green | patches sorted | Patch ✓ · Covered · Required |
+| Blue | looks | Look |
+| Teal | your choice | Setting · Version · Extra · Language · Add-on · Recommended · Can't detect |
+| Grey | nothing to do | Not needed yet · Other one picked · Skipped · Not a patch |
+
+A dot is gold if anything on its page needs you; otherwise it takes blue or teal (whichever the page has more of), green when its patches are all ticked, grey when there's nothing to choose. Hover a colour in the legend to see its tags.
+
+**Wrong tag?** Right-click the option or its tag and pick what it should be. It changes straight away (marked *· you*) and is remembered. All your tag changes are listed on the summary page before Install, with **Report these on GitHub**: one issue with all of them. Reporting is optional. The FOMODs and All patch options tables have the same right-click list.
+
 - **Report an issue…** (main window and installer) opens a GitHub issue with your version and what you were looking at.
 - Please send all reports to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
 
