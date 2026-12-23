@@ -68,7 +68,7 @@ def is_look_choice(gtype, name, files, siblings, where=''):
         return False
     return any(not c.get('deps') and (c.get('files') or c.get('dests')) for c in siblings
                if c.get('option') != name)
-CACHE_VERSION = 4
+CACHE_VERSION = 5
 NAME = 'Fomod & Config Manager'          # what the user sees
 KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder names (no '&')
 OLD_NAMES = ('FOMOD Manager', 'Patch Watch')   # earlier names, newest first: read as fallbacks
@@ -441,6 +441,23 @@ def _plugin_members(src, kind, names, prefix):
     return [n for n in names if n.startswith(b) and n.endswith(PLUGIN_EXTS) and n.count('/') - b.count('/') <= 1]
 
 
+_STOP = {'skyrim', 'special', 'edition', 'the', 'and', 'for', 'esp', 'esm', 'esl', 'mod', 'mods', 'version',
+         'all', 'sse', 'main', 'plugin', 'plugins', 'patch', 'patches', 'file', 'files', 'data', 'with', 'new', 'old'}
+
+
+def _words(text):
+    """'UniqueBorderGates-All.esp' -> ['unique', 'border', 'gates', 'all', 'esp']."""
+    t = re.sub(r'([a-z])([A-Z])', r'\1 \2', text or '')
+    return [w for w in re.findall(r'[a-z0-9]+', t.lower()) if not w.isdigit()]
+
+
+def _named_after(plugin, words_here):
+    """Is the option named after this other mod? (Lunar Armory <- PrvtI_LunarArmory.esp)"""
+    ws = [w for w in _words(plugin) if len(w) >= 3 and w not in _STOP]
+    hits = [w for w in ws if w in words_here]
+    return any(len(w) >= 5 for w in hits) or len(hits) >= 2
+
+
 def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
     """masters: {archive member (normalized): [master names]} read from the plugins inside.
     sizes: {archive member: bytes} - lets us tell same-named options apart by file size."""
@@ -461,6 +478,7 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
     except Exception as e:
         return {'error': f'xml: {e}'}
     module = (root.findtext('moduleName') or '').strip()
+    shipped = {n.split('/')[-1] for n in names if n.endswith(PLUGIN_EXTS)}   # plugins in this archive
     options, groups = [], []
     want = set()
     for st in root.iter('installStep'):
@@ -512,12 +530,30 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
                             if not d:
                                 continue   # folder copied to the data root: can't check by name
                         dests.append(norm(d))
+                from_masters = False
                 if not deps and pmembers:
                     want.update(pmembers)
                     own = {m.split('/')[-1] for m in pmembers}
                     deps = sorted({x for m in pmembers for x in masters.get(m, [])
                                    if x.lower() not in BASE_PLUGINS and x.lower() not in own})
-                patch = bool(deps or PATCHY.search(gname) or PATCHY.search(pname))
+                    from_masters = bool(deps)
+                if from_masters:
+                    # The installer declares no condition: the requirements are just the masters of the
+                    # option's plugin. That makes it a patch only when it looks like one: called a patch,
+                    # or named after the other mod (Lux - Clockwork.esp needs Clockwork.esp). A master
+                    # from the mod's own family or shipped in this archive never counts.
+                    names_here = ' '.join([st.get('name') or '', gname, pname] + [m.split('/')[-1] for m in pmembers])
+                    outside = [d for d in deps if d.lower() not in shipped and not same_family(module, d, '')]
+                    here = re.sub(r'[^a-z0-9]', '', names_here.lower())
+                    words_here = set(_words(names_here))
+                    named = any((len(family_base(d)) >= 4 and family_base(d) in here) or _named_after(d, words_here)
+                                for d in outside)
+                    patchy = bool(PATCHY.search(names_here))
+                    # no outside master but called a patch: kept as a row (shown as unclear / own extra,
+                    # never "Needs patch"), e.g. a patch for a mod with no plugin of its own
+                    patch = bool(named or patchy) if outside else patchy
+                else:
+                    patch = bool(deps or PATCHY.search(gname) or PATCHY.search(pname))
                 desc = ' '.join((p.findtext('description') or '').split())[:600]
                 img = p.find('image')
                 gentry['choices'].append({'option': pname, 'desc': desc,
@@ -942,6 +978,22 @@ class Scanner:
         if old is not None and old.get('v', 1) < CACHE_VERSION and big:
             old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
             self._dirty = True
+        if old is not None and old.get('v', 1) < CACHE_VERSION and old.get('xml') and old.get('names') \
+                and 'masters' in old:
+            res = parse_moduleconfig(old['xml'].encode('utf-8'), old['names'], old['masters'], None)   # no archive read needed
+            res.pop('want_masters', None)
+            for k_ in ('fomod', 'xml', 'names', 'masters', 'masters_read', 'sizes_note'):
+                if k_ in old:
+                    res[k_] = old[k_]
+            sz = {(g.get('step'), g.get('group'), c.get('option')): c.get('sizes')
+                  for g in old.get('groups') or [] for c in g.get('choices') or [] if c.get('sizes')}
+            for g in res.get('groups') or []:
+                for c in g.get('choices') or []:
+                    c['sizes'] = sz.get((g.get('step'), g.get('group'), c.get('option'))) or c.get('sizes') or {}
+            res['v'] = CACHE_VERSION
+            self.store.cache[key] = res
+            self._dirty = True
+            return res
         if old is None or (old.get('v', 1) < CACHE_VERSION and not old.get('error')
                            and old.get('fomod', bool(old.get('module') or old.get('options')))):
             if old is not None and big:
@@ -966,6 +1018,7 @@ class Scanner:
                         res = parse_moduleconfig(raw, names, mm, sizes)
                         res.pop('want_masters', None)
                         res['masters_read'] = len(mm)
+                        res['masters'] = {k: v for k, v in mm.items() if v}   # later rule changes re-parse cheaply
                 res['fomod'] = True
                 res['v'] = CACHE_VERSION
                 res['xml'] = _decode(raw) or ''
