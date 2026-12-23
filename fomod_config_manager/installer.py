@@ -87,7 +87,7 @@ TAG_COLOUR = {'need': ('#d4a017', 1), 'conflict': ('#e8742a', 1), 'check': ('#f2
 CHIPS = {k: (lab, TAG_COLOUR[k][0], '#1a1400' if TAG_COLOUR[k][1] else '#ffffff', tip)
          for k, (lab, fam, tip) in TAGS.items()}
 DOT_LEGEND = [(k, t, tip) for k, (t, tip) in FAMILY.items()]
-TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'not usable',
+TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'the installer advises against this',
              fm.COULD_BE_USABLE: 'may not work'}
 FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none', 'SelectAny': 'pick any',
             'SelectAtLeastOne': 'pick at least one', 'SelectAll': 'all included'}
@@ -186,6 +186,40 @@ def mark_download_installed(archive):
         return qs.status() == QSettings.Status.NoError
     except Exception:
         return False
+
+
+def find_mod(what, plugin):
+    """Ask the finder (finder.py) about a missing plugin: 'label', 'html', 'link' or 'find'. None if it can't say."""
+    tool = SHARED.get('tool')
+    try:
+        f = tool.finder() if tool is not None else None
+        return getattr(f, what)(plugin) if f is not None else None
+    except Exception:
+        return None
+
+
+def add_find_actions(menu, plugins):
+    """"Find <mod>…" at the top of a right-click menu for the plugins you're missing: {action: plugin}."""
+    out = {}
+    for d in list(dict.fromkeys(plugins or []))[:5]:
+        r = find_mod('find', d)
+        if r and (r['kind'] in ('off', 'download', 'cc') or r['kind'] == 'version' and not r['url']):
+            a = menu.addAction(f'{d}: {r["name"]}, {r["text"]}')
+            a.setEnabled(False)
+            continue
+        if find_mod('link', d):
+            out[menu.addAction(f'Find {r["name"]}…' if r and r['sure'] else f'Search for {d}…')] = d
+    if out or plugins:
+        menu.addSeparator()
+    return out
+
+
+def open_find(plugin):
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    url = find_mod('link', plugin)
+    if url:
+        QDesktopServices.openUrl(QUrl(url))
 
 
 def active_names(org):
@@ -523,6 +557,7 @@ PAGE_STYLE = ''.join(
     f'QLabel[pwprev="1"] {{ background: {PREV_COLOR}; color: white; border-radius: 3px; padding: 0px 6px; '
     f'font-weight: bold; }}\n'
     f'QAbstractButton[pwprev="1"] {{ color: {PREV_COLOR}; font-weight: bold; }}\n'
+    'QAbstractButton[pwdim="1"] { color: #9a9a9a; }\n'
     'QLabel[pwchange="add"] { color: #5fd47a; border: 1px solid #5fd47a; border-radius: 3px; padding: 0px 5px; '
     'font-weight: bold; }\n'
     'QLabel[pwchange="remove"] { color: #ff7b72; border: 1px solid #ff7b72; border-radius: 3px; padding: 0px 5px; '
@@ -690,6 +725,7 @@ class InstallerDialog(QDialog):
         self.p_img.setMinimumHeight(120)
         rl.addWidget(self.p_img, 3)
         self.p_text = QTextBrowser()
+        self.p_text.setOpenExternalLinks(True)
         rl.addWidget(self.p_text, 2)
         right.setMinimumWidth(300)
         split.addWidget(right)
@@ -795,7 +831,8 @@ class InstallerDialog(QDialog):
         # enforce types if flags changed since the page was set up
         for gi, g in enumerate(st.groups):
             cur = self.s.sel.get((i, gi), [])
-            cur = [n for n in cur if types[(gi, n)] != fm.NOT_USABLE]
+            own = {x.lower() for x in self.s.own_before.get((st.name.lower(), g.name.lower()), ())}
+            cur = [n for n in cur if types[(gi, n)] != fm.NOT_USABLE or (i, gi, n) in self.s.own_risk or n.lower() in own]
             for p in g.plugins:
                 if types[(gi, p.name)] == fm.REQUIRED and p.name not in cur:
                     cur.append(p.name)
@@ -815,7 +852,7 @@ class InstallerDialog(QDialog):
             grp = QButtonGroup(box) if single else None
             prev = self.s.prev_for(i, gi)
             prevl = [x.lower() for x in prev] if prev is not None else None
-            if g.type == 'SelectAtMostOne':
+            if g.type == 'SelectAtMostOne' or (single and self.s.nothing_usable(i, gi, types)):
                 none = QRadioButton('None')
                 none.setToolTip('Install nothing from this group.')
                 none.setChecked(not self.s.sel.get((i, gi)))
@@ -832,9 +869,9 @@ class InstallerDialog(QDialog):
                 if ty == fm.REQUIRED or g.type == 'SelectAll':
                     b.setEnabled(False)
                     b.setChecked(True)
-                if ty == fm.NOT_USABLE:
-                    b.setEnabled(False)
-                    b.setToolTip('Not usable: this option\'s requirements aren\'t met.')
+                if ty == fm.NOT_USABLE:                  # never locked: it's your call
+                    b.setProperty('pwdim', '1')
+                    b.setToolTip(self._risk_note(i, gi, p) + ' You can still pick it.')
                 if not b.toolTip():
                     d = ' '.join(p.desc.split())
                     b.setToolTip((d[:300] + ('…' if len(d) > 300 else '') + '\n\n' if d else '')
@@ -848,7 +885,12 @@ class InstallerDialog(QDialog):
                     b.setToolTip('Required by the installer: always picked.')
                 row.addWidget(b)
                 if ty in (fm.NOT_USABLE, fm.COULD_BE_USABLE):
-                    row.addWidget(QLabel(f'<i>({TYPE_NOTE[ty]})</i>'))
+                    miss = self._missing(i, gi, p) if ty == fm.NOT_USABLE else []
+                    who = list(dict.fromkeys(find_mod('label', d) or d for d in miss))
+                    lab = QLabel(f'<i>(needs {html.escape(", ".join(who[:2]))}{"…" if len(who) > 2 else ""})</i>' if miss
+                                 else f'<i>({TYPE_NOTE[ty]})</i>')
+                    lab.setToolTip(b.toolTip() if ty == fm.NOT_USABLE else '')
+                    row.addWidget(lab)
                 ck = self._chip_key(i, gi, p)
                 c = chip_label(ck)
                 self._style_chip(c, i, gi, p, ck)
@@ -894,8 +936,46 @@ class InstallerDialog(QDialog):
             self.p_text.setHtml('')
             self._set_pix(self.p_img, self.m.image, 220)
 
+    def _from_mod(self, d):
+        """Needs list: the line under a plugin that isn't active, saying which mod it comes from."""
+        if self.s.env.plugin_state(d) == 'Active':
+            return ''
+        line = find_mod('html', d)
+        return f'<span style="color:#c9b27a">&nbsp;&nbsp;&nbsp;&nbsp;↳ from {line}</span><br>' if line and not line.startswith('I don') \
+            else f'<span style="color:#c9b27a">&nbsp;&nbsp;&nbsp;&nbsp;↳ {line}</span><br>' if line else ''
+
+    def _missing(self, i, gi, p):
+        """The plugins this option asks for that aren't active."""
+        return [d for d in self._deps(i, gi, p) if self.s.env.plugin_state(d) != 'Active']
+
+    def _risk_note(self, i, gi, p):
+        miss = self._missing(i, gi, p)
+        if not miss:
+            return 'The installer\'s author marked this option as not usable with your mods or your other choices.'
+        off = [d for d in miss if self.s.env.plugin_state(d) == 'Inactive']
+        return ('This option is made for ' + ', '.join(miss) + (', which is installed but turned off.' if len(off) == len(miss)
+                else ', which you don\'t have active.'))
+
+    def _own_risk(self):
+        """Picked options the installer calls not usable: [(option, note, plugins it adds)]."""
+        out = []
+        for i in self.s.visible_steps():
+            types = self.s.types(i)
+            for gi, g in enumerate(self.m.steps[i].groups):
+                for p in g.plugins:
+                    if p.name in self.s.sel.get((i, gi), []) and types.get((gi, p.name)) == fm.NOT_USABLE:
+                        files = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
+                        out.append((p.name, self._risk_note(i, gi, p),
+                                    [v[1] for v in files.values() if v[1].lower().endswith(engine.PLUGIN_EXTS)]))
+        return out
+
     def _set(self, i, gi, name, on, single):
         cur = self.s.sel.setdefault((i, gi), [])
+        if on and name:
+            if self.s.types(i).get((gi, name)) == fm.NOT_USABLE:
+                self.s.own_risk.add((i, gi, name))
+            else:
+                self.s.own_risk.discard((i, gi, name))
         if single:
             self.s.sel[(i, gi)] = [name] if (on and name) else ([] if name is None else
                                                                 [n for n in cur if n != name])
@@ -1165,11 +1245,15 @@ class InstallerDialog(QDialog):
         auto = self._auto_tag(i, gi, p)
         mine = self._override(i, gi, p)
         m = QMenu(self)
+        finds = add_find_actions(m, self._missing(i, gi, p))
         acts = fill_tag_menu(m, cur, auto, bool(mine))
         m.addSeparator()
         a_auto = m.addAction('Let the plugin decide again')
         a_auto.setEnabled(bool(mine))
         a = m.exec(w.mapToGlobal(pos))
+        if a in finds:
+            open_find(finds[a])
+            return
         if a is None or (a in acts and acts[a] == cur and not (mine and acts[a] == auto)):
             return
         g = self.m.steps[i].groups[gi]
@@ -1345,7 +1429,7 @@ class InstallerDialog(QDialog):
         for gi, g in enumerate(st.groups):
             lk = ch = 0
             for p in g.plugins:
-                if types.get((gi, p.name)) == fm.NOT_USABLE:
+                if types.get((gi, p.name)) == fm.NOT_USABLE and p.name not in sel.get((i, gi), []):
                     continue
                 ck = self._chip_key(i, gi, p, sel)
                 red += ck in RED
@@ -1547,6 +1631,7 @@ class InstallerDialog(QDialog):
         deps = self._deps(i, gi, p)
         need = ''.join(f'{"✔" if self.s.env.plugin_state(d) == "Active" else "✘"} {html.escape(d)}'
                        f'{"" if self.s.env.plugin_state(d) == "Active" else " (" + self.s.env.plugin_state(d).lower() + ")"}<br>'
+                       + self._from_mod(d)
                        for d in deps) or '—<br>'
         files = self._expanded.get(id(p))
         if files is None:
@@ -1652,8 +1737,16 @@ class InstallerDialog(QDialog):
                    f'<b>You changed {len(pend)} tag{"s" * (len(pend) != 1)}</b> (not reported yet):<ul>{li}</ul>'
                    f'<a href="fcm:report-tags" style="color:#ffd166"><b>Report these on GitHub</b></a> — one issue with all of them, '
                    f'so the rules get better for everyone. Optional: Install works either way.</td></tr></table>')
+        risk = self._own_risk()
+        rk = ''
+        if risk:
+            li = ''.join(f'<li><b>{html.escape(n)}</b>: {html.escape(why)}'
+                         + (f' It adds {html.escape(", ".join(pl))}: leave that turned off until then, or the game may crash '
+                            'on launch.' if pl else '') + '</li>' for n, why, pl in risk)
+            rk = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>⚠ Picked although the installer '
+                  f'advises against it</b><ul>{li}</ul></td></tr></table>')
         self.summary.setHtml(
-            rep +
+            rk + rep +
             f'<h3>Ready to install "{html.escape(self.name_edit.text())}"</h3>'
             f'<p>{len(files)} files will be installed.'
             + (f' Selected by "Select needed patches": {html.escape(", ".join(auto))}.' if auto else '') + '</p>'
@@ -1854,10 +1947,12 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                 rec, _ = engine.infer_record(raw, names, have)
             except Exception:
                 rec = None
+        own_before = {}
         if rec:
             previous = fm.previous_from_record(rec)
+            own_before = fm.own_from_record(rec)
             prev_source = rec.get('source', '')
-        session = fm.Session(module, env, previous)
+        session = fm.Session(module, env, previous, own_before)
 
         # baseline deps: plugins most options require (the installer's own main plugin)
         from collections import Counter

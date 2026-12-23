@@ -20,6 +20,10 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ## What's new in 2.2
 
+- **Names the missing mod:** when a plugin is missing, you're told which mod it comes from, with a link to its page or a web search ([how it works](#missing-a-mod-it-tells-you-which-one)).
+- **Never locks an option:** ones the mod author marks "not usable" can be picked, say which plugin they need, and are listed on the summary page.
+- **Settings tab**, and a line at the top that says why whenever the window opens by itself.
+- **History by day:** one page per day, with a date drop-down and a search bar that looks through every day.
 - **FOMOD badge and filter:** mods installed from a FOMOD get an orange F in MO2's Content column, and the Filter panel gets **Contains FOMOD Badge** (suggested by Andyg65; there's a setting to turn it off).
 - **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
@@ -60,6 +64,22 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Use MO2's normal installer** hands any mod back to MO2's own installer.
 
 ![Summary page: what changed since last time](docs/images/installer-summary.png)
+
+### Missing a mod? It tells you which one
+When an option needs a plugin you don't have, a file name like `Cloaks.esp` doesn't tell you what to install. So it works out which mod the file comes from.
+
+LOOT, the load order tool, saves a masterlist on your PC: a community-kept list of thousands of plugins, and many entries include the name of the mod and a link to its page. The missing file is looked up there. It only reads the file: LOOT doesn't have to be running and nothing is sent anywhere.
+
+Where it looks, in order:
+1. **Your mods:** you may have it already, just turned off.
+2. **Your downloads:** it may be downloaded but not installed.
+3. **LOOT's masterlist:** the mod's name and its page.
+4. **Your other installers:** if another FOMOD has an option for the same plugin, the name used there.
+5. **Nothing found?** *Search for it* opens a web search for the exact file name, your game and nexusmods.
+
+It never downloads anything for you. Without LOOT it still works, but knows fewer mods. The FOMODs tab and Mod checks use the same lookup.
+
+![Finding a missing mod, step by step](docs/images/find-missing-mod.png)
 
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.

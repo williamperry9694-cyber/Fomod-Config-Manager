@@ -1754,7 +1754,7 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
     for f, (full, masters) in facts['plugins'].items():
         miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
         if miss:
-            rows.append(dict(mod=mod, kind='master', ok=False, data=full, detail=f'{f} needs {", ".join(miss)}',
+            rows.append(dict(mod=mod, kind='master', ok=False, data=full, miss=miss, detail=f'{f} needs {", ".join(miss)}',
                              todo=f'Install the mod that provides {", ".join(miss)}, or disable {f}'))
     dll_ok = []
     for f, full, v, any_ver in facts['dll']:
@@ -1877,6 +1877,24 @@ class History:
             return '*No history yet.*'
 
 
+def day_name(day, short=False):
+    """'2026-12-23' -> 'Wednesday, December 23, 2026' (short: 'Wed, Dec 23, 2026')."""
+    try:
+        d = datetime.date(*map(int, day.split('-')))
+    except Exception:
+        return day
+    return f'{d:%a}, {d:%b} {d.day}, {d.year}' if short else f'{d:%A}, {d:%B} {d.day}, {d.year}'
+
+
+def history_days(text):
+    """The history file by day, newest first: [(day, [(time, body), ...]), ...]."""
+    days = {}
+    for b in re.split(r'(?m)^## (?=\d{4}-\d\d-\d\d)', text or '')[1:]:
+        head, _, body = b.partition('\n')
+        days.setdefault(head[:10], []).append((head[10:].strip(), body.strip('\n')))
+    return sorted(days.items(), reverse=True)
+
+
 def diff_choices(before, after):
     b = before['selected'] if before else set()
     a = after['selected'] if after else set()
@@ -1939,20 +1957,27 @@ class Activity:
                     w = max(w, st.get('write', ''))
         return r, w
 
-    def read_all(self, limit=3000):
-        """Entries from the log file (all sessions), oldest first."""
-        out = []
+    def by_day(self):
+        """Every entry in the log file (all sessions) by day, newest day first: [(day, entries oldest first)]."""
+        try:
+            st = os.stat(self.path)
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return []
+        if getattr(self, '_days_key', None) == key:
+            return self._days
+        days = {}
         try:
             with open(self.path, encoding='utf-8') as f:
-                lines = f.readlines()[-limit:]
+                for l in f:
+                    if l.startswith('| 20'):
+                        parts = [p.strip() for p in l.strip().strip('|').split(' | ')]
+                        if len(parts) >= 4:
+                            days.setdefault(parts[0][:10], []).append(tuple(parts[:3] + [' | '.join(parts[3:])]))
         except Exception:
-            return out
-        for l in lines:
-            if l.startswith('| 20'):
-                parts = [p.strip() for p in l.strip().strip('|').split(' | ')]
-                if len(parts) >= 4:
-                    out.append(tuple(parts[:3] + [' | '.join(parts[3:])]))
-        return out
+            return []
+        self._days_key, self._days = key, sorted(days.items(), reverse=True)
+        return self._days
 
 
 def act(action, target, detail=''):

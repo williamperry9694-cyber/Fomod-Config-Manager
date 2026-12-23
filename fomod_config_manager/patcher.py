@@ -26,7 +26,7 @@ def _safe(name):
 # --------------------------------------------------------------------------- choices -> files
 def session_from_record(module, env, rec):
     """A Session with the choices in `rec` applied page by page (later pages can depend on earlier ones)."""
-    s = fm.Session(module, env, fm.previous_from_record(rec))
+    s = fm.Session(module, env, fm.previous_from_record(rec), fm.own_from_record(rec))
     done = set()
     while True:
         todo = [k for k in s.visible_steps() if k not in done]
@@ -144,6 +144,11 @@ class Changes:
 
     def add_full(self, mod, lines):
         self.add(mod, {'id': _stamp(), 'time': _now(), 'kind': 'full', 'label': 'Full reinstall',
+                       'lines': list(lines)[:20]})
+
+    def add_moved(self, mod, label, moved, lines=()):
+        """Files moved to the folder they belong in (moved = [[from, to], ...], inside the mod)."""
+        self.add(mod, {'id': _stamp(), 'time': _now(), 'kind': 'move', 'label': label, 'moved': list(moved),
                        'lines': list(lines)[:20]})
 
     def mods(self):

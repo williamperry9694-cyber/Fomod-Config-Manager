@@ -10,9 +10,22 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 
 [line]
 
+[size=5][b]What's new in 2.2[/b][/size]
+[list]
+[*][b]FOMOD badge and filter[/b]: mods installed from a FOMOD get an orange F in MO2's Content column, and the Filter panel gets [b]Contains FOMOD Badge[/b].
+[*][b]Names the missing mod[/b]: when a plugin is missing, you're told which mod it comes from, with a link.
+[*][b]See which files changed[/b]: every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
+[*][b]Better tags[/b]: options that switch a feature on or off show as Setting, version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked Wrong version.
+[*]Mods with nothing waiting now say [b]Patched[/b] instead of Up to date.
+[*]Swap and Merge no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
+[/list]
+
 [size=5][b]What's new in 2.1[/b][/size]
 [b]Installer[/b]
 [list]
+[*][b]Every option gets a tag, colour-matched to the page dots[/b]: gold = needs you, purple = not needed, green = patches sorted, blue = looks, teal = your choice, grey = nothing to do. New tags: Not needed, Conflicts, Wrong version, Look, Setting, Version, Extra, Language, Required, Recommended, Can't detect.
+[*][b]○ Not needed[/b] (purple): a patch you installed whose mod isn't active any more is marked, so you know you can untick it. [b]Remove unneeded patches[/b] (next to Install needed patches) takes just those files out, and Revert change puts them back.
+[*][b]Fix a wrong tag yourself[/b]: right-click an option or its tag. Your changes are listed before Install with one [b]Report these on GitHub[/b] link.
 [*][b]"Needs patch" is far more accurate.[/b] It only appears for a real patch for another mod you have. The installer's own plugins (on any page), the mod being installed and its family, and the base game / Creation Club never count. An option whose only requirements are its plugin's masters counts only when it's named after the other mod or called a patch. Checked against 62 real installers.
 [*]New tags: [b]Other one picked[/b] (a pick-one group where another version is ticked) and [b]Covered[/b] (a merged / all-in-one patch you ticked already covers it). Tags update as you click.
 [*]Options the installer forces show [i](required by the installer)[/i].
@@ -49,6 +62,7 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 [size=5][b]Features[/b][/size]
 
 [size=4][b]The installer[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/installer.png[/img][/center]
 [list]
 [*]Remembers what you picked. Reinstall a mod and last time's choices are already selected and shown in [color=#8e44ad][b]purple[/b][/color].
 [*]For mods you installed before Fomod & Config Manager, it works out what you picked from the files you have.
@@ -61,41 +75,87 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 [*]A summary page before Install, including what changed since last time.
 [*]Prefer MO2's own installer for a mod? One button hands it back.
 [/list]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/installer-summary.png[/img][/center]
+
+[size=4][b]Missing a mod? It tells you which one[/b] [color=#3c9a4a][size=2]NEW IN 2.2[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/find-missing-mod.png[/img][/center]
+When an option needs a plugin you don't have, a file name like Cloaks.esp doesn't tell you what to install. So it works out which mod the file comes from.
+
+[b]How it knows:[/b] LOOT, the load order tool, saves a masterlist on your PC. It's a community-kept list of thousands of plugins, and many entries include the name of the mod and a link to its page. The missing file is looked up there, and you get the name and an [b]Open its page[/b] link. It only reads the file: LOOT doesn't have to be running and nothing is sent anywhere.
+
+[b]Where it looks, in order:[/b]
+[list=1]
+[*]Your mods: you may have it already, just turned off.
+[*]Your downloads: it may be downloaded but not installed.
+[*]LOOT's masterlist: the mod's name and its page.
+[*]Your other installers: if another FOMOD has an option for the same plugin, the name used there.
+[*]Nothing found? [b]Search for it[/b] opens a web search for the exact file name, your game and nexusmods.
+[/list]
+It never downloads anything for you. Without LOOT it still works, but knows fewer mods. The FOMODs tab and Mod checks use the same lookup.
 
 [size=4][b]FOMODs tab[/b][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/fomods-tab.png[/img][/center]
 Every mod you installed with a FOMOD, with the ones that need a patch at the top. Pick one to see each patch option, what it's for and why it is or isn't needed. [b]Reinstall mod[/b] opens the installer with your choices restored.
 
 [size=4][b]All patch options[/b][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/all-patch-options.png[/img][/center]
 Every patch option in every FOMOD you own, grouped by the mod it patches or by installer. Search "Rare Curios" and see every installer that has a patch for it.
 
 [size=4][b]Preferences[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/preferences.png[/img][/center]
 The choices that aren't patches: body type, armor style, texture size, physics presets. See which of your picks are [color=#e67e22][b]overridden[/b][/color] by a mod lower in your list, file by file, with your copy next to the one the game loads. See which mods actually read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed. A conflicts window lists every copy of every file: make yours win, hide the other copy, or mark it expected, and edit, compare or open files in your own editor. Choices it can't tell apart are settled by comparing file contents, or by Set my choice.
 
 [size=4][b]Config files[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/config-files.png[/img][/center]
 The .ini, .toml, .yaml and distributor files your mods ship, linked to the mods and DLLs they affect. Conflicts are paired: the [color=#3c9a4a]winning[/color] copy and the [color=#e67e22]losing[/color] copy. Filter by file type, star the mods you edit often.
 
 [size=4][b]Built-in config editor[/b][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/config-editor.png[/img][/center]
 Line numbers, find, JSON/TOML checking. The original is backed up before your first save, every saved version is kept, and you can compare or restore any of them.
 
 [size=4][b]Mod checks[/b][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/mod-checks.png[/img][/center]
 Runs after each install and catches common "crashes on launch" and "mod does nothing" causes: missing masters, SKSE DLLs built for another game version, KID files in the wrong folder, installers that couldn't be read.
 
 [size=4][b]Storage: nothing hidden[/b][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/storage.png[/img][/center]
 Every file and folder Fomod & Config Manager reads or writes, when, and why, with a full activity log. Plus a plain-text history of every install, reinstall and choice change.
 
 [size=4][b]Patch-only changes, with undo[/b][/size]
 Adding a patch to a mod you already have no longer needs a reinstall: [b]Install needed patches[/b] in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's Merge / Replace question is replaced by the plugin's own [b]Swap / Merge / Rename[/b]. [b]Swap[/b] writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and [b]Revert change[/b] puts the mod back exactly as it was.
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/install-needed-patches.png[/img][/center]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/open-in-installer.png[/img][/center]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/swap-merge-rename.png[/img][/center]
 
 [size=4][b]Make a FOMOD [color=#e67e22](experimental)[/color][/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
 Right-click a mod → [b]Make a FOMOD from this mod[/b]. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and [b]Needs[/b] for patches. [b]Preview installer[/b] shows it exactly as players will see it, and [b]Pack into downloads[/b] writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 [size=4][b]Paths: every folder in one place[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/paths.png[/img][/center]
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game), each with an Open button, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
 
 [size=4][b]Doesn't slow MO2 down[/b][/size]
 Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
 
 [line]
+
+[size=4][b]See your FOMOD mods at a glance[/b] [color=#3c9a4a][size=2]NEW IN 2.2[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/fomod-badge-steps.png[/img][/center]
+Mods installed from a FOMOD get an orange [b]F[/b] in MO2's Content column, and the Filter panel gets [b]Contains FOMOD Badge[/b]. The filter works even with the Content column hidden: it still gathers your FOMOD mods, you just won't see the F until you turn the column on (right-click the mod list header → Content). It includes mods installed before you switched (worked out from their files, or imported from FOMOD Plus). Turn it off in the plugin's settings if you like. Thanks to [b]Andyg65[/b] for suggesting it!
+
+[b]Show only your FOMOD mods:[/b]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/fomod-filter-steps.png[/img][/center]
+
+[size=4][b]Found a wrong tag? Fix it and report it[/b] [color=#3c9a4a][size=2]NEW IN 2.1[/size][/color][/size]
+[center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/report-steps.png[/img][/center]
+Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues]GitHub Issues[/url] in a single report.
+
+[size=5][b]Where updates come out[/b][/size]
+[list]
+[*][b]GitHub gets live updates.[/b] Fixes and new features go to [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager]GitHub[/url] as soon as they're ready, so it always has the newest version.
+[*][b]Nexus gets batch updates.[/b] Once a set of changes has been tested, they're bundled into one numbered release here.
+[/list]
+Want the latest fix right away? Grab it from GitHub. Prefer stable, tested releases? Stay with Nexus.
 
 [size=5][b]Requirements[/b][/size]
 [list]
@@ -116,12 +176,18 @@ Delete [b]plugins\fomod_config_manager\[/b]. Your saved choices live in each mod
 
 [line]
 
+[size=5][b]Support[/b][/size]
+If this saves you time and you'd like to say thanks, you can buy me a coffee on [url=https://ko-fi.com/reiji_kishigami]Ko-fi[/url]. It's never expected, and the mod stays free either way.
+
 [size=5][b]FAQ[/b][/size]
 [b]Some mods say "can't tell" or "not recorded yet".[/b]
 Their downloads couldn't be read (missing, or very large non-zip archives that are skipped to keep scans fast). The next time you reinstall them through Fomod & Config Manager, your choices are recorded.
 
 [b]An option says "Needs patch" but isn't a patch for another mod.[/b]
-Please report it (Nexus comments or GitHub Issues) with a screenshot of the installer page and the mod's name. With thousands of FOMODs on Nexus, every report helps make the rule more accurate.
+Right-click the option (or its tag) and pick what it should be. It is fixed for you straight away. Before you install, the summary page lists all your tag changes with a [b]Report these on GitHub[/b] link: one GitHub issue with all of them. Reports go to GitHub Issues: [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues]github.com/williamperry9694-cyber/Fomod-Config-Manager/issues[/url]. With thousands of FOMODs on Nexus, every report helps make the rules more accurate.
+
+[b]Found a bug?[/b]
+Use the [b]Report an issue…[/b] button (main window or installer). It opens a GitHub issue with your version and what you were looking at filled in. Please report bugs on GitHub rather than in Nexus comments, so nothing gets lost.
 
 [b]Does it change my files?[/b]
 Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.
@@ -136,6 +202,6 @@ Only when you ask: installing, the config editor (always backed up first) and th
 
 [size=5][b]Credits & permissions[/b][/size]
 By Reiji_Kishigami, built with Claude.
-Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/mods/141001]FOMOD Plus[/url] by aglowinthefield for inspiring the idea.
+Thanks to [url=https://www.nexusmods.com/skyrimspecialedition/mods/141001]FOMOD Plus[/url] by aglowinthefield for inspiring the idea. Thanks to Andyg65 for the FOMOD badge and filter idea.
 MIT licence: reuse, fork, translate and include it in modlists freely.
 Source: [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager]github.com/williamperry9694-cyber/Fomod-Config-Manager[/url]

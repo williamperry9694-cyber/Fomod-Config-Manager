@@ -124,7 +124,7 @@ class PatchWatch(mobase.IPluginTool):
         return [
             mobase.PluginSetting('data_folder', 'Folder for cache.json and ignore.txt (blank = auto)', ''),
             mobase.PluginSetting('history_file', 'History file path (blank = auto)', ''),
-            mobase.PluginSetting('popup_on_change', 'Show the window when new patches become available', True),
+            mobase.PluginSetting('popup_on_change', 'Open the window by itself when a new patch or a problem turns up (it says why at the top)', True),
             mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
             mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
@@ -637,6 +637,22 @@ class PatchWatch(mobase.IPluginTool):
     def scanning(self):
         return self._scan_thread is not None
 
+    def finder(self):
+        """Names the mod behind a missing plugin (see finder.py). Rebuilt when your mods or downloads changed."""
+        from . import finder
+        key = (getattr(self, '_gen', 0), len(self._store.cache))
+        if getattr(self, '_finder_key', None) != key:
+            ctx = self._context()
+            try:
+                game = self._org.managedGame().gameName()
+            except Exception:
+                game = 'Skyrim Special Edition'
+            self._finder = finder.Finder(self._org.basePath(), self._org.modsPath(), self._store.cache, game, ctx.enabled_mods)
+            self._finder_key = key
+            if self._finder.loot:
+                engine.act('read', self._finder.loot, 'LOOT\'s list: which mod a plugin belongs to')
+        return self._finder
+
     def _rescan_async(self, then=None, full=False, changed=()):
         """Scan in a background thread so MO2 never freezes. then(todo set) runs on the UI thread after.
         Only mods in `changed` (plus any marked dirty) have their files re-read; full=True re-reads everything."""
@@ -882,7 +898,8 @@ class PatchWatch(mobase.IPluginTool):
                 lines = last.get('lines', []) + lines
             self._history.add(f'Installed: {name} {ver}'.strip(), lines)
             if (new or self._checks) and self._setting('popup_on_change'):
-                self.display(start_tab=0 if new else PatchWatchDialog.TAB_CHECKS)
+                self.display(start_tab=0 if new else PatchWatchDialog.TAB_CHECKS,
+                             why=self._why_patches(new, name) if new else self._why_problems(name))
         except Exception as e:
             self._history.add(f'Fomod & Config Manager error after installing {name}', [str(e)])
 
@@ -916,7 +933,36 @@ class PatchWatch(mobase.IPluginTool):
         if len(on) + len(off) <= 40:      # skip noise from LOOT/profile switches
             self._history.add('Plugins changed', lines)
         if new and self._setting('popup_on_change'):
-            self.display(start_tab=0)
+            self.display(start_tab=0, why=self._why_patches(new, plugins=on))
+
+    def _why_patches(self, new, name='', plugins=()):
+        """Why the window opened by itself: which mod has a new patch waiting, and where."""
+        e, on, by = html.escape, {p.lower() for p in plugins}, {}
+        for r in self._rows:
+            if (r['installer'], r['group'], r['option']) not in new:
+                continue
+            who = name
+            for d in r.get('deps') or []:
+                if not who and d.lower() in on:
+                    try:
+                        who = self._org.pluginList().origin(d) or d
+                    except Exception:
+                        who = d
+            by.setdefault(who or r['option'], []).append((r['installer'], r['option']))
+        lines = []
+        for who, ps in by.items():
+            where = ', '.join(f'<b>{e(m)}</b> ("{e(o)}")' for m, o in ps[:4]) + (f' and {len(ps) - 4} more' if len(ps) > 4 else '')
+            lines.append(f'<b>{e(who)}</b> has {"a patch" if len(ps) == 1 else f"{len(ps)} patches"} waiting in {where}.')
+        text = '<br>'.join(lines[:3]) + (f'<br>…and {len(lines) - 3} more mods.' if len(lines) > 3 else '')
+        first = next((m for ps in by.values() for m, _o in ps), None)
+        return {'text': text, 'mod': first, 'new': set(new), 'tab': PatchWatchDialog.TAB_FOMODS} if text else None
+
+    def _why_problems(self, name):
+        e = html.escape
+        msgs = [m for _k, m, _d in self._checks]
+        return {'text': f'<b>{e(name)}</b> was just installed and has {"a problem" if len(msgs) == 1 else f"{len(msgs)} problems"}: '
+                        + '; '.join(e(m) for m in msgs[:3]) + ('…' if len(msgs) > 3 else '.'),
+                'mod': name, 'new': set(), 'tab': PatchWatchDialog.TAB_CHECKS}
 
     # ------------------------------------------------------------- reinstall
     # ------------------------------------------------------------- patch-only changes
@@ -1409,11 +1455,13 @@ class PatchWatch(mobase.IPluginTool):
             if skipped:
                 lines.append('Not recorded yet (download not readable / too large) — recorded on next reinstall: '
                              + ', '.join(skipped))
-            self._history.add('Saved FOMOD choices for existing mods', lines)
+            if done or lines[-1] not in self._history.read():       # not the same "0 mods" note at every start
+                self._history.add('Saved FOMOD choices for existing mods', lines)
         return done
 
     # ------------------------------------------------------------- UI
-    def display(self, start_tab=0):
+    def display(self, start_tab=0, why=None):
+        """why: set when the window opens by itself, and shown at the top."""
         if self._dialog is None:
             self._dialog = PatchWatchDialog(self, self._parentWidget())
         if not self._rows and not self.scanning():
@@ -1421,6 +1469,7 @@ class PatchWatch(mobase.IPluginTool):
         self._dialog.show_scanning(self.scanning())
         self._dialog.refresh()
         self._dialog.tabs.setCurrentIndex(start_tab)
+        self._dialog.show_why(why)
         self._dialog.show()
         self._dialog.raise_()
         self._dialog.activateWindow()
@@ -1845,13 +1894,84 @@ def toggle_row(labels, on_change, start=0, tips=()):
     return box
 
 
+class DayPicker(QWidget):
+    """◀ [date ▾] ▶ : one page per day. extra: [(key, label)] entries above the dates; the key 'all' = every day."""
+
+    def __init__(self, on_change, extra=(('all', 'All days'),)):
+        super().__init__()
+        self.extra, self.on_change, self.days = list(extra), on_change, []
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.newer, self.older = QPushButton('◀'), QPushButton('▶')
+        self.newer.setToolTip('Newer day')
+        self.older.setToolTip('Older day')
+        self.box = QComboBox()
+        self.box.setMinimumWidth(230)
+        self.box.setMaxVisibleItems(20)
+        self.box.setToolTip('Pick a day')
+        for b in (self.newer, self.older):
+            b.setFixedWidth(34)
+        self.newer.clicked.connect(lambda: self.step(-1))
+        self.older.clicked.connect(lambda: self.step(1))
+        self.box.activated.connect(lambda _i: (self._buttons(), self.on_change()))
+        for w in (self.newer, self.box, self.older):
+            row.addWidget(w)
+        self.set_days([])
+        self.box.setCurrentIndex(-1)            # nothing picked yet: the first real fill starts on the newest day
+
+    def day(self):
+        return self.box.currentData()
+
+    def set_days(self, days, unit='entry', units='entries'):
+        """days: [(day, count)], newest first. Keeps the picked day; starts on the newest."""
+        cur = self.day()
+        self.days = [d for d, _n in days]
+        self.box.blockSignals(True)
+        self.box.clear()
+        for k, label in self.extra:
+            self.box.addItem(label, k)
+        if self.extra and days:
+            self.box.insertSeparator(self.box.count())
+        for d, n in days:
+            self.box.addItem(f'{engine.day_name(d, True)}  ({n} {unit if n == 1 else units})', d)
+        keys = [k for k, _l in self.extra]
+        self.box.blockSignals(False)
+        self.pick(cur if cur in self.days or cur in keys else (self.days[0] if self.days else (keys or [None])[0]))
+
+    def pick(self, key):
+        i = self.box.findData(key)
+        if i >= 0:
+            self.box.setCurrentIndex(i)
+        self._buttons()
+
+    def step(self, by):
+        d = self.day()
+        i = self.days.index(d) + by if d in self.days else 0
+        if 0 <= i < len(self.days):
+            self.pick(self.days[i])
+            self.on_change()
+
+    def _buttons(self):
+        d = self.day()
+        i = self.days.index(d) if d in self.days else None
+        self.newer.setEnabled(i is not None and i > 0)
+        self.older.setEnabled(bool(self.days) if i is None else i < len(self.days) - 1)
+
+
+def named(plugin):
+    """'Cloaks.esp' -> 'Cloaks of Skyrim (Cloaks.esp)' when the mod is known."""
+    from .installer import find_mod
+    who = find_mod('label', plugin)
+    return f'{who} ({plugin})' if who and who != plugin else plugin
+
+
 def why_text(r):
     st = r['status']
     if st == engine.STATUS_TODO:
         return f'You have {", ".join(r["triggers"]) or "what it needs"}; patch not installed'
     if st == engine.STATUS_WAIT:
         miss = r.get('missing') or r['deps']
-        return f'Needs {", ".join(miss)}: not installed or not enabled'
+        return f'Needs {", ".join(named(d) for d in miss)}: not installed or not enabled'
     if st == engine.STATUS_DONE:
         return 'Patch installed'
     if st == engine.STATUS_UNNEEDED:
@@ -1876,7 +1996,8 @@ def why_text(r):
 
 
 class PatchWatchDialog(QDialog):
-    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_PATHS, TAB_HIST = range(8)
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
+        TAB_SETTINGS = range(9)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -1891,6 +2012,7 @@ class PatchWatchDialog(QDialog):
             if m not in favs:
                 favs.append(m)
         lay = QVBoxLayout(self)
+        lay.addWidget(self._build_why())
         self.tabs = QTabWidget()
         lay.addWidget(self.tabs)
 
@@ -2181,13 +2303,16 @@ class PatchWatchDialog(QDialog):
         self.cfixall = QPushButton('Fix all KID files')
         self.cfixall.setToolTip('Move every misplaced _KID.ini into KeywordItemDistributor\\, then list what was changed')
         self.cfixall.clicked.connect(self._fix_kid)
+        self.k_find = QPushButton('Find the mod…')
+        self.k_find.setToolTip('Open the page of the mod this plugin needs (or a web search when its page isn\'t known)')
+        self.k_find.clicked.connect(self._find_missing)
         self.k_edit = QPushButton('Edit file')
         self.k_edit.setToolTip('Open the file behind the selected check in the editor')
         self.k_edit.clicked.connect(lambda: self._kr() and self._edit_path(self._kr().get('data')))
         self.b_checkall = QPushButton('Check all mods now')
         self.b_checkall.setToolTip('Run every check on every mod (in the background)')
         self.b_checkall.clicked.connect(self._check_all)
-        cl.addLayout(self._bar(self.k_note, self.k_fix, self.cfixall, self.k_edit, self.b_checkall))
+        cl.addLayout(self._bar(self.k_note, self.k_find, self.k_fix, self.cfixall, self.k_edit, self.b_checkall))
         self.tabs.addTab(cw, 'Mod checks')
 
         # ---- Storage -----------------------------------------------------------------
@@ -2196,9 +2321,9 @@ class PatchWatchDialog(QDialog):
         sl.addWidget(self._intro('<b>Every file and folder Fomod & Config Manager reads or writes.</b> Pick one on the left to see '
                                  'what was done to it, or <i>All activity</i> for everything.'))
         row = QHBoxLayout()
-        self.ashow = toggle_row(['This session', 'All (log file)'], lambda i: self._fill_activity(),
-                                  tips=('Only what Fomod & Config Manager did since MO2 started.', 'Everything in the activity log file, across sessions.'))
-        row.addLayout(self.ashow)
+        self.aday = DayPicker(self._fill_activity, (('session', 'This session (since MO2 started)'), ('all', 'All days')))
+        self.aday.pick('session')
+        row.addWidget(self.aday)
         row.addWidget(QLabel('  Search:'))
         self.asearch = self._search(lambda: self._fill_activity(), 'file or action…')
         row.addWidget(self.asearch, 1)
@@ -2224,9 +2349,26 @@ class PatchWatchDialog(QDialog):
         self.tabs.addTab(self._build_paths(), 'Paths')
 
         # ---- History
+        hw = QWidget()
+        hl = QVBoxLayout(hw)
+        hl.addWidget(self._intro('<b>What was installed, changed and fixed, one page per day.</b> Searching looks through '
+                                 'every day; pick a day to search only that one.'))
+        row = QHBoxLayout()
+        self.hday = DayPicker(self._fill_history)
+        row.addWidget(self.hday)
+        row.addWidget(QLabel('  Search:'))
+        self.hsearch = self._search(self._hist_search, 'mod, file, plugin…')
+        row.addWidget(self.hsearch, 1)
+        self.h_note = QLabel()
+        row.addWidget(self.h_note)
+        hl.addLayout(row)
         self.hist = QTextBrowser()
         self.hist.setOpenExternalLinks(True)
-        self.tabs.addTab(self.hist, 'History')
+        hl.addWidget(self.hist, 1)
+        self.tabs.addTab(hw, 'History')
+
+        # ---- Settings
+        self.tabs.addTab(self._build_settings(), 'Settings')
         self.tabs.currentChanged.connect(self._tab_changed)
 
         btns = QHBoxLayout()
@@ -2485,11 +2627,15 @@ class PatchWatchDialog(QDialog):
         if cur == 'patch' and r['status'] == engine.STATUS_TODO:
             cur = 'need'
         m = QMenu(self)
+        finds = ins.add_find_actions(m, r.get('missing') or [])
         acts = ins.fill_tag_menu(m, cur, auto, bool(mine))
         m.addSeparator()
         a_auto = m.addAction('Let the plugin decide again')
         a_auto.setEnabled(bool(mine))
         a = m.exec(tree.viewport().mapToGlobal(pos))
+        if a in finds:
+            ins.open_find(finds[a])
+            return
         if a is None or (a in acts and acts[a] == cur):
             return
         val = None if a == a_auto else acts[a]
@@ -2593,16 +2739,18 @@ class PatchWatchDialog(QDialog):
             if c.get('kind') == 'full':
                 files, status = '—', 'Full reinstall: can\'t revert'
             else:
-                files = ' · '.join(f'{len(c.get(k) or [])} {k}' for k in ('added', 'replaced', 'removed')
+                files = ' · '.join(f'{len(c.get(k) or [])} {k}' for k in ('added', 'replaced', 'removed', 'moved')
                                    if c.get(k)) or 'no files changed'
-                status = f'Reverted {c["reverted"]}' if c.get('reverted') else ''
+                status = f'Reverted {c["reverted"]}' if c.get('reverted') else \
+                    'Fixed: nothing to revert' if c.get('kind') == 'move' else ''
             it = QTreeWidgetItem([c.get('time', ''), c.get('label', ''), files, status])
             it.setData(0, MOD_ROLE, c.get('id'))
             tip = '\n'.join(c.get('lines', [])[:15])
             if c.get('kind') != 'full':
                 tip = (tip + '\n\n' if tip else '') + '\n'.join(
                     [f'+ {x}' for x in c.get('added', [])[:10]] + [f'↺ {x}' for x in c.get('replaced', [])[:10]] +
-                    [f'− {x}' for x in c.get('removed', [])[:10]])
+                    [f'− {x}' for x in c.get('removed', [])[:10]] +
+                    [f'{a} → {b}' for a, b in c.get('moved', [])[:10] if not c.get('lines')]).rstrip()
             for col in range(4):
                 it.setToolTip(col, tip)
             if c.get('reverted'):
@@ -2616,6 +2764,15 @@ class PatchWatchDialog(QDialog):
         """Under a change: every file it added, replaced or removed, by group. The newest change starts open."""
         if c.get('kind') == 'full':
             return
+        if c.get('moved'):
+            g = QTreeWidgetItem(['', '→ Moved', f'{len(c["moved"])} file{"s" * (len(c["moved"]) != 1)}', ''])
+            g.setForeground(1, QBrush(QColor('#4a90d9')))
+            it.addChild(g)
+            for a, b in c['moved']:
+                f = QTreeWidgetItem(['', f'{a}  →  {b}', '', ''])
+                f.setToolTip(1, f'Moved from {a}\nto {b}\n(inside the mod\'s folder)')
+                g.addChild(f)
+            g.setExpanded(first)
         for key, sign, title, colour in (('replaced', '↺', 'Replaced', '#d4a017'), ('removed', '−', 'Removed', '#ff7b72'),
                                          ('added', '✚', 'Added', '#5fd47a')):
             names = sorted((x.replace('\\', '/') for x in c.get(key) or []), key=str.lower)
@@ -3061,11 +3218,15 @@ class PatchWatchDialog(QDialog):
             t.clear()
             for r in sorted(rows, key=lambda r: (r['ok'], r['kind'])):
                 name = engine.CHECK_INFO[r['kind']][0]
-                it = QTreeWidgetItem([name, '', r['detail'], r['todo'] or '—'])
+                todo = r['todo']
+                if r.get('miss'):
+                    who = ', '.join(named(d) for d in r['miss'])
+                    todo = f'Install {who}, or turn off {os.path.basename(r["data"])}'
+                it = QTreeWidgetItem([name, '', r['detail'], todo or '—'])
                 it.setData(0, MOD_ROLE, r)
                 it.setToolTip(0, engine.CHECK_INFO[r['kind']][1])
                 it.setToolTip(2, r['detail'])
-                it.setToolTip(3, r['todo'])
+                it.setToolTip(3, todo)
                 set_chip(it, 1, CHECK_OK if r['ok'] else CHECK_BAD)
                 t.addTopLevelItem(it)
             if t.currentItem() is None and rows:
@@ -3083,8 +3244,14 @@ class PatchWatchDialog(QDialog):
         r = it.data(0, MOD_ROLE) if it is not None else None
         return r if isinstance(r, dict) else None
 
+    def _find_missing(self):
+        from .installer import open_find
+        for d in (self._kr() or {}).get('miss', [])[:3]:
+            open_find(d)
+
     def _chk_buttons(self):
         r = self._kr()
+        self.k_find.setEnabled(bool(r and r.get('miss')))
         self.k_fix.setEnabled(bool(r and r['kind'] == 'kid' and not r['ok'] and r.get('data')))
         self.k_edit.setEnabled(bool(r and r.get('data') and str(r['data']).lower().endswith(engine.CONFIG_EXTS)))
 
@@ -3118,8 +3285,13 @@ class PatchWatchDialog(QDialog):
 
     def _fill_activity(self):
         loc = self._storage_loc()
-        allf = self.ashow.grp.checkedId() == 1
-        ents = self.p._activity.read_all() if allf else list(self.p._activity.entries)
+        days = self.p._activity.by_day()
+        self.aday.set_days([(d, len(es)) for d, es in days])
+        day = self.aday.day()
+        if day == 'session':
+            ents = list(self.p._activity.entries)
+        else:
+            ents = [e for d, es in reversed(days) if day in ('all', d) for e in es]
         q = self.asearch.text().strip().lower()
         if loc:
             nl = os.path.normcase(os.path.normpath(loc))
@@ -3137,7 +3309,227 @@ class PatchWatchDialog(QDialog):
             self.activity.addTopLevelItems(items)
         cur = self.storage.currentItem()
         self.s_note.setText((f'{cur.data(0, Qt.ItemDataRole.UserRole + 3)} · ' if cur is not None and loc else '')
-                            + f'{len(ents)} entr{"ies" if len(ents) != 1 else "y"}')
+                            + f'{len(ents)} entr{"ies" if len(ents) != 1 else "y"}'
+                            + (' (newest 3000 shown)' if len(ents) > 3000 else ''))
+
+    # ------------------------------------------------------------- History tab
+    def _hist_search(self):
+        """Starting a search looks through every day; clearing it goes back to the day you were on."""
+        q = self.hsearch.text().strip()
+        if q and not getattr(self, '_hist_q', ''):
+            self._hist_day = self.hday.day()
+            self.hday.pick('all')
+        elif not q and getattr(self, '_hist_q', '') and self.hday.day() == 'all':
+            self._hist_q = q
+            self._fill_history()                    # every day is back in the list
+            self.hday.pick(getattr(self, '_hist_day', None))
+        self._hist_q = q
+        self._fill_history()
+
+    def _fill_history(self):
+        words = self.hsearch.text().lower().split()
+        days = [(d, [e for e in es if all(w in f'{d} {e[0]} {e[1]}'.lower() for w in words)])
+                for d, es in engine.history_days(self.p._history.read())]
+        self.hday.set_days([(d, len(es)) for d, es in days if es or not words or d == self.hday.day()],
+                           *(('match', 'matches') if words else ()))
+        day = self.hday.day()
+        show = [(d, es) for d, es in days if es and day in ('all', d)]
+        total, out, left = sum(len(es) for _d, es in show), [], 400
+        for d, es in show:
+            if left <= 0:
+                break
+            out.append(f'# {engine.day_name(d)}\n')
+            for t, body in es[:left]:
+                # a heading that ends in a folder ("...Distributor\\") would otherwise swallow its closing **
+                out.append(f'### {t}\n' + re.sub(r'\\(\*\*)$', r'\\\\\1', body, flags=re.M) + '\n')
+            left -= len(es)
+        if left < 0:
+            out.append(f'*Showing the newest 400 of {total}. Pick a day or search to see the rest.*')
+        text = '\n'.join(out) or ('*Nothing found.*' if words else '*No history yet.*')
+        if text != getattr(self, '_hist_text', None):
+            self._hist_text = text
+            self.hist.setMarkdown(text)
+        marks = []
+        for w in words:
+            c = self.hist.document().find(w)
+            while not c.isNull() and len(marks) < 500:
+                m = QTextBrowser.ExtraSelection()
+                m.cursor = c
+                m.format.setBackground(QColor('#d4a017'))
+                m.format.setForeground(QColor('#000000'))
+                marks.append(m)
+                c = self.hist.document().find(w, c)
+        self.hist.setExtraSelections(marks)
+        self.h_note.setText(f'{total} {"match" if total == 1 else "matches"}' if words else
+                            f'{total} {"entry" if total == 1 else "entries"}')
+
+    # ------------------------------------------------------------- "opened by itself" line
+    def _build_why(self):
+        self.why = QFrame()
+        self.why.setObjectName('why')
+        self.why.setStyleSheet('QFrame#why {border: 1px solid #d4a017; border-radius: 4px; background: rgba(212,160,23,40);}')
+        row = QHBoxLayout(self.why)
+        row.setContentsMargins(10, 6, 6, 6)
+        self.why_text = QLabel()
+        self.why_text.setTextFormat(Qt.TextFormat.RichText)
+        self.why_text.setWordWrap(True)
+        row.addWidget(self.why_text, 1)
+        b = QPushButton('Show me')
+        b.setToolTip('Go to the mod this is about')
+        b.clicked.connect(self._why_go)
+        row.addWidget(b)
+        b = QPushButton('Settings…')
+        b.setToolTip('Choose whether this window may open by itself')
+        b.clicked.connect(lambda: self.tabs.setCurrentIndex(self.TAB_SETTINGS))
+        row.addWidget(b)
+        b = QPushButton('✕')
+        b.setFixedWidth(30)
+        b.setToolTip('Hide this line')
+        b.clicked.connect(lambda: self.show_why(None))
+        row.addWidget(b)
+        self.why.hide()
+        self._why = None
+        return self.why
+
+    def show_why(self, why):
+        self._why = why
+        self.why.setVisible(bool(why))
+        if why:
+            self.why_text.setText('Opened by itself because ' + why['text'])
+            self._why_go()
+
+    def _why_go(self):
+        w = self._why or {}
+        self.tabs.setCurrentIndex(w.get('tab', 0))
+        t = self.fmods if w.get('tab', 0) == self.TAB_FOMODS else self.kmods
+        for it, _path in _walk_items(t):
+            if it.data(0, MOD_ROLE) == w.get('mod'):
+                t.setCurrentItem(it)
+                t.scrollToItem(it)
+                break
+
+    def _why_done(self):
+        """The line goes away once what it was about is sorted."""
+        w = self._why
+        if not w:
+            return
+        if w['new']:
+            left = {(r['installer'], r['group'], r['option']) for r in self.p._rows if r['status'] == engine.STATUS_TODO}
+            done = not (w['new'] & left)
+        else:
+            done = not any(r['mod'] == w['mod'] and not r['ok'] for r in self.p._check_rows)
+        if done:
+            self.show_why(None)
+
+    # ------------------------------------------------------------- Settings tab
+    def _build_settings(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.addWidget(self._intro('<b>Plugin settings.</b> Changes are saved straight away. These are the same settings as in '
+                                  'MO2\'s own Settings → Plugins.'))
+        self._set_boxes = {}
+        me, inst = self.p.name(), self.p.name() + ' Installer'
+
+        def head(text):
+            l = QLabel(f'<b>{text}</b>')
+            l.setContentsMargins(0, 10, 0, 0)
+            lay.addWidget(l)
+
+        def tick(plugin, key, label, note):
+            c = QCheckBox(label)
+            c.setToolTip(note)
+            c.clicked.connect(lambda on: self._set(plugin, key, bool(on), label))
+            lay.addWidget(c)
+            n = QLabel(note)
+            n.setWordWrap(True)
+            n.setContentsMargins(24, 0, 0, 4)
+            n.setStyleSheet('color: #8a8a8a')
+            lay.addWidget(n)
+            self._set_boxes[(plugin, key)] = c
+        head('Opening by itself')
+        tick(me, 'popup_on_change', 'Open this window when a new patch or a problem turns up',
+             'After you install a mod or turn a plugin on. A line at the top says why it opened. When this is off, '
+             'everything is still found and logged in History.')
+        head('Installing mods')
+        tick(inst, 'enabled', 'Use this plugin\'s installer for FOMOD mods',
+             'When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.')
+        tick(me, 'check_installs', 'Check every mod after it\'s installed',
+             'Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).')
+        head('Mod list')
+        tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
+             'Also adds "Contains FOMOD Badge" to the Filter panel. Takes effect after you restart MO2.')
+        head('Game version for the DLL check')
+        row = QHBoxLayout()
+        self.set_ver = QLineEdit()
+        self.set_ver.setMaximumWidth(220)
+        self.set_ver.setToolTip('Leave it empty to use the version MO2 reports')
+        self.set_ver.editingFinished.connect(self._set_version)
+        row.addWidget(self.set_ver)
+        self.set_ver_note = QLabel()
+        self.set_ver_note.setStyleSheet('color: #8a8a8a')
+        row.addWidget(self.set_ver_note, 1)
+        lay.addLayout(row)
+        lay.addStretch()
+        self.set_note = QLabel()
+        b1 = QPushButton('Folders and tools…')
+        b1.setToolTip('Data folder, history file, 7-Zip, BodySlide and the external program are on the Paths tab')
+        b1.clicked.connect(lambda: self.tabs.setCurrentIndex(self.TAB_PATHS))
+        b2 = QPushButton('Restore defaults')
+        b2.setToolTip('Turn every tick above back on and use the game version MO2 reports')
+        b2.clicked.connect(self._set_defaults)
+        lay.addLayout(self._bar(self.set_note, b1, b2))
+        return w
+
+    def _get(self, plugin, key):
+        v = self.p._setting(key) if plugin == self.p.name() else self.p._org.pluginSetting(plugin, key)
+        return True if v in (None, '') else v if isinstance(v, bool) else str(v).lower() not in ('false', '0')
+
+    def _fill_settings(self):
+        for (plugin, key), c in self._set_boxes.items():
+            c.setChecked(self._get(plugin, key))
+        own = str(self.p._setting('game_version') or '')
+        try:
+            auto = self.p._org.managedGame().gameVersion() or 'unknown'
+        except Exception:
+            auto = 'unknown'
+        self.set_ver.setText(own)
+        self.set_ver.setPlaceholderText(f'Automatic: {auto}')
+        self.set_ver_note.setText(f'Using your own number (MO2 reports {auto})' if own else 'Leave empty unless MO2 gets it wrong')
+
+    def _set(self, plugin, key, value, label):
+        self.p._org.setPluginSetting(plugin, key, value)
+        self.set_note.setText(f'✓ Saved: {label} is {"on" if value else "off"}'
+                              + (' (restart MO2 to see it)' if key == 'content_icon' else ''))
+        self.p._history.add('Changed a setting', [f'{label}: {"on" if value else "off"}'])
+
+    def _set_version(self):
+        new, old = self.set_ver.text().strip(), str(self.p._setting('game_version') or '')
+        if new == old:
+            return
+        if new and not re.fullmatch(r'1\.\d+\.\d+(?:\.\d+)?', new):
+            self.set_note.setText('⚠ Not saved: a game version looks like 1.6.1170')
+            self.set_ver.setText(old)
+            return
+        self.p._org.setPluginSetting(self.p.name(), 'game_version', new)
+        self.p._facts.clear()                           # DLL verdicts depend on it
+        self.set_note.setText(f'✓ Saved: DLL check uses {new or "the version MO2 reports"}')
+        self.p._history.add('Changed a setting', [f'Game version for the DLL check: {new or "automatic"}'])
+        self._fill_settings()
+
+    def _set_defaults(self):
+        changed = []
+        for (plugin, key), c in self._set_boxes.items():
+            if not self._get(plugin, key):
+                self.p._org.setPluginSetting(plugin, key, True)
+                changed.append(f'{c.text()}: on')
+        if self.p._setting('game_version'):
+            self.p._org.setPluginSetting(self.p.name(), 'game_version', '')
+            self.p._facts.clear()
+            changed.append('Game version for the DLL check: automatic')
+        if changed:
+            self.p._history.add('Restored default settings', changed)
+        self.set_note.setText('✓ Defaults restored' if changed else 'Everything is already on its default')
+        self._fill_settings()
 
     # ------------------------------------------------------------- Paths tab
     def _build_paths(self):
@@ -3367,8 +3759,10 @@ class PatchWatchDialog(QDialog):
             self._open[key] = opened
 
     def _tab_changed(self, i):
-        if i == self.TAB_HIST:
-            self.hist.setMarkdown(self.p._history.read())
+        if i == self.TAB_SETTINGS:
+            self._fill_settings()
+        elif i == self.TAB_HIST:
+            self._fill_history()
         elif i == self.TAB_STORAGE:
             self._fill_storage()
         elif i == self.TAB_PATHS:
@@ -3490,9 +3884,17 @@ class PatchWatchDialog(QDialog):
         self.p._checks = [c for c in self.p._checks if c[2] not in gone]
         for m in {m for m, _p in todo}:                 # the saved check results for these mods are out of date
             self.p._facts.pop(m, None)
-        if done:
-            self.p._history.add(f'Fixed: moved {len(done)} KID file{"s" * (len(done) != 1)} into KeywordItemDistributor\\',
-                                [f'{m}: {self._fix_line(d)}' for m, d in done])
+        by = {}
+        for m, d in done:
+            by.setdefault(m, []).append(d)
+        for m, ds in by.items():                        # History tab, and the mod's own list in the FOMODs tab
+            label = f'Fixed KID file{"s" * (len(ds) != 1)}'
+            lines = [self._fix_line(d) for d in ds]
+            self.p._history.add(f'{label}: {m}', lines)
+            self.p._changes.add_moved(m, label + ' (moved to the right folder)', [
+                [(d['from'].replace('\\', '/') + '/' if d['from'] else '') + d['file'], f'{d["to"]}/{d["file"]}'] for d in ds], lines)
+        if self._sel(self.fmods) in by:
+            self._fill_fom_changes()
         self._fill_checks()
         self.p._rescan_async(changed=[m for m, _p in todo])
         self._show_fixes(done, already, failed)
@@ -3518,7 +3920,7 @@ class PatchWatchDialog(QDialog):
         block('⚠ Couldn\'t fix', [(m, f'{f}: {err}') for m, f, err in failed])
         if done:
             out.append('<p>KID only reads files in KeywordItemDistributor\\, so these now work in game. '
-                       'This is also in the History tab.</p>')
+                       'Logged in the History tab, and for FOMOD mods under Changes to this mod (FOMODs tab).</p>')
         box = QMessageBox(self)
         box.setWindowTitle('What was fixed')
         box.setIcon(QMessageBox.Icon.Warning if failed else QMessageBox.Icon.Information)
@@ -3952,8 +4354,9 @@ class PatchWatchDialog(QDialog):
             nn = sum(r['status'] == engine.STATUS_UNNEEDED for r in self.p._rows)
             self.status.setText(f'{upd} · {len(todo)} need patch · ' + (f'{nn} not needed · ' if nn else '') +
                                 f'{sum(r["status"] == engine.STATUS_WAIT for r in self.p._rows)} not needed yet')
+        self._why_done()
         if self.tabs.currentIndex() == self.TAB_HIST:
-            self.hist.setMarkdown(self.p._history.read())
+            self._fill_history()
 
     def _ignore(self):
         tab = self.tabs.currentIndex()

@@ -302,12 +302,14 @@ class Env:
 class Session:
     """Selections for one install, step by step. Keys: (step index, group index) -> [plugin names]."""
 
-    def __init__(self, module, env, previous=None):
+    def __init__(self, module, env, previous=None, own_before=None):
         self.m = module
         self.env = env
         self.sel = {}
+        self.own_before = own_before or {}    # not-usable options you picked anyway last time, same keys
         self.previous = previous or {}        # {(step name, group name): [option names]} lowercased keys
         self.visited = set()
+        self.own_risk = set()                 # (i, gi, name) picked although the installer calls it not usable
 
     # flags as of the start of step i (from visible earlier steps' selections)
     def flags_before(self, i):
@@ -358,7 +360,8 @@ class Session:
                 pick = list(names)
             elif prev is not None:
                 pl = [p.lower() for p in prev]
-                pick = [n for n in usable if n.lower() in pl]
+                own = {x.lower() for x in self.own_before.get((self.m.steps[i].name.lower(), g.name.lower()), ())}
+                pick = [n for n in names if n.lower() in pl and (n in usable or n.lower() in own)]
             else:
                 pick = [n for n in usable if types[(gi, n)] == RECOMMENDED]
             pick = list(dict.fromkeys(forced + pick))
@@ -369,10 +372,19 @@ class Session:
             out[(i, gi)] = pick
         return out
 
+    def nothing_usable(self, i, gi, types=None):
+        """Every option of this group is marked not usable: then nothing has to be picked."""
+        types = self.types(i) if types is None else types
+        g = self.m.steps[i].groups[gi]
+        return bool(g.plugins) and all(types.get((gi, p.name)) == NOT_USABLE for p in g.plugins)
+
     def problems(self, i):
         out = []
+        types = self.types(i)
         for gi, g in enumerate(self.m.steps[i].groups):
             n = len(self.sel.get((i, gi), []))
+            if self.nothing_usable(i, gi, types):
+                continue
             if g.type in ('SelectExactlyOne', 'SelectAtLeastOne') and n == 0 and g.plugins:
                 out.append(f'"{g.name}": pick {"one" if g.type == "SelectExactlyOne" else "at least one"} option')
         return out
@@ -412,8 +424,14 @@ class Session:
         out = []
         for i in self.visible_steps():
             st = self.m.steps[i]
-            out.append({'name': st.name, 'groups': [{'name': g.name, 'selected': list(self.sel.get((i, gi), []))}
-                                                    for gi, g in enumerate(st.groups)]})
+            types, groups = self.types(i), []
+            for gi, g in enumerate(st.groups):
+                rec = {'name': g.name, 'selected': list(self.sel.get((i, gi), []))}
+                own = [n for n in rec['selected'] if types.get((gi, n)) == NOT_USABLE]
+                if own:
+                    rec['not_usable'] = own
+                groups.append(rec)
+            out.append({'name': st.name, 'groups': groups})
         return out
 
     def record(self, archive=''):
@@ -422,6 +440,12 @@ class Session:
                 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
                 'steps': self._steps_record(),
                 'flags': self.final_flags()}
+
+
+def own_from_record(rec):
+    """Options picked last time although the installer called them not usable (your call then, kept now)."""
+    return {((st.get('name') or '').lower(), (g.get('name') or '').lower()): list(g['not_usable'])
+            for st in (rec or {}).get('steps', []) for g in st.get('groups', []) if g.get('not_usable')}
 
 
 def previous_from_record(rec):
