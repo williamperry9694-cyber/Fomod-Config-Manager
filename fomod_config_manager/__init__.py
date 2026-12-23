@@ -1598,7 +1598,9 @@ def _save_props(t):
 
 def _col_moved(t, i, old, new):
     """Drag an edge and the columns on the side you drag towards all give a little, in proportion to their
-    width, never narrower than their own name. The table's right edge stays put."""
+    width, never narrower than their own name. The table's right edge stays put.
+    Worked out from the widths when the drag started (Qt reports start width + mouse distance), so
+    each step is exactly as far as the mouse moved."""
     if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
         return
     h = t.header()
@@ -1608,24 +1610,47 @@ def _col_moved(t, i, old, new):
         if i >= n - 1:
             h.resizeSection(i, old)                 # the right border doesn't move
             return
-        widths = [h.sectionSize(c) for c in range(n)]
-        widths[i] = old
-        if new >= old:
-            # edge dragged right: this column grows, every column to the right gives a little
-            rest = _share(t, widths, list(range(i + 1, n)), -(new - old))
-            widths[i] = old + (new - old) + rest        # rest < 0: they were all at their name width
+        cur = [h.sectionSize(c) for c in range(n)]
+        cur[i] = old
+        drag = getattr(t, '_pw_drag', None)
+        if getattr(t, '_pw_pressed', False):
+            if drag is None or drag[0] != i:
+                drag = t._pw_drag = (i, list(cur))
+            base = list(drag[1])
         else:
-            # edge dragged left: every column to the left (this one included) gives a little,
+            base = cur                               # resized from code: step from where it is now
+        widths = list(base)
+        d = new - base[i]
+        if d >= 0:
+            # dragged right: this column grows, every column to the right gives a little
+            rest = _share(t, widths, list(range(i + 1, n)), -d)
+            widths[i] = base[i] + d + rest           # rest < 0: they were all down to their name
+        else:
+            # dragged left: every column to the left (this one included) gives a little,
             # the column just right of the edge gets the room
-            want = old - new
-            rest = _share(t, widths, list(range(0, i + 1)), -want)
-            widths[i + 1] += want + rest
+            rest = _share(t, widths, list(range(0, i + 1)), d)
+            widths[i + 1] += -d + rest
         for c in range(n):
             if h.sectionSize(c) != widths[c]:
                 h.resizeSection(c, widths[c])
     finally:
         t._pw_sizing = False
     _save_props(t)
+
+
+class _HeaderPress(QObject):
+    """Knows when a column edge is being dragged, so a drag is measured from where it started."""
+
+    def __init__(self, t):
+        super().__init__(t)
+        self.t = t
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Type.MouseButtonPress:
+            self.t._pw_pressed, self.t._pw_drag = True, None
+        elif ev.type() == QEvent.Type.MouseButtonRelease:
+            self.t._pw_pressed, self.t._pw_drag = False, None
+        return False
 
 
 class _ViewportWatch(QObject):
@@ -1665,6 +1690,8 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
     h.sectionResized.connect(lambda i, o, n_, t=t: _col_moved(t, i, o, n_))
     t.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     t._pw_watch = _ViewportWatch(t)
+    t._pw_press = _HeaderPress(t)
+    h.viewport().installEventFilter(t._pw_press)
     t.viewport().installEventFilter(t._pw_watch)
     h.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
