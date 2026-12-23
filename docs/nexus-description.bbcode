@@ -62,9 +62,10 @@ Scans run in the background and results are cached, so the window opens instantl
 [*]Start MO2. Fomod & Config Manager is in the Tools menu (puzzle-piece icon), and its installer opens for FOMOD mods automatically.
 [/list]
 The first start scans your downloads once in the background. After that it only reads what changed.
+Everything it saves for itself goes in one folder inside your MO2 instance: [b]Fomod and Config Manager\[/b], next to ModOrganizer.ini.
 
 [size=5][b]Uninstalling[/b][/size]
-Delete [b]plugins\fomod_config_manager\[/b]. Your saved choices live in each mod's meta.ini and do no harm if left.
+Delete [b]plugins\fomod_config_manager\[/b], and optionally the [b]Fomod and Config Manager\[/b] folder in your instance. Your saved choices live in each mod's meta.ini and do no harm if left.
 
 [line]
 
@@ -73,7 +74,7 @@ Delete [b]plugins\fomod_config_manager\[/b]. Your saved choices live in each mod
 Their downloads couldn't be read (missing, or very large non-zip archives that are skipped to keep scans fast). The next time you reinstall them through Fomod & Config Manager, your choices are recorded.
 
 [b]Does it change my files?[/b]
-Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.
+Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab. Your mods, downloads and overwrite folders are always the ones MO2 reports; its own files stay in its folder inside your instance.
 
 [b]Known limits[/b]
 [list]

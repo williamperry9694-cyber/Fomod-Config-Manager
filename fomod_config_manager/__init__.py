@@ -109,8 +109,8 @@ class PatchWatch(mobase.IPluginTool):
 
     def settings(self):
         return [
-            mobase.PluginSetting('data_folder', 'Folder for cache.json and ignore.txt (blank = auto)', ''),
-            mobase.PluginSetting('history_file', 'History file path (blank = auto)', ''),
+            mobase.PluginSetting('data_folder', 'Folder for the plugin\'s own files (blank = "Fomod and Config Manager" inside this MO2 instance)', ''),
+            mobase.PluginSetting('history_file', 'History file path (blank = inside the folder above)', ''),
             mobase.PluginSetting('popup_on_change', 'Show the window when new patches become available', True),
             mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
@@ -139,66 +139,78 @@ class PatchWatch(mobase.IPluginTool):
         return v
 
     def _paths(self):
+        """Where the plugin keeps its own files: one folder inside the MO2 instance (next to
+        ModOrganizer.ini), unless the user picked other paths in Settings → Plugins."""
         base = self._org.basePath()
-        parent = os.path.dirname(base)
-        project = os.path.dirname(parent) if os.path.basename(parent).lower() == 'instances' else base
-        data = self._setting('data_folder') or os.path.join(project, 'tools', engine.KEY)
-        if os.path.normcase(project) == os.path.normcase(base):
-            data = self._setting('data_folder') or os.path.join(base, engine.KEY)
-        inst = os.path.basename(base)
-        hist = self._setting('history_file') or os.path.join(project, f'{engine.KEY} History - {inst}.md')
+        inst = os.path.basename(os.path.normpath(base))
+        data = self._setting('data_folder') or os.path.join(base, engine.KEY)
+        hist = self._setting('history_file') or os.path.join(data, f'History - {inst}.md')
         return data, hist, inst
 
-    def _migrate(self, data, hist, project, inst):
-        """One-time move from older names (FOMOD Manager, Patch Watch): data files, history, activity log."""
+    def _old_locations(self, base):
+        """Folders earlier versions used (guessed from the old project layout). Read only for the move."""
+        parent = os.path.dirname(os.path.normpath(base))
+        project = os.path.dirname(parent) if os.path.basename(parent).lower() == 'instances' else base
+        names = (engine.KEY,) + engine.OLD_NAMES
+        dirs = [os.path.join(project, 'tools', n) for n in names] + [os.path.join(base, n) for n in engine.OLD_NAMES]
+        logs = [os.path.join(project, f'{n} {{kind}} - {{inst}}.md') for n in names]
+        return dirs, logs
+
+    def _migrate(self, data, hist, activity, inst):
+        """One-time move from the old locations into this instance's folder.
+        Shared files (installer index, ignore list, backups) are copied, since other instances may still
+        need them; this instance's own results, layout, history and activity log are moved."""
         moved = []
-        keep = ('cache.json', 'ignore.txt', 'backups')
-        for old in engine.OLD_NAMES:
-            old_data = os.path.join(os.path.dirname(data), old)
-            if os.path.isdir(old_data) and os.path.normcase(old_data) != os.path.normcase(data):
-                os.makedirs(data, exist_ok=True)
-                for n in os.listdir(old_data):
-                    if n in keep or (n.startswith(('results - ', 'ui - ')) and n.endswith('.json')):
-                        src, dst = os.path.join(old_data, n), os.path.join(data, n)
-                        if not os.path.exists(dst):
-                            shutil.move(src, dst)
-                            moved.append((src, dst))
-                try:
-                    os.rmdir(old_data)          # only removes the old folder if nothing else is left in it
-                except OSError:
-                    pass
-            for kind in ('History', 'Activity'):
-                new = hist if kind == 'History' else os.path.join(project, f'{engine.KEY} Activity - {inst}.md')
-                src = os.path.join(os.path.dirname(new), f'{old} {kind} - {inst}.md')
+        dirs, logs = self._old_locations(self._org.basePath())
+        for old in dirs:
+            if not os.path.isdir(old) or os.path.normcase(os.path.abspath(old)) == os.path.normcase(os.path.abspath(data)):
+                continue
+            os.makedirs(data, exist_ok=True)
+            for n in ('cache.json', 'ignore.txt', 'backups'):
+                src, dst = os.path.join(old, n), os.path.join(data, n)
+                if os.path.exists(src) and not os.path.exists(dst):
+                    (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
+                    moved.append(('copy', src, dst))
+            for n in (f'results - {inst}.json', f'ui - {inst}.json'):
+                src, dst = os.path.join(old, n), os.path.join(data, n)
+                if os.path.exists(src) and not os.path.exists(dst):
+                    shutil.move(src, dst)
+                    moved.append(('move', src, dst))
+        for kind, new in (('History', hist), ('Activity', activity)):
+            for pat in logs:
+                src = pat.format(kind=kind, inst=inst)
                 if os.path.exists(src) and not os.path.exists(new):
+                    os.makedirs(os.path.dirname(new), exist_ok=True)
                     with open(src, encoding='utf-8') as f:
                         txt = f.read()
-                    txt = txt.replace(f'# {old} {kind}', f'# {engine.NAME} {kind}', 1)
+                    for n in (engine.KEY,) + engine.OLD_NAMES:
+                        txt = txt.replace(f'# {n} {kind}', f'# {engine.NAME} {kind}', 1)
                     with open(new, 'w', encoding='utf-8') as f:
                         f.write(txt)
                     os.remove(src)
-                    moved.append((src, new))
+                    moved.append(('move', src, new))
         return moved
 
     def init(self, organizer):
         self._org = organizer
         data, hist, inst = self._paths()
-        project = os.path.dirname(hist)
+        activity = os.path.join(data, f'Activity - {inst}.md')
         try:
-            moved = self._migrate(data, hist, project, inst)
+            moved = self._migrate(data, hist, activity, inst)
         except Exception as e:
-            moved = [('error', str(e))]
+            moved = [('error', str(e), '')]
         self._data_dir = data
-        self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
+        self._activity = engine.Activity(activity, inst)
         engine.ACTIVITY = self._activity
-        for src, dst in moved:
-            engine.act('move', dst, f'Renamed to {engine.NAME} (was {src})')
+        for how, src, dst in moved:
+            engine.act(how, dst, f'Moved into this instance\'s folder (was {src})' if how != 'error' else src)
         self._store = engine.Store(data)
         self._scanner = engine.Scanner(self._store)
         self._history = engine.History(hist, inst)
         if moved:
-            self._history.add(f'Renamed to {engine.NAME}',
-                              [f'Moved {os.path.basename(s_)} → {d}' for s_, d in moved])
+            self._history.add(f'Files moved into {data}',
+                              [f'{h.capitalize()}: {s_} → {d}' if h != 'error' else f'Error: {s_}'
+                               for h, s_, d in moved])
         self._configs = engine.ConfigIndex()
         self._config_rows = []
         self._scanner.records = SHARED['records']
