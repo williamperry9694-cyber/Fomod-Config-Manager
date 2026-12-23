@@ -4,6 +4,48 @@
 
 MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DLLs · MIT licence
 
+## Jump to
+
+<table>
+<tr>
+<th align="left">Start here</th>
+<th align="left">Installing mods</th>
+<th align="left">Settings and files</th>
+<th align="left">Checking and fixing</th>
+</tr>
+<tr valign="top">
+<td>
+<a href="#why">Why</a><br>
+<a href="#whats-new-in-22">What's new in 2.2</a><br>
+<a href="#install">Install</a><br>
+<a href="#requirements">Requirements</a><br>
+<a href="#known-limits">Known limits</a><br>
+<a href="#where-updates-come-out">Where updates come out</a><br>
+<a href="#support">Support</a>
+</td>
+<td>
+<a href="#the-installer">The installer</a><br>
+<a href="#missing-a-mod-it-tells-you-which-one">Find a missing mod</a><br>
+<a href="#fomods-tab">FOMODs tab</a><br>
+<a href="#all-patch-options">All patch options</a><br>
+<a href="#patch-only-changes-with-undo">Patches without reinstalling</a><br>
+<a href="#make-a-fomod-experimental">Make a FOMOD</a>
+</td>
+<td>
+<a href="#preferences">Preferences</a><br>
+<a href="#config-files">Config files</a><br>
+<a href="#built-in-config-editor">Config editor</a><br>
+<a href="#paths-every-folder-in-one-place">Paths</a>
+</td>
+<td>
+<a href="#mod-checks">Mod checks</a><br>
+<a href="#storage-nothing-hidden">Storage and history</a><br>
+<a href="#doesnt-slow-mo2-down">Speed</a><br>
+<a href="#found-a-wrong-tag-fix-it-and-report-it">Report a wrong tag</a>
+</td>
+</tr>
+</table>
+
 ![The installer](docs/images/installer.png)
 
 ---
@@ -15,6 +57,8 @@ You install a big patch hub, pick the patches for the mods you have, and move on
 Fomod & Config Manager watches for that. Every time you install, remove or enable something, it re-checks every FOMOD you own and tells you which ones now have a patch you need. One click reopens the installer with your old choices already selected.
 
 It has its own installer, written from scratch from the public FOMOD format.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ---
 
@@ -35,6 +79,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ![Show only your FOMOD mods with the filter](docs/images/fomod-filter-steps.png)
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ## What's new in 2.1
 
 - **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.
@@ -48,6 +94,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
 - **Tables:** column dragging shares space with the columns on the side you drag towards (never narrower than their name); tooltips on every column name; a progress bar for background scans.
 - **New:** **Make a FOMOD** (experimental), FOMOD Plus choice import, external program setting in the Paths tab.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Features
 
@@ -64,6 +112,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Use MO2's normal installer** hands any mod back to MO2's own installer.
 
 ![Summary page: what changed since last time](docs/images/installer-summary.png)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Missing a mod? It tells you which one
 When an option needs a plugin you don't have, a file name like `Cloaks.esp` doesn't tell you what to install. So it works out which mod the file comes from.
@@ -88,10 +138,14 @@ It never downloads anything for you. Without LOOT it still works, but knows fewe
 
 </details>
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 See the [picture guide](#fomods-tab) under **FOMODs tab**.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### FOMODs tab
 Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
@@ -109,10 +163,14 @@ This is also where you can make your own FOMOD: right-click a mod and pick **Mak
 
 </details>
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### All patch options
 Every patch option inside every FOMOD you own, grouped by the mod it patches or by installer. Search for a mod and see every installer that has a patch for it, with the requirements it meets and misses.
 
 ![All patch options](docs/images/all-patch-options.png)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Preferences
 The choices that aren't patches: body type, armor style, texture size, physics presets.
@@ -125,6 +183,8 @@ The choices that aren't patches: body type, armor style, texture size, physics p
 
 ![Preferences](docs/images/preferences.png)
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Config files
 The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
 - Each file is **linked to the mods and DLLs it affects**.
@@ -133,12 +193,16 @@ The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
 
 ![Config files](docs/images/config-files.png)
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Built-in config editor
 - Line numbers, find, and JSON/TOML checking.
 - The original is **backed up before your first save**, and every saved version is kept.
 - You can compare or restore any saved version.
 
 ![Config editor](docs/images/config-editor.png)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Mod checks
 Runs after each install and catches common *crashes on launch* and *mod does nothing* causes:
@@ -149,11 +213,15 @@ Runs after each install and catches common *crashes on launch* and *mod does not
 
 ![Mod checks](docs/images/mod-checks.png)
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Storage: nothing hidden
 Every file and folder the plugin reads or writes, with when and why, plus a full activity log. There's also a plain-text **history** of every install, reinstall and choice change.
 
 ![Storage](docs/images/storage.png)
 ![History](docs/images/history.png)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Patch-only changes, with undo
 Adding a patch to a mod you already have no longer needs a reinstall: **Install needed patches** in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's *Merge / Replace* question is replaced by the plugin's own **Swap / Merge / Rename**. **Swap** writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and **Revert change** puts the mod back exactly as it was.
@@ -164,14 +232,20 @@ Adding a patch to a mod you already have no longer needs a reinstall: **Install 
 
 ![Swap / Merge / Rename](docs/images/swap-merge-rename.png)
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Paths: every folder in one place
 
 ![The Paths tab](docs/images/paths.png)
 
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ### Doesn't slow MO2 down
 Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ---
 
@@ -181,12 +255,16 @@ Scans run in the background and results are cached, so the window opens instantl
 
 Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report.
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ## Where updates come out
 
 - **GitHub gets live updates:** fixes and new features land here as soon as they're ready, so this repo always has the newest version.
 - **Nexus gets batch updates:** once a set of changes has been tested, they're bundled into one numbered release on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
 
 Want the latest fix right away? Grab it from GitHub. Prefer stable, tested releases? Stay with Nexus.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Install
 
@@ -202,6 +280,8 @@ The first start scans your downloads once in the background. After that it only 
 
 The full guide (every tab, every setting, where each file lives) is in [`fomod_config_manager/README.md`](fomod_config_manager/README.md).
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ---
 
 ## Requirements
@@ -210,6 +290,8 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 - Skyrim Special Edition / Anniversary Edition. The mod checks are Skyrim-specific; other games are untested.
 - `.7z` / `.rar` downloads are read with Windows' built-in `tar.exe`, or 7-Zip if installed.
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ## Known limits
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
@@ -217,11 +299,15 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 - **Found a bug?** The **Report an issue…** button (main window and installer) opens a GitHub issue with your version and current tab filled in.
 - If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
 
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ---
 
 ## Support
 
 If this saves you time and you'd like to say thanks, you can buy me a coffee on [Ko-fi](https://ko-fi.com/reiji_kishigami). It's never expected, and the mod stays free either way.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Licence
 
@@ -230,3 +316,5 @@ MIT. See [LICENSE](LICENSE). Reuse, fork and include it in modlists freely.
 By **Reiji_Kishigami**, built with Claude.
 
 Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
