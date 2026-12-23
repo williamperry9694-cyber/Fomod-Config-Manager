@@ -381,9 +381,6 @@ config** (physics rows) opens the physics file the game actually uses.
   afterwards they stay **green** (*✓ Just changed*) until the next reinstall.
 
 ### Columns (every table)
-- **Drag a column edge**: only the two columns beside it change; the right edge
-  stays against the border (no sideways scrolling). A column can't shrink below
-  what its status blocks/buttons need.
 - **Resizing the window** stretches the wide text columns; narrow ones keep their width.
 - **Dragging a column edge** pushes the columns on that side together, starting at the far end: the last one shrinks to its
   own name first, then the next one in.

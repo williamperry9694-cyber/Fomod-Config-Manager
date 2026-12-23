@@ -95,7 +95,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Your copy is always kept:** the plugin stores its own copy of every config file you edit. If a mod update replaces the file, **Put my copy back** restores your version and still keeps the copy.
 - **Clean up what it remembers:** Storage → What it remembers lists everything the plugin has saved, and lets you clear any of it.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
-- **Tables:** column dragging shares space with the columns on the side you drag towards (never narrower than their name); tooltips on every column name; a progress bar for background scans.
+- **Tables:** dragging a column edge pushes the columns on that side together from the far end, one after another (never narrower than their name); tooltips on every column name; a progress bar for background scans.
 - **New:** **Make a FOMOD** (experimental), FOMOD Plus choice import, external program setting in the Paths tab.
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
