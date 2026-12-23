@@ -898,25 +898,39 @@ class PatchWatch(mobase.IPluginTool):
 
     # ------------------------------------------------------------- reinstall
     # ------------------------------------------------------------- patch-only changes
-    def install_needed(self, mod):
-        """Add just the needed patches to a mod already installed: no reinstall."""
+    def remove_unneeded(self, mod):
+        """Take out just the patches whose mod isn't active any more: no reinstall."""
+        return self.install_needed(mod, remove=True)
+
+    def install_needed(self, mod, remove=False):
+        """Add just the needed patches to a mod already installed (or, with remove, take out the ones that
+        aren't needed): no reinstall."""
         from .installer import make_env, find_fomod
         parent = self._dialog or self._parentWidget()
-        rows = [r for r in self._rows if r['installer'] == mod and r['status'] == engine.STATUS_TODO]
+        title = 'Remove unneeded patches' if remove else 'Install needed patches'
+        rows = [r for r in self._rows if r['installer'] == mod and r['status'] ==
+                (engine.STATUS_UNNEEDED if remove else engine.STATUS_TODO)]
         if not rows:
-            QMessageBox.information(parent, 'Install needed patches', f'{mod} has no needed patches.')
+            QMessageBox.information(parent, title, f'{mod} has no {"unneeded" if remove else "needed"} patches.')
             return
+        stuck = [r for r in rows if remove and r.get('gtype') == 'SelectExactlyOne']
+        rows = [r for r in rows if r not in stuck]
 
         def fallback(why):
-            r = QMessageBox.question(parent, 'Install needed patches',
+            r = QMessageBox.question(parent, title,
                                      f'{why}\n\nReinstall {mod} through its installer instead?')
             if r == QMessageBox.StandardButton.Yes:
                 self.reinstall(mod)
         mdir = os.path.join(self._org.modsPath(), mod)
         meta = engine.read_meta(mdir)
         arch = self._scanner._archive_for(self._context(), meta)
+        if not stuck and not rows:
+            return
+        if not rows:
+            return fallback('These patches are in "pick one" groups, so one of them has to stay picked: '
+                            + ', '.join(f'"{r["option"]}"' for r in stuck) + '.')
         if not arch:
-            QMessageBox.warning(parent, 'Install needed patches',
+            QMessageBox.warning(parent, title,
                                 f'The original download for "{mod}" is not in your downloads folder.')
             return
         rec = SHARED['records'].get(mod) or ((meta.get('choices') or {}).get('rec'))
@@ -933,20 +947,26 @@ class PatchWatch(mobase.IPluginTool):
         prefix = find_fomod(names)[0] or ''
         env = make_env(self._org)
         old_map = patcher.plan_map(patcher.session_from_record(module, env, rec), names, prefix)
-        new_s = patcher.session_from_record(module, env, patcher.with_options(rec, rows))
-        got = patcher.picked_in(new_s, rows)
+        new_s = patcher.session_from_record(module, env, (patcher.without_options if remove else
+                                                          patcher.with_options)(rec, rows))
+        still = patcher.picked_in(new_s, rows)
+        got = [r for r in rows if r not in still] if remove else still
         if not got:
-            return fallback('The installer wouldn\'t accept these patches with your other choices.')
+            return fallback('The installer wouldn\'t accept ' + ('taking these patches out' if remove else
+                                                                  'these patches') + ' with your other choices.')
         new_rec = new_s.record(os.path.basename(arch))
-        add, remove = patcher.diff(old_map, patcher.plan_map(new_s, names, prefix))
-        skipped = [r['option'] for r in rows if r not in got]
-        msg = (f'Add to {mod}:\n' + '\n'.join(f'  • {r["option"]}' for r in got)
-               + (f'\n\nNot possible with your other choices: {", ".join(skipped)}' if skipped else '')
-               + f'\n\n{len(add)} file{"s" * (len(add) != 1)} added or updated'
-               + (f', {len(remove)} removed' if remove else '')
-               + '. Nothing else in the mod changes; anything overwritten is backed up, '
-                 'and Revert change undoes it.')
-        answer = self._ask_patch(parent, msg)
+        add, rem = patcher.diff(old_map, patcher.plan_map(new_s, names, prefix))
+        skipped = [r['option'] for r in rows if r not in got] + [r['option'] for r in stuck]
+        msg = (f'{"Remove from" if remove else "Add to"} {mod}:\n' + '\n'.join(f'  • {r["option"]}' for r in got)
+               + (f'\n\nNot possible with your other choices: {", ".join(skipped)}' if skipped and not remove else '')
+               + (f'\n\nCan\'t be taken out this way (a "pick one" group, or your other choices need it): '
+                  f'{", ".join(skipped)}. Use Open in installer for those.' if skipped and remove else '')
+               + (f'\n\n{len(rem)} file{"s" * (len(rem) != 1)} removed' + (f', {len(add)} added or updated' if add else '')
+                  if remove else f'\n\n{len(add)} file{"s" * (len(add) != 1)} added or updated'
+                  + (f', {len(rem)} removed' if rem else ''))
+               + '. Nothing else in the mod changes; ' + ('removed files are' if remove else 'anything overwritten is')
+               + ' backed up, and Revert change undoes it.')
+        answer = self._ask_patch(parent, msg, title)
         if answer == 'open':
             first = got[0]
             SHARED['jump_to'] = (first.get('step') or '', first['group'], first['option'])
@@ -961,9 +981,10 @@ class PatchWatch(mobase.IPluginTool):
             tmp['dir'] = folder
             return out
         try:
-            self.apply_patch_change(mod, add, remove, fetch, rec, new_rec,
-                                    'Added ' + ', '.join(f'"{r["option"]}"' for r in got),
-                                    [f'➕ "{r["option"]}" ({r["group"]})' for r in got], len(old_map))
+            self.apply_patch_change(mod, add, rem, fetch, rec, new_rec,
+                                    ('Removed ' if remove else 'Added ') + ', '.join(f'"{r["option"]}"' for r in got),
+                                    [f'{"➖" if remove else "➕"} "{r["option"]}" ({r["group"]})' for r in got],
+                                    len(old_map))
         finally:
             if tmp.get('dir'):
                 shutil.rmtree(tmp['dir'], ignore_errors=True)
@@ -1067,14 +1088,14 @@ class PatchWatch(mobase.IPluginTool):
         return True
 
     @staticmethod
-    def _ask_patch(parent, msg):
+    def _ask_patch(parent, msg, title='Install needed patches'):
         """Yes / Open in installer / No -> 'yes' | 'open' | 'no'."""
         box = QMessageBox(parent)
         box.setIcon(QMessageBox.Icon.Question)
-        box.setWindowTitle('Install needed patches')
+        box.setWindowTitle(title)
         box.setText(msg)
         yes = box.addButton(QMessageBox.StandardButton.Yes)
-        yes.setToolTip('Add just these files to the mod now (no reinstall)')
+        yes.setToolTip('Change just these files in the mod now (no reinstall)')
         op = box.addButton('Open in installer', QMessageBox.ButtonRole.ActionRole)
         op.setToolTip('Open the mod\'s installer on the page with this patch, to look or change more first.\n'
                       'Finish there with Install → Swap to put in just the change.')
@@ -1878,6 +1899,10 @@ class PatchWatchDialog(QDialog):
         self.f_patch.setToolTip('Add only the needed patches to this mod: no reinstall, no Merge/Replace question.\n'
                                 'Anything it overwrites is backed up, and Revert change undoes it.')
         self.f_patch.clicked.connect(lambda: self._sel(self.fmods) and self.p.install_needed(self._sel(self.fmods)))
+        self.f_unpatch = QPushButton('Remove unneeded patches')
+        self.f_unpatch.setToolTip('Take out only the patches tagged "Not needed" (their mod isn\'t active): no '
+                                  'reinstall.\nRemoved files are backed up, and Revert change puts them back.')
+        self.f_unpatch.clicked.connect(lambda: self._sel(self.fmods) and self.p.remove_unneeded(self._sel(self.fmods)))
         self.f_revert = QPushButton('Revert change')
         self.f_revert.setToolTip('Undo the selected change below: puts the mod\'s files and choices back as they were')
         self.f_revert.clicked.connect(self._revert_selected)
@@ -1890,7 +1915,7 @@ class PatchWatchDialog(QDialog):
         self.f_cfg = QPushButton('Config files')
         self.f_cfg.setToolTip('Show this mod\'s config files in the Config files tab.')
         self.f_cfg.clicked.connect(lambda: self._sel(self.fmods) and self.show_configs_for(self._sel(self.fmods)))
-        fl.addLayout(self._bar(self.f_note, self.f_patch, self.f_revert, self.f_reinstall, self.f_skip, self.f_cfg))
+        fl.addLayout(self._bar(self.f_note, self.f_patch, self.f_unpatch, self.f_revert, self.f_reinstall, self.f_skip, self.f_cfg))
         self.tabs.addTab(fw, 'FOMODs')
 
         # ---- All patch options ---------------------------------------------------
@@ -2587,6 +2612,8 @@ class PatchWatchDialog(QDialog):
         mod = self._sel(self.fmods)
         need = bool(mod) and any(r['installer'] == mod and r['status'] == engine.STATUS_TODO for r in self.p._rows)
         self.f_patch.setEnabled(need)
+        self.f_unpatch.setEnabled(bool(mod) and any(r['installer'] == mod and r['status'] == engine.STATUS_UNNEEDED
+                                                    for r in self.p._rows))
         _m, c = self._sel_change()
         self.f_revert.setEnabled(bool(c) and c.get('kind') == 'patch' and not c.get('reverted'))
         self.f_reinstall.setEnabled(bool(mod))

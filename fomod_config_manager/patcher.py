@@ -76,6 +76,22 @@ def with_options(rec, rows):
     return new
 
 
+def without_options(rec, rows):
+    """A copy of the choice record with the given rows unpicked."""
+    new = copy.deepcopy(rec or {'v': 1, 'steps': []})
+    for r in rows:
+        for st in new.get('steps') or []:
+            if st.get('name', '').lower() != (r.get('step') or '').lower():
+                continue
+            for g in st.get('groups') or []:
+                if g.get('name', '').lower() == r['group'].lower():
+                    g['selected'] = [x for x in g.get('selected', []) if x.lower() != r['option'].lower()]
+                    g.pop('unsure', None)
+    new['source'] = 'installer'
+    new['date'] = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    return new
+
+
 def picked_in(session, rows):
     """Which of the rows the session really selected (an option can be hidden or not usable)."""
     out = []
