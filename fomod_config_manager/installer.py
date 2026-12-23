@@ -62,8 +62,8 @@ TAGS = {
     'notpatch': ('Not a patch', 'plain', 'Not a patch for another mod.'),
 }
 TAG_ORDER = list(TAGS)
-FAMILY = {'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it'),
-          'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
+FAMILY = {'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
+          'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it'),
           'done': ('patches sorted', 'Patches for mods you have are all ticked (or covered / required)'),
           'look': ('looks', 'Choices about how things look'),
           'option': ('your choice', 'Settings, versions, extras, add-ons and other choices that are up to you'),
@@ -391,6 +391,11 @@ class InstallerDialog(QDialog):
         x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
                      'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.')
         legl.addWidget(x)
+        if not ctx.get('preview'):
+            hint = QLabel('<span style="color:#9a9a9a">│ Right-click a tag to change it</span>')
+            hint.setToolTip('Right-click any option or its tag and pick what it should be. Your change is '
+                            'remembered, and the summary page lets you report all your changes on GitHub in one go.')
+            legl.addWidget(hint)
         sl.addWidget(legw)
         lay.addLayout(sl)
         self._dot_timer = QTimer(self)
