@@ -91,6 +91,15 @@ It never downloads anything for you. Without LOOT it still works, but knows fewe
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
+See the [picture guide](#fomods-tab) under **FOMODs tab**.
+
+### FOMODs tab
+Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
+
+![FOMODs tab](docs/images/fomods-tab.png)
+
+This is also where you can make your own FOMOD: right-click a mod and pick **Make a FOMOD from this mod**.
+
 <a href="docs/images/make-a-fomod.png"><img src="docs/images/guide-make-a-fomod.png" alt="Picture guide: make your own FOMOD"></a>
 
 <details>
@@ -99,11 +108,6 @@ Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like th
 ![Making a FOMOD, step by step](docs/images/make-a-fomod.png)
 
 </details>
-
-### FOMODs tab
-Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
-
-![FOMODs tab](docs/images/fomods-tab.png)
 
 ### All patch options
 Every patch option inside every FOMOD you own, grouped by the mod it patches or by installer. Search for a mod and see every installer that has a patch for it, with the requirements it meets and misses.
