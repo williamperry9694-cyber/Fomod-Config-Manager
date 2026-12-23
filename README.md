@@ -32,6 +32,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **A summary page before Install**, including what changed since last time.
 - **Use MO2's normal installer** hands any mod back to MO2's own installer.
 
+![Summary page: what changed since last time](docs/images/installer-summary.png)
+
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
@@ -88,6 +90,12 @@ Every file and folder the plugin reads or writes, with when and why, plus a full
 
 ### Patch-only changes, with undo
 Adding a patch to a mod you already have no longer needs a reinstall: **Install needed patches** in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's *Merge / Replace* question is replaced by the plugin's own **Swap / Merge / Rename**. **Swap** writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and **Revert change** puts the mod back exactly as it was.
+
+![Install needed patches](docs/images/install-needed-patches.png)
+
+![Open in installer: straight to the patch](docs/images/open-in-installer.png)
+
+![Swap / Merge / Rename](docs/images/swap-merge-rename.png)
 
 ### Paths: every folder in one place
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
