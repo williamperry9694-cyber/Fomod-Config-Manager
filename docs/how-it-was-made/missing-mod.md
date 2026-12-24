@@ -91,11 +91,12 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A missing plugin gets a mod name and a link | "Needs Cloaks.esp" doesn't tell you what to install |
+| Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
 
 <!-- /timeline -->
 

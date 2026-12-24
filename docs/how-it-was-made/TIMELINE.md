@@ -6,7 +6,7 @@ Every build of Fomod & Config Manager, from the first script to now. Times are P
 
 **Navigator:** [Before the plugin: a script](#before-the-plugin-a-script) · [1.0: Patch Watch](#10-patch-watch) · [1.1: more than patches](#11-more-than-patches) · [2.0: its own installer](#20-its-own-installer) · [2.1: getting the tags right](#21-getting-the-tags-right) · [2.2: your edits, and Mod Organizer's own window](#22-your-edits-and-mod-organizers-own-window) · [Next version](#next-version)
 
-**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
+**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
 
 ## How to read this
 
@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 4 · 🔵 Better: 2 · 🟠 Fix: 2
+🟢 New: 5 · 🔵 Better: 2 · 🟠 Fix: 3
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -191,6 +191,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;23,&nbsp;21:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Badges, filter and the F button](badges.md) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
 | Dec&nbsp;23,&nbsp;22:06 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
 | Dec&nbsp;23,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
+| Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back | LOOT sorts well, but you have to remember it, and going back was up to you |
+| Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Missing a mod? It tells you which one](missing-mod.md) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
 
 [↑ Navigator](#timeline)
 
