@@ -1,4 +1,4 @@
-"""The "In the code" table on each feature's page. It's made from the notes in the code:
+"""The dropdowns with code on each feature's page. They're made from the notes in the code:
 
     # NOTE: what happens here, in a sentence or two
     # More: docs/how-it-was-made/<page>.md#<section>
@@ -66,22 +66,23 @@ def online():
     return out
 
 
-def block(page, headings, slug, all_notes, there):
-    """The table for one page. headings: the page's sections, in order."""
+def put_in(page, text, slug, all_notes, there):
+    """The page with a dropdown at the end of each section that has code. It holds only the code of that section."""
     mine = [n for n in all_notes if n[0] == page]
-    known = {slug(h): h for h in headings}
-    lost = [n for n in mine if n[1] not in known]
-    assert not lost, f'{page}: no such section: {lost}'
-    out = [CA, '', '## In the code', '', 'The parts that do the work. The links open the exact lines on GitHub. '
-           + ('The same notes are in the code, above each part.' if there['notes'] else 'From the next update on, the same notes are in the code too, above each part.'), '',
-           '| Section | Code | What happens there |', '|---|---|---|']
-    last = None
-    for s in known:
-        for _p, sec, f, name, text in mine:
-            if sec != s:
-                continue
+    parts = re.split(r'(?m)^(?=## )', text)
+    seen = set()
+    for i, part in enumerate(parts):
+        m = re.match(r'## (.+)', part)
+        rows = [n for n in mine if m and n[1] == slug(m[1])]
+        if not rows:
+            continue
+        seen.add(rows[0][1])
+        out = [CA, '<details><summary>The code for this part</summary>', '', '| Code | What happens there |', '|---|---|']
+        for _p, _s, f, name, note in rows:
             got = there.get(f, {}).get(name)
             code = f'[`{name}`]({BLOB}{f}#L{got[0]}-L{got[1]})' if got else f'`{name}` <sub>not&nbsp;out&nbsp;yet</sub>'
-            out.append(f'| {f"[{known[s]}](#{s})" if s != last else ""} | {code}<br><sub>{f}</sub> | {text} |')
-            last = s
-    return '\n'.join(out + ['', CB, '', ''])
+            out.append(f'| {code}<br><sub>{f}</sub> | {note} |')
+        parts[i] = part.rstrip('\n') + '\n\n' + '\n'.join(out + ['', '</details>', CB]) + '\n\n'
+    lost = [n for n in mine if n[1] not in seen]
+    assert not lost, f'{page}: no such section: {lost}'
+    return ''.join(parts)

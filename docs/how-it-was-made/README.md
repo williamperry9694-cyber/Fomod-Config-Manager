@@ -2,7 +2,7 @@
 
 One page per feature: where the idea came from, how it works, what went wrong first, and what it can't do. They're written for people who use the plugin, so you don't need to know any code.
 
-**Curious about the code?** Each page has an **In the code** table: which part does what, in a sentence, with a link to the exact lines.
+**Curious about the code?** Open **The code for this part** under a section: it shows which part of the code does that, in a sentence, with a link to the exact lines.
 
 The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer. **Mock-ups** are drawn to show a step you can't see, or how something looked before it was fixed. They're marked "Mock-up", and the text under each one says what in it is made up.
 

@@ -199,10 +199,7 @@ def navigator(i, headings):
     out = [A, '', f'| ← [{p[1]}]({fix(p[0])}) | [All features]({fix("README")}) · [Main timeline]({fix("TIMELINE")}) | [{n[1]}]({fix(n[0])}) → |', '|:---|:---:|---:|', '']
     if headings:
         out += ['**On this page:** ' + ' · '.join(f'[{h}](#{slug(h)})' for h in headings), '']
-    out += ['<details><summary>Go to another feature</summary>', '']
-    for g in dict.fromkeys(f[2] for f in FEATURES):
-        out.append(f'- **{g}:** ' + ' · '.join(f'**{f[1]}** (you are here)' if f is FEATURES[i] else f'[{f[1]}]({fix(f[0])})' for f in FEATURES if f[2] == g))
-    return '\n'.join(out + ['', '</details>', '', B])
+    return '\n'.join(out + [B])
 
 
 def cut(s, a, b):
@@ -224,9 +221,9 @@ def page(i):
                        table(rows).replace('{tl}', tl), '', TB, '', ''])
     # before "What isn't certain" (or "Check it yourself"), so the page ends with how sure it is
     m = re.search(r"(?m)^## (?:What isn't certain|Check it yourself)$", s)
-    if NOTES:
-        block = code_links.block(os.path.basename(key), re.findall(r'(?m)^## (.+)$', s), slug, NOTES, THERE) + block
     s = s[:m.start()] + block + s[m.start():]
+    if NOTES:
+        s = code_links.put_in(os.path.basename(key), s, slug, NOTES, THERE)
     heads = re.findall(r'(?m)^## (.+)$', s)
     t = re.search(r'(?m)^# .+\n+', s)
     s = s[:t.end()] + navigator(i, heads) + '\n\n' + s[t.end():]
