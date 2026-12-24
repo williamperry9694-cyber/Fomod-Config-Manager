@@ -85,10 +85,10 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Watching](#watching) | `PatchWatchDialog.load_scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>__init__.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
+| [Watching](#watching) | `PatchWatchDialog.load_scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
 | [What counts as a problem](#what-counts-as-a-problem) | `read_rules` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. |
 |  | `check` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. |
-| [Letting LOOT sort](#letting-loot-sort) | `PatchWatchDialog._load_sort` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>__init__.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
+| [Letting LOOT sort](#letting-loot-sort) | `PatchWatchDialog._load_sort` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
 |  | `find_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
 |  | `run_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
 | [What really moved](#what-really-moved) | `moves` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
@@ -120,5 +120,11 @@ One change so far. A time with a link opens the code of that build on GitHub. Bu
 **What to expect:** A red status is worth fixing before you play. After sorting, a list of what moved, and a way back.
 
 ---
+
+<!-- code parts -->
+
+**Code:** the parts in `__init__.py` and `loadorder.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

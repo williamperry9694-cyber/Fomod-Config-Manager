@@ -105,6 +105,189 @@ One change so far. A time with a link opens the code of that build on GitHub.
 
 ---
 
-Code: [`creator.py`](../../fomod_config_manager/creator.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>creator.py</code> (6 parts)</summary>
+
+**`layout`**: Gives every option its own numbered folder in the zip. [Lines 52 to 64](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L52-L64)
+
+```python
+def layout(proj):
+    """Where every file goes inside the archive: [(archive path, mod-relative file)], plus folder of each option."""
+    out, folders = [], {}
+    for rel in proj['required']:
+        out.append((f'00 Always installed/{_dest(rel)}', rel))
+    for pi, pg in enumerate(proj['pages']):
+        for gi, g in enumerate(pg['groups']):
+            for oi, o in enumerate(g['options']):
+                folder = f'{pi + 1:02d} {safe(pg["name"], 30)}/{gi + 1:02d} {safe(g["name"], 30)}/{oi + 1:02d} {safe(o["name"], 40)}'
+                folders[(pi, gi, oi)] = folder
+                for rel in o['files']:
+                    out.append((f'{folder}/{_dest(rel)}', rel))
+    return out, folders
+```
+
+**`module_xml`**: Turns your project into a standard installer script, the same kind other mods have. [Lines 71 to 122](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L71-L122)
+
+```python
+def module_xml(proj):
+    _, folders = layout(proj)
+    L = ['<?xml version="1.0" encoding="UTF-8"?>',
+         '<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+         'xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">',
+         f'  <moduleName>{_x(proj["name"])}</moduleName>']
+    if proj.get('image'):
+        L.append(f'  <moduleImage path={_qa(image_name(proj["image"]).replace("/", chr(92)))} />')
+    if proj['required']:
+        L += ['  <requiredInstallFiles>', '    <folder source="00 Always installed" destination="" />',
+              '  </requiredInstallFiles>']
+    pages = [pg for pg in proj['pages'] if any(g['options'] for g in pg['groups'])]
+    if pages:
+        L.append('  <installSteps order="Explicit">')
+        for pi, pg in enumerate(proj['pages']):
+            if pg not in pages:
+                continue
+            L.append(f'    <installStep name={_qa(pg["name"])}>')
+            L.append('      <optionalFileGroups order="Explicit">')
+            for gi, g in enumerate(pg['groups']):
+                if not g['options']:
+                    continue
+                L.append(f'        <group name={_qa(g["name"])} type={_qa(g["type"])}>')
+                L.append('          <plugins order="Explicit">')
+                for oi, o in enumerate(g['options']):
+                    L.append(f'            <plugin name={_qa(o["name"])}>')
+                    L.append(f'              <description>{_x(o.get("desc", ""))}</description>')
+                    if o.get('image'):
+                        L.append(f'              <image path={_qa(image_name(o["image"]).replace("/", chr(92)))} />')
+                    if o['files']:
+                        src = folders[(pi, gi, oi)].replace('/', '\\')
+                        L += ['              <files>', f'                <folder source={_qa(src)} destination="" priority="0" />',
+                              '              </files>']
+                    L.append('              <typeDescriptor>')
+                    needs = o.get('needs') or []
+                    if needs:
+                        L += ['                <dependencyType>',
+                              f'                  <defaultType name="{"NotUsable" if o.get("strict", True) else "Optional"}" />',
+                              '                  <patterns>', '                    <pattern>',
+                              '                      <dependencies operator="And">']
+                        L += [f'                        <fileDependency file={_qa(n)} state="Active" />' for n in needs]
+                        L += ['                      </dependencies>',
+                              f'                      <type name="{o.get("default", "Optional") if o.get("default") != "Optional" else "Recommended"}" />',
+                              '                    </pattern>', '                  </patterns>', '                </dependencyType>']
+                    else:
+                        L.append(f'                <type name="{o.get("default", "Optional")}" />')
+                    L += ['              </typeDescriptor>', '            </plugin>']
+                L += ['          </plugins>', '        </group>']
+            L += ['      </optionalFileGroups>', '    </installStep>']
+        L.append('  </installSteps>')
+    L.append('</config>')
+    return '\n'.join(L) + '\n'
+```
+
+**`problems`**: Looks for mistakes before packing, like an option that installs nothing. [Lines 132 to 156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L132-L156)
+
+```python
+def problems(proj):
+    out = []
+    for pg in proj['pages']:
+        for g in pg['groups']:
+            if g['type'] in ('SelectExactlyOne', 'SelectAtLeastOne') and g['options'] and \
+                    not any(o.get('default') in ('Recommended', 'Required') for o in g['options']) and \
+                    not any(o.get('needs') for o in g['options']):
+                pass                                        # fine: the installer ticks the first one
+            for o in g['options']:
+                if not o['files'] and g['type'] != 'SelectAll':
+                    out.append(f'"{pg["name"]} → {g["name"]} → {o["name"]}" installs no files')
+            names = [o['name'].lower() for o in g['options']]
+            if len(names) != len(set(names)):
+                out.append(f'"{pg["name"]} → {g["name"]}" has two options with the same name')
+    boxes = [proj['required']] + [o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']]
+    for box in boxes:
+        tops = {}
+        for f in box:
+            tops.setdefault(_dest(f).lower(), []).append(f)
+        for k, fs in tops.items():
+            if len(fs) > 1 and k.endswith(('.esp', '.esm', '.esl')):
+                out.append(f'{", ".join(fs)} would all install as {_dest(fs[0])} at the top of the mod')
+    if not proj['required'] and not any(o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']):
+        out.append('Nothing is installed: add files to "Always installed" or to an option')
+    return out
+```
+
+**`pack`**: Writes the zip from copies. Your installed mod isn't changed. [Lines 159 to 179](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L159-L179)
+
+```python
+def pack(proj, mod_dir, out_path):
+    """Write the archive. Returns the number of files."""
+    files, _ = layout(proj)
+    tmp = out_path + '.part'
+    n = 0
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        z.writestr('fomod/ModuleConfig.xml', module_xml(proj))
+        z.writestr('fomod/info.xml', info_xml(proj))
+        imgs = {proj.get('image')} | {o.get('image') for pg in proj['pages'] for g in pg['groups'] for o in g['options']}
+        for img in sorted(i for i in imgs if i):
+            src = img if os.path.isabs(img) else os.path.join(mod_dir, *img.split('/'))
+            if os.path.isfile(src):
+                z.write(src, image_name(img))
+        for arc, rel in files:
+            src = os.path.join(mod_dir, *rel.split('/'))
+            if os.path.isfile(src):
+                z.write(src, arc)
+                n += 1
+    os.replace(tmp, out_path)
+    engine.act('write', out_path, f'Packed a FOMOD ({n} files)')
+    return n
+```
+
+**`CreatorDialog.nexus_info`**: Where the mod came from. If that's Nexus, the editor reminds you about permission. [Lines 264 to 270](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L264-L270)
+
+```python
+def nexus_info(self):
+    g = engine.read_meta(self.mod_dir).get('general', {})
+    try:
+        mid = int(str(g.get('modid', '0')).strip().strip('"') or 0)
+    except ValueError:
+        mid = 0
+    return mid, (g.get('url') or '').strip().strip('"')
+```
+
+**`CreatorDialog.preview`**: Opens your project in the real installer, so you see exactly what players get. [Lines 996 to 1020](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L996-L1020)
+
+```python
+def preview(self):
+    from .installer import InstallerDialog, make_env
+    try:
+        module = fm.parse(module_xml(self.proj).encode('utf-8'))
+    except ValueError as e:
+        self._failed = ('Preview failed', str(e))
+        QMessageBox.warning(self, 'Preview', str(e))
+        return
+    self._failed = None
+    names, imgs = self._archive_names()
+    session = fm.Session(module, make_env(self.org))
+    pl = self.org.pluginList()
+
+    def origin(d):
+        try:
+            return pl.origin(d.strip())
+        except Exception:
+            return ''
+    ctx = {'origin': origin, 'name': self.proj['name'], 'names': names, 'prefix': '', 'images': imgs,
+           'baseline': {}, 'ignored': lambda o, g: False, 'conflicts': lambda targets: [], 'reinstall': False,
+           'prev_source': '', 'auto': [], 'known_deps': {}, 'preview': True}
+    dlg = InstallerDialog(self, module, session, {'version': self.proj.get('version'),
+                                                  'author': self.proj.get('author')}, ctx)
+    dlg.setWindowTitle('Preview — ' + dlg.windowTitle())
+    dlg.exec()
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

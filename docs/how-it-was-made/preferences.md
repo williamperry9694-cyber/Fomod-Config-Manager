@@ -71,14 +71,14 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 | [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
 |  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1131-L1213)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
 |  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1678-L1699)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
-| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>__init__.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
+| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
 |  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
 |  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
 |  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
 | [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L102-L115)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
 |  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L119-L125)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
-| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>__init__.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
-|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>__init__.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
+| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
+|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
 
 <!-- /code -->
 
@@ -109,6 +109,436 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (3 parts)</summary>
+
+**`ConflictsDialog.make_mine_win`**: Moves your mod below the other one in MO2's list, so you can see and undo it there. [Lines 5842 to 5877](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)
+
+```python
+def make_mine_win(self):
+    w, mine = self._winner(), self._copy_of(self.mod)
+    if not (w and mine) or w['mod'] == self.mod:
+        return
+    ml = self.p._org.modList()
+    try:
+        cur, target = ml.priority(self.mod), ml.priority(w['mod'])
+    except Exception:
+        cur, target = mine['prio'], w['prio']
+    f = self.sc.real_case(self.mod, self._cur()['file'])
+    others = [c['mod'] for c in self._copies() if not c['hidden'] and c['prio'] > mine['prio']
+              and c['mod'] != w['mod']]
+    r = QMessageBox.question(
+        self, 'Make mine win',
+        f'Move "{self.mod}" from priority {cur} to {target}, just after "{w["mod"]}".\n\n'
+        f'Then your copy of {f} loads. The mods in between move up one place.\n'
+        + (f'\nOther mods with this file between them: {", ".join(others)}' if others else '')
+        + '\n\nThis can change which copy wins for other files too. Move it?',
+        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+    if r != QMessageBox.StandardButton.Yes:
+        return
+    try:
+        ok = ml.setPriority(self.mod, target)
+    except Exception as e:
+        ok, err = False, str(e)
+    else:
+        err = ''
+    if ok is False:
+        QMessageBox.warning(self, 'Make mine win', f'MO2 didn\'t move the mod. {err}')
+        return
+    engine.act('write', os.path.join(self.p._org.profilePath(), 'modlist.txt'),
+               f'Moved {self.mod} from priority {cur} to {target} (after {w["mod"]})')
+    self.p._history.add('Made a preference win a file conflict',
+                        [f'{self.mod}: priority {cur} → {target}, now loads after {w["mod"]}',
+                         f'File: {f}', f'To undo: move {self.mod} back to priority {cur}'])
+    self._rescan_then_fill((self._cur()['file'], self.mod))
+```
+
+**`ConflictsDialog.toggle_hide`**: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. [Lines 5888 to 5920](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)
+
+```python
+def toggle_hide(self):
+    d = self._cur()
+    if not d or not d.get('copy') or d['copy']['mod'] == self.mod:
+        return
+    c = d['copy']
+    src = c['path']
+    dst = src[:-len('.mohidden')] if c['hidden'] else src + '.mohidden'
+    verb = 'Unhide' if c['hidden'] else 'Hide'
+    if os.path.exists(dst):
+        QMessageBox.warning(self, verb, f'Can\'t {verb.lower()}: this already exists:\n{dst}')
+        return
+    if not c['hidden']:
+        r = QMessageBox.question(self, 'Hide this copy',
+                                 f'Hide {c["mod"]}\'s copy of\n{d["file"]}\n\nIt is renamed to .mohidden, the way '
+                                 'MO2\'s own "Hide" does, so the game doesn\'t see it. Unhide puts it back.',
+                                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if r != QMessageBox.StandardButton.Yes:
+            return
+    try:
+        os.rename(src, dst)
+    except OSError as e:
+        QMessageBox.warning(self, verb, f'Couldn\'t {verb.lower()} it:\n{e}')
+        return
+    engine.act('rename', src, f'{verb} → {os.path.basename(dst)}')
+    self.p._history.add(f'{verb} a conflicting file', [f'{c["mod"]}: {c["real"]} → {os.path.basename(dst)}',
+                                                       f'(for {self.mod}: {self.g["group"]})'])
+    self.p._scanner.forget(c['mod'])
+    try:
+        self.p._org.refresh(True)
+    except Exception:
+        pass
+    self.fill(keep=(d['file'], c['mod']))
+    self._rescan_then_fill((d['file'], c['mod']))
+```
+
+**`ConflictsDialog.toggle_expected`**: For replacements you're fine with: they stop showing up as a problem. [Lines 5922 to 5930](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)
+
+```python
+def toggle_expected(self):
+    d = self._cur()
+    if not d:
+        return
+    on = not self.sc.is_flagged(self.mod, d['file'])
+    self.sc.flag_expected(self.mod, d['file'], on)
+    self.p._history.add('Marked a replaced file as expected' if on else 'Flagging a replaced file again',
+                        [f'{self.mod}: {self.sc.real_case(self.mod, d["file"])}'])
+    self.fill(keep=(d['file'], (d.get('copy') or {}).get('mod')))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>engine.py</code> (8 parts)</summary>
+
+**`GENERATED`**: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. [Lines 98 to 99](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)
+
+```python
+GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|parallaxgen|synthesis|xlodgen|'
+                       r'overwrite', re.I)
+```
+
+**`used_by`**: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. [Lines 102 to 115](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L102-L115)
+
+```python
+def used_by(choices):
+    """What reads these files: BodySlide, CBPC/SMP physics, a skeleton or animations (else None)."""
+    fs = [f for c in choices for f in c.get('files', [])]
+    if any(f.startswith('calientetools/bodyslide/') for f in fs):
+        return 'BodySlide'
+    if any(('cbpc' in f or 'cbpconfig' in f.split('/')[-1]) and f.endswith(('.txt', '.ini')) for f in fs):
+        return 'CBPC physics'
+    if any(f.endswith('.xml') and (f.startswith('meshes/') or 'hdt' in f or 'smp' in f) for f in fs):
+        return 'SMP physics'
+    if any(f.split('/')[-1].startswith('skeleton') and f.endswith(('.hkx', '.nif')) for f in fs):
+        return 'Skeleton'
+    if any('/animations/' in f and f.endswith('.hkx') for f in fs):
+        return 'Animations'
+    return None
+```
+
+**`FRAMEWORKS`**: How a tool is recognized: by a file that only that tool has. [Lines 119 to 125](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L119-L125)
+
+```python
+FRAMEWORKS = {
+    'SMP physics': ('skse/plugins/hdtsmp64.dll',),
+    'CBPC physics': ('skse/plugins/cbp.dll',),
+    'BodySlide': ('calientetools/bodyslide/bodyslide x64.exe', 'calientetools/bodyslide/bodyslide.exe'),
+    'Animations': ('skse/plugins/openanimationreplacer.dll', 'nemesis_engine/', 'tools/generatefnis_for_users/',
+                   'pandora_engine/', 'pandora behaviour engine+.exe', 'pandora behaviour engine.exe'),
+}
+```
+
+**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1041 to 1104](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)
+
+<details><summary>Show all 64 lines</summary>
+
+```python
+def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
+    """Work out which options an already-installed mod was installed with, from its files.
+    Returns (record dict, number of groups we couldn't decide)."""
+    try:
+        from . import fomod as fm
+    except ImportError:
+        import fomod as fm
+    m = fm.parse(raw_xml)
+    prefix = ''
+    for n in names:
+        nn = norm(n)
+        if nn.endswith('fomod/moduleconfig.xml'):
+            prefix = n.replace('\\', '/')[:len(n) - len('fomod/moduleconfig.xml')]
+            break
+    have = set(mod_files)
+
+    def present(ops):
+        exp = fm.expand(ops, names, prefix)
+        tg = [k for k in exp if not k.startswith('fomod/')]
+        if not tg:
+            return None, 0
+        hit = sum(1 for k in tg if k in have or (k.endswith('_kid.ini') and
+                                               'keyworditemdistributor/' + k.split('/')[-1] in have))
+        return hit == len(tg) or (len(tg) > 10 and hit >= 0.9 * len(tg)), len(tg)
+
+    # flags that conditional installs prove were set (their files are present)
+    evidence = set()
+    for dep, ops in m.conditional:
+        ok, n = present(ops)
+        if ok:
+            for it in dep.items:
+                if isinstance(it, tuple) and it[0] == 'flag':
+                    evidence.add((it[1], it[2]))
+    steps, unsure = [], 0
+    for st in m.steps:
+        groups = []
+        for g in st.groups:
+            scores = []
+            for p in g.plugins:
+                ok, n = present(p.files)
+                if ok is None:      # no files: judge by flags it sets
+                    fl = set(p.flags.items())
+                    ok = bool(fl) and fl <= evidence
+                    n = len(fl) if ok else 0
+                scores.append((p.name, bool(ok), n))
+            if g.type == 'SelectAll':
+                picked = [p.name for p in g.plugins]
+            else:
+                picked = [nm for nm, ok, n in scores if ok]
+                if g.type in ('SelectExactlyOne', 'SelectAtMostOne') and len(picked) > 1:
+                    best = max(n for nm, ok, n in scores if ok)
+                    top = [nm for nm, ok, n in scores if ok and n == best]
+                    if len(top) == 1:
+                        picked = top
+                    else:
+                        picked, unsure = None, unsure + 1
+            if picked is None:
+                groups.append({'name': g.name, 'selected': [], 'unsure': True})
+            else:
+                groups.append({'name': g.name, 'selected': picked})
+        steps.append({'name': st.name, 'groups': groups})
+    import datetime
+    return ({'v': 1, 'source': 'scanned', 'date': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+             'steps': steps, 'flags': {}}, unsure)
+```
+
+</details>
+
+**`resolve_unsure`**: Two options with the same file names: unpack a few files that differ, and compare them with yours. [Lines 1131 to 1213](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1131-L1213)
+
+<details><summary>Show all 83 lines</summary>
+
+```python
+def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
+    """Settle "can't tell" pick-one groups by comparing the *contents* of the installed files with each
+    option's files in the download (options that install the same file names with different contents,
+    like XPMSSE's animation choices). Returns (new record, decided, identical, still_unsure)."""
+    import copy as _copy
+    from . import fomod as _fm
+    rec = _copy.deepcopy(rec)
+    m = _fm.parse(xml.encode('utf-8') if isinstance(xml, str) else xml)
+    names = [n.replace('\\', '/') for n in names]
+    prefix = fomod_prefix(names)
+    have = {}
+    for r, ds, fs in os.walk(mod_dir):
+        for x in fs:
+            full = os.path.join(r, x)
+            have[norm(os.path.relpath(full, mod_dir))] = full
+    jobs = []                                  # (record group, [(option, {target: source})], targets)
+    for st in rec.get('steps', []):
+        mst = next((x for x in m.steps if x.name.lower() == (st.get('name') or '').lower()), None)
+        for g in st.get('groups', []):
+            if not g.get('unsure') or mst is None:
+                continue
+            mg = next((x for x in mst.groups if x.name.lower() == (g.get('name') or '').lower()), None)
+            if mg is None:
+                continue
+            cands = []
+            for p in mg.plugins:
+                exp = _fm.expand(p.files, names, prefix)
+                if not exp:
+                    continue
+                present = {t: src for t, (src, tgt) in exp.items() if t in have}
+                if len(present) >= max(1, 0.9 * len(exp)):
+                    cands.append((p.name, present))
+            if not cands:
+                continue
+            if len(cands) == 1:
+                jobs.append((g, cands, []))
+                continue
+            common = set.intersection(*[set(c[1]) for c in cands])
+            diff = [t for t in sorted(common) if len({c[1][t] for c in cands}) > 1][:per_group]
+            jobs.append((g, cands, diff))
+    srcs = sorted({c[1][t] for g, cands, diff in jobs for c in cands for t in diff})
+    tmp, got = (None, {})
+    if srcs and archive and os.path.exists(archive):
+        tmp, got = extract_members(archive, srcs, extractors)
+    decided = identical = still = 0
+    try:
+        for g, cands, diff in jobs:
+            if len(cands) == 1:
+                g['selected'], decided = [cands[0][0]], decided + 1
+                g.pop('unsure', None)
+                continue
+            if not diff:                        # every option installs the very same files
+                g['selected'], g['identical'] = [cands[0][0]], [c[0] for c in cands]
+                g.pop('unsure', None)
+                identical += 1
+                continue
+            score, same_bytes = {c[0]: 0 for c in cands}, True
+            for t in diff:
+                mine = _digest(have[t])
+                dig = {c[0]: _digest(got.get(c[1][t], '')) if got.get(c[1][t]) else None for c in cands}
+                if len({v for v in dig.values() if v}) > 1:
+                    same_bytes = False
+                for o, d in dig.items():
+                    if d and d == mine:
+                        score[o] += 1
+            best = max(score.values())
+            top = [o for o, v in score.items() if v == best]
+            if best > 0 and len(top) == 1:
+                g['selected'], decided = top, decided + 1
+                g.pop('unsure', None)
+            elif same_bytes and got:
+                g['selected'], g['identical'] = [cands[0][0]], [c[0] for c in cands]
+                g.pop('unsure', None)
+                identical += 1
+            else:
+                still += 1
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+            io_seen('delete', tmp)
+    if decided or identical:
+        rec['source'] = 'resolved'
+    return rec, decided, identical, still
+```
+
+</details>
+
+**`Scanner._by_size`**: Compares file sizes first. That's quick, because the download's file list already has them. [Lines 1678 to 1699](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1678-L1699)
+
+```python
+def _by_size(self, ctx, mod, cands):
+    """Which candidate's files match the installed files' sizes (only files whose size differs between
+    candidates count). Returns the option name, or None if still undecided."""
+    base = os.path.join(ctx.mods_path, mod)
+    score = {c['option']: 0 for c in cands}
+    targets = set()
+    for c in cands:
+        targets.update((c.get('sizes') or {}).keys())
+    for t in targets:
+        per = {c['option']: (c.get('sizes') or {}).get(t) for c in cands}
+        if len({v for v in per.values() if v is not None}) < 2:
+            continue                         # same size in every option: no information
+        try:
+            have = os.path.getsize(os.path.join(base, *self.real_case(mod, t).split('/')))
+        except OSError:
+            continue
+        for o, v in per.items():
+            if v == have:
+                score[o] += 1
+    top = max(score.values()) if score else 0
+    win = [o for o, v in score.items() if v == top]
+    return win[0] if top > 0 and len(win) == 1 else None
+```
+
+**`Scanner.check_overrides`**: Your pick only counts if the game loads it. This looks for mods later in your list with the same files. [Lines 1701 to 1763](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)
+
+<details><summary>Show all 63 lines</summary>
+
+```python
+def check_overrides(self, ctx=None):
+    """For each picked preference, list later mods (higher priority) that replace its files.
+    Cached until a mod's files change or the mod order changes."""
+    ctx = ctx or self._ctx
+    order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+    key = (tuple(order), self.walk_gen)
+    if getattr(self, '_ov_key', None) == key:
+        owner = self._ov_owner                 # who provides which file: reused until something changes
+    else:
+        owner = {}
+        for i, m in enumerate(order):
+            for f in self._files(ctx.mods_path, m):
+                if '.' in f.split('/')[-1] and not f.startswith('fomod/') and f != 'meta.ini':
+                    owner.setdefault(f, []).append(i)
+        self._ov_key, self._ov_owner = key, owner
+    self._ov_order = order
+    flagged = self.store.cache.get('__expected__', {})
+    pos = {m: i for i, m in enumerate(order)}
+    generated = {i for i, m in enumerate(order) if GENERATED.search(m)}
+    fw = {}
+    for kind, marks in FRAMEWORKS.items():
+        hit = set()
+        for f, idx in owner.items():
+            if any(f == mk or (mk.endswith('/') and f.startswith(mk)) or f.endswith('/' + mk) for mk in marks):
+                hit.update(order[i] for i in idx)
+        fw[kind] = sorted(hit, key=lambda m: pos[m])
+    fw['Skeleton'] = fw['Animations']
+    self.frameworks = fw
+    for mod, groups in self.prefs.items():
+        mine = self._files(ctx.mods_path, mod)
+        for g in groups:
+            over, expected, winners = {}, {}, []
+            for c in g['choices']:
+                if c['option'] not in g['picked']:
+                    continue
+                for f in c['files']:
+                    if f in mine and f in owner:
+                        later = [j for j in owner[f] if j > pos.get(mod, 1 << 30)]
+                        if not later:
+                            continue
+                        w = max(later)                       # highest priority wins
+                        exp = w in generated or f in flagged.get(mod, ())
+                        (expected if exp else over).setdefault(order[w], []).append(f)
+                        if len(winners) < 25:
+                            winners.append({'file': f, 'real': self.real_case(order[w], f), 'mine': mod,
+                                            'mine_real': self.real_case(mod, f), 'winner': order[w],
+                                            'expected': exp})
+            kind = g.get('used_by')
+            users = list(fw.get(kind, [])) if kind else []
+            deps = {d.strip().lower() for c in g['choices'] if c['option'] in g['picked'] for d in c.get('deps', [])}
+            for d in sorted(deps):
+                o = ctx.origin.get(d)
+                who = o if o and o.lower() != 'data' else ('Base game / Creation Club' if is_always_active(d) else None)
+                if who and who not in users:
+                    users.append(who)
+            g['used_mods'] = users
+            g['used_missing'] = bool(kind in FRAMEWORKS and not fw.get(kind))
+            g['all_files'] = sorted({f for c in g['choices'] if c['option'] in g['picked'] for f in c['files']
+                                     if f in mine})
+            g['overridden'] = {m: sorted(set(fs))[:5] for m, fs in over.items()}
+            g['expected'] = {m: sorted(set(fs))[:5] for m, fs in expected.items()}
+            g['winners'] = winners
+    return self.prefs
+```
+
+</details>
+
+**`Scanner.copies`**: Every mod's copy of one file, in your mod order. The last one is what the game loads. [Lines 1765 to 1778](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)
+
+```python
+def copies(self, f, mods_path):
+    """Every enabled mod's copy of file f, lowest priority first: [{mod, real, path, hidden}].
+    The last one that isn't hidden is the one that loads."""
+    order = getattr(self, '_ov_order', None) or []
+    owner = getattr(self, '_ov_owner', None) or {}
+    out = []
+    for key, hidden in ((f, False), (f + '.mohidden', True)):
+        for i in owner.get(key, []):
+            m = order[i]
+            real = self.real_case(m, key)
+            out.append({'mod': m, 'prio': i, 'real': real, 'hidden': hidden,
+                        'path': os.path.join(mods_path, m, *real.split('/'))})
+    out.sort(key=lambda c: (c['prio'], c['hidden']))
+    return out
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

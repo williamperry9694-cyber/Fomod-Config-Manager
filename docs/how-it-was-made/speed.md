@@ -65,10 +65,10 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [In the background](#in-the-background) | [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)<br><sub>__init__.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
-|  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)<br><sub>__init__.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
-|  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)<br><sub>__init__.py</sub> | Shows the results from last time, until the new scan is done. |
-|  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)<br><sub>__init__.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
+| [In the background](#in-the-background) | [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
+|  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)<br><sub>\_\_init\_\_.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
+|  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)<br><sub>\_\_init\_\_.py</sub> | Shows the results from last time, until the new scan is done. |
+|  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)<br><sub>\_\_init\_\_.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1379-L1435)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
 |  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L583-L627)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
@@ -101,6 +101,270 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py) · [`__init__.py`](../../fomod_config_manager/__init__.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (4 parts)</summary>
+
+**`PatchWatch._context`**: Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. [Lines 329 to 337](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)
+
+```python
+def _context(self):
+    ml, pl = self._org.modList(), self._org.pluginList()
+    mods = list(ml.allModsByProfilePriority())
+    enabled = [m for m in mods if ml.state(m) & mobase.ModState.ACTIVE]
+    plugins = list(pl.pluginNames())
+    active = [p for p in plugins if pl.state(p) == mobase.PluginState.ACTIVE]
+    origin = {p: pl.origin(p) for p in plugins}
+    return engine.Context(self._org.basePath(), self._org.modsPath(), self._org.downloadsPath(),
+                          mods, enabled, plugins, active, origin, self._game_version())
+```
+
+**`PatchWatch.run_bg`**: Runs a slow job beside MO2, then hands the result back to the window. [Lines 343 to 365](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)
+
+```python
+def run_bg(self, fn, then):
+    """Run fn() in a background thread; then(result) on the UI thread."""
+    box = {}
+
+    def work():
+        try:
+            box['res'] = fn()
+        except Exception:
+            box['err'] = traceback.format_exc()
+            crashlog.log('Error in the background', box['err'])
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+
+    def poll():
+        if t.is_alive():
+            QTimer.singleShot(250, poll)
+            return
+        if 'err' in box:
+            self._history.add('Fomod & Config Manager error', [box['err'][-800:]])
+            then(None)
+        else:
+            then(box['res'])
+    QTimer.singleShot(250, poll)
+```
+
+**`PatchWatch._load_results`**: Shows the results from last time, until the new scan is done. [Lines 412 to 425](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)
+
+```python
+def _load_results(self):
+    try:
+        with open(self._results_path, encoding='utf-8') as f:
+            d = json.load(f)
+    except Exception:
+        return
+    self._rows = d.get('rows', [])
+    self._problems = [tuple(x) for x in d.get('problems', [])]
+    self._scanner.fomods = d.get('fomods', {})
+    self._scanner.prefs = d.get('prefs', {})
+    self._check_rows = d.get('check_rows', [])
+    self._check_label = d.get('check_label', 'Not run yet')
+    self._results_time = f'{d.get("saved", "?")} (last session)'
+    engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
+```
+
+**`PatchWatch._start_scan`**: The slow part of a scan runs beside MO2, so MO2 doesn't freeze. [Lines 722 to 751](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)
+
+```python
+def _start_scan(self):
+    ctx = self._context()           # MO2 API: read on the UI thread
+    if self._full_next:
+        self._scanner.forget()
+        self._facts.clear()
+    else:
+        for m in self._dirty_mods:
+            self._scanner.forget(m)
+            self._facts.pop(m, None)
+    self._full_next = False
+    self._dirty_mods = set()
+    box = {}
+    want_records = self._need_records
+
+    def work():
+        try:
+            box['res'] = self._scanner.scan(ctx)
+            if want_records:
+                box['recs'] = self._compute_records(ctx)
+                self._scanner.save_if_dirty()
+        except Exception:
+            box['err'] = traceback.format_exc()
+            crashlog.log('Error in the background', box['err'])
+
+    t = threading.Thread(target=work, name='PatchWatchScan', daemon=True)
+    self._scan_thread = t
+    if self._dialog is not None:
+        self._dialog.show_scanning(True)
+    t.start()
+    QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>detect.py</code> (1 part)</summary>
+
+**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 54 to 82](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)
+
+```python
+def list_archive(path, extractors):
+    """{file in the archive: (size, checksum or None)}, or None if it can't be read."""
+    if path.lower().endswith('.zip'):
+        try:
+            with zipfile.ZipFile(path) as z:
+                return {i.filename: (i.file_size, i.CRC) for i in z.infolist() if not i.is_dir()}
+        except Exception:
+            pass
+    for kind, exe in extractors:
+        try:
+            if kind == 'tar':
+                r = engine._run([exe, '-tvf', path])
+                got = {n: (s, None) for n, s in engine._parse_tar_v(r.stdout.decode('utf-8', 'replace')).items()
+                       if not n.endswith('/')}
+            else:
+                r = engine._run([exe, 'l', '-slt', '-ba', '-sccUTF-8', path])
+                got, cur, size = {}, None, 0
+                for line in r.stdout.decode('utf-8', 'replace').splitlines():
+                    if line.startswith('Path = '):
+                        cur, size = line[7:], 0
+                    elif line.startswith('Size = '):
+                        size = int(line[7:] or 0)
+                    elif line.startswith('CRC = ') and cur is not None:
+                        got[cur] = (size, int(line[6:], 16) if line[6:].strip() else None)
+            if r.returncode == 0 and got:
+                return got
+        except Exception:
+            continue
+    return None
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py)
+
+</details>
+
+<details><summary><code>engine.py</code> (2 parts)</summary>
+
+**`extract_members`**: Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. [Lines 583 to 627](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L583-L627)
+
+```python
+def extract_members(path, members, extractors, why='for a patch-only change'):
+    """Unpack the given files from an archive into a new temporary folder.
+    -> (temp folder, {member: local path}). The caller deletes the folder."""
+    members = list(dict.fromkeys(members))
+    tmp = tempfile.mkdtemp(prefix='pw_patch_')
+    out = {}
+    act('write', tmp, f'Temporary: unpacking {len(members)} files from {os.path.basename(path)} {why}')
+    if path.lower().endswith('.zip'):
+        with zipfile.ZipFile(path) as z:
+            real = {n.replace('\\', '/').lower(): n for n in z.namelist()}
+            for m in members:
+                n = real.get(m.replace('\\', '/').lower())
+                if n is None:
+                    continue
+                dst = os.path.join(tmp, *m.replace('\\', '/').split('/'))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with z.open(n) as fi, open(dst, 'wb') as fo:
+                    shutil.copyfileobj(fi, fo)
+                out[m] = dst
+        return tmp, out
+    for kind, exe in extractors:
+        lst = os.path.join(tmp, '_list.txt')
+        with open(lst, 'w', encoding='utf-8') as f:
+            f.write('\n'.join(members))
+        dest = os.path.join(tmp, 'x')
+        os.makedirs(dest, exist_ok=True)
+        try:
+            if kind == '7z':
+                _run([exe, 'x', path, f'-o{dest}', '-y', '-scsUTF-8', f'@{lst}'])
+            else:
+                _run([exe, '-xf', path, '-C', dest, '-T', lst])
+        except Exception:
+            continue
+        idx = {}
+        for r, ds, fs in os.walk(dest):
+            for x in fs:
+                full = os.path.join(r, x)
+                idx[os.path.relpath(full, dest).replace('\\', '/').lower()] = full
+        for m in members:
+            fp = idx.get(m.replace('\\', '/').lower())
+            if fp:
+                out[m] = fp
+        if len(out) == len(members):
+            break
+    return tmp, out
+```
+
+**`Scanner.index_archive`**: Reads a download once and remembers it, until its name or size changes. [Lines 1379 to 1435](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1379-L1435)
+
+```python
+def index_archive(self, path):
+    """Cached installer options for one archive (key = file name + size)."""
+    st = os.stat(path)
+    key = f'{os.path.basename(path)}|{st.st_size}'
+    old = self.store.cache.get(key)
+    big = st.st_size > 1_200_000_000 and not path.lower().endswith('.zip')
+    if old is not None and old.get('v', 1) < CACHE_VERSION and big:
+        old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
+        self._dirty = True
+    if old is not None and old.get('v', 1) < CACHE_VERSION and old.get('xml') and old.get('names') \
+            and ('masters' in old or old.get('v', 1) >= 5):      # v5+ stores masters whenever it read any
+        res = parse_moduleconfig(old['xml'].encode('utf-8'), old['names'], old.get('masters') or {}, None)   # no archive read needed
+        res.pop('want_masters', None)
+        for k_ in ('fomod', 'xml', 'names', 'masters', 'masters_read', 'sizes_note'):
+            if k_ in old:
+                res[k_] = old[k_]
+        sz = {(g.get('step'), g.get('group'), c.get('option')): c.get('sizes')
+              for g in old.get('groups') or [] for c in g.get('choices') or [] if c.get('sizes')}
+        for g in res.get('groups') or []:
+            for c in g.get('choices') or []:
+                c['sizes'] = sz.get((g.get('step'), g.get('group'), c.get('option'))) or c.get('sizes') or {}
+        res['v'] = CACHE_VERSION
+        self.store.cache[key] = res
+        self._dirty = True
+        return res
+    if old is None or (old.get('v', 1) < CACHE_VERSION and not old.get('error')
+                       and old.get('fomod', bool(old.get('module') or old.get('options')))):
+        if old is not None and big:
+            old['v'] = CACHE_VERSION
+            return old
+        raw, err, names, sizes = read_moduleconfig_sized(path, self.extractors)
+        act('read', path, 'Read installer script (ModuleConfig.xml) and file list'
+            + (f' — failed: {err}' if err else ''))
+        if err:
+            res = dict(old, v=CACHE_VERSION) if old else {'error': err}   # keep what we had
+        elif raw is None:
+            res = {'module': '', 'options': [], 'v': CACHE_VERSION}
+        else:
+            res = parse_moduleconfig(raw, names, None, sizes)
+            want = res.pop('want_masters', [])
+            if want and not big:
+                real = {norm(n): n for n in names}
+                got = read_archive_masters(path, [real[w] for w in want if w in real], self.extractors,
+                                           getattr(self, '_sizes', {}).get(path))
+                mm = {norm(k): v for k, v in got.items()}
+                if any(mm.values()):
+                    res = parse_moduleconfig(raw, names, mm, sizes)
+                    res.pop('want_masters', None)
+                    res['masters_read'] = len(mm)
+                    res['masters'] = {k: v for k, v in mm.items() if v}   # later rule changes re-parse cheaply
+            res['fomod'] = True
+            res['v'] = CACHE_VERSION
+            res['xml'] = _decode(raw) or ''
+            res['names'] = [n for n in names if not n.endswith(('/', '\\'))][:20000]
+        self.store.cache[key] = res
+        self._dirty = True
+    return self.store.cache[key]
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

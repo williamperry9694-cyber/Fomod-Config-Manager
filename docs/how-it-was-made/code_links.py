@@ -19,7 +19,7 @@ ONLINE = '57ba6b08fff94ebe7b193ac432b1176f3b8a7630'
 BLOB = f'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/{ONLINE}/{CODE}/'
 CA, CB = '<!-- code -->', '<!-- /code -->'
 PA, PB = '<!-- code parts -->', '<!-- /code parts -->'
-PARTS_ON = {'badges'}      # the pages that show the code itself at the bottom
+LONG = 60                  # a part with more lines than this gets its own dropdown
 
 
 def places(source):
@@ -86,19 +86,17 @@ def block(page, headings, slug, all_notes, there):
                 continue
             got = there.get(f, {}).get(name)
             code = f'[`{name}`]({BLOB}{f}#L{got[0]}-L{got[1]})' if got else f'`{name}` <sub>not&nbsp;out&nbsp;yet</sub>'
-            out.append(f'| {f"[{known[s]}](#{s})" if s != last else ""} | {code}<br><sub>{f}</sub> | {text} |')
+            out.append(f'| {f"[{known[s]}](#{s})" if s != last else ""} | {code}<br><sub>{f.replace('_', chr(92) + '_')}</sub> | {text} |')
             last = s
     return '\n'.join(out + ['', CB, '', ''])
 
 
 def parts(page, s, all_notes, there):
     """The bottom of the page: each code file opens to show the parts of it that belong to this page, as they are online."""
-    if page not in PARTS_ON:
-        return s
     files = {}
     for _p, _s, f, name, text in (n for n in all_notes if n[0] == page):
         files.setdefault(f, []).append((name, text))
-    out = [PA, '', '**Code:** click a file to see the parts of it that make this work. This is the real code of the version that\'s out now.', '']
+    out, waiting = [], []
     for f, mine in files.items():
         shown, later = [], []
         for name, text in mine:
@@ -107,8 +105,16 @@ def parts(page, s, all_notes, there):
                 later.append(f'`{name}`')
                 continue
             code = textwrap.dedent('\n'.join(there['source'][f].split('\n')[got[0] - 1:got[1]]))
-            assert '```' not in code
-            shown.append((got[0], ['', f'**`{name}`**: {text} [Lines {got[0]} to {got[1]}]({BLOB}{f}#L{got[0]}-L{got[1]})', '', '```python', code, '```']))
+            fence = '````' if '```' in code else '```'
+            x = ['', f'**`{name}`**: {text} [Lines {got[0]} to {got[1]}]({BLOB}{f}#L{got[0]}-L{got[1]})', '', fence + 'python', code, fence]
+            n = got[1] - got[0] + 1
+            if n > LONG:
+                x[3:3] = [f'<details><summary>Show all {n} lines</summary>', '']
+                x += ['', '</details>']
+            shown.append((got[0], x))
+        if not shown:
+            waiting.append(f'`{f}`')
+            continue
         n = len(shown)
         out += [f'<details><summary><code>{f}</code> ({n} part{"" if n == 1 else "s"})</summary>']
         for _line, x in sorted(shown):
@@ -116,7 +122,15 @@ def parts(page, s, all_notes, there):
         if later:
             out += ['', 'Not out yet: ' + ', '.join(later) + '. The code shows up here with the next update.']
         out += ['', f'[Open the whole file on GitHub]({BLOB}{f})', '', '</details>', '']
-    new = '\n'.join(out + [PB])
+    if not files:
+        return s
+    if out:
+        out[:0] = ['**Code:** click a file to see the parts of it that make this work. This is the real code of the version that\'s out now.', '']
+    if waiting:
+        out += [('The parts in ' if out else '**Code:** the parts in ') + ' and '.join(waiting) + " aren't out yet. They show up here with the next update.", '']
+    new = '\n'.join([PA, ''] + out + [PB])
     s, n = re.subn(r'(?m)^Code: .*$|' + re.escape(PA) + r'(?s:.*?)' + re.escape(PB), lambda _m: new, s)
+    if not n:                                           # a page without a "Code:" line: right above the links at its end
+        s, n = re.subn(r'(?m)^(?:---\n\n)?(\[← .+\n*)\Z', lambda m: '---\n\n' + new + '\n\n' + m[1], s)
     assert n == 1, (page, n)
     return s
