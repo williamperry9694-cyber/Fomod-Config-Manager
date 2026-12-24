@@ -55,17 +55,24 @@ STATUS_STYLE[engine.STATUS_UNNEEDED] = ('○ Not needed', '#8e6bbf', '#ffffff',
                                        '(reinstall).')
 STATUS_STYLE[engine.STATUS_SETTING] = ('Setting', '#26a69a', '#ffffff',
                                       'Turns a feature of the mod on or off. Your choice, not a patch for another mod.')
+# only a label: a row that's STATUS_ALT because another pick already brings its patch
+STATUS_STYLE['covered'] = ('Covered', '#7a8b2f', '#ffffff', 'Another option you installed already takes care of this patch '
+                           '(see Why). Nothing to do.')
 # scan status -> the installer tag it stands for (right-click "This should be…")
 STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STATUS_DONE: 'patch',
               engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
               engine.STATUS_CHOICE: 'look', engine.STATUS_UNNEEDED: 'unneeded',
               engine.STATUS_SETTING: 'setting'}
-STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_WAIT, engine.STATUS_DONE, engine.STATUS_ALT,
+STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_WAIT, engine.STATUS_DONE, 'covered', engine.STATUS_ALT,
                 engine.STATUS_IGNORED, engine.STATUS_SETTING, engine.STATUS_INFO, engine.STATUS_CHOICE]
 STATUS_TEXT = {k: v[0] for k, v in STATUS_STYLE.items()}
 MOD_UPTODATE = ('Patched', '#3c9a4a', '#ffffff', 'Nothing needed: every patch you can use is installed.')
 MOD_NOPATCH = ('No patch options', '#6b6b6b', '#ffffff',
                'A FOMOD with only regular choices (textures, sizes, styles). Nothing to patch.')
+
+
+def shown_status(r):
+    return 'covered' if r['status'] == engine.STATUS_ALT and r.get('covered_by') else r['status']
 
 
 def status_chip(status, parent=None, button=False, style=None):
@@ -3319,7 +3326,7 @@ class PatchWatchDialog(QDialog):
     def _fill_fom_opts(self):
         mod = self._sel(self.fmods)
         rows = [r for r in self._patch_rows() if r['installer'] == mod] if mod else []
-        rows.sort(key=lambda r: (STATUS_ORDER.index(r['status']) if r['status'] in STATUS_ORDER else 99,
+        rows.sort(key=lambda r: (STATUS_ORDER.index(shown_status(r)) if shown_status(r) in STATUS_ORDER else 99,
                                  r['option'].lower()))
         with bulk(self.fopts):
             t = self.fopts
@@ -3329,8 +3336,8 @@ class PatchWatchDialog(QDialog):
                 it = QTreeWidgetItem([r['option'], pg, ', '.join(r['triggers']) or '—', '', why_text(r)])
                 it.setData(0, KEY_ROLE, (r['installer'], r['group'], r['option']))
                 it.setData(0, MOD_ROLE, r)
-                set_chip(it, 3, STATUS_STYLE[r['status']],
-                         STATUS_STYLE[r['status']][3] + (f'\nYour reason: {r["reason"]}' if r.get('reason') else ''))
+                set_chip(it, 3, STATUS_STYLE[shown_status(r)],
+                         STATUS_STYLE[shown_status(r)][3] + (f'\nYour reason: {r["reason"]}' if r.get('reason') else ''))
                 if r['triggers']:
                     it.setToolTip(2, 'Patch for:\n' + '\n'.join(f'• {x}' for x in r['triggers']))
                 it.setToolTip(4, why_text(r))
@@ -3455,14 +3462,14 @@ class PatchWatchDialog(QDialog):
         base = [r for r in self._patch_rows()
                 if not q or q in r['installer'].lower() or q in r['option'].lower()
                 or any(q in x.lower() for x in r['triggers'])]
-        rows = [r for r in base if want is None or r['status'] == want]
+        rows = [r for r in base if want is None or shown_status(r) == want]
         while self.counts.count():
             w = self.counts.takeAt(0).widget()
             if w:
                 w.deleteLater()
         self.counts.addWidget(QLabel(f'{len(base)} options{" matching" if q else ""} ·'))
         for k in PATCH_ORDER:
-            n = sum(r['status'] == k for r in base)
+            n = sum(shown_status(r) == k for r in base)
             lab, bg, fg, tip = STATUS_STYLE[k]
             c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + '\n\nClick to show only these.'))
             c.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -3489,7 +3496,7 @@ class PatchWatchDialog(QDialog):
     def _fill_all_opts(self):
         k = self._sel(self.agroups)
         rows = getattr(self, '_all_groups', {}).get(k, []) if k else []
-        rank = lambda r: (PATCH_ORDER.index(r['status']) if r['status'] in PATCH_ORDER else 99,
+        rank = lambda r: (PATCH_ORDER.index(shown_status(r)) if shown_status(r) in PATCH_ORDER else 99,
                           r['installer'].lower(), r['option'].lower())
         with bulk(self.all):
             t = self.all
@@ -3498,7 +3505,7 @@ class PatchWatchDialog(QDialog):
                 it = QTreeWidgetItem([r['installer'], r['option'], ', '.join(r['triggers']) or '—', '', why_text(r)])
                 it.setData(0, KEY_ROLE, (r['installer'], r['group'], r['option']))
                 it.setData(0, MOD_ROLE, r)
-                set_chip(it, 3, STATUS_STYLE[r['status']])
+                set_chip(it, 3, STATUS_STYLE[shown_status(r)])
                 if r['triggers']:
                     it.setToolTip(2, 'Patch for:\n' + '\n'.join(f'• {x}' for x in r['triggers']))
                 it.setToolTip(4, why_text(r))
@@ -3523,7 +3530,7 @@ class PatchWatchDialog(QDialog):
                        f'{"" if ctx and ctx.is_active(d) else " (not active)"}<br>' for d in r['deps']) or '—<br>'
         gt = engine.GROUP_TYPES.get(r.get('gtype', ''), r.get('gtype', '') or '?')
         files = ', '.join(html.escape(f) for f in r.get('dests', [])[:8]) or '—'
-        lab, bg, fg, tip = STATUS_STYLE[r['status']]
+        lab, bg, fg, tip = STATUS_STYLE[shown_status(r)]
         desc = html.escape(r.get('desc') or '')
         self.detail.setHtml(
             f'<b>{html.escape(r["installer"])}</b> → <b>{html.escape(r["option"])}</b> '

@@ -48,6 +48,7 @@ above the tables (click a chip to show only that status).
 | 🟨 Gold | **Needs patch** | Mods detected, but the patch isn't installed. Reinstall and select this option. |
 | ⬜ Grey | Not needed yet | The mod this patch is for isn't installed or enabled. Nothing to do. |
 | 🟩 Green | Installed | Patch is installed (saved choice, or its files are in the mod folder). |
+| 🟩 Olive | Covered | Another option you installed already brings this patch: a merged one, or "Install Everything". |
 | 🟦 Teal | Other option picked | Pick-one choice; you selected a different option. Fine as is. |
 | 🔷 Blue | Skipped | On your ignore list (your reason shown on hover). |
 | 🟪 Purple | Unclear | Looks like a patch, but it only needs the mod's own plugins (an optional extra, e.g. *Lux SPO* needing only `Lux.esp`), or the mod it's for has no plugin so it can't be detected. The **Why** column says which. Check yourself. |
