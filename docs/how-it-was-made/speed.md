@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [What went wrong first](#what-went-wrong-first) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -56,6 +56,24 @@ The last row made a big difference while building this. Every better rule for "i
 ## What went wrong first
 
 The installer used to stall when you changed pages. The cause wasn't the reading: each coloured tag had a style of its own, and the window had to work them all out again. With one shared style, the stall was gone.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [In the background](#in-the-background) | [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)<br><sub>__init__.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
+|  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)<br><sub>__init__.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
+|  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)<br><sub>__init__.py</sub> | Shows the results from last time, until the new scan is done. |
+|  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)<br><sub>__init__.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
+| [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1379-L1435)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
+| [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
+|  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L583-L627)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

@@ -5,7 +5,7 @@
 | ← [Mod checks](mod-checks.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Storage: nothing hidden](storage.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -55,6 +55,24 @@ There's no server, and the plugin sends nothing by itself. The button opens a **
 **The more reports people send, the better the rules get.** Each one shows a case the rules haven't met yet, and a fix for one installer often helps with others that are written the same way.
 
 The rule gets fixed, and the case is added to the tests so it stays fixed. Sometimes a case shows that a tag was missing. That's how "Other one picked", "Covered", "Add-on" and "Read first" came to be while this was built: "Needs patch" was wrong there, and none of the other tags fit either.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Your tag wins](#your-tag-wins) | [`Store.set_override`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L335-L345)<br><sub>engine.py</sub> | Saves the tag you picked, for that option in that mod. |
+|  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1257-L1299)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
+|  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1364-L1371)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
+| [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L364-L377)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
+|  | [`InstallerDialog._report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1325-L1362)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
+| [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py#L29-L59)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

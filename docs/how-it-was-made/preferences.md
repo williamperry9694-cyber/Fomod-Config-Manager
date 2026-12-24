@@ -5,7 +5,7 @@
 | ← [Make a FOMOD (experimental)](make-a-fomod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Config files and Current projects](config-files.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Which option did you pick?](#which-option-did-you-pick) · [Which copy does the game load?](#which-copy-does-the-game-load) · [Used by](#used-by) · [Changing the winner](#changing-the-winner) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Which option did you pick?](#which-option-did-you-pick) · [Which copy does the game load?](#which-copy-does-the-game-load) · [Used by](#used-by) · [Changing the winner](#changing-the-winner) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -59,6 +59,28 @@ Physics settings do nothing without a mod that reads them. The type of file says
 ## Changing the winner
 
 **Make mine win** and **Hide** use what Mod Organizer already has: the order of your mods, and hidden files (`.mohidden`). So everything can also be seen and undone in Mod Organizer itself.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
+|  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1131-L1213)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
+|  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1678-L1699)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
+| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>__init__.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
+|  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
+|  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
+|  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
+| [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L102-L115)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
+|  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L119-L125)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
+| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>__init__.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
+|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>__init__.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

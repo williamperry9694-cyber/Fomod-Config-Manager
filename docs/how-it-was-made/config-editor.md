@@ -5,7 +5,7 @@
 | ← [Config files and Current projects](config-files.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Paths: every folder in one place](paths.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Every version is an ordinary file](#every-version-is-an-ordinary-file) · [Saving safely](#saving-safely) · [Show original](#show-original) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Every version is an ordinary file](#every-version-is-an-ordinary-file) · [Saving safely](#saving-safely) · [Show original](#show-original) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -60,6 +60,24 @@ The original is on the left, yours is in the middle, and the history is on the r
 *Mock-up. Drawn from the two real versions of the window, with a made-up file.*
 
 Yours was on the left at first. Having it in the middle makes the order natural: before, now, history.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Every version is an ordinary file](#every-version-is-an-ordinary-file) | [`Backups`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L139-L289)<br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
+| [Saving safely](#saving-safely) | [`write_text`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L27-L32)<br><sub>editor.py</sub> | Writes the file with the same encoding and line endings it had. Some mods need that. |
+|  | [`validate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L35-L49)<br><sub>editor.py</sub> | Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. |
+|  | [`EditorDialog.save`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L763-L795)<br><sub>editor.py</sub> | Keeps the version from before, then saves. |
+|  | [`EditorDialog._restore`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L865-L883)<br><sub>editor.py</sub> | Going back to an old version is a save too, so you can undo that as well. |
+| [Show original](#show-original) | [`line_changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L375-L389)<br><sub>editor.py</sub> | Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. |
+|  | [`OriginalView`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L406-L431)<br><sub>editor.py</sub> | The original, with your new value written behind each line you changed. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

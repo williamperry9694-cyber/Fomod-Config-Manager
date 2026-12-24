@@ -5,7 +5,7 @@
 | ← [FOMODs tab and All patch options](fomods-tab.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Make a FOMOD (experimental)](make-a-fomod.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Installing twice on paper](#installing-twice-on-paper) · [Swap, Merge and Rename](#swap-merge-and-rename) · [Undo](#undo) · [What went wrong first](#what-went-wrong-first) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Installing twice on paper](#installing-twice-on-paper) · [Swap, Merge and Rename](#swap-merge-and-rename) · [Undo](#undo) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -74,6 +74,29 @@ Each change gets a folder with every file it replaced or removed, and a list of 
 
 - **"Permission denied".** Some files in downloads are marked read-only, and Windows then refuses to replace them. 7-Zip also lists folders as if they were files. Both are handled now. darkphoenixff4 reported it.
 - **Mod Organizer still showed the download as not installed.** Swap and Merge finish without its own install step, so the plugin now marks it itself. BoinkDonk and darkphoenixff4 reported it.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Installing twice on paper](#installing-twice-on-paper) | [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1119-L1205)<br><sub>__init__.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
+|  | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L27-L38)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
+|  | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L46-L50)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
+| [Swap, Merge and Rename](#swap-merge-and-rename) | [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1230-L1236)<br><sub>__init__.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
+|  | [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1238-L1302)<br><sub>__init__.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
+|  | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L269-L341)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
+| [Undo](#undo) | [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1398-L1448)<br><sub>__init__.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
+|  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L236-L286)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
+|  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L289-L296)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
+|  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L299-L320)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
+| [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L174-L188)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
+|  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L202-L208)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
+
+<!-- /code -->
 
 <!-- timeline -->
 

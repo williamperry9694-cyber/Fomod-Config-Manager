@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+import code_links
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
@@ -154,6 +156,8 @@ BUILDS = [
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
 A, B = '<!-- navigator -->', '<!-- /navigator -->'
 TA, TB = '<!-- timeline -->', '<!-- /timeline -->'
+NOTES = code_links.notes()
+THERE = code_links.online() if NOTES else {}
 
 
 def when(t):
@@ -206,6 +210,8 @@ def page(i):
     path = os.path.normpath(os.path.join(HERE, key + '.md'))
     with open(path, encoding='utf-8') as f:
         s = cut(cut(f.read(), A, B), TA, TB)
+    if NOTES:                                           # no notes in the code (yet): leave the tables as they are
+        s = cut(s, code_links.CA, code_links.CB)
     rows = [b for b in BUILDS if b[0] == key]
     tl = ('how-it-was-made/' if key.startswith('../') else '') + 'TIMELINE.md'
     n = len(rows)
@@ -214,6 +220,8 @@ def page(i):
                        table(rows).replace('{tl}', tl), '', TB, '', ''])
     # before "What isn't certain" (or "Check it yourself"), so the page ends with how sure it is
     m = re.search(r"(?m)^## (?:What isn't certain|Check it yourself)$", s)
+    if NOTES:
+        block = code_links.block(os.path.basename(key), re.findall(r'(?m)^## (.+)$', s), slug, NOTES, THERE) + block
     s = s[:m.start()] + block + s[m.start():]
     heads = re.findall(r'(?m)^## (.+)$', s)
     t = re.search(r'(?m)^# .+\n+', s)

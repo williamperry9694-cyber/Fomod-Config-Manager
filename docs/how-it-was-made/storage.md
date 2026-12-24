@@ -5,7 +5,7 @@
 | ← [Wrong tags and reports](wrong-tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Form converter (experimental)](../form-converter.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [What it remembers](#what-it-remembers) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [What it remembers](#what-it-remembers) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -76,6 +76,29 @@ A crash is different from an error: Mod Organizer closes at once, so there's no 
 **What gets sent:** nothing, unless you press **Report it…** and submit the issue on GitHub. Mod Organizer's own crash file is never opened or sent, because it can hold private things.
 
 It was tested by really crashing a program in seven ways, and closing it normally once. One of the crashes was the top bar button again: this time it pointed straight at it.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1999-L2069)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
+|  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2075-L2079)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
+| [History](#history) | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1938-L1966)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
+| [What it remembers](#what-it-remembers) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L87-L94)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
+|  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L119-L260)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
+| [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`log`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L44-L68)<br><sub>crashlog.py</sub> | Writes an error down, with the last things the plugin did before it. |
+|  | [`_ours`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L78-L83)<br><sub>crashlog.py</sub> | Only errors from this plugin's own code are logged. |
+| [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) | `step` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Writes each click down at once. After a crash it would be too late. |
+|  | `start` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Lets Python itself write down what was running, at the very moment of a crash. |
+|  | `judge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. |
+|  | `last_crash` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | At the next start: reads what was written down, and says something only if it points here. |
+
+<!-- /code -->
 
 <!-- timeline -->
 
