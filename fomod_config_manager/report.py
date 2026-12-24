@@ -26,8 +26,9 @@ def recent_error():
     return e if e and time.time() - e['t'] < RECENT else None
 
 
-def open_issue(org, window, kind, subject='', details=()):
-    """kind = what the problem is about, in a few words. details = (label, text) pairs. Returns the kind used."""
+def open_issue(org, window, kind, subject='', details=(), code='', ask=''):
+    """kind = what the problem is about, in a few words. details = (label, text) pairs. code = text
+    to show as it is. ask = the questions at the end, instead of the usual ones. Returns the kind used."""
     err = recent_error()
     if err:
         kind = 'Plugin error'
@@ -47,7 +48,9 @@ def open_issue(org, window, kind, subject='', details=()):
     if err:
         lines += [f'**Error:** {clean(err["what"])}', '```']
         lines += [err['text'][-1500:].strip(), '```', '_(from the plugin\'s crash log)_']
-    body = '\n'.join(lines) + ('\n\n**What happened:** \n\n**What you expected:** \n\n'
+    if code:
+        lines += ['', '```', code, '```']
+    body = '\n'.join(lines) + (ask or '\n\n**What happened:** \n\n**What you expected:** \n\n'
                                '**Screenshot (if you can):** \n')
     title = f'[{window}] {clean(kind, 80)}' + (f': {clean(subject, 80)}' if subject else '')
     QGuiApplication.clipboard().setText(body)

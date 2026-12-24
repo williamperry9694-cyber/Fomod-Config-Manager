@@ -2930,19 +2930,25 @@ class PatchWatchDialog(QDialog):
         ov.setSizes([200, 330])
         ol.addWidget(ov, 1)
         self.o_note = QLabel()
+        self.o_note.setWordWrap(True)                     # a long message never squeezes the buttons
         self.o_conv = QPushButton('Convert…')
         self.o_conv.setToolTip('Shows everything it will change and asks first. The original is kept.')
         self.o_conv.clicked.connect(self._form_convert)
         self.o_back = QPushButton('Put original back…')
         self.o_back.setToolTip('Replace the converted plugin with the exact file you had before. It stays in this list.')
         self.o_back.clicked.connect(self._form_back)
+        self.o_send = QPushButton('Report it…')
+        self.o_send.setToolTip('For plugins marked "Won\'t convert". Opens a GitHub issue, filled in with what the converter didn\'t '
+                               'recognize, so it can be taught that layout.\nIt has the mod\'s name, the plugin\'s name, and the '
+                               'kinds and sizes of the fields. Nothing is sent until you submit it there.')
+        self.o_send.clicked.connect(self._form_report)
         self.o_rep = QPushButton('Open report')
         self.o_rep.setToolTip('The written report of the conversion (a text file next to the kept original)')
         self.o_rep.clicked.connect(lambda: self._form_open('report.txt'))
         self.o_dir = QPushButton('Open folder')
         self.o_dir.setToolTip('The mod\'s folder, with the plugin in it')
         self.o_dir.clicked.connect(lambda: self._form_cur() and self._open_path(self._form_cur()['path'], folder=True))
-        ol.addLayout(self._bar(self.o_note, self.o_conv, self.o_back, self.o_rep, self.o_dir))
+        ol.addLayout(self._bar(self.o_note, self.o_send, self.o_conv, self.o_back, self.o_rep, self.o_dir))
         self.tabs.addTab(ow, 'Forms')
 
         # ---- Storage -----------------------------------------------------------------
@@ -3253,6 +3259,8 @@ class PatchWatchDialog(QDialog):
                 return None
             return [str((it.data(c, CHIP_ROLE) or (it.text(c),))[0]).strip() for c in range(t.columnCount())]
         sel = [' | '.join(x for x in r[:5] if x) for r in map(row, page.findChildren(QTreeWidget)) if r]
+        if k == self.TAB_FORMS and (self._form_cur() or {}).get('stop'):
+            return self._form_report()
         kind, subject = tab, ''
         if k == self.TAB_FOMODS:
             r, left, ch = row(self.fopts), row(self.fmods), row(self.fchanges)
@@ -3263,6 +3271,9 @@ class PatchWatchDialog(QDialog):
                 kind = f'Patch status "{r[3]}"'
             else:
                 kind = 'FOMOD list'
+        elif k == self.TAB_FORMS:
+            r = row(self.forms)
+            kind, subject = 'Forms' + (f' ({r[4]})' if r else ''), r[0] if r else ''
         elif k == self.TAB_ALL:
             r = row(self.all)
             kind = f'Patch status "{r[3]}"' if r and r[3] else 'Patch list'
@@ -4796,7 +4807,10 @@ class PatchWatchDialog(QDialog):
                                                              'Or open the plugin in the Special Edition Creation Kit and save it. Use it '
                                                              'with Creation Kit Platform Extended: without it, saving can erase the '
                                                              'critical hit effects of weapons.',
-                                                             'Or leave it: if the mod works in the game, nothing has to be done.'])]))
+                                                             'Or leave it: if the mod works in the game, nothing has to be done.']),
+                                        ('Help it learn', ['Press Report it… to send what it didn\'t recognize. Once it\'s checked against '
+                                                           'Bethesda\'s own files, a later version can convert plugins like this one.',
+                                                           'You see the whole report on GitHub before you submit it.'])]))
         elif r['needed'] and r['plan']:
             out.append(self._form_plan_html(r))
         self.o_text.setHtml(''.join(out))
@@ -4805,10 +4819,31 @@ class PatchWatchDialog(QDialog):
         r = self._form_cur()
         busy = getattr(self, '_forms_running', False)
         x = r['item'] if r else None
+        self.o_send.setEnabled(bool(r and r['needed'] and r['stop'] and not busy))
         self.o_conv.setEnabled(bool(r and r['needed'] and not r['stop'] and not busy))
         self.o_back.setEnabled(bool(x and r['state'] in ('converted', 'changed') and not busy))
         self.o_rep.setEnabled(bool(x and os.path.isfile(os.path.join(self.p.form_log.folder(x), 'report.txt'))))
         self.o_dir.setEnabled(bool(r and os.path.isfile(r['path'])))
+
+    def _form_report(self):
+        """A GitHub issue with everything needed to teach the converter this layout."""
+        from . import report
+        r = self._form_cur()
+        if not r or not r['stop']:
+            return
+        g = engine.read_meta(os.path.dirname(r['path']))['general']
+        clean = lambda k: str(g.get(k, '')).strip().strip('"')
+        mid, game = clean('modid'), {'skyrim': 'skyrim', 'skyrimse': 'skyrimspecialedition'}.get(clean('gameName').lower(), '')
+        try:
+            code = forms.evidence(r['path'])
+        except (forms.CantConvert, OSError) as e:
+            code = f'form {r["form"]}\nwhy: {e}'
+        report.open_issue(self.p._org, 'Forms', 'Won\'t convert', r['name'], [
+            ('Mod', r['mod']), ('Plugin file', r['name']),
+            ('Page', f'https://www.nexusmods.com/{game}/mods/{mid}' if game and mid not in ('', '0', '-1') else
+             f'Nexus mod {mid}' if mid not in ('', '0', '-1') else '')],
+            code, '\n\n**Does the mod work in the game as it is?** \n\n**Anything else that helps:** \n')
+        self.o_note.setText('Report opened on GitHub (also copied to the clipboard). Look it over, then submit it there.')
 
     def _form_open(self, name):
         r = self._form_cur()

@@ -240,7 +240,7 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 **Can it convert mods made for the original Skyrim (Legendary Edition)?** Their plugin, usually yes:
 - **Most should convert.** Plugins from the original game are normally form 43, and a few are older.
 - **Weapons and ammo get repaired** along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
-- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone.
+- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone. **Report it…** sends what it didn't recognize to GitHub, so a later version can learn it.
 
 **The rest of the mod isn't converted.** Old meshes, animations, `.bsa` archives and SKSE plugins (`.dll`) can still need work or a new version. A Special Edition version of a mod is always better.
 

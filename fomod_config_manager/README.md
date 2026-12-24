@@ -465,6 +465,7 @@ config** (physics rows) opens the physics file the game actually uses.
 - **What keeps it safe:** the original is copied first, the result is compared with it entry by entry, and nothing is written if a
   check fails.
 - **Won't convert** means something in the file isn't laid out the way it knows. It says what, and leaves the file alone.
+  **Report it…** opens a GitHub issue, filled in with what it didn't recognize, so a later version can learn that layout.
 - **Converted plugins stay in the list**, with the full report. The status tells you if the mod got the original back
   (**Original is back**), if something else changed the file (**Changed since**) or if it's gone.
 - **Put original back…** restores the exact file from before. **Open report** opens the written report.

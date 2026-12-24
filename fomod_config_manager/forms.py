@@ -255,6 +255,45 @@ def _odd_fields(sig, d, what):
     return ''
 
 
+def evidence(path):
+    """For a report about a plugin that isn't converted: which entries don't fit, field by field, so their layout can be added.
+    Holds field names and sizes, and the bytes of the odd fields (32 at most). No text from the mod but the entries' IDs."""
+    p = plan(path)
+    out = [f'form {p["form"]}, version {p["version"]:g}, {p["size"]:,} bytes, md5 {p["md5"]}', f'why: {p["stop"]}',
+           'entries: ' + ', '.join(f'{k} {n}' for k, n in sorted(p['kinds'].items(), key=lambda x: -x[1])[:25])]
+    with open(path, 'rb') as f:
+        buf = f.read()
+    seen, more = {}, collections.Counter()
+    try:
+        for r in walk(buf):
+            if r.sig == 'TES4' or (r.sig not in FIXES and (r.ver >= NEW or r.sig in AS_IS)):
+                continue
+            d = r.data(buf)
+            fs = fields(d, r.sig)
+            known = LAYOUT.get(r.sig)
+            odd = {n for n, _a, s in fs if known is None or (n not in TEXT and (n not in known or known[n] not in (0, s)))}
+            odd |= {n for n, _a, s in fs if (r.sig, n) in (('WEAP', 'CRDT'), ('AMMO', 'DATA')) and s not in (16, 20, 24)}
+            if not odd or (r.sig in FIXES and r.ver >= NEW):
+                continue
+            key = (r.sig, r.ver, tuple(sorted((n, s) for n, _a, s in fs if n in odd)))
+            more[key] += 1
+            if key in seen or len(seen) >= 6:
+                continue
+            lines = [f'{r.sig} {editor_id(d) or "-"} [{r.id:08X}] form {r.ver}' + ('' if known else '  (a kind of entry it doesn\'t know)'),
+                     '  fields: ' + ' '.join(f'{n}{"!" if n in odd else ""}:{s}' for n, _a, s in fs[:60])]
+            for n, a, s in fs:
+                if n in odd and n not in TEXT and len(lines) < 8:
+                    want = (known or {}).get(n)
+                    lines.append(f'  {n}: {s} bytes' + (f' (form 44: {want})' if want else ' (not in form 44)' if known else '')
+                                 + f' = {d[a:a + min(s, 32)].hex(" ")}{" ..." if s > 32 else ""}')
+            seen[key] = lines
+    except CantConvert:
+        pass                                            # damaged: the reason is in "why"
+    for key, lines in seen.items():
+        out += [''] + lines + ([f'  ({more[key]} entries like this)'] if more[key] > 1 else [])
+    return '\n'.join(out)[:4200]
+
+
 # --------------------------------------------------------------------------- converting
 def build(buf, changes):
     """The converted plugin's bytes."""

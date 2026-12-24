@@ -98,7 +98,9 @@ The converter doesn't guess. It leaves the whole file alone, and says why, if:
 - a weapon needs repair in a plugin that also has a world with a position table (`OFST`), because the repair would move what the table points at
 - the file is bigger than 300 MB
 
-For those, look for a Special Edition version of the mod, or save the plugin in the Creation Kit with [Creation Kit Platform Extended](https://www.nexusmods.com/skyrimspecialedition/mods/71371). Without a fix like that, the Creation Kit can erase the critical effects of old weapons.
+**You can teach it.** **Report it…** in the Forms tab opens a GitHub issue, filled in with the entries that didn't fit: their fields, sizes, and the first 32 bytes of the odd ones. A layout gets added once it's checked against Bethesda's own files. You see the whole report before you submit it.
+
+Until then, look for a Special Edition version of the mod, or save the plugin in the Creation Kit with [Creation Kit Platform Extended](https://www.nexusmods.com/skyrimspecialedition/mods/71371). Without a fix like that, the Creation Kit can erase the critical effects of old weapons.
 
 ## What happens when you press Convert
 
