@@ -43,6 +43,7 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 </td>
 <td>
 <a href="#mod-checks">Mod checks</a><br>
+<a href="#load-order">Load order</a><br>
 <a href="#forms-old-skyrim-plugins-experimental">Forms (experimental)</a><br>
 <a href="#storage-nothing-hidden">Storage and history</a><br>
 <a href="#doesnt-slow-mo2-down">Speed</a><br>
@@ -249,6 +250,20 @@ Runs after each install and catches common *crashes on launch* and *mod does not
 ![Mod checks](docs/images/mod-checks.png)
 
 [How this was made](docs/how-it-was-made/mod-checks.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Load order
+*Coming with the next update.*
+- **Watches your load order** and says what's wrong: a missing master, a plugin that loads before one it needs, or one that goes against LOOT's list.
+- **Sort with LOOT** saves your order first, lets LOOT sort, and shows only the plugins that really moved. Then you keep it or put yours back.
+- **Saved orders** let you go back later too.
+
+LOOT does the sorting, so you need to have it. Watching works without it.
+
+![Load order](docs/images/load-order.png)
+
+[How this was made](docs/how-it-was-made/load-order.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 

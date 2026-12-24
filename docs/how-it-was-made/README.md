@@ -19,7 +19,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 12:15 | [19 changes](installer.md#timeline) |
-| [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 | [1 change](missing-mod.md#timeline) |
+| [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 → Dec 23, 23:01 | [2 changes](missing-mod.md#timeline) |
 | [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 23, 17:58 | [16 changes](fomods-tab.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 23, 10:16 | [6 changes](patch-only-changes.md#timeline) |
 | [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 | [1 change](make-a-fomod.md#timeline) |
@@ -38,6 +38,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
+| [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 | [1 change](load-order.md#timeline) |
 | [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 23, 13:24 | [3 changes](wrong-tags.md#timeline) |
 | [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 23, 22:17 | [7 changes](storage.md#timeline) |
 | [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version | Dec 23, 19:10 → Dec 23, 19:33 | [3 changes](../form-converter.md#timeline) |

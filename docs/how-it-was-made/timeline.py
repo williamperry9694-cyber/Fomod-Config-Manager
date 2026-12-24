@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34'}
+NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -27,6 +27,7 @@ FEATURES = [  # key, name, group, what it's about
     ('config-editor', 'Built-in config editor', 'Settings and files', 'an editor built around its history'),
     ('paths', 'Paths: every folder in one place', 'Settings and files', 'asking instead of guessing'),
     ('mod-checks', 'Mod checks', 'Checking and fixing', 'four things the files can prove'),
+    ('load-order', 'Load order', 'Checking and fixing', 'watching it, and letting LOOT sort with a way back. Planned for the next version'),
     ('wrong-tags', 'Wrong tags and reports', 'Checking and fixing', 'your tag wins, and reports with nothing hidden'),
     ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
@@ -151,6 +152,8 @@ BUILDS = [
  ('badges', '23 21:59', 'Better', 'The top bar button shows the detailed icon, slightly larger', 'A square icon looked smaller than its neighbours', '5f2392a'),
  ('badges', '23 22:06', 'Fix', 'Clicking the top bar button could crash Mod Organizer', 'Came with the larger button: Python cleaned up the function behind it', 'd40b3c4'),
  ('storage', '23 22:17', 'New', 'If the plugin crashes Mod Organizer, it says so at the next start and helps you report it', 'A crash leaves nothing in a normal log', 'f5ccd34'),
+ ('load-order', '23 23:01', 'New', 'The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back', 'LOOT sorts well, but you have to remember it, and going back was up to you', 'e888112'),
+ ('missing-mod', '23 23:01', 'Fix', 'Names in LOOT\'s list with a # in them, or on several lines, are read right', 'Found while comparing the small reader with a full one', 'e888112'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
