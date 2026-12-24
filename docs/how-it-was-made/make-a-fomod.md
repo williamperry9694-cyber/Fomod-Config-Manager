@@ -89,7 +89,7 @@ One change so far. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| [Dec&nbsp;22,&nbsp;21:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0fc27d5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | An editor laid out like the installer, with preview and packing | Asked for by IAmJustANeromalHuman |
+| [Dec&nbsp;22,&nbsp;21:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0fc27d5?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | An editor laid out like the installer, with preview and packing | Asked for by IAmJustANeromalHuman |
 
 <!-- /timeline -->
 
