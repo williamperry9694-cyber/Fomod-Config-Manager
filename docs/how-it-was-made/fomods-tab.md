@@ -55,7 +55,7 @@ It's the same scan, turned around. Instead of "what's in this installer?", you c
 
 While the rules were being worked out, they were run against 62 real installers from a real mod list. Small made-up installers test them one at a time, so a fix for one case doesn't break another.
 
-It can still be wrong: FOMODs have no "this is a patch" field. That's why you can [change any tag](wrong-tags.md).
+It can still be wrong: FOMODs have no "this is a patch" field. That's why you can [change any tag](wrong-tags.md). And if you report it, the rule can be fixed for everyone: the more reports, the better the rules.
 
 ## What isn't certain
 
