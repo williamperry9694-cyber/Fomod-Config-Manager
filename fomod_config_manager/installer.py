@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, Q
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
-from . import engine
+from . import crashcatch, engine
 from . import fomod as fm
 
 SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
@@ -793,6 +793,7 @@ class InstallerDialog(QDialog):
             self._show_summary()
         else:
             self._show_step()
+        crashcatch.watch(self, 'the installer')
 
     # ---------------------------------------------------------------- pictures
     def _set_pix(self, label, path, h):

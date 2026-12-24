@@ -180,8 +180,11 @@ A dot is gold (!) if anything on its page needs you, purple if a ticked patch th
   "Needs patch"*). If the plugin just ran into an error, the crash log entry goes in too. Nothing is sent until you
   submit it on GitHub, and the contents of your config files are never included.
 - **Crash log:** errors in this plugin go into `crash log.txt` in its data folder, newest first (the last 40), with what
-  it was doing just before. Your Windows user name is left out. Open it with **Open crash log**. A hard crash of MO2
-  itself isn't in there: look in MO2's own `logs` and `crashDumps` folders for that.
+  it was doing just before. Your Windows user name is left out. Open it with **Open crash log**.
+- **If this plugin crashes MO2**, a message says so at the next start, with your last click and, if known, the line of
+  code. **Report it…** opens a GitHub issue with that filled in. Crashes that point at something else aren't mentioned.
+  It works with one small file, `crash record - <instance>.txt`, that is started over every time MO2 starts. Turn it
+  off in **Settings**.
 - Please send all reports to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
 
 ## Using it

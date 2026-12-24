@@ -58,6 +58,25 @@ If several Mod Organizer instances share the plugin's folder, clearing something
 
 If the plugin runs into an error, it's saved with the last few things it did before that. Only errors from this plugin's own code are logged, and your Windows user name is left out of the paths, so you can share the file as it is.
 
+## When it crashes Mod Organizer
+
+> **Coming with the next update.**
+
+A crash is different from an error: Mod Organizer closes at once, so there's no time to write anything in a log. That became clear when a new version of the top bar button [closed Mod Organizer](badges.md#being-a-good-guest) and the crash log stayed empty. So this is done in two halves:
+
+1. **While Mod Organizer runs,** the plugin keeps one small file with your clicks in it. Python can write to that file at the very moment of a crash, and adds which code was running.
+2. **At the next start,** the plugin reads that file. If it points at this plugin, you get a message:
+
+![Mod Organizer crashed last time: probably from this plugin, your last click, and a Report it button](../images/crash-message.png)
+
+*The message, from a test with the record of a made-up crash.*
+
+**When does it point at this plugin?** If the code that was running is the plugin's own, or if Mod Organizer crashed within 5 seconds of a click in it. If another plugin's code was running, or Mod Organizer closed normally, nothing is said.
+
+**What gets sent:** nothing, unless you press **Report it…** and submit the issue on GitHub. Mod Organizer's own crash file is never opened or sent, because it can hold private things.
+
+It was tested by really crashing a program in seven ways, and closing it normally once. One of the crashes was the top bar button again: this time it pointed straight at it.
+
 <!-- timeline -->
 
 ## Timeline
@@ -79,6 +98,7 @@ If the plugin runs into an error, it's saved with the last few things it did bef
 
 - The list shows what this plugin does. It can't see what Mod Organizer or your tools do to the same files.
 - Reading many files at once is one line, not one line for each file.
+- The crash message says "probably" because it can be wrong. Mod Organizer can crash by itself right after you click something in this plugin. A crash long after a click, in code that isn't the plugin's, can be missed.
 
 **What it's meant to do:** Let you see and clear everything the plugin does and keeps.
 

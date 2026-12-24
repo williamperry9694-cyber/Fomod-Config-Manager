@@ -41,11 +41,13 @@ def _entries():
         return []
 
 
-def log(what, text):
-    """Add an error to the crash log. Never raises: it's called while something else is already going wrong."""
+def log(what, text, just_now=True, before=None):
+    """Add an error to the crash log. Never raises: it's called while something else is already going wrong.
+    just_now=False: it's from an earlier start, so later reports aren't about it. before: use these lines for "Just before that"."""
     try:
         text = clean_paths(text).strip()
-        engine.LAST_ERROR = {'t': time.time(), 'what': what, 'text': text}
+        if just_now:
+            engine.LAST_ERROR = {'t': time.time(), 'what': what, 'text': text}
         if not path():
             return
         with _lock:
@@ -55,8 +57,9 @@ def log(what, text):
             ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))
             entry = [datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S') + f'   {what}',
                      f'Plugin {ver} · Python {sys.version.split()[0]}', '', text]
-            if RECENT:
-                entry += ['', 'Just before that:'] + ['  ' + clean_paths(x) for x in RECENT]
+            before = list(RECENT) if before is None else before
+            if before:
+                entry += ['', 'Just before that:'] + ['  ' + clean_paths(x) for x in before]
             os.makedirs(_state['dir'], exist_ok=True)
             tmp = path() + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:

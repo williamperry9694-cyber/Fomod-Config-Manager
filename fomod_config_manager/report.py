@@ -26,10 +26,11 @@ def recent_error():
     return e if e and time.time() - e['t'] < RECENT else None
 
 
-def open_issue(org, window, kind, subject='', details=(), code='', ask=''):
+def open_issue(org, window, kind, subject='', details=(), code='', ask='', error=True):
     """kind = what the problem is about, in a few words. details = (label, text) pairs. code = text
-    to show as it is. ask = the questions at the end, instead of the usual ones. Returns the kind used."""
-    err = recent_error()
+    to show as it is. ask = the questions at the end, instead of the usual ones. error=False:
+    don't add the plugin's last error. Returns the kind used."""
+    err = recent_error() if error else None
     if err:
         kind = 'Plugin error'
     ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))

@@ -9,7 +9,7 @@ from PyQt6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
 
-from . import engine
+from . import crashcatch, engine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge in the mod list
@@ -67,6 +67,9 @@ def show_button(tool, on):
         _state['bar'] = bar
         bar.iconSizeChanged.connect(_enlarge)           # MO2 can change the size of its buttons while it runs
     _enlarge()
+    b = bar.widgetForAction(a)
+    if b is not None and hasattr(b, 'pressed'):
+        crashcatch.watch(b, 'MO2\'s top bar', 'F')
     return True
 
 
@@ -204,6 +207,8 @@ class _BadgeClick(QObject):
                 if ev.button() == Qt.MouseButton.LeftButton and ev.modifiers() == Qt.KeyboardModifier.NoModifier:
                     self.seen = (None, {})              # look again: the icons may have changed
                     self.mod = self._mod_at(ev.position().toPoint(), note=True)
+                    if self.mod:
+                        crashcatch.step(f'Clicked the {"pencil" if self.mod[1] == "edited" else "F"} of "{self.mod[0]}" in MO2\'s mod list')
             elif t == QEvent.Type.MouseButtonRelease and self.mod:
                 mod, self.mod = self.mod, None
                 if self._mod_at(ev.position().toPoint()) == mod:        # not a drag that started on it

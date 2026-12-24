@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog,
                              QPushButton, QSplitter, QStackedWidget, QTextEdit, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
-from . import engine
+from . import crashcatch, engine
 from . import fomod as fm
 
 GROUP_TYPES = [('SelectExactlyOne', 'Pick one'), ('SelectAtMostOne', 'Pick one or none'),
@@ -217,6 +217,7 @@ class CreatorDialog(QDialog):
         self.resize(1350, 820)
         self._build()
         self._fill_all()
+        crashcatch.watch(self, 'Make a FOMOD')
 
     # ---- data
     def _scan_files(self):

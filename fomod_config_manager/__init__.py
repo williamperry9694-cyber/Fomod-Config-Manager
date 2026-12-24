@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
-from . import crashlog
+from . import crashcatch, crashlog
 from . import detect
 from . import engine
 from . import entry
@@ -147,6 +147,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('edited_icon', 'Show a blue pencil in MO2\'s Content column (and a "Contains File Edited" '
                                  'filter) for mods with config files you edited', True),
             mobase.PluginSetting('toolbar_button', 'Show a button for this window on MO2\'s top bar', True),
+            mobase.PluginSetting('crash_catcher', 'Tell me at the next start if this plugin crashed MO2', True),
             mobase.PluginSetting('bodyslide_exe', 'MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)', ''),
         ]
 
@@ -267,6 +268,10 @@ class PatchWatch(mobase.IPluginTool):
         self._data_dir = data
         cfg_editor.INSTANCE[0] = inst
         crashlog.install(data, self._show_error)
+        self._crash = None
+        if self._on('crash_catcher'):
+            self._crash = crashcatch.last_crash(data, inst, os.path.join(self._org.basePath(), 'crashDumps'))
+            crashcatch.start(data, inst)
         self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
         engine.ACTIVITY = self._activity
         for src, dst in moved:
@@ -304,12 +309,20 @@ class PatchWatch(mobase.IPluginTool):
         organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(1500, self._initial_scan))
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(0, lambda: entry.attach(w, self)))
+        if self._crash:
+            organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(800, lambda: self._show_crash(w)))
         try:
             from . import content
             self._content = content.register(self)
         except Exception:
             self._content = None
         return True
+
+    def _show_crash(self, window):
+        """MO2 crashed last time, and it points at this plugin: say so, once."""
+        self._crash_window = crashcatch.CrashDialog(self, self._crash, window)
+        self._crash_window.show()
+        engine.act('open', 'Crash message', 'MO2 crashed last time, probably because of this plugin')
 
     def _show_error(self):
         """Something broke that nothing caught: say so in the window instead of failing silently."""
@@ -475,6 +488,8 @@ class PatchWatch(mobase.IPluginTool):
             ('History', self._history.path, 'write', 'Readable log of installs, choices, patches, edits.'),
             ('Activity log', self._activity.path, 'write', 'Every file read/write/move/backup (this list below).'),
             ('Crash log', crashlog.path(), 'write', 'Errors in this plugin, newest first (the last 40).'),
+            ('Crash record', crashcatch.path(), 'read / write',
+             'What you clicked in this plugin since MO2 started, and what was running if MO2 crashed. Started over at every start.'),
             ('Config Changes', os.path.join(data, cfg_editor.FOLDER), 'write',
              'A copy of each config file before every save or restore, and "your copy" of each file you edited.'),
             ('Edited files check', self.edits.path, 'read / write',
@@ -634,6 +649,9 @@ class PatchWatch(mobase.IPluginTool):
         cache = self._store.cache
         self._data_dir = data
         crashlog.set_dir(data)
+        if crashcatch.path():
+            crashcatch.stop(remove=True)
+            crashcatch.start(data, inst)
         self._store = engine.Store(data)
         self._changes = patcher.Changes(data)
         if not self._store.cache:
@@ -1668,6 +1686,12 @@ class PatchWatch(mobase.IPluginTool):
                     self._org.modDataChanged(mi)
             except Exception:
                 pass
+
+    def catch_crashes(self, on):
+        if on:
+            crashcatch.start(self._data_dir, self._paths()[2])
+        else:
+            crashcatch.stop(remove=True)
 
     def open_edited(self, mod):
         """The pencil was clicked: Config files at the file you edited last, with that file open in the editor."""
@@ -3067,6 +3091,8 @@ class PatchWatchDialog(QDialog):
         btns.addWidget(b)
         lay.addLayout(btns)
         engine.fill_missing_tips(self)
+        crashcatch.watch(self, 'the main window')
+        self.tabs.tabBarClicked.connect(lambda i: crashcatch.step(f'Clicked the {self.tabs.tabText(i)} tab'))
 
 
     # ================================================================ shared layout helpers
@@ -4348,6 +4374,10 @@ class PatchWatchDialog(QDialog):
         tick(me, 'edited_icon', 'Show a blue pencil in MO2\'s Content column for config files you edited',
              'Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
              'Edited" to the Filter panel. Takes effect after you restart MO2.')
+        head('If something goes wrong')
+        tick(me, 'crash_catcher', 'Tell me at the next start if this plugin crashed MO2',
+             'Keeps one small file with your clicks in this plugin, and what was running if MO2 crashes. Only crashes that point at '
+             'this plugin are mentioned. Nothing is sent unless you report it.')
         head('Game version for the DLL check')
         row = QHBoxLayout()
         self.set_ver = QLineEdit()
@@ -4390,6 +4420,8 @@ class PatchWatchDialog(QDialog):
         self.p._org.setPluginSetting(plugin, key, value)
         if key == 'toolbar_button':
             entry.show_button(self.p, value)
+        if key == 'crash_catcher':
+            self.p.catch_crashes(value)
         if key == 'find_edits' and value:
             self.p._start_detect()
         self.set_note.setText(f'✓ Saved: {label} is {"on" if value else "off"}'
@@ -4417,6 +4449,8 @@ class PatchWatchDialog(QDialog):
                 self.p._org.setPluginSetting(plugin, key, True)
                 if key == 'toolbar_button':
                     entry.show_button(self.p, True)
+                if key == 'crash_catcher':
+                    self.p.catch_crashes(True)
                 changed.append(f'{c.text()}: on')
         if self.p._setting('game_version'):
             self.p._org.setPluginSetting(self.p.name(), 'game_version', '')

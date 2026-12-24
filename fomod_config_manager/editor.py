@@ -13,7 +13,7 @@ from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QS
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import engine
+from . import crashcatch, engine
 from .detect import ORIGINAL, decode
 
 
@@ -581,6 +581,7 @@ class EditorDialog(QDialog):
             self.ed.setReadOnly(True)
             for b in (self.b_save, self.b_revert, self.b_restore):
                 b.setVisible(False)
+        crashcatch.watch(self, 'the config editor')
 
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):
