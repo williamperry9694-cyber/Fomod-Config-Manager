@@ -122,7 +122,8 @@ recommended**: it reads big solid `.7z` files much faster.
   ⬜ **Other one picked** (a pick-one group where another option is already picked, so this patch isn't needed) ·
   ⬜ **Covered** (a merged / all-in-one patch you ticked, from the same installer, needs every mod this one needs and
   more, so this one isn't needed; combo patches not called merged/all-in-one don't count, since patch hubs usually
-  want those as well as the single patches).
+  want those as well as the single patches). An *Install Everything* option you picked covers every patch whose files it
+  puts in, or whose page it hides.
   Notes like *(recommended)*, *(required by the installer)*, *(not usable)* come from the installer; a required option is always picked and greyed out.
 - **Page dots** next to the step name: click one to jump to that page (the last one, after the bar,
   is the summary). A legend next to the dots says what each colour means:

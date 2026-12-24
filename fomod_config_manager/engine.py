@@ -928,6 +928,82 @@ def covered_by(rows):
             r['status'], r['covered_by'] = STATUS_ALT, big['option']
 
 
+EVERYTHING = re.compile(r'\beverything\b|\binstall(?:s|ing)? all\b|\b(?:all|every) (?:the )?(?:\w+ )?(?:patch(?:es)?|mods?|options?|files?|'
+                        r'descriptions?|plugins?|supported)\b|^\s*all\s*$|^\s*full (?:install(?:ation)?|package)\s*$', re.I)
+
+
+def covered_by_everything(rows, ch, xml, groups, files, mod_dir, plugin_state):
+    """"Install Everything" on the first page puts every patch in without ticking any. A patch the choices say you didn't
+    pick isn't needed when
+    - its files are all in the mod already, the same size as in the download: another choice brought them, or
+    - its page is hidden because of an "everything" option you picked."""
+    todo = [r for r in rows if r['status'] == STATUS_TODO and not r.get('override')]     # your own tag wins
+    if not todo:
+        return
+    picked = (ch or {}).get('selected', ())
+    sizes, whole, bring = {}, [], {}
+    for g in groups or []:
+        for c in g['choices']:
+            k = (g['group'].lower(), c['option'].lower())
+            sizes[(g['step'].lower(),) + k] = c.get('sizes') or {}
+            if k in picked:
+                for f in c.get('files', []):
+                    bring.setdefault(f, c['option'])
+                if EVERYTHING.search(c['option']):
+                    whole.append((g['step'], g['group'], c['option']))
+    left = []
+    for r in todo:
+        need = [d for d in r.get('dests') or [] if d]
+        known = sizes.get((r['step'].lower(), r['group'].lower(), r['option'].lower()), {})
+
+        def there(d):
+            if d not in files:
+                return False
+            if d not in known:
+                return bool(whole)                      # can't compare: only when you did pick "everything"
+            try:
+                return os.path.getsize(os.path.join(mod_dir, *d.split('/'))) == known[d]
+            except OSError:                             # upper / lower case differs: the name will do
+                return bool(whole)
+        if need and r.get('gtype') not in SINGLE and all(there(d) for d in need):
+            r['status'], r['covered_how'] = STATUS_ALT, 'files'
+            r['covered_by'] = whole[0][2] if whole else bring.get(need[0], '') or 'another choice'
+        else:
+            left.append(r)
+    if not left or not whole or not xml:
+        return
+    try:
+        from . import fomod as fm
+    except ImportError:
+        import fomod as fm
+    try:
+        s = fm.Session(fm.parse(xml), fm.Env(plugin_state))
+        for i, st in enumerate(s.m.steps):
+            for gi, g in enumerate(st.groups):
+                s.sel[(i, gi)] = [p.name for p in g.plugins if (g.name.lower(), p.name.strip().lower()) in picked]
+        hidden = {}
+        for i, st in enumerate(s.m.steps):
+            if s.is_visible(i):
+                continue
+            for i2, st2 in enumerate(s.m.steps[:i]):
+                for gi, g in enumerate(st2.groups):
+                    now = s.sel[(i2, gi)]
+                    top = next((n for n in now if EVERYTHING.search(n)), None)
+                    if not top:
+                        continue
+                    for p in g.plugins:                 # would another pick there show the page?
+                        s.sel[(i2, gi)] = [p.name]
+                        if p.name not in now and s.is_visible(i):
+                            hidden[(st.name or '').lower()] = top.strip()
+                    s.sel[(i2, gi)] = now
+    except Exception:
+        return
+    for r in left:
+        top = hidden.get((r['step'] or '').lower())
+        if top:
+            r['status'], r['covered_by'], r['covered_how'] = STATUS_ALT, top, 'hidden'
+
+
 def _unquote_ini(v):
     s = v.strip()
     if s.startswith('"') and s.endswith('"') and len(s) >= 2:
@@ -1533,6 +1609,12 @@ class Scanner:
                 rows.append(row)
                 mine.append(row)
             covered_by(mine)
+            covered_by_everything(mine, ch, res.get('xml'), res.get('groups'), self._files(ctx.mods_path, mod), mdir,
+                                  lambda p: 'Active' if ctx.is_active(p) else
+                                  'Inactive' if p.strip().lower() in ctx.plugins else 'Missing')
+            for r in mine:
+                if r.get('covered_how'):
+                    r['auto_status'] = r['status']
         self.save_if_dirty()
         act('read', ctx.mods_path, f'Scan: read {n_meta} meta.ini files; file lists of {self.walked - walked0} '
                                    f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods')

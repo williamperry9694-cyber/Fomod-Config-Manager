@@ -2488,6 +2488,10 @@ def why_text(r):
         return 'Patch installed'
     if st == engine.STATUS_UNNEEDED:
         return r.get('reason') or 'Installed, but the mod it patches isn\'t active'
+    if st == engine.STATUS_ALT and r.get('covered_how') == 'files':
+        return f'Already installed: "{r["covered_by"]}" put this patch\'s files in'
+    if st == engine.STATUS_ALT and r.get('covered_how') == 'hidden':
+        return f'Covered by "{r["covered_by"]}", which you picked: the installer leaves this page out because of it'
     if st == engine.STATUS_ALT and r.get('covered_by'):
         return (f'Covered by "{r["covered_by"]}", which you installed: it patches the same mods '
                 f'({", ".join(r.get("triggers") or [])}) and more')

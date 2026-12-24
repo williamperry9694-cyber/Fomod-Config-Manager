@@ -997,6 +997,9 @@ class InstallerDialog(QDialog):
         sel = self.s.sel if sel is None else sel
         picked = dict(self.s.sel)
         picked.update({k: v for k, v in sel.items() if k[0] == i})
+        whole = self._everything(p, picked)
+        if whole:
+            return whole
         for (i2, g2), names in picked.items():
             if i2 >= len(self.m.steps) or g2 >= len(self.m.steps[i2].groups):
                 continue
@@ -1005,6 +1008,24 @@ class InstallerDialog(QDialog):
                         engine.is_merged(q.name, [o.source for o in q.files] + [o.target() or '' for o in q.files]):
                     theirs = {d.lower() for d in self._outside_deps(i2, g2, q)}
                     if mine < theirs and all(self.s.env.plugin_state(d) == 'Active' for d in theirs):
+                        return q.name
+        return None
+
+    def _files_of(self, p):
+        files = self._expanded.get(id(p))
+        if files is None:
+            files = self._expanded[id(p)] = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
+        return files
+
+    def _everything(self, p, picked):
+        """The ticked "Install Everything" option that already puts in every file this one has."""
+        for (i2, g2), names in picked.items():
+            if i2 >= len(self.m.steps) or g2 >= len(self.m.steps[i2].groups):
+                continue
+            for q in self.m.steps[i2].groups[g2].plugins:
+                if q is not p and q.name in names and engine.EVERYTHING.search(q.name):
+                    mine = self._files_of(p)
+                    if mine and set(mine) <= set(self._files_of(q)):
                         return q.name
         return None
 
@@ -1074,7 +1095,8 @@ class InstallerDialog(QDialog):
         if ck == 'check':
             tip = f'The installer says: "{engine.caution(p.desc)}"\nTick it only if that fits your setup.'
         if ck == 'covered':
-            tip = f'Covered by "{self._covering(i, gi, p)}", which you ticked: it patches the same mods and more.'
+            tip = f'Covered by "{self._covering(i, gi, p)}", which you ticked: it patches the same mods and more, or has the ' \
+                  'same files.'
         return tip
 
     def _update_chips(self, i):
