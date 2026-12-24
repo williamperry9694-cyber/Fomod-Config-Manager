@@ -22,11 +22,15 @@ For mods installed with this plugin, that's saved. For the rest, it's worked out
 
 ![Names, sizes, contents, identical](../images/making/pref-ladder.png)
 
+*Mock-up. The texture, its sizes and the checksums are made up. The real case behind step 3 was XPMSSE, where several animation choices install files with the same names.*
+
 ## Which copy does the game load?
 
 Every enabled mod's file list is put together in priority order, so each file has a list of owners. The last one wins. If that isn't the mod you made the choice in, the choice is marked as overridden, with both files next to each other.
 
 ![Three mods with the same file: the last one wins](../images/making/pref-stack.png)
+
+*Mock-up. The mods and their numbers are made up.*
 
 **Not every override is a problem.** BodySlide, Pandora, DynDOLOD and similar tools are supposed to replace files, so their output counts as expected. You can mark others as expected too.
 
@@ -37,6 +41,16 @@ Physics settings do nothing without a mod that reads them. The type of file says
 ## Changing the winner
 
 **Make mine win** and **Hide** use what Mod Organizer already has: the order of your mods, and hidden files (`.mohidden`). So everything can also be seen and undone in Mod Organizer itself.
+
+## What isn't certain
+
+- For mods installed before this plugin, your pick is worked out from the files. If you changed those files yourself, it can be wrong.
+- "Used by" goes by the type of file and known tools. A tool it doesn't know shows as missing.
+- Which file wins is certain. Whether that's what you *wanted* is up to you.
+
+**What it's meant to do:** Show whether a choice you made really reaches the game.
+
+**What to expect:** Most picks are filled in or marked as identical. Some stay on "Can't tell" until you set them.
 
 ---
 

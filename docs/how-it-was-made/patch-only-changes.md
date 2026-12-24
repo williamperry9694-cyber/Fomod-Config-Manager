@@ -22,6 +22,8 @@ flowchart LR
 
 ![Two file lists that differ in one file each](../images/making/patch-diff.png)
 
+*Mock-up. The mod and its files are made up.*
+
 Only the difference is applied. Using the installer's own rules matters, because one tick can change other pages too.
 
 ![Install needed patches asks first, and says how many files change](../images/install-needed-patches.png)
@@ -38,6 +40,8 @@ The same method works for a new version of a mod:
 
 ![Four files, and what Swap does with each](../images/making/swap-lists.png)
 
+*Mock-up. The mod and its files are made up.*
+
 ![The Swap, Merge or Rename window](../images/swap-merge-rename.png)
 
 For Swap to know what the old version installed, its file list is remembered, even after you delete the old download. If that isn't known, nothing is removed.
@@ -52,6 +56,16 @@ Each change gets a folder with every file it replaced or removed, and a list of 
 
 - **"Permission denied".** Some files in downloads are marked read-only, and Windows then refuses to replace them. 7-Zip also lists folders as if they were files. Both are handled now. darkphoenixff4 reported it.
 - **Mod Organizer still showed the download as not installed.** Swap and Merge finish without its own install step, so the plugin now marks it itself. BoinkDonk and darkphoenixff4 reported it.
+
+## What isn't certain
+
+- It follows the installer's own rules. If the installer has a mistake in it, so does the result.
+- If your old choices or the old file list aren't known, it can't tell which files are left over. Then it removes nothing, and old files can stay behind.
+- Undo covers the mod's files. It can't undo what a patch already did to a **saved game**.
+
+**What it's meant to do:** Add or remove a patch without reinstalling, and with a way back.
+
+**What to expect:** Only the files that differ change, and **Revert change** brings the old ones back. Take care with patches in the middle of a playthrough, as with any plugin.
 
 ---
 

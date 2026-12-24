@@ -22,9 +22,13 @@ Each check had to be something the files can **prove**. "This might be a problem
 
 ![Three DLLs: any version, made for another version, and old-style](../images/making/check-dll.png)
 
+*Mock-up. The three DLLs are made up. The real block is raw data, written out here so you can read it.*
+
 **KID files in the wrong folder.** KID 5 only reads files in the `KeywordItemDistributor` folder. Anywhere else, the file does nothing, and nothing tells you. The **Fix** button moves it. If a different file with that name is already there, that one is kept under another name.
 
 ![The KID file moves from the mod's main folder into KeywordItemDistributor](../images/making/check-kid.png)
+
+*Mock-up. The mod is made up. The folder name is the real one.*
 
 **Installers that can't be read.** Then that mod's patches can't be checked, and you should know that.
 
@@ -37,6 +41,16 @@ Each check had to be something the files can **prove**. "This might be a problem
 ## Limits
 
 It can't find a mod that's broken in itself, or two mods that don't get along. For load order, use LOOT.
+
+## What isn't certain
+
+- Passing all four checks doesn't mean a mod works. They only cover these four mistakes.
+- The DLL check reads what the DLL *says* about itself. An author can have filled that in wrong.
+- It was made for Skyrim Special Edition. Other games are untested.
+
+**What it's meant to do:** Catch a few common mistakes while you still remember what you installed.
+
+**What to expect:** A problem it reports is worth fixing before you play. "No problems found" means none of these four were found, not that nothing is wrong.
 
 ---
 

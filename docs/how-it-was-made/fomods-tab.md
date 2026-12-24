@@ -8,6 +8,8 @@ A patch hub is only checked once, on the day you install it. Install one of its 
 
 ![Day 1: the hub is installed. Day 40: Old Keep is installed. Then the hub is asked again](../images/making/fomods-timeline.png)
 
+*Mock-up. The mods and days are made up.*
+
 ## How a scan works
 
 1. For each enabled mod, `meta.ini` says which download it came from.
@@ -33,6 +35,8 @@ This was the hardest part. An option that needs a plugin isn't always a patch. I
 
 ![Five options that need a plugin, and only one is a real patch](../images/making/fomods-filter.png)
 
+*Mock-up. The five options are made up. The rules are the real ones, simplified.*
+
 **Many authors don't write down what a patch needs.** Then the plugin file itself is read, inside the download. Every plugin lists the files it depends on (its masters). But a master alone isn't proof, so the option must also be called a patch, or be named after the other mod.
 
 ## "Not needed"
@@ -52,6 +56,16 @@ It's the same scan, turned around. Instead of "what's in this installer?", you c
 While the rules were being worked out, they were run against 62 real installers from a real mod list. Small made-up installers test them one at a time, so a fix for one case doesn't break another.
 
 It can still be wrong: FOMODs have no "this is a patch" field. That's why you can [change any tag](wrong-tags.md).
+
+## What isn't certain
+
+- Whether an option is a patch is worked out by rules, not read from the installer.
+- If a mod has no plugin, the plugin often can't tell that you have it.
+- A download that was deleted or can't be read isn't checked.
+
+**What it's meant to do:** Tell you when a patch you skipped earlier is needed now.
+
+**What to expect:** Patches with a clear condition show up after the next scan. A short list of false alarms or missed patches is possible, so read the "Why" column before you install one.
 
 ---
 

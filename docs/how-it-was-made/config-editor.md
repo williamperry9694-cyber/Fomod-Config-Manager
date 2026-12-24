@@ -39,7 +39,18 @@ The original is on the left, yours is in the middle, and the history is on the r
 
 ![First yours, original, history. Now original, yours, history](../images/making/editor-layout.png)
 
+*Mock-up. Drawn from the two real versions of the window, with a made-up file.*
+
 Yours was on the left at first. Having it in the middle makes the order natural: before, now, history.
+
+## What isn't certain
+
+- The check covers how JSON and TOML are written, not whether a value makes sense to the mod. Other file types aren't checked.
+- If a file was edited before the plugin first saw it, its "original" is that edited version, unless the scan found the real one in the download.
+
+**What it's meant to do:** Let you try settings without being afraid of losing the old ones.
+
+**What to expect:** Any version you saved here can be put back. Whether a setting does what you hoped still has to be tried in the game.
 
 ---
 

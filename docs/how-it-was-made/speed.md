@@ -12,6 +12,8 @@ A scan starts by asking Mod Organizer for your mod and plugin list. That has to 
 
 ![Mod Organizer only does the two short parts, the rest runs next to it](../images/making/speed-lanes.png)
 
+*Mock-up. The lengths are not measured. They only show what waits for what.*
+
 ## Reading each thing once
 
 | What | Read again when |
@@ -25,6 +27,8 @@ The last row made a big difference while building this. Every better rule for "i
 
 ![Saved scripts can be checked again without opening a download](../images/making/speed-reread.png)
 
+*Mock-up. The left side never existed. It shows what would have been needed otherwise.*
+
 ## Not reading more than needed
 
 - Only the script and file list are read from a download, plus a few files when they're needed (like plugins, to see what they depend on). They're unpacked to a temporary folder and deleted right after.
@@ -34,6 +38,15 @@ The last row made a big difference while building this. Every better rule for "i
 ## What went wrong first
 
 The installer used to stall when you changed pages. The cause wasn't the reading: each coloured tag had a style of its own, and the window had to work them all out again. With one shared style, the stall was gone.
+
+## What isn't certain
+
+- There are no measured times on this page. How fast a scan is depends on your drive, your mods and your downloads.
+- The first scan reads everything, so it's slower than the ones after it.
+
+**What it's meant to do:** Never make Mod Organizer wait for this plugin.
+
+**What to expect:** The window opens with the last results, and new ones follow. You may notice the drive being busy during the first scan or a full rescan.
 
 ---
 

@@ -24,6 +24,8 @@ There's no server, and the plugin sends nothing by itself. The button opens a **
 
 ![A GitHub issue with everything filled in except what happened](../images/making/report-text.png)
 
+*Mock-up. The installer is made up. The fields are the ones the plugin fills in.*
+
 - The text is also copied, in case the browser cuts it off. If it's too long for a link, you're asked to paste it.
 - Your Windows user name is taken out of paths.
 - From the config editor, the report has the file's name and the line you're on, never what's in the file.
@@ -33,6 +35,16 @@ There's no server, and the plugin sends nothing by itself. The button opens a **
 ## What a report turns into
 
 The rule gets fixed, and the case is added to the tests so it stays fixed. Sometimes a case shows that a tag was missing. That's how "Other one picked", "Covered", "Add-on" and "Read first" came to be while this was built: "Needs patch" was wrong there, and none of the other tags fit either.
+
+## What isn't certain
+
+- A tag you set is only right for your setup. It isn't checked.
+- A report doesn't promise a fix: some installers don't give enough to go on.
+- The page needs a GitHub account to send a report.
+
+**What it's meant to do:** Let you fix a tag for yourself right away, and make it easy to fix for everyone.
+
+**What to expect:** Your tag stays until you change it. A clear report can lead to a better rule in a later version.
 
 ---
 

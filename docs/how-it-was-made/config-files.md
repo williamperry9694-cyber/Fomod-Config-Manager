@@ -22,6 +22,8 @@ Settings are spread over hundreds of folders, and the file name often doesn't sa
 
 ![Matched by DLL name, by menu name, or by the plugins in the rules](../images/making/config-links.png)
 
+*Mock-up. The file names are made up. The folders are the real ones.*
+
 If two mods have the same file, both are shown: the one that wins, and the one that loses.
 
 ## Current projects
@@ -47,6 +49,8 @@ flowchart LR
 
 ![Your file compared with every version of it in the download](../images/making/edit-detect.png)
 
+*Mock-up. A made-up settings file.*
+
 What made this reliable:
 
 - **Any version counts.** A FOMOD can have five variants of the same file. Matching one of them means you picked it, not that you edited it.
@@ -56,6 +60,16 @@ What made this reliable:
 - **Files the download doesn't have** are skipped, since mods make those themselves.
 
 On the first real mod list, it found changed files in three mods. If it's wrong about a file, **Not my edit** takes it off the list for good.
+
+## What isn't certain
+
+- "Edited outside" means the file differs from the download. It doesn't prove that *you* changed it: a tool or the game could have.
+- It needs the original download. Without it, outside edits can't be found.
+- Links to mods are made by name, so an unusual file name can have no link.
+
+**What it's meant to do:** Gather your settings and your edits in one place, and make sure an update can't lose them.
+
+**What to expect:** Edits made in the plugin are always listed. Most outside edits are found by the next scan. For a wrong one, use **Not my edit**.
 
 ---
 

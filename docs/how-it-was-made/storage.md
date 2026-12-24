@@ -12,6 +12,8 @@ Each time the plugin reads, writes, moves or deletes something, the code that do
 
 ![Saving a file leaves three lines in the log](../images/making/storage-lines.png)
 
+*Mock-up. A made-up file, with the lines shortened.*
+
 ![The Files it uses list](../images/storage.png)
 
 Some things happen thousands of times in a scan, like reading file lists. Those get one line that sums them up, or the log would be too long to be useful.
@@ -37,6 +39,15 @@ If several Mod Organizer instances share the plugin's folder, clearing something
 ## Crash log
 
 If the plugin runs into an error, it's saved with the last few things it did before that. Only errors from this plugin's own code are logged, and your Windows user name is left out of the paths, so you can share the file as it is.
+
+## What isn't certain
+
+- The list shows what this plugin does. It can't see what Mod Organizer or your tools do to the same files.
+- Reading many files at once is one line, not one line for each file.
+
+**What it's meant to do:** Let you see and clear everything the plugin does and keeps.
+
+**What to expect:** You can look up what was written and when, and clear it without touching a mod. Cleared files go to the recycle bin. Single entries, like a tag or an installer choice, are removed for good, and the window says so.
 
 ---
 
