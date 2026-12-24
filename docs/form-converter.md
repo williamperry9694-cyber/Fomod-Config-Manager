@@ -71,7 +71,9 @@ This is also why changing 43 to 44 by hand isn't enough: the number would be rig
 
 ### 3. The weight of ammo
 
-Special Edition added a weight to ammo. Old ammo gets the field with **0** in it, because it had no weight in the 2011 game. Bethesda gave its own arrows 0.1, so converted ammo weighs slightly less than theirs. That only matters if something in your game gives arrows weight, like Survival Mode.
+Special Edition added a weight to ammo, and the 2011 game had none. Old ammo gets **0.1**, because that's what 85 of the 87 kinds of ammo in Bethesda's files have. (The exceptions are bound arrows, with 0, and one Creation Club arrow, with 0.2. The converter can't reliably tell a mod's bound arrows apart, so those get 0.1 too.)
+
+In normal play, ammo weighs nothing whatever this number is. With Survival Mode it depends on your game version: Bethesda has changed how it handles arrow weight.
 
 ### The sizes around them
 
@@ -106,7 +108,7 @@ For those, look for a Special Edition version of the mod, or save the plugin in 
    - the rest of the header is identical
    - every entry is there, in the same order, with the same ID
    - every entry that wasn't repaired is byte for byte the same
-   - every repaired entry has the same values as before
+   - every repaired entry has the same values as before, plus the weight for ammo
 4. **If one check fails, it stops here.** Nothing has been written.
 5. **The original is copied** to the plugin's data folder, and the copy is checked.
 6. **The new file is written,** read back, and compared once more. If that goes wrong, the original is put back.

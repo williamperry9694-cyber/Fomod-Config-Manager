@@ -460,7 +460,7 @@ config** (physics rows) opens the physics file the game actually uses.
 - **Convert…** shows all of it again and only works once you tick that you've read it. What it changes:
   - the form number in the file's header
   - weapons: critical hit data goes to the new layout, with the same values
-  - ammo: gets the weight field Special Edition added (0, as in the old game)
+  - ammo: gets the weight field Special Edition added (0.1, like nearly all of Bethesda's ammo; it weighs nothing in normal play)
   - every other entry stays byte for byte the same
 - **What keeps it safe:** the original is copied first, the result is compared with it entry by entry, and nothing is written if a
   check fails.

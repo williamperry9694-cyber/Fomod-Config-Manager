@@ -7,7 +7,7 @@ So this converter changes as little as it can:
   1. the form number in the plugin's header, 43 (or lower) -> 44
   2. weapons: their critical hit data (CRDT) goes from the old 16 byte layout to the new 24 byte one. It's the one thing the
      game misreads, and Bethesda converted every weapon in its own files
-  3. ammo: the weight Special Edition added (0, which is what the old game had)
+  3. ammo: the weight Special Edition added (0.1, like 85 of the 87 kinds in Bethesda's files; the old game had none)
 
 Every other entry stays byte for byte as it was, its own older number included. An entry is only left like that if
 Bethesda's files hold old entries of the same kind (AS_IS), or every field in it has a size the form 44 version has too
@@ -24,6 +24,7 @@ from . import engine, patcher
 from .forms_layout import AS_IS, LAYOUT
 
 NEW = 44
+AMMO_WEIGHT = struct.pack('<f', 0.1)
 MAX_SIZE = 300_000_000
 COMPRESSED = 0x40000
 NAMES = {'ACHR': 'placed character', 'ACTI': 'activator', 'ALCH': 'potion or food', 'AMMO': 'ammo', 'ARMA': 'armor model',
@@ -166,7 +167,7 @@ def fix_ammo(d, what):
                 return None
             if size != 16:
                 raise CantConvert(f'{what}: its DATA field has a size nobody uses ({size} bytes)')
-            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + struct.pack('<f', 0) + d[at + 16:], 'weight 0 added'
+            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + AMMO_WEIGHT + d[at + 16:], 'weight 0.1 added'
     return None
 
 
@@ -329,7 +330,7 @@ def _same_values(sig, old, new):
         if sig == 'WEAP' and n == 'CRDT' and (s, t) == (16, 24):
             if struct.unpack('<HHfB3xI', x) != struct.unpack('<HHfB7xI4x', y):
                 return False
-        elif not (sig == 'AMMO' and n == 'DATA' and (s, t) == (16, 20) and y[:16] == x and y[16:] == b'\0' * 4):
+        elif not (sig == 'AMMO' and n == 'DATA' and (s, t) == (16, 20) and y[:16] == x and y[16:] == AMMO_WEIGHT):
             return False
     return True
 
@@ -343,7 +344,8 @@ def describe(p, mod, name):
     if p['form'] < NEW:
         ch.append(f'The form number in the file\'s header: {p["form"]} → {NEW}. Nothing else in the header.')
     for sig, word in (('WEAP', 'critical hit data moves to the Special Edition layout (16 → 24 bytes)'),
-                      ('AMMO', 'gets the weight field Special Edition added')):
+                      ('AMMO', 'gets the weight field Special Edition added: 0.1, like nearly all of Bethesda\'s ammo. In normal play '
+                       'ammo weighs nothing either way')):
         xs = [c for c in p['changes'] if c['sig'] == sig]
         if xs:
             ch.append(f'{kind(sig, len(xs))}: {word}.')
