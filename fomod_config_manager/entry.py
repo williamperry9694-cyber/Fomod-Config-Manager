@@ -23,7 +23,7 @@ _state = {'window': None, 'badge': None}
 def icon():
     """The plugin's own icon: simple when it's small, detailed when it's large."""
     i = QIcon()
-    for z in (16, 20, 24, 32, 40):
+    for z in (16, 20, 24, 32, 40, 48, 64):           # MO2's top bar asks for up to 48, more on scaled screens
         i.addPixmap(QPixmap(ICON).scaled(z, z, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
     i.addFile(APP_ICON)
     return i
