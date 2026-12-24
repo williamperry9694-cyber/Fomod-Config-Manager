@@ -17,7 +17,9 @@ APP_ICON = os.path.join(HERE, 'app_icon.png')           # the same F with the vi
 F_LEFT, F_WIDTH = .19, .66                              # where the green F is in the badge, as a part of its width
 
 BUTTON = 'fomod_config_manager_button'      # not "custom__...": MO2 rebuilds the buttons with that name
-_state = {'window': None, 'badge': None}
+# The bar and the button are kept here on purpose. Without that, Python can take them for garbage and empty the function
+# behind the button while MO2 still shows it, and the next click crashes MO2.
+_state = {'window': None, 'badge': None, 'bar': None, 'button': None}
 
 
 def icon():
@@ -46,6 +48,7 @@ def show_button(tool, on):
         if a.objectName() == BUTTON:
             bar.removeAction(a)
             a.deleteLater()
+    _state['button'] = None
     if not on:
         return False
     a = QAction(icon(), 'Fomod && Config Manager', bar)
@@ -53,27 +56,28 @@ def show_button(tool, on):
     a.setToolTip('Open Fomod & Config Manager')
     a.setStatusTip('Open Fomod & Config Manager: patches, installer choices and config files')
     a.triggered.connect(lambda _=False: tool.display())
+    _state['button'] = a
     # MO2 keeps your programs' buttons right before its last separator: join them there
     seps = [x for x in bar.actions() if x.isSeparator()]
     if seps:
         bar.insertAction(seps[-1], a)
     else:
         bar.addAction(a)
-    _enlarge(bar)
-    if not bar.property('fomod_config_manager'):        # MO2 can change the size of its buttons while it runs
-        bar.setProperty('fomod_config_manager', True)
-        bar.iconSizeChanged.connect(lambda _size, bar=bar: _enlarge(bar))
+    if _state['bar'] is not bar:
+        _state['bar'] = bar
+        bar.iconSizeChanged.connect(_enlarge)           # MO2 can change the size of its buttons while it runs
+    _enlarge()
     return True
 
 
-def _enlarge(bar):
+def _enlarge(_size=None):
     """The button's icon is square, so in MO2's wide buttons it looks smaller than the rest: give it a little extra."""
-    for a in bar.actions():
-        b = bar.widgetForAction(a) if a.objectName() == BUTTON else None
-        if b is not None and hasattr(b, 'setIconSize'):
-            z = bar.iconSize()
-            side = round(min(z.width(), z.height()) * 1.12)
-            b.setIconSize(QSize(max(side, z.width()), side))
+    bar, a = _state['bar'], _state['button']
+    b = bar.widgetForAction(a) if bar is not None and a is not None else None
+    if b is not None and hasattr(b, 'setIconSize'):
+        z = bar.iconSize()
+        side = round(min(z.width(), z.height()) * 1.12)
+        b.setIconSize(QSize(max(side, z.width()), side))
 
 
 def _badge_span(image, blue=False):

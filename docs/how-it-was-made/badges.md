@@ -74,6 +74,8 @@ Neither the button on the top bar nor the click is an official feature. So:
 - none of Mod Organizer's files are changed
 - each can be turned off in the Settings tab
 
+It still went wrong once, in a build that was never released. Making the button slightly larger took one extra line, and because of that line Python took the button for something nobody used anymore. It emptied the function behind it while Mod Organizer still showed the button, and the next click closed Mod Organizer. The crash file led to the exact spot. Now the plugin holds on to the button itself, and there's a test that clicks it 30 times with a memory clean-up before and after each click.
+
 <!-- timeline -->
 
 ## Timeline
