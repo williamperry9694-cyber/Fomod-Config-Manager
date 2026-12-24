@@ -139,6 +139,8 @@ BUILDS = [
  ('preferences', '23 18:13', 'Fix', 'Opening Preferences before the first scan no longer logs an error', 'It asked for a mod list that wasn\'t there yet', 'cd5d5cd'),
  # ---- next
  ('../form-converter', '23 19:10', 'New', 'The Forms tab: finds plugins from the 2011 game and converts the ones it safely can', 'Mod Organizer warns about them, but doesn\'t say what to do', '57ba6b0'),
+ ('../form-converter', '23 19:24', 'Better', 'Converted ammo weighs 0.1 instead of nothing', 'That\'s what nearly all of Bethesda\'s ammo weighs in Special Edition', 'f6e1598'),
+ ('../form-converter', '23 19:33', 'New', '"Report it…" for plugins it won\'t convert, with the fields it didn\'t recognize', 'So it can be taught new layouts, after each one is checked', 'a7495fa'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

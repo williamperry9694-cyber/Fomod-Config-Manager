@@ -179,11 +179,13 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 1
+🟢 New: 2 · 🔵 Better: 1
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
+| [Dec&nbsp;23,&nbsp;19:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f6e1598) | 🔵&nbsp;Better | [Form converter (experimental)](../form-converter.md) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| [Dec&nbsp;23,&nbsp;19:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7495fa) | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
 
 [↑ Navigator](#timeline)
 

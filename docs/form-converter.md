@@ -158,11 +158,13 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub.
+3 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
+| [Dec&nbsp;23,&nbsp;19:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f6e1598) | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| [Dec&nbsp;23,&nbsp;19:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7495fa) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
 
 <!-- /timeline -->
 
