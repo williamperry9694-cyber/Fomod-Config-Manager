@@ -498,7 +498,7 @@ class EditorDialog(QDialog):
         self.orig_note = QLabel()
         ol.addWidget(self.orig_note)
         self.orig_box.hide()
-        split.addWidget(self.orig_box)
+        split.insertWidget(0, self.orig_box)            # original, yours in the middle, history
         self.split, self._blocks, self._syncing, self._grew = split, [], False, 0
         self.ed.verticalScrollBar().valueChanged.connect(lambda _: self._sync(self.ed, self.orig, 3, 1))
         self.orig.verticalScrollBar().valueChanged.connect(lambda _: self._sync(self.orig, self.ed, 1, 3))
@@ -542,7 +542,7 @@ class EditorDialog(QDialog):
                                    os.startfile(self.bk.dir) if hasattr(os, 'startfile') else None))
         rl.addWidget(b)
         split.addWidget(right)
-        split.setSizes([700, 0, 450])
+        split.setSizes([0, 700, 450])
         lay.addWidget(split, 1)
 
         bb = QHBoxLayout()
@@ -605,7 +605,7 @@ class EditorDialog(QDialog):
         free = not self.isMaximized() and not self.isFullScreen()
         screen = self.screen().availableGeometry()
         if on:
-            want = max(420, min(sizes[0], 700))
+            want = max(420, min(sizes[1], 700))
             self._grew = max(0, min(want, screen.width() - self.frameGeometry().width())) if free else 0
             self.orig_box.show()
             self.ed_name.show()
@@ -614,9 +614,9 @@ class EditorDialog(QDialog):
                 over = self.frameGeometry().right() - screen.right()
                 if over > 0:                            # keep it on the screen
                     self.move(max(screen.left(), self.x() - over), self.y())
-            room = sizes[0] + self._grew                # the history keeps its width
+            room = sizes[1] + self._grew                # the history keeps its width
             want = min(want, room // 2)                 # not enough screen: half each
-            self.split.setSizes([room - want, want, sizes[2]])
+            self.split.setSizes([want, room - want, sizes[2]])
             self._show_changes()
             self._sync(self.ed, self.orig, 3, 1)
         else:

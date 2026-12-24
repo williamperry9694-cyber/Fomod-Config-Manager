@@ -461,7 +461,7 @@ Double-click a file (Config files tab, or a file row in Mod checks).
 
 - Line numbers, **Find** (Ctrl+F), **Save** (Ctrl+S), **Revert**.
 - `.json` / `.toml` are checked as you type. Saving a broken file asks first.
-- **Show original** (top right) widens the window and puts the original file next to yours. As you type, changed lines
+- **Show original** (top right) widens the window and puts the original file to the left of yours, with the history on the right. As you type, changed lines
   light up in both, and the original shows your new value behind the old one. The two scroll together. The compare box
   under the history follows along as you type as well.
 - **Before every save the current file is backed up** to
