@@ -10,6 +10,10 @@ The tags are worked out by rules, and rules get some installers wrong (see [what
 
 Right-click a tag and pick the right one. It's saved for that option in that mod, and it goes before every rule, also in later scans and in the other tabs.
 
+![Right-click a tag, pick the right one, and report them all](../images/report-steps.png)
+
+*From wrong tag to report, in the real installer.*
+
 ## One report for all of them
 
 Each change is noted with what the rule said, what you said, and what the option needs. Before you install, the summary page offers to send them together. If you change your mind about a tag, only the last one counts, and tags you already reported aren't sent twice.
@@ -17,6 +21,8 @@ Each change is noted with what the rule said, what you said, and what the option
 ## How reports are sent
 
 There's no server, and the plugin sends nothing by itself. The button opens a **new GitHub issue in your browser with the text already filled in**. You see all of it, you can change it, and it's only sent when you submit it.
+
+![A GitHub issue with everything filled in except what happened](../images/making/report-text.png)
 
 - The text is also copied, in case the browser cuts it off. If it's too long for a link, you're asked to paste it.
 - Your Windows user name is taken out of paths.

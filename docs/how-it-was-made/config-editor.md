@@ -6,6 +6,10 @@
 
 Editing a setting is easy. Getting back to how it was, two weeks later, isn't. So the editor was built around its history, not the other way round.
 
+![The editor: original, yours, and history](../images/config-editor.png)
+
+*The finished editor, with two changed lines.*
+
 ## Every version is an ordinary file
 
 Before the first save, the original is copied. Every save after that adds another version. They're plain files with a date as their name, in a folder called `Config Changes`:
@@ -32,6 +36,8 @@ The original is on the left, yours is in the middle, and the history is on the r
 - **Where the texts differ** is worked out with a standard line comparison. The parts at the top and bottom that are the same are skipped first, so typing stays quick in long files.
 - **Your new value is written behind the old line,** so you see both without comparing two places.
 - **The panes scroll together,** also when you added or removed lines.
+
+![First yours, original, history. Now original, yours, history](../images/making/editor-layout.png)
 
 Yours was on the left at first. Having it in the middle makes the order natural: before, now, history.
 

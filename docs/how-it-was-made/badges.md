@@ -14,6 +14,8 @@ A mod counts as a FOMOD if its choices are saved, or if the scan found that its 
 
 **The tricky part:** Mod Organizer asks "what's in this list of files?" and doesn't always say which mod it belongs to. If so, the plugin compares the names at the top of the list with your mod folders, and only answers if exactly one fits.
 
+![Turning on the Content column, and the orange F in the mod list](../images/fomod-badge-steps.png)
+
 ## Clicking a badge
 
 Mod Organizer has no way for plugins to react to a click on an icon, and doesn't say where it drew them. The icons also shrink when the column is narrow.
@@ -21,6 +23,8 @@ Mod Organizer has no way for plugins to react to a click on an icon, and doesn't
 So the plugin finds the badge **by its colour**. It draws that one cell again, out of sight, and looks for the orange or blue part. Then it knows if your click was on the badge or next to it.
 
 That led to its own bug: some themes make the selected row orange too. So the cell is drawn as if it's *not* selected.
+
+![On an orange selected row everything matches. Drawn unselected, only the F does](../images/making/badge-colour.png)
 
 ## Being a good guest
 

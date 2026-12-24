@@ -14,6 +14,8 @@ IAmJustANeromalHuman asked for a way to make your own FOMODs. Normally that mean
 4. **Preview installer** opens the project in the real installer. It isn't an imitation: the project is turned into a real installer script first, and that's what's opened.
 5. **Pack into downloads** writes the zip.
 
+![The editor, the script it writes, and the zip](../images/making/fomod-to-zip.png)
+
 ## What the zip looks like
 
 ```
@@ -31,6 +33,8 @@ Every option gets its own numbered folder, so you can still read the zip by hand
 - options that install nothing
 - two options with the same name in one group
 - two plugins that would end up as the same file. Skyrim only loads plugins from the top of the Data folder, so a plugin from a subfolder is put there
+
+The [step-by-step picture guide](../images/make-a-fomod.png) shows the real editor, from start to finished zip.
 
 ## Being careful with other people's work
 

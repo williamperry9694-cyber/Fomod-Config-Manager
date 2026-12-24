@@ -8,6 +8,8 @@ You install ten mods, start the game, and it crashes. Which one was it? The answ
 
 Each check had to be something the files can **prove**. "This might be a problem" would only teach people to ignore the list.
 
+![The Mod checks tab, with no problems found](../images/mod-checks.png)
+
 ## The four checks
 
 **Missing masters.** Every plugin starts with a list of the files it needs. That list is read and compared with your plugins. One missing file can crash the game at launch.
@@ -18,7 +20,11 @@ Each check had to be something the files can **prove**. "This might be a problem
 - made for a list of versions: is yours on it?
 - no such block: an old-style DLL that newer versions may refuse
 
+![Three DLLs: any version, made for another version, and old-style](../images/making/check-dll.png)
+
 **KID files in the wrong folder.** KID 5 only reads files in the `KeywordItemDistributor` folder. Anywhere else, the file does nothing, and nothing tells you. The **Fix** button moves it. If a different file with that name is already there, that one is kept under another name.
+
+![The KID file moves from the mod's main folder into KeywordItemDistributor](../images/making/check-kid.png)
 
 **Installers that can't be read.** Then that mod's patches can't be checked, and you should know that.
 

@@ -20,7 +20,13 @@ flowchart LR
     E --> G[Files to remove]
 ```
 
+![Two file lists that differ in one file each](../images/making/patch-diff.png)
+
 Only the difference is applied. Using the installer's own rules matters, because one tick can change other pages too.
+
+![Install needed patches asks first, and says how many files change](../images/install-needed-patches.png)
+
+*One file is added. Nothing else in the mod changes.*
 
 ## Swap, Merge and Rename
 
@@ -29,6 +35,10 @@ The same method works for a new version of a mod:
 - **Swap** compares each file's contents, and writes only the ones that really differ. It removes only files that the *old version* installed and the new one doesn't have. A file you added yourself isn't on that list, so it stays.
 - **Merge** writes the new files and removes nothing.
 - **Rename** installs it as a separate mod.
+
+![Four files, and what Swap does with each](../images/making/swap-lists.png)
+
+![The Swap, Merge or Rename window](../images/swap-merge-rename.png)
 
 For Swap to know what the old version installed, its file list is remembered, even after you delete the old download. If that isn't known, nothing is removed.
 

@@ -12,6 +12,8 @@ LOOT, the load order tool, keeps a **masterlist** on your PC. It's kept by its c
 
 So the plugin only reads what's there. Nothing is downloaded, and LOOT doesn't have to be running.
 
+![From Cloaks.esp, through the masterlist, to the name of the mod](../images/making/missing-lookup.png)
+
 ## The search, in order
 
 ```mermaid
@@ -35,6 +37,14 @@ flowchart TD
 - **How sure is it?** A guess from another installer's option name can be shown with "Probably" in front of it.
 - **Creation Club files** have a recognizable name, so they're sent to the in-game Creations menu instead of Nexus.
 - **Reading the masterlist.** It's written in YAML, and Mod Organizer's Python has no reader for that. A small one was made that reads only the names and links.
+
+## The result
+
+![The Needs list in the installer names the mod and links to its page](../images/installer.png)
+
+*Bottom right: the missing file, the mod it comes from, and a link to its page. The third line is the "another version of it" case.*
+
+The [step-by-step picture guide](../images/find-missing-mod.png) shows the whole way, from missing file to installed mod.
 
 ## Limits
 

@@ -6,6 +6,8 @@
 
 A patch hub is only checked once, on the day you install it. Install one of its mods later, and nothing tells you that a patch was waiting. The installers are still in your downloads folder, so the plugin can keep asking.
 
+![Day 1: the hub is installed. Day 40: Old Keep is installed. Then the hub is asked again](../images/making/fomods-timeline.png)
+
 ## How a scan works
 
 1. For each enabled mod, `meta.ini` says which download it came from.
@@ -16,6 +18,10 @@ A patch hub is only checked once, on the day you install it. Install one of its 
 
 What was read is remembered, so the next scan only reads what's new (see [Speed](speed.md)).
 
+![The FOMODs tab, with one needed patch at the top](../images/fomods-tab.png)
+
+*The result of a scan: one mod needs a patch, so it goes to the top.*
+
 ## What counts as a patch
 
 This was the hardest part. An option that needs a plugin isn't always a patch. It only counts if:
@@ -24,6 +30,8 @@ This was the hardest part. An option that needs a plugin isn't always a patch. I
 - **it isn't what nearly every option needs.** If most options need `Lux.esp`, then that's what the installer is *for*, not what a patch is for
 - **it isn't the base game or Creation Club alone** in a pick-one group
 - **it isn't a look,** like armor in another mod's style
+
+![Five options that need a plugin, and only one is a real patch](../images/making/fomods-filter.png)
 
 **Many authors don't write down what a patch needs.** Then the plugin file itself is read, inside the download. Every plugin lists the files it depends on (its masters). But a master alone isn't proof, so the option must also be called a patch, or be named after the other mod.
 
@@ -36,6 +44,8 @@ Now a patch is only "Not needed" if its own plugin needs the missing file, or if
 ## All patch options
 
 It's the same scan, turned around. Instead of "what's in this installer?", you can ask "who has a patch for this mod?". It lists every patch option from every installer you have, grouped by the mod it's for or by installer.
+
+![All patch options, grouped by the mod they are for](../images/all-patch-options.png)
 
 ## How it was checked
 

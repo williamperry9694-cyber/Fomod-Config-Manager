@@ -10,11 +10,17 @@ A plugin that reads all your mods and saves things in several places should be a
 
 Each time the plugin reads, writes, moves or deletes something, the code that does it adds a line: when, what, which file, and why. The tab shows that list, and it's kept in a plain text file next to the history.
 
+![Saving a file leaves three lines in the log](../images/making/storage-lines.png)
+
+![The Files it uses list](../images/storage.png)
+
 Some things happen thousands of times in a scan, like reading file lists. Those get one line that sums them up, or the log would be too long to be useful.
 
 ## History
 
 The same idea, in words for people: installs, choices you changed, patches that were found. It's a text file with the newest entry first, so you can read it without the plugin too.
+
+![The History tab, one day per page](../images/history.png)
 
 ## What it remembers
 
@@ -23,6 +29,8 @@ This lists everything that's saved: your copies of config files, installer choic
 1. **Say what you'd lose,** in plain words, before you clear anything.
 2. **Files go to the Windows recycle bin.** If that fails, nothing is deleted.
 3. **Your mods and downloads are never touched.** The only thing in a mod's folder it can clear is the plugin's own line in `meta.ini`.
+
+![What it remembers, with what you would lose for each kind](../images/storage-remembers.png)
 
 If several Mod Organizer instances share the plugin's folder, clearing something in one leaves the others alone.
 

@@ -6,6 +6,10 @@
 
 Picking "2K textures" doesn't mean you see them. Another mod lower in your list can replace the same files. Mod Organizer shows conflicts per mod, but not "the choice you made in that installer has no effect".
 
+![The Preferences tab, with an overridden choice and its files](../images/preferences.png)
+
+*The finished tab. At the bottom: your copy of each file, and the one the game loads.*
+
 ## Which option did you pick?
 
 For mods installed with this plugin, that's saved. For the rest, it's worked out from the files, one step at a time:
@@ -16,9 +20,13 @@ For mods installed with this plugin, that's saved. For the rest, it's worked out
 4. **Really the same.** If the files are identical, it doesn't matter which one you picked. It says **Either (identical)**.
 5. **Can't tell.** You choose, with **Set my choice**.
 
+![Names, sizes, contents, identical](../images/making/pref-ladder.png)
+
 ## Which copy does the game load?
 
 Every enabled mod's file list is put together in priority order, so each file has a list of owners. The last one wins. If that isn't the mod you made the choice in, the choice is marked as overridden, with both files next to each other.
+
+![Three mods with the same file: the last one wins](../images/making/pref-stack.png)
 
 **Not every override is a problem.** BodySlide, Pandora, DynDOLOD and similar tools are supposed to replace files, so their output counts as expected. You can mark others as expected too.
 
