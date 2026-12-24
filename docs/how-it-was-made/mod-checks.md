@@ -101,6 +101,4 @@ It can't find a mod that's broken in itself, or two mods that don't get along. F
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py)
-
 [← All features](README.md) · [Main page](../../README.md)

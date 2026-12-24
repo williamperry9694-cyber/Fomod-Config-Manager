@@ -107,6 +107,4 @@ The rule gets fixed, and the case is added to the tests so it stays fixed. Somet
 
 ---
 
-Code: [`report.py`](../../fomod_config_manager/report.py) · [`installer.py`](../../fomod_config_manager/installer.py) · [`crashlog.py`](../../fomod_config_manager/crashlog.py)
-
 [← All features](README.md) · [Main page](../../README.md)

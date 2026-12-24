@@ -155,6 +155,4 @@ It was tested by really crashing a program in seven ways, and closing it normall
 
 ---
 
-Code: [`memory.py`](../../fomod_config_manager/memory.py) · [`engine.py`](../../fomod_config_manager/engine.py) · [`crashlog.py`](../../fomod_config_manager/crashlog.py)
-
 [← All features](README.md) · [Main page](../../README.md)

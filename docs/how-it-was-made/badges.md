@@ -144,6 +144,4 @@ It still went wrong once, in a build that was never released. Making the button 
 
 ---
 
-Code: [`content.py`](../../fomod_config_manager/content.py) · [`entry.py`](../../fomod_config_manager/entry.py)
-
 [← All features](README.md) · [Main page](../../README.md)

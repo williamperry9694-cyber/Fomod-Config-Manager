@@ -109,6 +109,4 @@ Mod Organizer has a place for plugin settings, but it only shows names and value
 
 ---
 
-Code: [`__init__.py`](../../fomod_config_manager/__init__.py)
-
 [← All features](README.md) · [Main page](../../README.md)

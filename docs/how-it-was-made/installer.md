@@ -209,6 +209,4 @@ If an installer can't be read, you get the error and can use Mod Organizer's own
 
 ---
 
-Code: [`fomod.py`](../../fomod_config_manager/fomod.py) · [`installer.py`](../../fomod_config_manager/installer.py) · [`engine.py`](../../fomod_config_manager/engine.py)
-
 [← All features](README.md) · [Main page](../../README.md)

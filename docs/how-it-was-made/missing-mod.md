@@ -119,6 +119,4 @@ It knows what LOOT and your own downloads know. For a rare mod you get a web sea
 
 ---
 
-Code: [`finder.py`](../../fomod_config_manager/finder.py)
-
 [← All features](README.md) · [Main page](../../README.md)

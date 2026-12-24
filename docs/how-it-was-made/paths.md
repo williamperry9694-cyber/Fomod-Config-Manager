@@ -92,6 +92,4 @@ The plugin has also had two other names. Files from under the old names are move
 
 ---
 
-Code: [`__init__.py`](../../fomod_config_manager/__init__.py)
-
 [← All features](README.md) · [Main page](../../README.md)

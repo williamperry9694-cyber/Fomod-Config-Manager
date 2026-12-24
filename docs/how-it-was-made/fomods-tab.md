@@ -148,6 +148,4 @@ It can still be wrong: FOMODs have no "this is a patch" field. That's why you ca
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py)
-
 [← All features](README.md) · [Main page](../../README.md)

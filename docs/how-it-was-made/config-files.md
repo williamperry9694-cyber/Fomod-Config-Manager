@@ -148,6 +148,4 @@ On the first real mod list, it found changed files in three mods. If it's wrong 
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py) · [`detect.py`](../../fomod_config_manager/detect.py) · [`editor.py`](../../fomod_config_manager/editor.py)
-
 [← All features](README.md) · [Main page](../../README.md)
