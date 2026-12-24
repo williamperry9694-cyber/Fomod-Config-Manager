@@ -1,5 +1,23 @@
 # How it was made: Paths: every folder in one place
 
+<!-- navigator -->
+
+| ← [Built-in config editor](config-editor.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Mod checks](mod-checks.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [Asking instead of guessing](#asking-instead-of-guessing) · [Moving the files](#moving-the-files) · [What went wrong first](#what-went-wrong-first) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · **Paths: every folder in one place** (you are here)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** Mod Organizer is asked for its folders, instead of guessing where they are.
 
 ## The idea
@@ -27,6 +45,20 @@ The first idea was one folder per instance, inside that instance. It sounded tid
 *Mock-up. Three instances are only an example.*
 
 The plugin has also had two other names. Files from under the old names are moved over once, so nobody lost their history.
+
+<!-- timeline -->
+
+## Timeline
+
+3 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| [Dec&nbsp;22,&nbsp;17:46](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2f996af) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Folders come from Mod Organizer. The plugin's own files go in a folder inside each instance | Guessing a folder layout only works for the person who wrote it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The Paths tab: every folder in one place, and you can change the plugin's own | So you can see what it uses, and fix it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | ⚪&nbsp;Undone | [2.1](TIMELINE.md#21-getting-the-tags-right) | The folder inside each instance, after nine minutes. All instances share one again | Otherwise each one keeps its own copy of the same information |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

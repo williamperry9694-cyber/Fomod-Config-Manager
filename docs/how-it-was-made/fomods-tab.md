@@ -1,5 +1,23 @@
 # How it was made: FOMODs tab and All patch options
 
+<!-- navigator -->
+
+| ← [Missing a mod? It tells you which one](missing-mod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Patch-only changes, with undo](patch-only-changes.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [All patch options](#all-patch-options) · [How it was checked](#how-it-was-checked) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · **FOMODs tab and All patch options** (you are here) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** after every change to your list, each installer you own is asked again: is there a patch in here that you need now?
 
 ## The idea
@@ -56,6 +74,33 @@ It's the same scan, turned around. Instead of "what's in this installer?", you c
 While the rules were being worked out, they were run against 62 real installers from a real mod list. Small made-up installers test them one at a time, so a fix for one case doesn't break another.
 
 It can still be wrong: FOMODs have no "this is a patch" field. That's why you can [change any tag](wrong-tags.md). And if you report it, the rule can be fixed for everyone: the more reports, the better the rules.
+
+<!-- timeline -->
+
+## Timeline
+
+16 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Before | 🟢&nbsp;New | – | A script lists every patch option in every download | To never lose track of a patch that's waiting for another mod |
+| Dec&nbsp;22,&nbsp;13:40 | 🟢&nbsp;New | [1.0](TIMELINE.md#10-patch-watch) | Patch Watch 1.0: the script becomes a plugin that watches your mod list | A list you have to run yourself is a list you forget |
+| Dec&nbsp;22,&nbsp;14:25 | 🟢&nbsp;New | [1.1](TIMELINE.md#11-more-than-patches) | FOMODs tab, and All patch options with a search and a "Why" column | You should see the reason, not just the result |
+| [Dec&nbsp;22,&nbsp;18:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3998803) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | A mod's own extras, and outfit choices, no longer count as patches | They need a plugin too, but not another mod's |
+| [Dec&nbsp;22,&nbsp;18:37](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/86b057c) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | The installer and the scan agree again. Creation Club only counts if you have it | One installer had an invisible space in a file name |
+| [Dec&nbsp;22,&nbsp;21:19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/62d8f13) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | A plugin that the installer brings itself never counts as another mod | Big installers often have one main plugin that every option needs |
+| [Dec&nbsp;22,&nbsp;21:27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/92bf2ec) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | If the author didn't write a condition, the option must be named after the other mod, or be called a patch | Depending on a plugin isn't proof. First checked against 62 real installers here |
+| [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/27e4fc7) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | The word "patch" must be in the option's own name, not just in its group's | A group called "Icon Color Patch" was full of colours |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Not needed": a patch you have, for a mod that's gone | A patch can be left over just like it can be missing |
+| [Dec&nbsp;22,&nbsp;22:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f1045aa) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | What you picked counts for more than which files are there | Two options can share a file, so one looked installed when it wasn't |
+| [Dec&nbsp;22,&nbsp;23:19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9bacd4d) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | Standalone versions aren't patches | They're made for another mod's style, but don't need fixing |
+| [Dec&nbsp;23,&nbsp;08:50](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/edaf735) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Not needed" was too quick. It now needs proof from the patch's own plugin | Installers often list extra conditions that don't matter |
+| [Dec&nbsp;23,&nbsp;08:53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0de6c99) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | The same for patches that are for several mods | Having one of them is enough |
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | "Patched" instead of "Up to date" | "Up to date" sounded like the mod's version |
+| [Dec&nbsp;23,&nbsp;17:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/27182d8) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | "Install Everything" no longer leaves its patches marked as missing | It installs them without ticking them. Reported by darkphoenixff4 |
+| [Dec&nbsp;23,&nbsp;17:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b458468) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The main window calls them "Covered" too | It said "Other option picked", which was confusing |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

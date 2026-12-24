@@ -1,5 +1,23 @@
 # How it was made: Config files and Current projects
 
+<!-- navigator -->
+
+| ← [Preferences](preferences.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Built-in config editor](config-editor.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [Current projects](#current-projects) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · **Config files and Current projects** (you are here) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** all settings files from all your mods in one list, what they belong to, and which ones you changed.
 
 ## The idea
@@ -60,6 +78,24 @@ What made this reliable:
 - **Files the download doesn't have** are skipped, since mods make those themselves.
 
 On the first real mod list, it found changed files in three mods. If it's wrong about a file, **Not my edit** takes it off the list for good.
+
+<!-- timeline -->
+
+## Timeline
+
+7 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;15:20 | 🟢&nbsp;New | [2.0](TIMELINE.md#20-its-own-installer) | All settings files in one list, linked to the mods they affect | Settings are spread over hundreds of folders |
+| [Dec&nbsp;22,&nbsp;20:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2e7b149) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | Selecting a conflict highlights the other mod, and one click goes to the winning file | The two copies can be far apart in the list |
+| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Current projects: only the files you edited, from all mods | Those are the ones you come back to |
+| [Dec&nbsp;23,&nbsp;13:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/84b89f6) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Your copy of every edited file is always kept | A mod update can replace your file without a word |
+| [Dec&nbsp;23,&nbsp;13:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f56fa6) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The file names get their own panel, with edited files at the top | Long names were cut off |
+| [Dec&nbsp;23,&nbsp;13:51](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/10e43aa) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Smaller sideways steps, and it stops at the end of the text | It scrolled too far |
+| [Dec&nbsp;23,&nbsp;17:25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/192825b) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Edits made in other programs are found by comparing with the download. Not my edit | Not everyone edits in this window |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

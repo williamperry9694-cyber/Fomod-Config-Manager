@@ -6,23 +6,49 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 
 ![A mock-up of the installer, before and after the tags were improved](../images/making/installer-tags.png)
 
-| Feature | What it's about |
-|---|---|
-| [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag |
-| [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page |
-| [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch |
-| [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor |
-| [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference |
-| [Preferences](preferences.md) | what you picked, and what the game really loads |
-| [Config files and Current projects](config-files.md) | finding settings, what they affect, and what you edited |
-| [Built-in config editor](config-editor.md) | an editor built around its history |
-| [Mod checks](mod-checks.md) | four things the files can prove |
-| [Storage: nothing hidden](storage.md) | every read and write on a list |
-| [Paths: every folder in one place](paths.md) | asking instead of guessing |
-| [Doesn't slow MO2 down](speed.md) | reading everything once |
-| [Badges, filter and the F button](badges.md) | finding an icon by its colour |
-| [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden |
-| [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version on Nexus |
+<!-- navigator -->
+
+## Navigator
+
+**[Main timeline](TIMELINE.md)**: every version and build of the plugin in order, and what each one was for.
+
+### Installing mods
+
+| Feature | What it's about | Built | Timeline |
+|---|---|---|---|
+| [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 12:15 | [19 changes](installer.md#timeline) |
+| [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 | [1 change](missing-mod.md#timeline) |
+| [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 23, 17:58 | [16 changes](fomods-tab.md#timeline) |
+| [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 23, 10:16 | [6 changes](patch-only-changes.md#timeline) |
+| [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 | [1 change](make-a-fomod.md#timeline) |
+
+### Settings and files
+
+| Feature | What it's about | Built | Timeline |
+|---|---|---|---|
+| [Preferences](preferences.md) | what you picked, and what the game really loads | Dec 22, 14:25 → Dec 23, 18:13 | [4 changes](preferences.md#timeline) |
+| [Config files and Current projects](config-files.md) | finding settings, what they affect, and what you edited | Dec 22, 15:20 → Dec 23, 17:25 | [7 changes](config-files.md#timeline) |
+| [Built-in config editor](config-editor.md) | an editor built around its history | Dec 22, 15:20 → Dec 23, 17:28 | [4 changes](config-editor.md#timeline) |
+| [Paths: every folder in one place](paths.md) | asking instead of guessing | Dec 22, 17:46 → Dec 22, 17:55 | [3 changes](paths.md#timeline) |
+
+### Checking and fixing
+
+| Feature | What it's about | Built | Timeline |
+|---|---|---|---|
+| [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
+| [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 23, 13:24 | [3 changes](wrong-tags.md#timeline) |
+| [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 23, 13:40 | [6 changes](storage.md#timeline) |
+| [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version | Dec 23, 19:10 | [1 change](../form-converter.md#timeline) |
+
+### The window and MO2
+
+| Feature | What it's about | Built | Timeline |
+|---|---|---|---|
+| [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 23, 14:12 | [4 changes](badges.md#timeline) |
+| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 23, 14:22 | [7 changes](window.md#timeline) |
+| [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 22, 22:01 | [4 changes](speed.md#timeline) |
+
+<!-- /navigator -->
 
 ## How the work was done
 

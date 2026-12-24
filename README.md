@@ -22,6 +22,7 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 <a href="#known-limits">Known limits</a><br>
 <a href="#where-updates-come-out">Where updates come out</a><br>
 <a href="docs/how-it-was-made/README.md">How it was made</a><br>
+<a href="docs/how-it-was-made/TIMELINE.md">Timeline</a><br>
 <a href="#support">Support</a>
 </td>
 <td>
