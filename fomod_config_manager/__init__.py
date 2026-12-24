@@ -4773,7 +4773,7 @@ class PatchWatchDialog(QDialog):
             return
         k, x, e = self._form_key(r), r['item'], html.escape
         lab, bg, fg, tip = FORM_CHIP[k]
-        out = [f'<b>{e(r["name"])}</b> in <b>{e(r["mod"])}</b> <span style="background:{bg};color:{fg}">&nbsp;{lab}&nbsp;</span> {e(tip)}']
+        out = [f'<b>{e(r["name"])}</b> in <b>{e(r["mod"])}</b> <span style="background:{bg};color:{fg}">&nbsp;{lab}&nbsp;</span> {e(tip.split(" Select it")[0])}']
         if r['plan'] and r['plan']['kinds']:
             ks = sorted(r['plan']['kinds'].items(), key=lambda v: -v[1])
             out.append('<p>In it: ' + e(', '.join(forms.kind(a, n) for a, n in ks[:14])) + (' and more' if len(ks) > 14 else '') + '.</p>')

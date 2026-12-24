@@ -155,7 +155,17 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 [*][b]Backed up and checked:[/b] the original is kept, the result is compared with it entry by entry, and [b]Put original back[/b] undoes it. Converted plugins stay in the list with a full report.
 [*][b]Doesn't guess:[/b] if something in the file isn't laid out the way it knows, it says what and leaves the file alone.
 [/list]
-It converts the plugin file only, not old meshes, textures or animations. A Special Edition version of a mod is always better.
+[b]Can it convert mods made for the original Skyrim (Legendary Edition)?[/b] Their plugin, usually yes:
+[list]
+[*][b]Most should convert.[/b] Plugins from the original game are normally form 43, and a few are older.
+[*][b]Weapons and ammo get repaired[/b] along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
+[*][b]Some will be refused.[/b] Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says [b]Won't convert[/b], tells you why, and leaves the file alone.
+[/list]
+[b]The rest of the mod isn't converted.[/b] Old meshes, animations, .bsa archives and SKSE plugins (.dll) can still need work or a new version. A Special Edition version of a mod is always better.
+
+[b]See it step by step[/b] (click to open):
+[spoiler][center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/forms-steps.png[/img][/center][/spoiler]
+Want the details? [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/main/docs/form-converter.md]How the form converter works[/url] shows what changes byte by byte, and how it was tested.
 
 [size=4][b]Storage: nothing hidden[/b][/size]
 [center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/storage.png[/img][/center]
