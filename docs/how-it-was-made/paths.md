@@ -68,9 +68,9 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| [Dec&nbsp;22,&nbsp;17:46](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2f996af) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Folders come from Mod Organizer. The plugin's own files go in a folder inside each instance | Guessing a folder layout only works for the person who wrote it |
-| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The Paths tab: every folder in one place, and you can change the plugin's own | So you can see what it uses, and fix it |
-| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | ⚪&nbsp;Undone | [2.1](TIMELINE.md#21-getting-the-tags-right) | The folder inside each instance, after nine minutes. All instances share one again | Otherwise each one keeps its own copy of the same information |
+| [Dec&nbsp;22,&nbsp;17:46](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2f996af?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Folders come from Mod Organizer. The plugin's own files go in a folder inside each instance | Guessing a folder layout only works for the person who wrote it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The Paths tab: every folder in one place, and you can change the plugin's own | So you can see what it uses, and fix it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | ⚪&nbsp;Undone | [2.1](TIMELINE.md#21-getting-the-tags-right) | The folder inside each instance, after nine minutes. All instances share one again | Otherwise each one keeps its own copy of the same information |
 
 <!-- /timeline -->
 

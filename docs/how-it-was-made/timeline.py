@@ -4,8 +4,10 @@ each feature's page:   python3 docs/how-it-was-made/timeline.py
 
 To add a build, add a line to BUILDS: (feature, 'day hour:minute', kind, what changed, why, commit).
 kind: New / Better / Fix / Undone. Several lines can share a commit."""
+import hashlib
 import os
 import re
+import subprocess
 import sys
 
 import code_links
@@ -180,12 +182,29 @@ def link(key):
     return key + '.md'
 
 
+PAGES = {}
+
+
+def commit_link(c, feature):
+    """The commit, opened at a page that changed in it: the feature's own page, or else a README. GitHub shows raw text
+    there by default; short_path makes it show that one file as a page, with its pictures ("rich diff")."""
+    if c not in PAGES:
+        got = subprocess.run(['git', '-C', HERE, 'show', '--name-only', '--format=', c], capture_output=True, text=True)
+        PAGES[c] = got.stdout.split('\n')
+    own = os.path.normpath(os.path.join('docs/how-it-was-made', feature + '.md')).replace(os.sep, '/')
+    page = next((x for x in (own, 'README.md', 'fomod_config_manager/README.md') if x in PAGES[c]), '')
+    if not page:
+        return REPO + c                                 # only code changed: there's nothing to show as a page
+    h = hashlib.sha256(page.encode()).hexdigest()
+    return f'{REPO}{c}?short_path={h[:7]}#diff-{h}'
+
+
 def table(rows, feature_column=False):
     out = ['| When | | ' + ('Feature | ' if feature_column else 'Version | ') + 'What changed | Why |', '|---|---|---|---|---|']
     names = {k: n for k, n, _g, _d in FEATURES}
     for f, t, kind, what, why, c in rows:
         w = when(t).replace(' ', '&nbsp;')
-        at = w + ' <sub>not&nbsp;out&nbsp;yet</sub>' if c in NOT_ONLINE else f'[{w}]({REPO}{c})' if c else w
+        at = w + ' <sub>not&nbsp;out&nbsp;yet</sub>' if c in NOT_ONLINE else f'[{w}]({commit_link(c, f)})' if c else w
         third = f'[{names[f]}]({link(f)})' if feature_column else f'[{version_of(t)[0]}]({{tl}}#{slug(version_of(t)[2])})' if version_of(t)[0] != '0' else '–'
         out.append(f'| {at} | {KIND[kind].replace(" ", "&nbsp;")} | {third} | {what} | {why} |')
     return '\n'.join(out)

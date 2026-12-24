@@ -82,9 +82,9 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| [Dec&nbsp;22,&nbsp;22:21](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/fcc7db2) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Right-click to say whether something is a patch, and report it on GitHub | Rules will always get some installers wrong |
-| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | You can pick any tag, and report all your changes at once from the summary page | One report for ten tags is better than ten reports |
-| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
+| [Dec&nbsp;22,&nbsp;22:21](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/fcc7db2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Right-click to say whether something is a patch, and report it on GitHub | Rules will always get some installers wrong |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | You can pick any tag, and report all your changes at once from the summary page | One report for ten tags is better than ten reports |
+| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
 
 <!-- /timeline -->
 
