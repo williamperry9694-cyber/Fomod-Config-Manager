@@ -1,0 +1,54 @@
+# How it was made: Config files and Current projects
+
+**In short:** all settings files from all your mods in one list, what they belong to, and which ones you changed.
+
+## The idea
+
+Settings are spread over hundreds of folders, and the file name often doesn't say what it does. And if you edit one, nothing keeps track of it: a mod update can quietly put the default back.
+
+## Which files are settings?
+
+- `.ini`, `.toml`, `.yaml` and `.cfg` nearly always are.
+- `.json`, `.xml` and `.txt` only in places where settings live, like `SKSE\Plugins` or `MCM`.
+- A folder with more than 30 such files is treated as data (animations, for example) and left out. Without that rule, a few big mods flood the list.
+
+## What does a file affect?
+
+- **SKSE settings** are matched with the `.dll` of the same name.
+- **MCM settings** are matched with the mod that owns the menu.
+- **Distributor files** (KID, SPID and others) are read, and the plugins named in their rules are looked up. Comments are skipped, because authors often list mods there that the rule doesn't use.
+
+If two mods have the same file, both are shown: the one that wins, and the one that loses.
+
+## Current projects
+
+When you save in the editor, the plugin keeps **its own copy** of your version, outside the mod. If an update replaces the file, it sees the difference, and **Put my copy back** restores yours.
+
+## Finding edits made in another program
+
+Notepad doesn't tell the plugin anything, and a file's date doesn't say *who* changed it. But the original is still in the download. So each settings file is compared with it:
+
+```mermaid
+flowchart LR
+    A[Your file] --> B{Same as any version<br>in the download?}
+    B -->|yes| C[Not edited]
+    B -->|no| D{Written by Swap,<br>Merge or a patch?}
+    D -->|yes| C
+    D -->|no| E[Edited outside]
+```
+
+What made this reliable:
+
+- **Any version counts.** A FOMOD can have five variants of the same file. Matching one of them means you picked it, not that you edited it.
+- **Differences that aren't edits are ignored,** like line endings and spaces at the end of a line.
+- **Checksums first.** Zip files store one for each file, and 7-Zip lists them too. Most files match right away, without unpacking anything.
+- **More than 20 differing files in one mod?** Then it probably isn't from that download, and nothing is listed.
+- **Files the download doesn't have** are skipped, since mods make those themselves.
+
+On the first real mod list, it found changed files in three mods. If it's wrong about a file, **Not my edit** takes it off the list for good.
+
+---
+
+Code: [`engine.py`](../../fomod_config_manager/engine.py) · [`detect.py`](../../fomod_config_manager/detect.py) · [`editor.py`](../../fomod_config_manager/editor.py)
+
+[← All features](README.md) · [Main page](../../README.md)

@@ -1,0 +1,35 @@
+# How it was made: Wrong tags and reports
+
+**In short:** you fix a tag for yourself first, and one click tells me, with everything needed to fix it for everyone.
+
+## The idea
+
+The tags are worked out by rules, and rules get some installers wrong (see [what counts as a patch](fomods-tab.md#what-counts-as-a-patch)). Waiting for an update to fix one tag isn't fair to you. And "a tag is wrong somewhere" isn't enough to fix it.
+
+## Your tag wins
+
+Right-click a tag and pick the right one. It's saved for that option in that mod, and it goes before every rule, also in later scans and in the other tabs.
+
+## One report for all of them
+
+Each change is noted with what the rule said, what you said, and what the option needs. Before you install, the summary page offers to send them together. If you change your mind about a tag, only the last one counts, and tags you already reported aren't sent twice.
+
+## How reports are sent
+
+There's no server, and the plugin sends nothing by itself. The button opens a **new GitHub issue in your browser with the text already filled in**. You see all of it, you can change it, and it's only sent when you submit it.
+
+- The text is also copied, in case the browser cuts it off. If it's too long for a link, you're asked to paste it.
+- Your Windows user name is taken out of paths.
+- From the config editor, the report has the file's name and the line you're on, never what's in the file.
+
+**The kind of problem is filled in from what you were doing.** Reporting from the installer with an option selected adds that option and its tag. If the plugin just ran into an error, that's added too, from its [crash log](storage.md#crash-log).
+
+## What a report turns into
+
+The rule gets fixed, and the case is added to the tests so it stays fixed. Sometimes a case shows that a tag was missing. That's how "Other one picked", "Covered", "Add-on" and "Read first" came to be while this was built: "Needs patch" was wrong there, and none of the other tags fit either.
+
+---
+
+Code: [`report.py`](../../fomod_config_manager/report.py) · [`installer.py`](../../fomod_config_manager/installer.py) · [`crashlog.py`](../../fomod_config_manager/crashlog.py)
+
+[← All features](README.md) · [Main page](../../README.md)

@@ -1,0 +1,37 @@
+# How it was made: Preferences
+
+**In short:** it works out which style, size or body you picked, and whether that's really what the game loads.
+
+## The idea
+
+Picking "2K textures" doesn't mean you see them. Another mod lower in your list can replace the same files. Mod Organizer shows conflicts per mod, but not "the choice you made in that installer has no effect".
+
+## Which option did you pick?
+
+For mods installed with this plugin, that's saved. For the rest, it's worked out from the files, one step at a time:
+
+1. **Names.** Are the option's files in the mod?
+2. **Sizes.** Two options have the same file names? Compare the file sizes. That's quick, because the download's file list has them.
+3. **Contents.** Still the same? A few of the files that differ are unpacked, and compared with yours by checksum.
+4. **Really the same.** If the files are identical, it doesn't matter which one you picked. It says **Either (identical)**.
+5. **Can't tell.** You choose, with **Set my choice**.
+
+## Which copy does the game load?
+
+Every enabled mod's file list is put together in priority order, so each file has a list of owners. The last one wins. If that isn't the mod you made the choice in, the choice is marked as overridden, with both files next to each other.
+
+**Not every override is a problem.** BodySlide, Pandora, DynDOLOD and similar tools are supposed to replace files, so their output counts as expected. You can mark others as expected too.
+
+## Used by
+
+Physics settings do nothing without a mod that reads them. The type of file says what kind of tool it's for (`cbpc` settings, skeletons, animations...). The tool itself is found by a file that only it has, like `cbp.dll` for CBPC. If nothing on your list has it, the entry turns red.
+
+## Changing the winner
+
+**Make mine win** and **Hide** use what Mod Organizer already has: the order of your mods, and hidden files (`.mohidden`). So everything can also be seen and undone in Mod Organizer itself.
+
+---
+
+Code: [`engine.py`](../../fomod_config_manager/engine.py)
+
+[← All features](README.md) · [Main page](../../README.md)

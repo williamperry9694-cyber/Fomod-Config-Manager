@@ -1,0 +1,50 @@
+# How it was made: FOMODs tab and All patch options
+
+**In short:** after every change to your list, each installer you own is asked again: is there a patch in here that you need now?
+
+## The idea
+
+A patch hub is only checked once, on the day you install it. Install one of its mods later, and nothing tells you that a patch was waiting. The installers are still in your downloads folder, so the plugin can keep asking.
+
+## How a scan works
+
+1. For each enabled mod, `meta.ini` says which download it came from.
+2. The installer script is read from that download, without installing anything.
+3. For every option: which plugins does it need, and are they active?
+4. That's compared with what you picked, or with the files in the mod.
+5. You get a list, with the mods that need something at the top.
+
+What was read is remembered, so the next scan only reads what's new (see [Speed](speed.md)).
+
+## What counts as a patch
+
+This was the hardest part. An option that needs a plugin isn't always a patch. It only counts if:
+
+- **the plugin comes from another mod.** Plugins the installer brings itself, or from the same family (all the Lux files, for example), don't count
+- **it isn't what nearly every option needs.** If most options need `Lux.esp`, then that's what the installer is *for*, not what a patch is for
+- **it isn't the base game or Creation Club alone** in a pick-one group
+- **it isn't a look,** like armor in another mod's style
+
+**Many authors don't write down what a patch needs.** Then the plugin file itself is read, inside the download. Every plugin lists the files it depends on (its masters). But a master alone isn't proof, so the option must also be called a patch, or be named after the other mod.
+
+## "Not needed"
+
+A patch you installed, for a mod that's gone, can go too. The first version was too eager. Installers often list extra conditions, so one missing name said very little.
+
+Now a patch is only "Not needed" if its own plugin needs the missing file, or if none of the mods it's for are active.
+
+## All patch options
+
+It's the same scan, turned around. Instead of "what's in this installer?", you can ask "who has a patch for this mod?". It lists every patch option from every installer you have, grouped by the mod it's for or by installer.
+
+## How it was checked
+
+While the rules were being worked out, they were run against 62 real installers from a real mod list. Small made-up installers test them one at a time, so a fix for one case doesn't break another.
+
+It can still be wrong: FOMODs have no "this is a patch" field. That's why you can [change any tag](wrong-tags.md).
+
+---
+
+Code: [`engine.py`](../../fomod_config_manager/engine.py)
+
+[← All features](README.md) · [Main page](../../README.md)

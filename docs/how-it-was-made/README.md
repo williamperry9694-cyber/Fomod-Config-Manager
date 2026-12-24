@@ -1,0 +1,39 @@
+# How it was made
+
+One page per feature: where the idea came from, how it works, what went wrong first, and what it can't do. They're written for people who use the plugin, so you don't need to know any code.
+
+| Feature | What it's about |
+|---|---|
+| [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag |
+| [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page |
+| [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch |
+| [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor |
+| [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference |
+| [Preferences](preferences.md) | what you picked, and what the game really loads |
+| [Config files and Current projects](config-files.md) | finding settings, what they affect, and what you edited |
+| [Built-in config editor](config-editor.md) | an editor built around its history |
+| [Mod checks](mod-checks.md) | four things the files can prove |
+| [Storage: nothing hidden](storage.md) | every read and write on a list |
+| [Paths: every folder in one place](paths.md) | asking instead of guessing |
+| [Doesn't slow MO2 down](speed.md) | reading everything once |
+| [Badges, filter and the F button](badges.md) | finding an icon by its colour |
+| [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden |
+| [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version on Nexus |
+
+## How the work was done
+
+The ideas come from Reiji_Kishigami's own modding, and from people who use the plugin. The code was built with Claude, an AI, in small steps: an idea or a problem, a plan, a first version, and then trying it on a real mod list and fixing what was wrong.
+
+A few rules shaped every feature:
+
+- **Say "can't tell" instead of guessing.**
+- **Keep the old version** before anything is changed.
+- **Warn, don't block.** It's your mod list.
+- **Your own choice goes before the plugin's.**
+- **Nothing is sent anywhere** unless you send it.
+
+Thanks to everyone who suggested something or reported a bug. They're named on the pages of what they helped with, and in the credits on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
+
+Something unclear, or wrong? [Open an issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
+
+[← Main page](../../README.md)
