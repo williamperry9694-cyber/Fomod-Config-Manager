@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" role="img" font-family="Segoe UI, Open Sans, Arial, sans-serif"><title>Repairing an old weapon's critical hit data</title><desc>The critical effect moves from byte 12 to byte 16, where Special Edition looks for it.</desc><rect width="900" height="400" rx="8" fill="#2b2b2e"/>
+<text x="50" y="44" fill="#fff" font-size="17" text-anchor="start" font-weight="600">Old layout, 16 bytes</text>
+<rect x="50" y="60" width="66" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="83.0" y="85" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">07 00</text>
+<rect x="116" y="60" width="66" height="40" fill="#3a3a40" stroke="#66666d"/>
+<text x="149.0" y="85" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00</text>
+<rect x="182" y="60" width="132" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="248.0" y="85" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00 c0 3f</text>
+<rect x="314" y="60" width="33" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="330.5" y="85" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">01</text>
+<rect x="347" y="60" width="99" height="40" fill="#3a3a40" stroke="#66666d"/>
+<text x="396.5" y="85" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00 00</text>
+<rect x="446" y="60" width="132" height="40" fill="#0f6e56" stroke="#5dcaa5"/>
+<text x="512.0" y="85" fill="#e1f5ee" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">45 23 01 00</text>
+<rect x="582" y="60" width="260" height="40" fill="none" stroke="#f0997b" stroke-dasharray="5 4"/>
+<text x="710" y="85" fill="#f0997b" font-size="14" text-anchor="middle" font-weight="400">Game looks here: nothing</text>
+<text x="83" y="120" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">damage 7</text>
+<text x="248" y="120" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">multiplier 1.5</text>
+<text x="330.5" y="138" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">flag</text>
+<text x="512" y="120" fill="#9fe1cb" font-size="14" text-anchor="middle" font-weight="400">critical effect</text>
+<path d="M512 132 V170 H644 V226" fill="none" stroke="#5dcaa5" stroke-width="2"/><path d="M638 219 L644 229 L650 219" fill="none" stroke="#5dcaa5" stroke-width="2"/>
+<text x="50" y="218" fill="#fff" font-size="17" text-anchor="start" font-weight="600">Special Edition layout, 24 bytes</text>
+<rect x="50" y="234" width="66" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="83.0" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">07 00</text>
+<rect x="116" y="234" width="66" height="40" fill="#3a3a40" stroke="#66666d"/>
+<text x="149.0" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00</text>
+<rect x="182" y="234" width="132" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="248.0" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00 c0 3f</text>
+<rect x="314" y="234" width="33" height="40" fill="#4d4d55" stroke="#66666d"/>
+<text x="330.5" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">01</text>
+<rect x="347" y="234" width="231" height="40" fill="#3a3a40" stroke="#66666d"/>
+<text x="462.5" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00 00 00 00 00 00</text>
+<rect x="578" y="234" width="132" height="40" fill="#0f6e56" stroke="#5dcaa5"/>
+<text x="644.0" y="259" fill="#e1f5ee" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">45 23 01 00</text>
+<rect x="710" y="234" width="132" height="40" fill="#3a3a40" stroke="#66666d"/>
+<text x="776.0" y="259" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400" font-family="Consolas, monospace">00 00 00 00</text>
+<text x="83" y="294" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">damage 7</text>
+<text x="248" y="294" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">multiplier 1.5</text>
+<text x="330.5" y="312" fill="#ddd" font-size="14" text-anchor="middle" font-weight="400">flag</text>
+<text x="644" y="294" fill="#9fe1cb" font-size="14" text-anchor="middle" font-weight="400">critical effect</text>
+<text x="50" y="360" fill="#aaa" font-size="14" text-anchor="start" font-weight="400">Same values. Only the critical effect moves, and the gaps are filled with zeros.</text>
+</svg>

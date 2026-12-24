@@ -239,6 +239,8 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 
 It converts the plugin file only, not old meshes, textures or animations.
 
+**[How the form converter works →](docs/form-converter.md)** What it changes byte by byte, why, and how it was tested.
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Storage: nothing hidden
