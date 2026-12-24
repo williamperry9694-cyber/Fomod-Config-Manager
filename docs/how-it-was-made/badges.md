@@ -80,7 +80,7 @@ It still went wrong once, in a build that was never released. Making the button 
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -91,6 +91,7 @@ It still went wrong once, in a build that was never released. Making the button 
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small | The plain orange F could have been anybody's |
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
 | [Dec&nbsp;23,&nbsp;21:59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f2392a) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
+| [Dec&nbsp;23,&nbsp;22:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d40b3c4) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
 
 <!-- /timeline -->
 

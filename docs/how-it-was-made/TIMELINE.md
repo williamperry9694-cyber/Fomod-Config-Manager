@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 3 · 🔵 Better: 2 · 🟠 Fix: 1
+🟢 New: 3 · 🔵 Better: 2 · 🟠 Fix: 2
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -189,6 +189,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small | The plain orange F could have been anybody's |
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
 | [Dec&nbsp;23,&nbsp;21:59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f2392a) | 🔵&nbsp;Better | [Badges, filter and the F button](badges.md) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
+| [Dec&nbsp;23,&nbsp;22:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d40b3c4) | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
 
 [↑ Navigator](#timeline)
 

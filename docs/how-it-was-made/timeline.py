@@ -144,6 +144,7 @@ BUILDS = [
  ('badges', '23 21:54', 'New', 'A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small', 'The plain orange F could have been anybody\'s', '72f6edf'),
  ('badges', '23 21:54', 'Fix', 'Badges can be clicked on coloured rows', 'Mod Organizer colours rows when mods conflict, and the icon could get lost in it', '72f6edf'),
  ('badges', '23 21:59', 'Better', 'The top bar button shows the detailed icon, slightly larger', 'A square icon looked smaller than its neighbours', '5f2392a'),
+ ('badges', '23 22:06', 'Fix', 'Clicking the top bar button could crash Mod Organizer', 'Came with the larger button: Python cleaned up the function behind it', 'd40b3c4'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
