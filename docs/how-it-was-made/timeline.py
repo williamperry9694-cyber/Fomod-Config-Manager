@@ -11,6 +11,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
+# Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
+NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4'}
+
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
     ('missing-mod', 'Missing a mod? It tells you which one', 'Installing mods', 'from a file name to a mod and its page'),
@@ -173,7 +176,7 @@ def table(rows, feature_column=False):
     names = {k: n for k, n, _g, _d in FEATURES}
     for f, t, kind, what, why, c in rows:
         w = when(t).replace(' ', '&nbsp;')
-        at = f'[{w}]({REPO}{c})' if c else w
+        at = w + ' <sub>not&nbsp;out&nbsp;yet</sub>' if c in NOT_ONLINE else f'[{w}]({REPO}{c})' if c else w
         third = f'[{names[f]}]({link(f)})' if feature_column else f'[{version_of(t)[0]}]({{tl}}#{slug(version_of(t)[2])})' if version_of(t)[0] != '0' else '–'
         out.append(f'| {at} | {KIND[kind].replace(" ", "&nbsp;")} | {third} | {what} | {why} |')
     return '\n'.join(out)
@@ -206,7 +209,7 @@ def page(i):
     tl = ('how-it-was-made/' if key.startswith('../') else '') + 'TIMELINE.md'
     n = len(rows)
     first, last = rows[0][1], rows[-1][1]
-    block = '\n'.join([TA, '', '## Timeline', '', (f'{n} changes, oldest first.' if n > 1 else 'One change so far.') + ' A time with a link opens the code of that build on GitHub.', '',
+    block = '\n'.join([TA, '', '## Timeline', '', (f'{n} changes, oldest first.' if n > 1 else 'One change so far.') + ' A time with a link opens the code of that build on GitHub.' + (' Builds marked "not out yet" come with the next update.' if any(b[5] in NOT_ONLINE for b in rows) else ''), '',
                        table(rows).replace('{tl}', tl), '', TB, '', ''])
     # before "What isn't certain" (or "Check it yourself"), so the page ends with how sure it is
     m = re.search(r"(?m)^## (?:What isn't certain|Check it yourself)$", s)
@@ -236,7 +239,7 @@ def main_timeline():
         out += [f'## {v[2]}', '', v[3], '', ' · '.join(f'{KIND[x]}: {n[x]}' for x in KIND if n[x]), '', table(rows, True), '',
                 '[↑ Navigator](#timeline)', '']
     out += ['---', '', '**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the '
-            'project\'s own log. Changes to the documentation aren\'t listed, and builds that weren\'t published yet are missing.', '', '[← All features](README.md) · [Main page](../../README.md)', '']
+            'project\'s own log. Changes to the documentation aren\'t listed. Builds marked "not out yet" are finished, and come with the next update.', '', '[← All features](README.md) · [Main page](../../README.md)', '']
     with open(os.path.join(HERE, 'TIMELINE.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(out))
 

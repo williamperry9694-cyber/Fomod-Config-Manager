@@ -73,9 +73,9 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Never locks an option:** ones the mod author marks "not usable" can be picked, say which plugin they need, and are listed on the summary page.
 - **Settings tab**, and a line at the top that says why whenever the window opens by itself.
 - **History by day:** one page per day, with a date drop-down and a search bar that looks through every day.
-- **One click to get in:** a green F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
+- **One click to get in:** an F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
 - **File Edited badge:** mods with config files you edited get a blue pencil in MO2's Content column. Click it to open the file you edited last. There's a *Contains File Edited* filter too.
-- **FOMOD badge and filter:** mods installed from a FOMOD get a green F in MO2's Content column, and the Filter panel gets **Contains FOMOD** (suggested by Andyg65; there's a setting to turn it off).
+- **FOMOD badge and filter:** mods installed from a FOMOD get an F in MO2's Content column, and the Filter panel gets **Contains FOMOD** (suggested by Andyg65; there's a setting to turn it off).
 - **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
 - **Patched** replaces *Up to date* for mods with nothing waiting.
@@ -262,7 +262,7 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 **Can it convert mods made for the original Skyrim (Legendary Edition)?** Their plugin, usually yes:
 - **Most should convert.** Plugins from the original game are normally form 43, and a few are older.
 - **Weapons and ammo get repaired** along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
-- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone. **Report it…** sends what it didn't recognize to GitHub, so a later version can learn it.
+- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone. From the next update, **Report it…** sends what it didn't recognize to GitHub, so a later version can learn it.
 
 **The rest of the mod isn't converted.** Old meshes, animations, `.bsa` archives and SKSE plugins (`.dll`) can still need work or a new version. A Special Edition version of a mod is always better.
 
@@ -346,7 +346,7 @@ Want the latest fix right away? Grab it from GitHub. Prefer stable, tested relea
 1. Close MO2.
 2. Copy the **`fomod_config_manager`** folder into your MO2 **`plugins`** folder, so you have `plugins\fomod_config_manager\__init__.py`.
 3. Start MO2.
-   - The tool is the green **F** button on the top bar, and in the **Tools** menu (puzzle-piece icon).
+   - The tool is the **F** button on the top bar (orange now, a green rose vine from the next update), and in the **Tools** menu (puzzle-piece icon).
    - The installer opens automatically for FOMOD mods.
 
 The first start scans your downloads once in the background. After that it only reads what changed.

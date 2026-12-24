@@ -184,17 +184,17 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
-| [Dec&nbsp;23,&nbsp;19:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f6e1598) | 🔵&nbsp;Better | [Form converter (experimental)](../form-converter.md) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
-| [Dec&nbsp;23,&nbsp;19:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7495fa) | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
-| [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small | The plain orange F could have been anybody's |
-| [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
-| [Dec&nbsp;23,&nbsp;21:59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f2392a) | 🔵&nbsp;Better | [Badges, filter and the F button](badges.md) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
-| [Dec&nbsp;23,&nbsp;22:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d40b3c4) | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
+| Dec&nbsp;23,&nbsp;19:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Form converter (experimental)](../form-converter.md) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| Dec&nbsp;23,&nbsp;19:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
+| Dec&nbsp;23,&nbsp;21:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small | The plain orange F could have been anybody's |
+| Dec&nbsp;23,&nbsp;21:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
+| Dec&nbsp;23,&nbsp;21:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Badges, filter and the F button](badges.md) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
+| Dec&nbsp;23,&nbsp;22:06 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
 
 [↑ Navigator](#timeline)
 
 ---
 
-**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the project's own log. Changes to the documentation aren't listed, and builds that weren't published yet are missing.
+**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the project's own log. Changes to the documentation aren't listed. Builds marked "not out yet" are finished, and come with the next update.
 
 [← All features](README.md) · [Main page](../../README.md)

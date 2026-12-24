@@ -18,6 +18,8 @@
 
 <!-- /navigator -->
 
+> **Coming with the next update:** the 0.1 weight for ammo, and the **Report it…** button. The code on GitHub now gives ammo a weight of 0, and has no button yet.
+
 This page explains what the **Forms** tab does to a plugin, why, and how it was tested. The converter is **experimental**. The code is in [`forms.py`](../fomod_config_manager/forms.py), and the tables it checks against are in [`forms_layout.py`](../fomod_config_manager/forms_layout.py).
 
 **In short:** a plugin is a long row of numbers, and each one has a fixed place. A few places moved between the 2011 Skyrim and Special Edition. The converter moves only those, and proves that nothing else changed.
@@ -158,13 +160,13 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 
 ## Timeline
 
-3 changes, oldest first. A time with a link opens the code of that build on GitHub.
+3 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
-| [Dec&nbsp;23,&nbsp;19:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f6e1598) | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
-| [Dec&nbsp;23,&nbsp;19:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7495fa) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
+| Dec&nbsp;23,&nbsp;19:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| Dec&nbsp;23,&nbsp;19:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
 
 <!-- /timeline -->
 
