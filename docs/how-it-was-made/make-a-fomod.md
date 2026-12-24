@@ -5,7 +5,7 @@
 | ← [Patch-only changes, with undo](patch-only-changes.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Preferences](preferences.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [From mod to installer](#from-mod-to-installer) · [What the zip looks like](#what-the-zip-looks-like) · [Mistakes it catches](#mistakes-it-catches) · [Being careful with other people's work](#being-careful-with-other-peoples-work) · [Why it's experimental](#why-its-experimental) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [From mod to installer](#from-mod-to-installer) · [What the zip looks like](#what-the-zip-looks-like) · [Mistakes it catches](#mistakes-it-catches) · [Being careful with other people's work](#being-careful-with-other-peoples-work) · [Why it's experimental](#why-its-experimental) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -63,6 +63,23 @@ Your installed mod is never changed, because the zip is made from copies. If the
 ## Why it's experimental
 
 It writes simple installers well. It doesn't write everything the format can do, like pages that only show after a certain choice.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [From mod to installer](#from-mod-to-installer) | [`module_xml`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L71-L122)<br><sub>creator.py</sub> | Turns your project into a standard installer script, the same kind other mods have. |
+|  | [`pack`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L159-L179)<br><sub>creator.py</sub> | Writes the zip from copies. Your installed mod isn't changed. |
+|  | [`CreatorDialog.preview`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L996-L1020)<br><sub>creator.py</sub> | Opens your project in the real installer, so you see exactly what players get. |
+| [What the zip looks like](#what-the-zip-looks-like) | [`layout`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L52-L64)<br><sub>creator.py</sub> | Gives every option its own numbered folder in the zip. |
+| [Mistakes it catches](#mistakes-it-catches) | [`problems`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L132-L156)<br><sub>creator.py</sub> | Looks for mistakes before packing, like an option that installs nothing. |
+| [Being careful with other people's work](#being-careful-with-other-peoples-work) | [`CreatorDialog.nexus_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L264-L270)<br><sub>creator.py</sub> | Where the mod came from. If that's Nexus, the editor reminds you about permission. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

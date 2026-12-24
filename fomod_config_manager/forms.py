@@ -82,6 +82,8 @@ class Rec:
         return out
 
 
+# NOTE: Goes through every entry in the plugin, and checks that everything fits exactly.
+# More: docs/form-converter.md#what-happens-when-you-press-convert
 def walk(buf, start=0, end=None, path=()):
     """Every record, in file order. Checks that groups and records fit exactly in what holds them."""
     end = len(buf) if end is None else end
@@ -143,6 +145,8 @@ def header(path):
 
 
 # --------------------------------------------------------------------------- the plan: what would change, before anything does
+# NOTE: Moves a weapon's critical hit data to the new layout. The values stay the same.
+# More: docs/form-converter.md#what-it-changes
 def fix_weapon(d, what):
     """Critical hit data in the 16 byte layout -> (new data, sentence), or None if it's in the new one already."""
     for sig, at, size in fields(d, what):
@@ -160,6 +164,8 @@ def fix_weapon(d, what):
     return None
 
 
+# NOTE: Adds the weight that Special Edition's ammo has.
+# More: docs/form-converter.md#what-it-changes
 def fix_ammo(d, what):
     for sig, at, size in fields(d, what):
         if sig == 'DATA':
@@ -174,6 +180,8 @@ def fix_ammo(d, what):
 FIXES = {'WEAP': fix_weapon, 'AMMO': fix_ammo}
 
 
+# NOTE: Works out everything converting would do, without writing anything. This is what you read first.
+# More: docs/form-converter.md#what-it-leaves-alone-and-why
 def plan(path):
     """Read the plugin and work out exactly what converting would do. Nothing is written.
     -> dict: form, version, entries, kinds, old {kind: {'n', 'why'}}, changes [{'pos','sig','id','name','said','data'}], stop (why
@@ -239,6 +247,8 @@ def plan(path):
 TEXT = {'EDID', 'FULL', 'DESC', 'MODL', 'MOD2', 'MOD3', 'MOD4', 'MOD5', 'ICON', 'MICO', 'ICO2', 'MIC2'}
 
 
+# NOTE: If a field has a size it doesn't know, it says so and leaves the file alone. No guessing.
+# More: docs/form-converter.md#when-it-says-wont-convert
 def _odd_fields(sig, d, what):
     """'' if each field has a size that form 44 entries of this kind have too, else which one doesn't."""
     known = LAYOUT.get(sig)
@@ -295,6 +305,8 @@ def evidence(path):
 
 
 # --------------------------------------------------------------------------- converting
+# NOTE: Makes the new file in memory. Nothing is written yet.
+# More: docs/form-converter.md#what-happens-when-you-press-convert
 def build(buf, changes):
     """The converted plugin's bytes."""
     todo = {c['pos']: c['data'] for c in changes}
@@ -333,6 +345,8 @@ def build(buf, changes):
     return b''.join(out)
 
 
+# NOTE: Reads the result back and compares it with the original, entry by entry.
+# More: docs/form-converter.md#what-happens-when-you-press-convert
 def verify(old, new, changes):
     """Read the converted bytes back and compare them with the original, entry by entry. -> [(ok, what was checked)]"""
     todo = {c['pos']: c for c in changes}
@@ -453,6 +467,8 @@ class Log:
         self.save()
 
     # ---- actions
+    # NOTE: The real conversion: check, keep the original, write, and check again.
+    # More: docs/form-converter.md#what-happens-when-you-press-convert
     def convert(self, path, mod, expect_md5=None):
         """Back up, convert, check, write. Returns the entry for the list. Raises CantConvert / RuntimeError, and then the
         plugin is as it was."""
@@ -521,6 +537,8 @@ class Log:
     def original(self, item):
         return os.path.join(self.folder(item), item['name'])
 
+    # NOTE: Puts the exact original back, after checking that it's still the same file.
+    # More: docs/form-converter.md#what-happens-when-you-press-convert
     def put_back(self, item, path):
         """The exact file from before converting. Refuses if the copy isn't that file any more."""
         src = self.original(item)

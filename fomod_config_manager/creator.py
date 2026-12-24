@@ -49,6 +49,8 @@ def _dest(rel):
     return rel.split('/')[-1] if rel.lower().endswith(('.esp', '.esm', '.esl')) else rel
 
 
+# NOTE: Gives every option its own numbered folder in the zip.
+# More: docs/how-it-was-made/make-a-fomod.md#what-the-zip-looks-like
 def layout(proj):
     """Where every file goes inside the archive: [(archive path, mod-relative file)], plus folder of each option."""
     out, folders = [], {}
@@ -68,6 +70,8 @@ def image_name(path):
     return 'fomod/images/' + safe(os.path.basename(path), 80) if path else ''
 
 
+# NOTE: Turns your project into a standard installer script, the same kind other mods have.
+# More: docs/how-it-was-made/make-a-fomod.md#from-mod-to-installer
 def module_xml(proj):
     _, folders = layout(proj)
     L = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -129,6 +133,8 @@ def info_xml(proj):
             f'  <Description>{_x(proj.get("description", ""))}</Description>\n</fomod>\n')
 
 
+# NOTE: Looks for mistakes before packing, like an option that installs nothing.
+# More: docs/how-it-was-made/make-a-fomod.md#mistakes-it-catches
 def problems(proj):
     out = []
     for pg in proj['pages']:
@@ -156,6 +162,8 @@ def problems(proj):
     return out
 
 
+# NOTE: Writes the zip from copies. Your installed mod isn't changed.
+# More: docs/how-it-was-made/make-a-fomod.md#from-mod-to-installer
 def pack(proj, mod_dir, out_path):
     """Write the archive. Returns the number of files."""
     files, _ = layout(proj)
@@ -262,6 +270,8 @@ class CreatorDialog(QDialog):
     def touch(self):
         self.dirty = True
 
+    # NOTE: Where the mod came from. If that's Nexus, the editor reminds you about permission.
+    # More: docs/how-it-was-made/make-a-fomod.md#being-careful-with-other-peoples-work
     def nexus_info(self):
         g = engine.read_meta(self.mod_dir).get('general', {})
         try:
@@ -994,6 +1004,8 @@ class CreatorDialog(QDialog):
                 names.append(image_name(img))
         return names, imgs
 
+    # NOTE: Opens your project in the real installer, so you see exactly what players get.
+    # More: docs/how-it-was-made/make-a-fomod.md#from-mod-to-installer
     def preview(self):
         from .installer import InstallerDialog, make_env
         try:

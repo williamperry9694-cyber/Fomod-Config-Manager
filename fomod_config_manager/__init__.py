@@ -189,6 +189,8 @@ class PatchWatch(mobase.IPluginTool):
         hist = hist_setting or os.path.join(project, f'{engine.KEY} History - {inst}.md')
         return data, hist, inst
 
+    # NOTE: The plugin had other names before. This moves the files from under those names, once.
+    # More: docs/how-it-was-made/paths.md#what-went-wrong-first
     def _migrate(self, data, hist, project, inst):
         """One-time move from older names (FOMOD Manager, Patch Watch): data files, history, activity log."""
         moved = []
@@ -339,6 +341,8 @@ class PatchWatch(mobase.IPluginTool):
         except Exception:
             return '1.6.1170'
 
+    # NOTE: Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick.
+    # More: docs/how-it-was-made/speed.md#in-the-background
     def _context(self):
         ml, pl = self._org.modList(), self._org.pluginList()
         mods = list(ml.allModsByProfilePriority())
@@ -353,6 +357,8 @@ class PatchWatch(mobase.IPluginTool):
         return {(r['installer'], r['group'], r['option']) for r in self._rows
                 if r['status'] == engine.STATUS_TODO}
 
+    # NOTE: Runs a slow job beside MO2, then hands the result back to the window.
+    # More: docs/how-it-was-made/speed.md#in-the-background
     def run_bg(self, fn, then):
         """Run fn() in a background thread; then(result) on the UI thread."""
         box = {}
@@ -422,6 +428,8 @@ class PatchWatch(mobase.IPluginTool):
         except Exception as e:
             self._history.add('Fomod & Config Manager: could not save results', [str(e)])
 
+    # NOTE: Shows the results from last time, until the new scan is done.
+    # More: docs/how-it-was-made/speed.md#in-the-background
     def _load_results(self):
         try:
             with open(self._results_path, encoding='utf-8') as f:
@@ -522,6 +530,8 @@ class PatchWatch(mobase.IPluginTool):
         return out
 
     # ------------------------------------------------------------- paths (Paths tab)
+    # NOTE: Asks MO2 where its folders are, so any setup works.
+    # More: docs/how-it-was-made/paths.md#asking-instead-of-guessing
     def mo2_paths(self):
         """Folders MO2 itself reports: (label, path, what it's used for)."""
         org = self._org
@@ -619,6 +629,8 @@ class PatchWatch(mobase.IPluginTool):
         engine.act('write', os.path.join(self._org.basePath(), 'ModOrganizer.ini'),
                    f'Tool paths saved (7-Zip: {sevenzip or "auto"}, BodySlide: {bodyslide or "auto"})')
 
+    # NOTE: Moves the plugin's files to another folder. A file that's already there is never overwritten.
+    # More: docs/how-it-was-made/paths.md#moving-the-files
     def set_paths(self, data_setting, hist_setting, move):
         """Change where the plugin keeps its own files. '' = default. move=True carries the files over.
         Returns a list of lines describing what happened."""
@@ -737,6 +749,8 @@ class PatchWatch(mobase.IPluginTool):
             return
         self._start_scan()
 
+    # NOTE: The slow part of a scan runs beside MO2, so MO2 doesn't freeze.
+    # More: docs/how-it-was-made/speed.md#in-the-background
     def _start_scan(self):
         ctx = self._context()           # MO2 API: read on the UI thread
         if self._full_next:
@@ -968,6 +982,8 @@ class PatchWatch(mobase.IPluginTool):
         if d is not None and d.isVisible() and d.tabs.currentIndex() == d.TAB_CONFIGS:
             d._fill_configs()
 
+    # NOTE: Takes a wrongly found file off the list, and remembers that for later scans.
+    # More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program
     def not_my_edit(self, rows):
         """Take files the scan found off the list for good. The files in the mods stay as they are."""
         from . import memory
@@ -1134,6 +1150,8 @@ class PatchWatch(mobase.IPluginTool):
         """Take out just the patches whose mod isn't active any more: no reinstall."""
         return self.install_needed(mod, remove=True)
 
+    # NOTE: Works out the file list with and without the patch, and applies only the difference.
+    # More: docs/how-it-was-made/patch-only-changes.md#installing-twice-on-paper
     def install_needed(self, mod, remove=False):
         """Add just the needed patches to a mod already installed (or, with remove, take out the ones that
         aren't needed): no reinstall."""
@@ -1245,6 +1263,8 @@ class PatchWatch(mobase.IPluginTool):
         except Exception:
             return None
 
+    # NOTE: Files you edited yourself are never replaced silently: you get asked.
+    # More: docs/how-it-was-made/patch-only-changes.md#swap-merge-and-rename
     def _edited_files(self, mod):
         """Files of the mod you changed in the config editor (they have editor backups)."""
         base = os.path.join(self._data_dir, cfg_editor.FOLDER, cfg_editor.safe(mod))
@@ -1253,6 +1273,9 @@ class PatchWatch(mobase.IPluginTool):
         except OSError:
             return set()
 
+    # NOTE: Swap compares contents and writes only what differs. It never removes a file the old version didn't
+    # install.
+    # More: docs/how-it-was-made/patch-only-changes.md#swap-merge-and-rename
     def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, lines=(), parent=None,
                       archive='', version=''):
         """Swap: write only files that really differ, delete only what the old version/choices had.
@@ -1413,6 +1436,8 @@ class PatchWatch(mobase.IPluginTool):
             self._dialog.mark_mod(mod, 'done')
         self._rescan_async(changed=[mod])
 
+    # NOTE: Puts one change back. If something else touched those files since, you're told first.
+    # More: docs/how-it-was-made/patch-only-changes.md#undo
     def revert_change(self, mod, change):
         parent = self._dialog or self._parentWidget()
         items = self._changes.list(mod)
@@ -2140,6 +2165,9 @@ def _save_props(t):
         UI_SAVE[0]()
 
 
+# NOTE: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading
+# shrinks last.
+# More: docs/how-it-was-made/window.md#dragging-a-column
 def _col_moved(t, i, old, new):
     """Drag an edge and it pushes the columns on that side together, starting at the far end: the last one shrinks
     down to its own name, then the next one in, and so on. The table's right edge stays put.
@@ -2306,6 +2334,8 @@ class _Dot(QWidget):
             QTimer.singleShot(0, lambda: show_all_columns(t))       # after this: it removes the dot itself
 
 
+# NOTE: A yellow dot where a column is hidden, so you don't forget about it.
+# More: docs/how-it-was-made/window.md#hiding-a-column
 class HiddenDots(QObject):
     """Keeps a dot above the names at every place where columns of this table are hidden."""
 
@@ -3559,6 +3589,8 @@ class PatchWatchDialog(QDialog):
         self.tabs.setCurrentIndex(self.TAB_ALL)
         self.search.setText(r['option'])
 
+    # NOTE: The same scan results, turned around: who has a patch for this mod?
+    # More: docs/how-it-was-made/fomods-tab.md#all-patch-options
     # ================================================================ All patch options
     def _fill_all(self):
         q = self.search.text().strip().lower()
@@ -3977,6 +4009,8 @@ class PatchWatchDialog(QDialog):
         r = it.data(0, MOD_ROLE) if it is not None else None
         return r if isinstance(r, dict) else None
 
+    # NOTE: Gives a missing file a name: which mod it's from, and where to get it.
+    # More: docs/how-it-was-made/mod-checks.md#details
     def _find_missing(self):
         from .installer import open_find
         for d in (self._kr() or {}).get('miss', [])[:3]:
@@ -4297,6 +4331,8 @@ class PatchWatchDialog(QDialog):
         self._why = None
         return self.why
 
+    # NOTE: When the window opens by itself, this line at the top says why.
+    # More: docs/how-it-was-made/window.md#the-settings-tab
     def show_why(self, why):
         self._why = why
         self.why.setVisible(bool(why))
@@ -4328,6 +4364,8 @@ class PatchWatchDialog(QDialog):
             self.show_why(None)
 
     # ------------------------------------------------------------- Settings tab
+    # NOTE: The same switches as in MO2's own settings, each with a sentence that says what it does.
+    # More: docs/how-it-was-made/window.md#the-settings-tab
     def _build_settings(self):
         w = QWidget()
         lay = QVBoxLayout(w)
@@ -5301,6 +5339,8 @@ class PatchWatchDialog(QDialog):
         st = getattr(self, '_cfg_state', {})
         return [r for r in got if isinstance(r, dict) and st.get(os.path.normcase(r['path'])) in states]
 
+    # NOTE: Puts your version of the file back after a mod update replaced it.
+    # More: docs/how-it-was-made/config-files.md#current-projects
     def _cfg_put_back(self):
         rows = self._cfg_picked(('changed', 'missing'))
         done, bad = [], []
@@ -5909,6 +5949,8 @@ class ConflictsDialog(QDialog):
         _ = text
 
     # ---- actions
+    # NOTE: Moves your mod below the other one in MO2's list, so you can see and undo it there.
+    # More: docs/how-it-was-made/preferences.md#changing-the-winner
     def make_mine_win(self):
         w, mine = self._winner(), self._copy_of(self.mod)
         if not (w and mine) or w['mod'] == self.mod:
@@ -5955,6 +5997,8 @@ class ConflictsDialog(QDialog):
                 self.fill(keep=keep)
         self.p._rescan_async(then=done, full=True)
 
+    # NOTE: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo.
+    # More: docs/how-it-was-made/preferences.md#changing-the-winner
     def toggle_hide(self):
         d = self._cur()
         if not d or not d.get('copy') or d['copy']['mod'] == self.mod:
@@ -5989,6 +6033,8 @@ class ConflictsDialog(QDialog):
         self.fill(keep=(d['file'], c['mod']))
         self._rescan_then_fill((d['file'], c['mod']))
 
+    # NOTE: For replacements you're fine with: they stop showing up as a problem.
+    # More: docs/how-it-was-made/preferences.md#which-copy-does-the-game-load
     def toggle_expected(self):
         d = self._cur()
         if not d:

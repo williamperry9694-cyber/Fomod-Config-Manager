@@ -84,6 +84,8 @@ def _when(path):
         return ''
 
 
+# NOTE: Clearing means the recycle bin. If that fails, nothing is deleted.
+# More: docs/how-it-was-made/storage.md#what-it-remembers
 def trash(path):
     """To the recycle bin. Raises if that fails: nothing is ever deleted for good instead."""
     if not os.path.exists(path):
@@ -116,6 +118,8 @@ class _Copies:
         self.bk._save_index([e for e in self.bk.index() if e not in self.versions])
 
 
+# NOTE: Lists everything the plugin has saved, with what you'd lose if you clear it.
+# More: docs/how-it-was-made/storage.md#what-it-remembers
 def items(tool, ui_state, ui_save):
     """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
     out, data, store = [], tool._data_dir, tool._store

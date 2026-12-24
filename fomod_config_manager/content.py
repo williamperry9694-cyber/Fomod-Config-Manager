@@ -75,6 +75,9 @@ class FomodContent(mobase.ModDataContent):
         self._fomod = fom
         self._sig = {k: v[0] for k, v in sigs.items() if len(v) == 1}
 
+    # NOTE: MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file
+    # list.
+    # More: docs/how-it-was-made/badges.md#the-badge-and-the-filter
     def _mod_of(self, tree):
         """Which mod folder this file tree is."""
         for getter in ('name', 'path'):
@@ -109,6 +112,8 @@ class FomodContent(mobase.ModDataContent):
             return []
 
 
+# NOTE: Adds the F and the pencil to MO2's Content column. The filters come with them.
+# More: docs/how-it-was-made/badges.md#the-badge-and-the-filter
 def register(tool):
     """Add the content type to MO2 (2.5+). Returns the feature, or None if this MO2 can't."""
     try:

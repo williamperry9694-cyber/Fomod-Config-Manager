@@ -171,6 +171,8 @@ def _name_box(options, text, tip):
     return cb
 
 
+# NOTE: Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used.
+# More: docs/how-it-was-made/patch-only-changes.md#what-went-wrong-first
 def mark_download_installed(archive):
     """Swap and Merge finish without MO2's own install step, so tell MO2's Downloads pane the download is
     installed the way MO2 itself does: installed=true in the download's .meta file."""
@@ -266,6 +268,8 @@ def make_env(org):
     return fm.Env(plugin_state, gv, skse)
 
 
+# NOTE: Shown when the mod is already installed: Swap, Merge or Rename.
+# More: docs/how-it-was-made/patch-only-changes.md#swap-merge-and-rename
 class ExistsDialog(QDialog):
     """The mod is already installed: Swap / Merge / Rename. The window's X cancels."""
     SWAP, MERGE, RENAME = 11, 12, 13
@@ -368,6 +372,8 @@ OUR_WINDOWS = {'PatchWatchDialog', 'InstallerDialog', 'ExistsDialog', 'CreatorDi
                'EditorDialog'}
 
 
+# NOTE: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows.
+# More: docs/how-it-was-made/window.md#tooltips
 class _TipWrap(QObject):
     """Shows the plugin's own tooltips wrapped to a readable width (only in the plugin's windows)."""
 
@@ -959,6 +965,8 @@ class InstallerDialog(QDialog):
         return ('This option is made for ' + ', '.join(miss) + (', which is installed but turned off.' if len(off) == len(miss)
                 else ', which you don\'t have active.'))
 
+    # NOTE: Options the author marked "not usable" can still be picked. The summary lists them, so you know.
+    # More: docs/how-it-was-made/installer.md#what-went-wrong-first
     def _own_risk(self):
         """Picked options the installer calls not usable: [(option, note, plugins it adds)]."""
         out = []
@@ -1020,6 +1028,8 @@ class InstallerDialog(QDialog):
             files = self._expanded[id(p)] = fm.expand(p.files, self.ctx['names'], self.ctx['prefix'])
         return files
 
+    # NOTE: "Install Everything" brings patches in without ticking them, so they'd look missing without this.
+    # More: docs/how-it-was-made/installer.md#what-went-wrong-first
     def _everything(self, p, picked):
         """The ticked "Install Everything" option that already puts in every file this one has."""
         for (i2, g2), names in picked.items():
@@ -1257,6 +1267,8 @@ class InstallerDialog(QDialog):
                 self._names = []
         return self._names
 
+    # NOTE: Right-click on a tag: pick the right one. It's saved and goes before every rule.
+    # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
     def _opt_menu(self, w, pos, i, gi, p):
         """Right-click an option or its tag: pick the tag it should have. Remembered, and listed on the summary
         page so you can report all your changes in one GitHub issue before installing."""
@@ -1325,6 +1337,8 @@ class InstallerDialog(QDialog):
             ('Plugins it needs that you don\'t have', [f'{d} ({find_mod("label", d) or "mod not known"})' for d in miss])])
         self.note.setText(report.done_text(kind))
 
+    # NOTE: Puts all the tags you changed in one report, so ten fixes don't become ten reports.
+    # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
     def _report_tags(self):
         """One GitHub issue with every tag change you haven't reported yet."""
         import urllib.parse
@@ -1364,6 +1378,8 @@ class InstallerDialog(QDialog):
         self._show_summary()
         self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
 
+    # NOTE: The tag you see: yours if you set one, otherwise the one the rules picked.
+    # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
     def _chip_key(self, i, gi, p, sel=None):
         ovr = self._override(i, gi, p)
         if ovr:
@@ -1373,6 +1389,8 @@ class InstallerDialog(QDialog):
             return ovr if ovr in TAGS else 'notpatch'
         return self._auto_tag(i, gi, p, sel)
 
+    # NOTE: Decides an option's tag by asking questions in a fixed order. The first one that fits wins.
+    # More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
     def _auto_tag(self, i, gi, p, sel=None):
         """The plugin's own tag for an option (before any tag you set yourself)."""
         sel = self.s.sel if sel is None else sel
@@ -1452,6 +1470,8 @@ class InstallerDialog(QDialog):
         return 'setting'
 
     # ---------------------------------------------------------------- page dots
+    # NOTE: Adds up the tags on a page for its dot. Gold means something there needs you.
+    # More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
     def _page_info(self, i):
         """(colour family, tooltip, gold count). Gold when anything on the page needs you; otherwise blue or
         teal (whichever kind of choice the page has more of), green when its patches are all sorted, else grey."""
@@ -1725,6 +1745,8 @@ class InstallerDialog(QDialog):
         else:
             self._show_step()
 
+    # NOTE: The last page: runs the same rules once more, to show what will change before you install.
+    # More: docs/how-it-was-made/installer.md#what-went-wrong-first
     def _show_summary(self):
         self.stack.setCurrentIndex(1)
         for b in (self.b_need, self.b_prev, self.b_clear):
@@ -1863,6 +1885,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         self._current = current_mod
         self._pending = None
 
+    # NOTE: Only now is the install really done, so only now are your choices saved in the mod's meta.ini.
+    # More: docs/how-it-was-made/installer.md#remembering-your-choices
     def onInstallationEnd(self, result, new_mod):
         try:
             if result == mobase.InstallResult.SUCCESS and new_mod is not None and self._pending:
@@ -1878,6 +1902,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         self._pending = None
 
     # ---------------------------------------------------------------- install
+    # NOTE: If anything goes wrong in here, you see the error and can use MO2's own installer instead.
+    # More: docs/how-it-was-made/installer.md#if-it-fails
     def install(self, name, tree, version, nexus_id):
         self._version = str(version or '')
         try:
@@ -1895,6 +1921,9 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                 return mobase.InstallResult.NOT_ATTEMPTED
             return mobase.InstallResult.FAILED
 
+    # NOTE: The whole install from start to finish: read the installer, look up your last choices, show the
+    # window, hand the files to MO2.
+    # More: docs/how-it-was-made/installer.md#remembering-your-choices
     def _install(self, name, tree):
         files = walk_tree(tree)
         prefix, mc_path, info_path = find_fomod(files)

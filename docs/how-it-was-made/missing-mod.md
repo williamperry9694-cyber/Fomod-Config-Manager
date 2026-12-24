@@ -5,7 +5,7 @@
 | ← [The installer](installer.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [FOMODs tab and All patch options](fomods-tab.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Where the answer was](#where-the-answer-was) · [The search, in order](#the-search-in-order) · [Details that needed care](#details-that-needed-care) · [The result](#the-result) · [Limits](#limits) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Where the answer was](#where-the-answer-was) · [The search, in order](#the-search-in-order) · [Details that needed care](#details-that-needed-care) · [The result](#the-result) · [Limits](#limits) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -69,6 +69,23 @@ The [step-by-step picture guide](../images/find-missing-mod.png) shows the whole
 ## Limits
 
 It knows what LOOT and your own downloads know. For a rare mod you get a web search with the exact file name.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Where the answer was](#where-the-answer-was) | [`masterlists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L54-L71)<br><sub>finder.py</sub> | Looks for LOOT's list on this PC. Nothing is downloaded. |
+|  | [`read_masterlist`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L83-L112)<br><sub>finder.py</sub> | Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. |
+| [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L40-L50)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
+|  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L164-L170)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
+|  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L186-L210)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
+| [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L212-L220)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

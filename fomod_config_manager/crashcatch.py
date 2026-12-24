@@ -38,6 +38,8 @@ def _write(line):
             pass
 
 
+# NOTE: Writes each click down at once. After a crash it would be too late.
+# More: docs/how-it-was-made/storage.md#when-it-crashes-mod-organizer
 def step(text):
     """Remember what was just clicked. Written straight away, so a crash can't lose it."""
     _write(f'{STEP}{time.time():.1f} {" ".join(str(text).split())[:200]}')
@@ -74,6 +76,8 @@ def _closed():
     _write(CLOSED)
 
 
+# NOTE: Lets Python itself write down what was running, at the very moment of a crash.
+# More: docs/how-it-was-made/storage.md#when-it-crashes-mod-organizer
 def start(folder, inst):
     """Begin a new record. The old one is gone after this, so read it with last_crash() first."""
     stop()
@@ -122,6 +126,8 @@ def _newest_dump(folder, since):
     return max(got) if got else None
 
 
+# NOTE: Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it.
+# More: docs/how-it-was-made/storage.md#when-it-crashes-mod-organizer
 def judge(text, written, dump):
     """What a record says: None if MO2 didn't crash or it doesn't point at this plugin. text = the record,
     written = when it was last changed, dump = (time, path) of MO2's crash file or None."""
@@ -155,6 +161,8 @@ def _ours(file):
     return HERE.lower() in [x.lower() for x in re.split(PART, file)[:-1]]
 
 
+# NOTE: At the next start: reads what was written down, and says something only if it points here.
+# More: docs/how-it-was-made/storage.md#when-it-crashes-mod-organizer
 def last_crash(folder, inst, dumps):
     """Did MO2 crash last time because of this plugin? Then what's known about it, else None."""
     if _state['fd'] is not None:

@@ -17,6 +17,8 @@ from collections import Counter
 from . import engine
 
 MAX_SIZE = 2_000_000
+# NOTE: This many differing files usually means another download, not a lot of editing.
+# More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program
 MANY = 20                # more edited files than this in one mod: it's not from this download, so nothing is listed
 ORIGINAL = 'original (from the mod\'s download)'
 
@@ -37,6 +39,8 @@ def decode(raw):
     return text.replace('\r\n', '\n'), enc, nl
 
 
+# NOTE: Leaves out differences that aren't edits, like line endings.
+# More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program
 def plain(raw):
     """The text without what isn't an edit: line endings, spaces at the end of a line, empty lines at the end."""
     return '\n'.join(x.rstrip() for x in decode(raw)[0].split('\n')).strip()
@@ -51,6 +55,8 @@ def _sig(path, archive=''):
     return [st.st_size, int(st.st_mtime), os.path.basename(archive or '').lower()]
 
 
+# NOTE: Reads the checksums a download already has, so most files are compared without unpacking.
+# More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program, docs/how-it-was-made/speed.md#not-reading-more-than-needed
 def list_archive(path, extractors):
     """{file in the archive: (size, checksum or None)}, or None if it can't be read."""
     if path.lower().endswith('.zip'):
@@ -207,6 +213,8 @@ def _written(changes, mod, rel, path):
                for t, s in (c.get('after') or {}).items())
 
 
+# NOTE: Finds settings files you edited in another program, by comparing them with the mod's download.
+# More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program
 def find(ctx, rows, scanner, changes, state, tracked):
     """(background thread) Compare what's new or changed since last time.
     tracked(row) -> 'yours' (leave it alone), 'found' (found before, compare again) or None.
@@ -285,6 +293,8 @@ def find(ctx, rows, scanner, changes, state, tracked):
     return out
 
 
+# NOTE: Is your file the same as any version in the download? Then you picked it, and didn't edit it.
+# More: docs/how-it-was-made/config-files.md#finding-edits-made-in-another-program
 def _compare(a, left, closest):
     """The ones that aren't in this download as they are. closest: path -> the version in there that's most like it."""
     rest, want = [], set()

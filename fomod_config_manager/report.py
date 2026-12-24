@@ -26,6 +26,8 @@ def recent_error():
     return e if e and time.time() - e['t'] < RECENT else None
 
 
+# NOTE: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there.
+# More: docs/how-it-was-made/wrong-tags.md#how-reports-are-sent
 def open_issue(org, window, kind, subject='', details=(), code='', ask='', error=True):
     """kind = what the problem is about, in a few words. details = (label, text) pairs. code = text
     to show as it is. ask = the questions at the end, instead of the usual ones. error=False:

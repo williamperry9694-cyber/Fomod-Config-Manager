@@ -22,6 +22,8 @@ BUTTON = 'fomod_config_manager_button'      # not "custom__...": MO2 rebuilds th
 _state = {'window': None, 'badge': None, 'bar': None, 'button': None}
 
 
+# NOTE: Two versions of the icon: the simple one stays readable where the detailed one can't.
+# More: docs/how-it-was-made/badges.md#a-new-face
 def icon():
     """The plugin's own icon: detailed in the top bar, simple where it's tiny (menus, window titles)."""
     i = QIcon()
@@ -38,6 +40,8 @@ def _toolbar(window):
     return window.findChild(QToolBar, 'toolBar') or next(iter(window.findChildren(QToolBar)), None)
 
 
+# NOTE: Puts the F button on MO2's top bar. If the bar isn't found, nothing happens.
+# More: docs/how-it-was-made/badges.md#being-a-good-guest
 def show_button(tool, on):
     """Add or remove the top bar button. Returns True if it's there afterwards."""
     window = _state['window']
@@ -73,6 +77,8 @@ def show_button(tool, on):
     return True
 
 
+# NOTE: A square icon looks small in MO2's wide buttons, so it gets a little extra.
+# More: docs/how-it-was-made/badges.md#a-new-face
 def _enlarge(_size=None):
     """The button's icon is square, so in MO2's wide buttons it looks smaller than the rest: give it a little extra."""
     bar, a = _state['bar'], _state['button']
@@ -83,6 +89,8 @@ def _enlarge(_size=None):
         b.setIconSize(QSize(max(side, z.width()), side))
 
 
+# NOTE: Finds the badge by its colour, because MO2 doesn't say where it drew it.
+# More: docs/how-it-was-made/badges.md#clicking-a-badge
 def _badge_span(image, blue=False):
     """Where the F badge (or the blue pencil) is drawn in a picture of the cell: (left, right) in pixels, or None. Found
     by its colour (the F is green): MO2 doesn't tell plugins where it puts each icon, and shrinks them to a few pixels when
@@ -179,6 +187,8 @@ class _BadgeClick(QObject):
                 + (f'\n{n} patch{"es" * (n != 1)} needed' if n else '')
                 + '\nClick to see its patches and choices in Fomod & Config Manager')
 
+    # NOTE: Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour.
+    # More: docs/how-it-was-made/badges.md#clicking-a-badge
     def _plain_cell(self, ix, cell):
         """The cell as MO2 draws it, but not selected and not under the mouse: a theme can give those rows any colour."""
         v = self.view
@@ -199,6 +209,8 @@ class _BadgeClick(QObject):
             p.end()
         return image
 
+    # NOTE: Watches for clicks on a badge. If this ever fails, it switches itself off until the next start.
+    # More: docs/how-it-was-made/badges.md#being-a-good-guest
     def eventFilter(self, obj, ev):
         try:
             t = ev.type()

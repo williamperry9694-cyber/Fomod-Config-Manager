@@ -25,6 +25,8 @@ STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
 STATUS_ALT, STATUS_IGNORED, STATUS_INFO = 'alternative', 'ignored', 'info'
 STATUS_CHOICE = 'choice'
 STATUS_SETTING = 'setting'       # turns a feature of the mod itself on / off: your choice, not a patch
+# NOTE: A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case.
+# More: docs/how-it-was-made/fomods-tab.md#not-needed
 STATUS_UNNEEDED = 'unneeded'     # installed, but the mod it patches isn't active
 
 _SUFFIX = re.compile(r'(patchhub|patchcollection|patches|patch|official|fomod)$')
@@ -45,6 +47,8 @@ def family_base(name):
     return out
 
 
+# NOTE: All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod.
+# More: docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch
 def same_family(installer, plugin, origin):
     """True when a required plugin belongs to the installer's own mod family (Lux.esp for the Lux
     patch hub): needing it doesn't make an option a patch *for another mod*."""
@@ -57,6 +61,8 @@ def same_family(installer, plugin, origin):
 LOOKS = re.compile(r'\boutfits?\b|appearance|cosmetic|alternative (?:armou?rs?|outfits?)|\blooks?\b', re.I)
 
 
+# NOTE: Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch.
+# More: docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch
 def is_look_choice(gtype, name, files, siblings, where=''):
     """An option that swaps a look (an outfit from another mod) rather than patching: no plugin of
     its own and not called a patch, and either on an outfit/appearance page or in a pick-one group
@@ -94,11 +100,15 @@ CATEGORIES = [
 ]
 
 
+# NOTE: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem.
+# More: docs/how-it-was-made/preferences.md#which-copy-does-the-game-load
 # tool output mods (BodySlide, Pandora, DynDOLOD…) are meant to replace files: not a real override
 GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|parallaxgen|synthesis|xlodgen|'
                        r'overwrite', re.I)
 
 
+# NOTE: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod.
+# More: docs/how-it-was-made/preferences.md#used-by
 def used_by(choices):
     """What reads these files: BodySlide, CBPC/SMP physics, a skeleton or animations (else None)."""
     fs = [f for c in choices for f in c.get('files', [])]
@@ -115,6 +125,8 @@ def used_by(choices):
     return None
 
 
+# NOTE: How a tool is recognized: by a file that only that tool has.
+# More: docs/how-it-was-made/preferences.md#used-by
 # mods that read each kind of file, found by a file only they ship
 FRAMEWORKS = {
     'SMP physics': ('skse/plugins/hdtsmp64.dll',),
@@ -239,6 +251,8 @@ def names_version(option):
                 or re.fullmatch(r'\W*(?:SE|AE|SSE)(?:\W+(?:SE|AE|SSE|VR))*\W*', option or '', re.I))
 
 
+# NOTE: Is this option made for another game version? Understands ranges like "1.5.97-1.6+".
+# More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
 def wrong_version(option, game_version='', group=''):
     """The option is made for another game version (LE / VR, or 1.5.97 on a 1.6 game). A range that takes in your
     version is fine, and what the option itself says counts before what its group is called."""
@@ -332,6 +346,8 @@ class Store:
                 self._ovr = {}
         return self._ovr
 
+    # NOTE: Saves the tag you picked, for that option in that mod.
+    # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
     def set_override(self, mod, group, option, value):
         ov = self.overrides()
         k = override_key(mod, group, option)
@@ -361,6 +377,8 @@ class Store:
         with open(self.reports_path, 'w', encoding='utf-8') as f:
             json.dump(items, f, indent=1, ensure_ascii=False)
 
+    # NOTE: Keeps a changed tag for the next report. If you change your mind, only the last one counts.
+    # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
     def queue_report(self, entry):
         """entry: mod, step, group, option, auto, yours, needs, desc. A later change to the same option replaces
         it; going back to automatic drops it."""
@@ -531,6 +549,8 @@ CHECK_EXTS = PLUGIN_EXTS + ('.bsa', '.ini', '.dll', '.json', '.toml')
 MAX_PLUGIN_READ = 20_000_000
 
 
+# NOTE: Many authors don't say what a patch needs. The plugin file does, so it's read inside the download.
+# More: docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch
 def read_archive_masters(path, members, extractors, sizes=None):
     """Masters of plugin files inside an archive, without installing it. -> {member (as listed): [masters]}"""
     out = {}
@@ -580,6 +600,8 @@ def read_archive_masters(path, members, extractors, sizes=None):
     return out
 
 
+# NOTE: Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards.
+# More: docs/how-it-was-made/speed.md#not-reading-more-than-needed
 def extract_members(path, members, extractors, why='for a patch-only change'):
     """Unpack the given files from an archive into a new temporary folder.
     -> (temp folder, {member: local path}). The caller deletes the folder."""
@@ -668,6 +690,9 @@ def _named_after(plugin, words_here):
     return any(len(w) >= 5 for w in hits) or len(hits) >= 2
 
 
+# NOTE: Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option
+# needs, doesn't count.
+# More: docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch
 def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
     """masters: {archive member (normalized): [master names]} read from the plugins inside.
     sizes: {archive member: bytes} - lets us tell same-named options apart by file size."""
@@ -824,6 +849,8 @@ CAUTION = re.compile(r"\bold (?:patch|version|plugin)\b|\boutdated\b|\bobsolete\
                      re.I)
 
 
+# NOTE: Finds the sentence where the author says a patch is old or only for some setups: "Read first".
+# More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
 def caution(desc):
     """The sentence of an option's description that says it's old / replaced / only for some setups, or ''."""
     if not desc:
@@ -852,6 +879,8 @@ def record_from_fomodplus_meta(raw):
     return {'v': 1, 'source': 'imported', 'from': 'FOMOD Plus', 'steps': steps}
 
 
+# NOTE: Reads choices that FOMOD Plus saved, if you used it. Only its data is read, none of its code is used.
+# More: docs/how-it-was-made/installer.md#remembering-your-choices
 def load_fomodplus_db(instance_dir):
     """FOMOD Plus's fomod.db (a JSON list in the MO2 instance folder) -> {key: record}, keyed by
     'name:<display name lower>' and 'id:<nexus mod id>'."""
@@ -914,6 +943,8 @@ def addon_to(o, shipped, depcount, shippers=None):
     return [deps[k] for k in base]
 
 
+# NOTE: A merged patch can replace several single ones. Those then show as "Covered", not as missing.
+# More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
 def covered_by(rows):
     """A patch you need is already covered when a merged patch you installed from the same installer needs
     every mod it needs, and more ("Merged patch - All-in-One" covers the single "Dawnstar" patch). Marked as
@@ -1038,6 +1069,8 @@ def parse_record(v):
             'unsure': unsure, 'groups': groups}
 
 
+# NOTE: No saved choices? Then work them out: an option whose files are all in the mod was probably picked.
+# More: docs/how-it-was-made/installer.md#remembering-your-choices, docs/how-it-was-made/preferences.md#which-option-did-you-pick
 def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
     """Work out which options an already-installed mod was installed with, from its files.
     Returns (record dict, number of groups we couldn't decide)."""
@@ -1128,6 +1161,8 @@ def _digest(path):
     return h.hexdigest()
 
 
+# NOTE: Two options with the same file names: unpack a few files that differ, and compare them with yours.
+# More: docs/how-it-was-made/preferences.md#which-option-did-you-pick
 def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
     """Settle "can't tell" pick-one groups by comparing the *contents* of the installed files with each
     option's files in the download (options that install the same file names with different contents,
@@ -1213,6 +1248,8 @@ def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
     return rec, decided, identical, still
 
 
+# NOTE: Every plugin starts with a list of the files it needs. This reads just that part.
+# More: docs/how-it-was-made/mod-checks.md#the-four-checks
 def plugin_masters(path):
     try:
         with open(path, 'rb') as f:
@@ -1239,6 +1276,8 @@ def masters_from_bytes(b):
     return out
 
 
+# NOTE: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs.
+# More: docs/how-it-was-made/mod-checks.md#the-four-checks
 def skse_plugin_info(path):
     """Read the SKSEPlugin_Version export of a DLL. Returns dict or None (not an SKSE plugin)."""
     try:
@@ -1287,6 +1326,8 @@ def skse_plugin_info(path):
         return None
 
 
+# NOTE: Compares that block with your game version: fine, made for another one, or too old to say.
+# More: docs/how-it-was-made/mod-checks.md#the-four-checks
 def dll_verdict(info, game_version):
     """'ok' / 'bad' / 'legacy' for a DLL against e.g. '1.6.1170'."""
     if info is None:
@@ -1376,6 +1417,8 @@ class Scanner:
             return None
         return self.store.cache.get(f'{os.path.basename(path)}|{st.st_size}')
 
+    # NOTE: Reads a download once and remembers it, until its name or size changes.
+    # More: docs/how-it-was-made/speed.md#reading-each-thing-once
     def index_archive(self, path):
         """Cached installer options for one archive (key = file name + size)."""
         st = os.stat(path)
@@ -1441,6 +1484,8 @@ class Scanner:
         cand = inst if os.path.isabs(inst) else os.path.join(ctx.downloads_path, os.path.basename(inst))
         return cand if os.path.exists(cand) else None
 
+    # NOTE: Asks every installer you own again: with the mods you have now, is there a patch in here you need?
+    # More: docs/how-it-was-made/fomods-tab.md#how-a-scan-works
     def scan(self, ctx):
         ign = self.store.ignores()
         rows, problems = [], []
@@ -1675,6 +1720,8 @@ class Scanner:
                         'overridden': None, 'identical': identical})
         return out
 
+    # NOTE: Compares file sizes first. That's quick, because the download's file list already has them.
+    # More: docs/how-it-was-made/preferences.md#which-option-did-you-pick
     def _by_size(self, ctx, mod, cands):
         """Which candidate's files match the installed files' sizes (only files whose size differs between
         candidates count). Returns the option name, or None if still undecided."""
@@ -1698,6 +1745,9 @@ class Scanner:
         win = [o for o, v in score.items() if v == top]
         return win[0] if top > 0 and len(win) == 1 else None
 
+    # NOTE: Your pick only counts if the game loads it. This looks for mods later in your list with the same
+    # files.
+    # More: docs/how-it-was-made/preferences.md#which-copy-does-the-game-load
     def check_overrides(self, ctx=None):
         """For each picked preference, list later mods (higher priority) that replace its files.
         Cached until a mod's files change or the mod order changes."""
@@ -1762,6 +1812,8 @@ class Scanner:
                 g['winners'] = winners
         return self.prefs
 
+    # NOTE: Every mod's copy of one file, in your mod order. The last one is what the game loads.
+    # More: docs/how-it-was-made/preferences.md#which-copy-does-the-game-load
     def copies(self, f, mods_path):
         """Every enabled mod's copy of file f, lowest priority first: [{mod, real, path, hidden}].
         The last one that isn't hidden is the one that loads."""
@@ -1801,6 +1853,8 @@ CHECK_INFO = {
 }
 
 
+# NOTE: The slow half of a check: read the files. The result is remembered.
+# More: docs/how-it-was-made/mod-checks.md#details
 def check_mod_facts(ctx, mod):
     """(slow part) Read what the checks need from one mod's folder: plugins + masters, DLL verdicts, KID files."""
     base = os.path.join(ctx.mods_path, mod)
@@ -1825,6 +1879,8 @@ def check_mod_facts(ctx, mod):
     return facts
 
 
+# NOTE: The quick half: judge what was read. It runs again whenever your plugin list changes.
+# More: docs/how-it-was-made/mod-checks.md#details
 def check_rows_from_facts(ctx, mod, facts, problems=()):
     """(fast part) Turn facts into check rows against the current plugin list."""
     rows = []
@@ -1898,6 +1954,9 @@ def check_mod(ctx, mod):
     return out
 
 
+# NOTE: KID only reads its own folder. This moves the file there, and keeps one that's in the way under another
+# name.
+# More: docs/how-it-was-made/mod-checks.md#the-four-checks
 def move_kid_file(path):
     """Move a misplaced _KID.ini into its mod's KeywordItemDistributor folder. Returns what was done:
     {'file', 'from', 'to', 'note'} with folders relative to the mod (from '' = the mod's main folder)."""
@@ -1935,6 +1994,8 @@ LAST_ERROR = None        # the plugin's own last error, for "Report an issue…"
 ON_ERROR = None          # crashlog.from_history
 
 
+# NOTE: The history is a plain text file, newest entry first, so you can read it without the plugin.
+# More: docs/how-it-was-made/storage.md#history
 class History:
     def __init__(self, path, title):
         self.path = path
@@ -1996,6 +2057,8 @@ import threading as _threading
 ACTIVITY = None
 
 
+# NOTE: The list of every file the plugin touches. Things that happen thousands of times become one line.
+# More: docs/how-it-was-made/storage.md#files-it-uses
 class Activity:
     """Every file Fomod & Config Manager reads or writes: kept in memory for the Storage tab and appended to a
     Markdown log file. `log` writes a line; `seen` only updates last-read/last-write times."""
@@ -2072,6 +2135,8 @@ class Activity:
 ON_ACT = None            # crashlog.py: what the plugin did just before an error
 
 
+# NOTE: Everything that reads or writes a file calls this, so the list in the Storage tab is complete.
+# More: docs/how-it-was-made/storage.md#files-it-uses
 def act(action, target, detail=''):
     if ON_ACT:
         ON_ACT(action, target, detail)
@@ -2089,6 +2154,8 @@ CONFIG_EXTS = ('.ini', '.json', '.toml', '.yaml', '.yml', '.cfg', '.txt', '.xml'
 ALWAYS_CONFIG = ('.ini', '.toml', '.yaml', '.yml', '.cfg')
 DISTRIBUTOR = re.compile(r'(_kid|_distr|_swap|_flm|_spid|_desc|_ini|_anio|_obody|_bos)\.ini$|^skypatcher', re.I)
 PLUGIN_SPLIT = re.compile(r'[|~,=\[\]()"+;:\t<>{}]')
+# NOTE: Without this limit, a few big mods with thousands of data files would flood the list.
+# More: docs/how-it-was-made/config-files.md#which-files-are-settings
 DATA_PACK = 30          # a folder with more json/xml/txt files than this is data (animations etc.), not settings
 SKIP_NAMES = ('meta.ini', 'desktop.ini', 'readme', 'license', 'changelog', 'credits')
 SETTINGS_EXTS = ('.ini', '.toml', '.yaml', '.yml', '.cfg')
@@ -2146,6 +2213,8 @@ def config_section(rel):
     return 'Other'
 
 
+# NOTE: The file type alone isn't enough: a .json only counts in places where settings live.
+# More: docs/how-it-was-made/config-files.md#which-files-are-settings
 def _is_config(rel):
     r = rel.lower()
     name = r.split('/')[-1]
@@ -2164,6 +2233,8 @@ class ConfigIndex:
     def __init__(self):
         self._refs = {}            # path -> (mtime, [plugin names found in the file])
 
+    # NOTE: Reads the rules in a file and collects the plugins they name. Comments are skipped.
+    # More: docs/how-it-was-made/config-files.md#what-does-a-file-affect
     def _plugins_in(self, path):
         try:
             mt = os.path.getmtime(path)
@@ -2193,6 +2264,8 @@ class ConfigIndex:
         self._refs[path] = (mt, found)
         return found
 
+    # NOTE: Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it.
+    # More: docs/how-it-was-made/config-files.md#what-does-a-file-affect
     def build(self, ctx, scanner, overwrite_path=None):
         order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
         pos = {m: i for i, m in enumerate(order)}

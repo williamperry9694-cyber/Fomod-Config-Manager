@@ -37,6 +37,8 @@ def _title(s):
     return re.sub(r'\s*\((?:nexus(?:\s*mods)?|SSE?|AE|Skyrim SE|Special Edition|Main)\)\s*$', '', (s or '').strip(), flags=re.I)
 
 
+# NOTE: How much a name looks like the file name. Initials count too.
+# More: docs/how-it-was-made/missing-mod.md#the-search-in-order
 def like(name, plugin):
     """0-1: how much the option's name looks like the plugin's file name (initials count too)."""
     a, b = _key(name), _key(_stem(plugin))
@@ -51,6 +53,8 @@ def like(name, plugin):
 
 
 # --------------------------------------------------------------------------- LOOT
+# NOTE: Looks for LOOT's list on this PC. Nothing is downloaded.
+# More: docs/how-it-was-made/missing-mod.md#where-the-answer-was
 def masterlists(base='', game='Skyrim Special Edition'):
     """LOOT's masterlist.yaml files on this PC for this game, newest first."""
     roots = [os.path.join(os.environ.get('LOCALAPPDATA', ''), 'LOOT')] if os.environ.get('LOCALAPPDATA') else []
@@ -80,6 +84,9 @@ def _unquote(s):
     return s
 
 
+# NOTE: Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small
+# reader does it.
+# More: docs/how-it-was-made/missing-mod.md#where-the-answer-was
 def read_masterlist(path):
     """({plugin: (name, url)}, [(regex, (name, url))]). A small reader for just the parts needed (MO2's Python has
     no YAML library)."""
@@ -161,6 +168,8 @@ class Finder:
                 if len(o.get('deps') or []) == 1 and name and not GENERIC.match(name):
                     self.named.setdefault(o['deps'][0].lower(), {}).setdefault(name, set()).add(mod)
 
+    # NOTE: If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name.
+    # More: docs/how-it-was-made/missing-mod.md#the-search-in-order
     def _from_names(self, k):
         best = None
         for name, mods in self.named.get(k, {}).items():
@@ -183,6 +192,8 @@ class Finder:
             self.memo[k] = r
         return self.memo[k]
 
+    # NOTE: The search itself: your mods, your downloads, LOOT's list, then names used in other installers.
+    # More: docs/how-it-was-made/missing-mod.md#the-search-in-order
     def _find(self, k, plugin):
         if k in self.mine:
             m = self.mine[k][0]
@@ -209,6 +220,8 @@ class Finder:
                         text=f'that\'s what the {where[0]} installer calls it')
         return sib
 
+    # NOTE: You may have the mod already, just another version of it. Then "install it" would be bad advice.
+    # More: docs/how-it-was-made/missing-mod.md#details-that-needed-care
     def _sibling(self, k):
         """Another edition of a mod you have ("1nivWICCloaksCRAFT.esp" next to your "1nivWICCloaks.esp")."""
         s, best = _stem(k), None

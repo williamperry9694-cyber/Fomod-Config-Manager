@@ -24,6 +24,8 @@ def read_text(path):
         return decode(f.read())
 
 
+# NOTE: Writes the file with the same encoding and line endings it had. Some mods need that.
+# More: docs/how-it-was-made/config-editor.md#saving-safely
 def write_text(path, text, enc, nl):
     data = text.replace('\n', nl)
     tmp = path + '.fmtmp'
@@ -32,6 +34,8 @@ def write_text(path, text, enc, nl):
     os.replace(tmp, path)
 
 
+# NOTE: Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file.
+# More: docs/how-it-was-made/config-editor.md#saving-safely
 def validate(path, text):
     """-> None if fine, else a message."""
     p = path.lower()
@@ -136,6 +140,8 @@ def _merge_history(src, dst):
     return moved
 
 
+# NOTE: The history of one file: ordinary files with a date as their name. The folder is the history.
+# More: docs/how-it-was-made/config-editor.md#every-version-is-an-ordinary-file
 class Backups:
     """Versions of one file, kept in <data>/Config Changes/<mod>/<path with __>/. The files in that folder are the
     history; index.json only adds what each one is."""
@@ -242,6 +248,8 @@ class Backups:
         with open(self._master_info, 'w', encoding='utf-8') as f:
             json.dump(m, f, indent=1)
 
+    # NOTE: Keeps your version outside the mod, so an update can't take it away.
+    # More: docs/how-it-was-made/config-files.md#current-projects
     def set_master(self, path, mod, rel, when=None, external=None, found=None):
         """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
         found: the download it was compared with, when the scan found the edit."""
@@ -372,6 +380,8 @@ class CodeEdit(QPlainTextEdit):
             n += 1
 
 
+# NOTE: Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick.
+# More: docs/how-it-was-made/config-editor.md#show-original
 def line_changes(old, new):
     """[(tag, i1, i2, j1, j2)] between two lists of lines, like difflib. The same lines at the start and end are skipped
     first, so typing in a long file stays quick."""
@@ -403,6 +413,8 @@ def mark_lines(ed, marks):
     ed.setExtraSelections(out)
 
 
+# NOTE: The original, with your new value written behind each line you changed.
+# More: docs/how-it-was-made/config-editor.md#show-original
 class OriginalView(CodeEdit):
     """The original file, read-only. What you change in the editor is written behind the line it replaces."""
 
@@ -761,6 +773,8 @@ class EditorDialog(QDialog):
             self.ed.moveCursor(QTextCursor.MoveOperation.Start if forward else QTextCursor.MoveOperation.End)
             self.ed.find(t, flags)
 
+    # NOTE: Keeps the version from before, then saves.
+    # More: docs/how-it-was-made/config-editor.md#saving-safely
     def save(self):
         if self.read_only or not self.ed.document().isModified():
             return True
@@ -863,6 +877,8 @@ class EditorDialog(QDialog):
         self._set_diff(f'<b>{html.escape(item.text(0))}</b> ({html.escape(item.text(1))}) → what\'s in the editor '
                        f'now:<br>' + diff_html(old, self.ed.toPlainText(), 'then', 'now'))
 
+    # NOTE: Going back to an old version is a save too, so you can undo that as well.
+    # More: docs/how-it-was-made/config-editor.md#saving-safely
     def _restore(self):
         item = self.hist.currentItem()
         if item is None:

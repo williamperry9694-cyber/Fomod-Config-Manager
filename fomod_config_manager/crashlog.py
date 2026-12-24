@@ -21,6 +21,8 @@ _state = {'dir': None, 'on_error': None, 'installed': False, 'last': ('', 0.0)}
 _lock = threading.Lock()
 
 
+# NOTE: Takes your Windows user name out, so you can share the text.
+# More: docs/how-it-was-made/storage.md#crash-log, docs/how-it-was-made/wrong-tags.md#how-reports-are-sent
 def clean_paths(text):
     return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
 
@@ -41,6 +43,8 @@ def _entries():
         return []
 
 
+# NOTE: Writes an error down, with the last things the plugin did before it.
+# More: docs/how-it-was-made/storage.md#crash-log
 def log(what, text, just_now=True, before=None):
     """Add an error to the crash log. Never raises: it's called while something else is already going wrong.
     just_now=False: it's from an earlier start, so later reports aren't about it. before: use these lines for "Just before that"."""
@@ -78,6 +82,8 @@ def from_history(heading, lines):
         log(heading, text)
 
 
+# NOTE: Only errors from this plugin's own code are logged.
+# More: docs/how-it-was-made/storage.md#crash-log
 def _ours(tb):
     while tb is not None:
         if os.path.normcase(os.path.abspath(tb.tb_frame.f_code.co_filename)).startswith(HERE + os.sep):

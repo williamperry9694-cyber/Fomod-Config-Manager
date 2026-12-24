@@ -46,6 +46,8 @@ class Dep:
         self.op = op
         self.items = items or []
 
+    # NOTE: Answers a condition like "only if this plugin is active". Conditions can hold other conditions.
+    # More: docs/how-it-was-made/installer.md#reading-the-installer
     def evaluate(self, env):
         if not self.items:
             return True
@@ -206,6 +208,9 @@ def _parse_files(el):
     return out
 
 
+# NOTE: Turns the installer script (ModuleConfig.xml) into pages, groups and options. No window or MO2 needed, so
+# it can be tested alone.
+# More: docs/how-it-was-made/installer.md#reading-the-installer
 def parse(raw):
     """ModuleConfig.xml bytes/str -> Module. Raises ValueError on unreadable XML."""
     x = _strip_ns(_decode(raw))
@@ -299,6 +304,8 @@ class Env:
         self.flags = {}
 
 
+# NOTE: One run through an installer: what's ticked, which pages that shows, and which files it installs.
+# More: docs/how-it-was-made/installer.md#reading-the-installer
 class Session:
     """Selections for one install, step by step. Keys: (step index, group index) -> [plugin names]."""
 
@@ -323,6 +330,8 @@ class Session:
                         flags.update(p.flags)
         return flags
 
+    # NOTE: A page can depend on what you ticked before it, so this is asked again after every tick.
+    # More: docs/how-it-was-made/installer.md#reading-the-installer
     def is_visible(self, i, flags=None):
         st = self.m.steps[i]
         if st.visible is None:
@@ -401,6 +410,9 @@ class Session:
                 out.append((st.name, g.name, list(self.sel.get((i, gi), []))))
         return out
 
+    # NOTE: Which files get installed with these ticks, in order. If two options bring the same file, the higher
+    # priority wins.
+    # More: docs/how-it-was-made/installer.md#reading-the-installer
     def plan(self):
         """Ordered FileOps to install (lowest priority first; later ones overwrite)."""
         ops = list(self.m.required)
@@ -448,6 +460,9 @@ def own_from_record(rec):
             for st in (rec or {}).get('steps', []) for g in st.get('groups', []) if g.get('not_usable')}
 
 
+# NOTE: Turns saved choices back into ticks. They're kept by page and group name, so a newer version may have more
+# pages.
+# More: docs/how-it-was-made/installer.md#remembering-your-choices
 def previous_from_record(rec):
     out = {}
     for st in (rec or {}).get('steps', []):

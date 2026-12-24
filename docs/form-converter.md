@@ -5,7 +5,7 @@
 | ← [Storage: nothing hidden](how-it-was-made/storage.md) | [All features](how-it-was-made/README.md) · [Main timeline](how-it-was-made/TIMELINE.md) | [Badges, filter and the F button](how-it-was-made/badges.md) → |
 |:---|:---:|---:|
 
-**On this page:** [What a form number is](#what-a-form-number-is) · [What's really different](#whats-really-different) · [What it changes](#what-it-changes) · [What it leaves alone, and why](#what-it-leaves-alone-and-why) · [When it says "Won't convert"](#when-it-says-wont-convert) · [What happens when you press Convert](#what-happens-when-you-press-convert) · [How it was tested](#how-it-was-tested) · [What it can't do](#what-it-cant-do) · [Timeline](#timeline) · [Check it yourself](#check-it-yourself) · [Sources](#sources)
+**On this page:** [What a form number is](#what-a-form-number-is) · [What's really different](#whats-really-different) · [What it changes](#what-it-changes) · [What it leaves alone, and why](#what-it-leaves-alone-and-why) · [When it says "Won't convert"](#when-it-says-wont-convert) · [What happens when you press Convert](#what-happens-when-you-press-convert) · [How it was tested](#how-it-was-tested) · [What it can't do](#what-it-cant-do) · [In the code](#in-the-code) · [Timeline](#timeline) · [Check it yourself](#check-it-yourself) · [Sources](#sources)
 
 <details><summary>Go to another feature</summary>
 
@@ -155,6 +155,26 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 - It converts **the plugin file only**. Meshes, textures, animations and scripts made for the 2011 game aren't checked or changed, and they cause more crashes than the form number does.
 - It can't tell whether a mod was ported well in other ways.
 - **A Special Edition version of a mod is always better** than converting an old one.
+
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [What it changes](#what-it-changes) | [`fix_weapon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L145-L159)<br><sub>forms.py</sub> | Moves a weapon's critical hit data to the new layout. The values stay the same. |
+|  | [`fix_ammo`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L162-L170)<br><sub>forms.py</sub> | Adds the weight that Special Edition's ammo has. |
+| [What it leaves alone, and why](#what-it-leaves-alone-and-why) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L176-L234)<br><sub>forms.py</sub> | Works out everything converting would do, without writing anything. This is what you read first. |
+| [When it says "Won't convert"](#when-it-says-wont-convert) | [`_odd_fields`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L241-L254)<br><sub>forms.py</sub> | If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. |
+| [What happens when you press Convert](#what-happens-when-you-press-convert) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L84-L103)<br><sub>forms.py</sub> | Goes through every entry in the plugin, and checks that everything fits exactly. |
+|  | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L258-L293)<br><sub>forms.py</sub> | Makes the new file in memory. Nothing is written yet. |
+|  | [`verify`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L296-L318)<br><sub>forms.py</sub> | Reads the result back and compares it with the original, entry by entry. |
+|  | [`Log.convert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L415-L475)<br><sub>forms.py</sub> | The real conversion: check, keep the original, write, and check again. |
+|  | [`Log.put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L483-L498)<br><sub>forms.py</sub> | Puts the exact original back, after checking that it's still the same file. |
+
+<!-- /code -->
 
 <!-- timeline -->
 

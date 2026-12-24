@@ -24,6 +24,8 @@ def _safe(name):
 
 
 # --------------------------------------------------------------------------- choices -> files
+# NOTE: Goes through the installer on paper with your saved choices. Nothing is installed.
+# More: docs/how-it-was-made/patch-only-changes.md#installing-twice-on-paper
 def session_from_record(module, env, rec):
     """A Session with the choices in `rec` applied page by page (later pages can depend on earlier ones)."""
     s = fm.Session(module, env, fm.previous_from_record(rec), fm.own_from_record(rec))
@@ -43,6 +45,8 @@ def plan_map(session, names, prefix):
     return fm.expand(session.plan(), names, prefix)
 
 
+# NOTE: Compares two file lists: what to add, and what to remove.
+# More: docs/how-it-was-made/patch-only-changes.md#installing-twice-on-paper
 def diff(old_map, new_map):
     """(add, remove): add = {tgt_lower: (src, tgt)} new or from a different source; remove = {tgt_lower: tgt}."""
     add = {k: v for k, v in new_map.items() if k not in old_map or old_map[k][0] != v[0]}
@@ -199,6 +203,8 @@ def _prune(mod_dir, path):
         d = os.path.dirname(d)
 
 
+# NOTE: Some downloads have read-only files, which Windows won't replace. This caused "Permission denied".
+# More: docs/how-it-was-made/patch-only-changes.md#what-went-wrong-first
 def _unlock(path):
     """Clear the read-only mark (copied files keep it, and Windows then refuses to overwrite or delete)."""
     try:
@@ -233,6 +239,8 @@ def _delete(path):
 
 
 # --------------------------------------------------------------------------- apply / revert
+# NOTE: Changes the mod's files, and first keeps a copy of everything it replaces or removes.
+# More: docs/how-it-was-made/patch-only-changes.md#undo
 def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=()):
     """Copy `add` into the mod folder and delete `remove`, backing up whatever gets overwritten or
     deleted. fetch([source paths]) -> {source: local file}. Returns the saved change (or None if
@@ -286,6 +294,8 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     return change
 
 
+# NOTE: Did something else change these files after us? Then undoing could throw that away.
+# More: docs/how-it-was-made/patch-only-changes.md#undo
 def modified_since(mod_dir, change):
     """Files of the change that something else changed afterwards."""
     out = []
@@ -296,6 +306,8 @@ def modified_since(mod_dir, change):
     return out
 
 
+# NOTE: Puts the old files back, removes the added ones, and brings back your earlier choices.
+# More: docs/how-it-was-made/patch-only-changes.md#undo
 def revert(mod_dir, mod, change, changes):
     """Undo one patch-only change. Returns the choice record from before it."""
     bdir = os.path.join(changes.dir(mod), change['id'])
