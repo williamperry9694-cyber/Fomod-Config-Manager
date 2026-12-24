@@ -11,6 +11,9 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
+# Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
+NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4'}
+
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
     ('missing-mod', 'Missing a mod? It tells you which one', 'Installing mods', 'from a file name to a mod and its page'),
@@ -139,6 +142,12 @@ BUILDS = [
  ('preferences', '23 18:13', 'Fix', 'Opening Preferences before the first scan no longer logs an error', 'It asked for a mod list that wasn\'t there yet', 'cd5d5cd'),
  # ---- next
  ('../form-converter', '23 19:10', 'New', 'The Forms tab: finds plugins from the 2011 game and converts the ones it safely can', 'Mod Organizer warns about them, but doesn\'t say what to do', '57ba6b0'),
+ ('../form-converter', '23 19:24', 'Better', 'Converted ammo weighs 0.1 instead of nothing', 'That\'s what nearly all of Bethesda\'s ammo weighs in Special Edition', 'f6e1598'),
+ ('../form-converter', '23 19:33', 'New', '"Report it…" for plugins it won\'t convert, with the fields it didn\'t recognize', 'So it can be taught new layouts, after each one is checked', 'a7495fa'),
+ ('badges', '23 21:54', 'New', 'A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small', 'The plain orange F could have been anybody\'s', '72f6edf'),
+ ('badges', '23 21:54', 'Fix', 'Badges can be clicked on coloured rows', 'Mod Organizer colours rows when mods conflict, and the icon could get lost in it', '72f6edf'),
+ ('badges', '23 21:59', 'Better', 'The top bar button shows the detailed icon, slightly larger', 'A square icon looked smaller than its neighbours', '5f2392a'),
+ ('badges', '23 22:06', 'Fix', 'Clicking the top bar button could crash Mod Organizer', 'Came with the larger button: Python cleaned up the function behind it', 'd40b3c4'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
@@ -167,7 +176,7 @@ def table(rows, feature_column=False):
     names = {k: n for k, n, _g, _d in FEATURES}
     for f, t, kind, what, why, c in rows:
         w = when(t).replace(' ', '&nbsp;')
-        at = f'[{w}]({REPO}{c})' if c else w
+        at = w + ' <sub>not&nbsp;out&nbsp;yet</sub>' if c in NOT_ONLINE else f'[{w}]({REPO}{c})' if c else w
         third = f'[{names[f]}]({link(f)})' if feature_column else f'[{version_of(t)[0]}]({{tl}}#{slug(version_of(t)[2])})' if version_of(t)[0] != '0' else '–'
         out.append(f'| {at} | {KIND[kind].replace(" ", "&nbsp;")} | {third} | {what} | {why} |')
     return '\n'.join(out)
@@ -200,7 +209,7 @@ def page(i):
     tl = ('how-it-was-made/' if key.startswith('../') else '') + 'TIMELINE.md'
     n = len(rows)
     first, last = rows[0][1], rows[-1][1]
-    block = '\n'.join([TA, '', '## Timeline', '', (f'{n} changes, oldest first.' if n > 1 else 'One change so far.') + ' A time with a link opens the code of that build on GitHub.', '',
+    block = '\n'.join([TA, '', '## Timeline', '', (f'{n} changes, oldest first.' if n > 1 else 'One change so far.') + ' A time with a link opens the code of that build on GitHub.' + (' Builds marked "not out yet" come with the next update.' if any(b[5] in NOT_ONLINE for b in rows) else ''), '',
                        table(rows).replace('{tl}', tl), '', TB, '', ''])
     # before "What isn't certain" (or "Check it yourself"), so the page ends with how sure it is
     m = re.search(r"(?m)^## (?:What isn't certain|Check it yourself)$", s)
@@ -230,7 +239,7 @@ def main_timeline():
         out += [f'## {v[2]}', '', v[3], '', ' · '.join(f'{KIND[x]}: {n[x]}' for x in KIND if n[x]), '', table(rows, True), '',
                 '[↑ Navigator](#timeline)', '']
     out += ['---', '', '**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the '
-            'project\'s own log. Changes to the documentation aren\'t listed, and builds that weren\'t published yet are missing.', '', '[← All features](README.md) · [Main page](../../README.md)', '']
+            'project\'s own log. Changes to the documentation aren\'t listed. Builds marked "not out yet" are finished, and come with the next update.', '', '[← All features](README.md) · [Main page](../../README.md)', '']
     with open(os.path.join(HERE, 'TIMELINE.md'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(out))
 

@@ -18,6 +18,8 @@
 
 <!-- /navigator -->
 
+> **Coming with the next update:** the 0.1 weight for ammo, and the **Report it…** button. The code on GitHub now gives ammo a weight of 0, and has no button yet.
+
 This page explains what the **Forms** tab does to a plugin, why, and how it was tested. The converter is **experimental**. The code is in [`forms.py`](../fomod_config_manager/forms.py), and the tables it checks against are in [`forms_layout.py`](../fomod_config_manager/forms_layout.py).
 
 **In short:** a plugin is a long row of numbers, and each one has a fixed place. A few places moved between the 2011 Skyrim and Special Edition. The converter moves only those, and proves that nothing else changed.
@@ -89,7 +91,9 @@ This is also why changing 43 to 44 by hand isn't enough: the number would be rig
 
 ### 3. The weight of ammo
 
-Special Edition added a weight to ammo. Old ammo gets the field with **0** in it, because it had no weight in the 2011 game. Bethesda gave its own arrows 0.1, so converted ammo weighs slightly less than theirs. That only matters if something in your game gives arrows weight, like Survival Mode.
+Special Edition added a weight to ammo, and the 2011 game had none. Old ammo gets **0.1**, because that's what 85 of the 87 kinds of ammo in Bethesda's files have. (The exceptions are bound arrows, with 0, and one Creation Club arrow, with 0.2. The converter can't reliably tell a mod's bound arrows apart, so those get 0.1 too.)
+
+In normal play, ammo weighs nothing whatever this number is. With Survival Mode it depends on your game version: Bethesda has changed how it handles arrow weight.
 
 ### The sizes around them
 
@@ -114,7 +118,9 @@ The converter doesn't guess. It leaves the whole file alone, and says why, if:
 - a weapon needs repair in a plugin that also has a world with a position table (`OFST`), because the repair would move what the table points at
 - the file is bigger than 300 MB
 
-For those, look for a Special Edition version of the mod, or save the plugin in the Creation Kit with [Creation Kit Platform Extended](https://www.nexusmods.com/skyrimspecialedition/mods/71371). Without a fix like that, the Creation Kit can erase the critical effects of old weapons.
+**You can teach it.** **Report it…** in the Forms tab opens a GitHub issue, filled in with the entries that didn't fit: their fields, sizes, and the first 32 bytes of the odd ones. A layout gets added once it's checked against Bethesda's own files. You see the whole report before you submit it.
+
+Until then, look for a Special Edition version of the mod, or save the plugin in the Creation Kit with [Creation Kit Platform Extended](https://www.nexusmods.com/skyrimspecialedition/mods/71371). Without a fix like that, the Creation Kit can erase the critical effects of old weapons.
 
 ## What happens when you press Convert
 
@@ -124,7 +130,7 @@ For those, look for a Special Edition version of the mod, or save the plugin in 
    - the rest of the header is identical
    - every entry is there, in the same order, with the same ID
    - every entry that wasn't repaired is byte for byte the same
-   - every repaired entry has the same values as before
+   - every repaired entry has the same values as before, plus the weight for ammo
 4. **If one check fails, it stops here.** Nothing has been written.
 5. **The original is copied** to the plugin's data folder, and the copy is checked.
 6. **The new file is written,** read back, and compared once more. If that goes wrong, the original is put back.
@@ -154,11 +160,13 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub.
+3 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
+| Dec&nbsp;23,&nbsp;19:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| Dec&nbsp;23,&nbsp;19:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
 
 <!-- /timeline -->
 
