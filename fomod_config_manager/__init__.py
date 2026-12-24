@@ -10,19 +10,20 @@ import re
 import os
 import shutil
 import threading
+import time
 import traceback
 
 import mobase
 import html
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer
-from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QIcon, QPainter
+from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                              QMenu, QMessageBox, QPushButton, QRadioButton, QScrollBar, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
-                             QVBoxLayout, QWidget)
+                             QVBoxLayout, QWidget, QFileDialog)
 
 from . import crashcatch, crashlog
 from . import detect
@@ -32,6 +33,7 @@ from .installer import SHARED, PatchWatchInstaller
 from . import editor as cfg_editor
 from . import fomod as fm
 from . import forms
+from . import loadorder
 from . import patcher
 
 VERSION = (2, 2, 0)
@@ -141,6 +143,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('find_edits', 'Find config files you edited outside this plugin', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
             mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
+            mobase.PluginSetting('loot_exe', 'LOOT.exe for the Load order tab (blank = find it)', ''),
             mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
             mobase.PluginSetting('content_icon', 'Show an F badge in MO2\'s Content column (and a "Contains FOMOD" filter) '
                                  'for mods installed from a FOMOD', True),
@@ -295,6 +298,11 @@ class PatchWatch(mobase.IPluginTool):
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
+        self.orders = loadorder.Orders(data, inst)
+        try:
+            self.load_rules = loadorder.Rules(organizer.basePath(), organizer.managedGame().gameName())
+        except Exception:
+            self.load_rules = loadorder.Rules(organizer.basePath())
         try:
             with open(self._ui_path, encoding='utf-8') as f:
                 UI_STATE.update(json.load(f))
@@ -309,6 +317,11 @@ class PatchWatch(mobase.IPluginTool):
             pass
         organizer.modList().onModInstalled(self._on_mod_installed)
         organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
+        try:
+            organizer.pluginList().onPluginMoved(lambda *_a: self._on_order())
+            organizer.pluginList().onRefreshed(self._on_order)
+        except Exception:
+            pass
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(1500, self._initial_scan))
         organizer.onUserInterfaceInitialized(lambda w: QTimer.singleShot(0, lambda: entry.attach(w, self)))
         if self._crash:
@@ -505,6 +518,8 @@ class PatchWatch(mobase.IPluginTool):
             ('Converted plugins', self.form_log.root, 'write',
              'Forms tab: the original of every plugin you converted, and a report of what was changed.'),
             ('Converted plugins list', self.form_log.path, 'read / write', 'Which plugins you converted, so they stay in the Forms tab.'),
+            ('Saved load orders', self.orders.path, 'read / write',
+             'Load order tab: your orders from before each sort, and the first one of each day it changed.'),
             ('Patch backups', self._changes.root, 'write',
              'Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.'),
             ('Saved choices', os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), 'read / write',
@@ -647,7 +662,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -673,6 +688,7 @@ class PatchWatch(mobase.IPluginTool):
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
+        self.orders = loadorder.Orders(data, inst)
         self._history.path = hist
         self._activity.path = act_path
         self._save_results()
@@ -805,6 +821,10 @@ class PatchWatch(mobase.IPluginTool):
             self._scan_again = False
             self._start_scan()
             return
+        try:
+            self.orders.daily(loadorder.names(self._org), self.profile_name())
+        except Exception:
+            pass                                        # an MO2 that doesn't tell the order
         waiters, self._waiters = self._waiters, []
         todo = self._todo_set()
         for w in waiters:
@@ -1088,6 +1108,24 @@ class PatchWatch(mobase.IPluginTool):
             return
         self._pending_plugins.update(states)
         QTimer.singleShot(800, self._flush_plugins)
+
+    def _on_order(self):
+        """The order changed, or MO2 read it again. A sort moves hundreds of plugins one by one: wait until it's quiet."""
+        if self._dialog is None or getattr(self, '_order_timer', False):
+            return
+        self._order_timer = True
+
+        def go():
+            self._order_timer = False
+            if self._dialog is not None and not self._busy:
+                self._dialog.load_changed()
+        QTimer.singleShot(1200, go)
+
+    def profile_name(self):
+        try:
+            return self._org.profile().name()
+        except Exception:
+            return 'Default'
 
     def _flush_plugins(self):
         if not self._pending_plugins:
@@ -1779,6 +1817,12 @@ FORM_CHIP = {
                 'another tool).'),
     'missing': ('File is gone', '#7a7a7a', '#ffffff', 'You converted it, but the plugin isn\'t in the mod any more.'),
     'ok': ('Fine', '#7d7d7d', '#ffffff', 'Made for Special Edition. Nothing to do.')}
+LOAD_CHIP = {
+    'missing': ('Missing a master', '#c0392b', '#ffffff', 'It needs a plugin you don\'t have, or that\'s turned off. The game can crash when it starts.'),
+    'early': ('Loads too early', '#c0392b', '#ffffff', 'It needs a plugin that loads after it. The game can crash when it starts.'),
+    'loot': ('Better lower', '#d4a017', '#1a1400', 'LOOT\'s list says it should load after a plugin that\'s below it.'),
+    'ok': ('OK', '#3c9a4a', '#ffffff', 'Everything it needs loads before it.'),
+    'off': ('Turned off', '#6b6b6b', '#ffffff', 'Not active, so its place doesn\'t matter.')}
 CHECK_OK = ('OK', '#3c9a4a', '#ffffff', 'Check passed.')
 CHECK_BAD = ('Problem', '#c0392b', '#ffffff', 'Check failed. See "What to do".')
 
@@ -2040,7 +2084,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'forms': ['The plugin file', 'The mod it belongs to', 'Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it', 'How many entries (weapons, places, quests…) are in it', 'Whether it needs converting, and what happened to it', 'When you converted it', 'In a few words. Select the plugin to read everything'], 'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'load': ['Its place, as in MO2\'s plugin list', 'The plugin file', 'The mod it comes from', 'Whether it loads in the right place', 'In a few words. Select the plugin to read more'], 'load_moves': ['The plugin that moved', 'Its place before and after', 'How far, and which way', 'Why LOOT moved it, if that can be known'], 'forms': ['The plugin file', 'The mod it belongs to', 'Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it', 'How many entries (weapons, places, quests…) are in it', 'Whether it needs converting, and what happened to it', 'When you converted it', 'In a few words. Select the plugin to read everything'], 'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2593,8 +2637,8 @@ def why_text(r):
 
 
 class PatchWatchDialog(QDialog):
-    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_FORMS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
-        TAB_SETTINGS = range(10)
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_FORMS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
+        TAB_SETTINGS = range(11)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -2954,6 +2998,8 @@ class PatchWatchDialog(QDialog):
         cl.addLayout(self._bar(self.k_note, self.k_find, self.k_fix, self.cfixall, self.k_edit, self.b_checkall))
         self.tabs.addTab(cw, 'Mod checks')
 
+        self.tabs.addTab(self._build_load(), 'Load order')
+
         # ---- Forms --------------------------------------------------------------------
         ow = QWidget()
         ol = QVBoxLayout(ow)
@@ -3242,7 +3288,7 @@ class PatchWatchDialog(QDialog):
         if UI_SAVE[0]:
             UI_SAVE[0]()
         engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_FORMS}
         self._fill_tab(self.tabs.currentIndex())
 
     def _mod_menu(self, tree, pos):
@@ -3328,6 +3374,9 @@ class PatchWatchDialog(QDialog):
                 kind = f'Patch status "{r[3]}"'
             else:
                 kind = 'FOMOD list'
+        elif k == self.TAB_LOAD:
+            r = row(self.load)
+            kind, subject = 'Load order' + (f' ({r[3]})' if r else ''), r[1] if r else ''
         elif k == self.TAB_FORMS:
             r = row(self.forms)
             kind, subject = 'Forms' + (f' ({r[4]})' if r else ''), r[0] if r else ''
@@ -4752,8 +4801,296 @@ class PatchWatchDialog(QDialog):
             self._fill_checks()
         elif i == self.TAB_CONFIGS:
             self._fill_configs(build=True)
+        elif i == self.TAB_LOAD:
+            self.load_scan()
         elif i == self.TAB_FORMS:
             self._forms_scan()
+
+    # ================================================================ Load order
+    def _build_load(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        self.l_stack = QStackedWidget()
+        lay.addWidget(self.l_stack, 1)
+        # ---- page 1: what's wrong now
+        a = QWidget()
+        al = QVBoxLayout(a)
+        al.setContentsMargins(0, 0, 0, 0)
+        al.addWidget(self._intro(
+            '<b>Is anything loading in the wrong place?</b> Checked again whenever you install a mod, or turn on or move a plugin. '
+            'It only looks: nothing moves until you press <b>Sort with LOOT</b>. To move a plugin yourself, drag it in MO2\'s list.'))
+        row = QHBoxLayout()
+        self.lshow = toggle_row(['Problems', 'All plugins'], lambda i: self._fill_load(),
+                                tips=('Only plugins that load in the wrong place, or miss something they need.',
+                                      'Every plugin, in load order.'))
+        row.addLayout(self.lshow)
+        row.addWidget(QLabel('  Search:'))
+        self.lsearch = self._search(lambda: self._fill_load(), 'plugin or mod…')
+        row.addWidget(self.lsearch, 1)
+        self.l_sort = QPushButton('Sort with LOOT…')
+        self.l_sort.setToolTip('Saves your order, lets LOOT sort, and shows what moved. You then keep it or put yours back.')
+        self.l_sort.clicked.connect(lambda: self._load_sort())
+        row.addWidget(self.l_sort)
+        al.addLayout(row)
+        self.load = make_tree(['#', 'Plugin', 'Mod', 'Status', 'In short'], chip_cols=(3,), stretch=(1, 2, 4), name='load',
+                              mins={0: 46, 3: 130})
+        self.load.setRootIsDecorated(False)
+        self.load.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
+        self.l_text = QTextBrowser()
+        self.l_text.setOpenLinks(False)
+        self.l_text.anchorClicked.connect(QDesktopServices.openUrl)
+        sp = QSplitter()
+        sp.addWidget(self.load)
+        sp.addWidget(self.l_text)
+        sp.setSizes([820, 330])
+        al.addWidget(sp, 1)
+        self.l_note = QLabel()
+        self.l_note.setWordWrap(True)
+        self.l_pick = QComboBox()
+        self.l_pick.setToolTip('Orders that were saved for this profile: before each sort, and the first one of each day it changed')
+        self.l_go = QPushButton('Go back to this one…')
+        self.l_go.setToolTip('Shows what would move, and asks first. The order you have now is saved too.')
+        self.l_go.clicked.connect(lambda: self._load_back())
+        al.addLayout(self._bar(self.l_note, QLabel('Saved orders:'), self.l_pick, self.l_go))
+        self.l_stack.addWidget(a)
+        # ---- page 2: what LOOT moved
+        b = QWidget()
+        bl = QVBoxLayout(b)
+        bl.setContentsMargins(0, 0, 0, 0)
+        row = QHBoxLayout()
+        self.l_head = QLabel()
+        self.l_head.setWordWrap(True)
+        row.addWidget(self.l_head, 1)
+        self.l_undo = QPushButton('Put my order back')
+        self.l_undo.setToolTip('Everything goes back to where it was before sorting')
+        self.l_undo.clicked.connect(lambda: self._load_decide(False))
+        self.l_keep = QPushButton('Keep')
+        self.l_keep.setToolTip('Keep LOOT\'s order. Your old one stays under Saved orders')
+        self.l_keep.clicked.connect(lambda: self._load_decide(True))
+        row.addWidget(self.l_undo)
+        row.addWidget(self.l_keep)
+        bl.addLayout(row)
+        self.moves = make_tree(['Plugin', 'Place', 'Moved', 'Why'], stretch=(0, 3), name='load_moves', mins={1: 110, 2: 80})
+        self.moves.setRootIsDecorated(False)
+        bl.addWidget(self.moves, 1)
+        self.l_stack.addWidget(b)
+        return w
+
+    def load_changed(self):
+        self._stale.add(self.TAB_LOAD)
+        if self.isVisible():
+            self._stale.discard(self.TAB_LOAD)
+            self.load_scan()
+
+    # NOTE: Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here.
+    # More: docs/how-it-was-made/load-order.md#watching
+    def load_scan(self):
+        self._stale.discard(self.TAB_LOAD)
+        if getattr(self, '_load_running', False):
+            self._load_again = True
+            return
+        try:
+            plugins = loadorder.read(self.p._org)
+        except Exception as e:
+            self._load_rows = []
+            self._fill_load()
+            self.l_note.setText(f'This MO2 doesn\'t tell plugins the load order: {e}')
+            return
+        self._load_running = True
+        rules = self.p.load_rules
+
+        def work():
+            rules.load()
+            return loadorder.check(plugins, rules)
+
+        def done(rows):
+            self._load_running = False
+            if rows is not None:
+                self._load_rows = rows
+            self._fill_load()
+            if getattr(self, '_load_again', False):
+                self._load_again = False
+                self.load_scan()
+        self.p.run_bg(work, done)
+
+    def _load_short(self, r):
+        o = ', '.join(r['other'][:2]) + (f' and {len(r["other"]) - 2} more' if len(r['other']) > 2 else '')
+        many = len(r['other']) > 1
+        return {'missing': f'Needs {o}, which {"aren" if many else "isn"}\'t active',
+                'early': f'Needs {o}, which load{"" if many else "s"} after it',
+                'loot': f'LOOT\'s list: loads after {o}'}.get(r['state'], '' if r['known'] or r['state'] == 'off' else 'Not in LOOT\'s list')
+
+    def _fill_load(self):
+        rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
+        bad, everything = loadorder.problems(rows), self.lshow.grp.checkedId() == 1
+        cur = self.load.currentItem()
+        keep, pick, t = cur.text(1) if cur is not None else None, None, self.load
+        shown = [r for r in (rows if everything else bad) if not q or q in r['name'].lower() or q in r['mod'].lower()]
+        with bulk(t):
+            t.clear()
+            for r in shown:
+                it = QTreeWidgetItem([str(r['at']), r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
+                it.setData(0, MOD_ROLE, r)
+                set_chip(it, 3, LOAD_CHIP[r['state']])
+                it.setToolTip(4, self._load_short(r))
+                t.addTopLevelItem(it)
+                if r['name'] == keep:
+                    pick = it
+            if t.topLevelItemCount():
+                t.setCurrentItem(pick or t.topLevelItem(0))
+        self.tabs.setTabText(self.TAB_LOAD, 'Load order' + (f' ({len(bad)} ⚠)' if bad else ''))
+        on = [r for r in rows if r['state'] != 'off']
+        unknown = sum(not r['known'] for r in on)
+        self.l_note.setText((f'{len(on)} active plugins · ' + (f'<b>{len(bad)} problem{"s" * (len(bad) != 1)}</b>' if bad else 'no problems')
+                             + (f' · {unknown} aren\'t in LOOT\'s list' if self.p.load_rules.path else ' · LOOT\'s list wasn\'t found'))
+                            if rows else '')
+        self._fill_orders()
+        self._load_details()
+
+    def _fill_orders(self):
+        self.l_pick.clear()
+        for x in self.p.orders.of(self.p.profile_name()):
+            self.l_pick.addItem(f'{loadorder.day(x)} · {x["label"]}', x)
+        self.l_go.setEnabled(self.l_pick.count() > 0)
+
+    def _load_details(self):
+        it, e = self.load.currentItem(), html.escape
+        r = it.data(0, MOD_ROLE) if it is not None else None
+        if not r:
+            rows = getattr(self, '_load_rows', [])
+            self.l_text.setHtml('' if not rows or self.lsearch.text().strip() else
+                                '<p><b>No problems.</b></p><p>Every plugin loads after the ones it needs, and nothing goes against '
+                                'LOOT\'s list.</p>' if self.p.load_rules.path else
+                                '<p><b>No problems.</b></p><p>Every plugin loads after the ones it needs.</p><p>LOOT\'s list wasn\'t '
+                                'found, so its rules weren\'t checked. Start LOOT once, and it\'s used from then on.</p>')
+            return
+        t = [f'<p><b>{e(r["name"])}</b><br><span style="color:#8a8a8a">{"part of the game" if r["mod"] == "data" else "from " + e(r["mod"])}</span></p>']
+        o = '<br>'.join(f'&nbsp;&nbsp;<b>{e(x)}</b>' for x in r['other'])
+        if r['state'] == 'missing':
+            links = [self.p.finder().html(x) for x in r['other']]
+            t.append(f'<p>It needs a plugin that isn\'t active:<br>{o}</p><p>The game can crash when it starts.</p><p><b>To fix it:</b> install or '
+                     f'turn on what\'s missing, or turn this plugin off.</p><p>{"<br>".join(x for x in links if x)}</p>')
+        elif r['state'] == 'early':
+            t.append(f'<p>It needs this, but loads before it:<br>{o}</p><p>The game can crash when it starts.</p><p><b>To fix it:</b> sort with LOOT, '
+                     'or drag it below in MO2.</p>')
+        elif r['state'] == 'loot':
+            t.append(f'<p>LOOT\'s list says it should load after:<br>{o}</p><p>The game starts fine, but one of the two may not work as meant.</p>'
+                     '<p><b>To fix it:</b> sort with LOOT, or drag it below in MO2.</p>')
+        elif r['state'] == 'off':
+            t.append('<p>It\'s turned off, so its place doesn\'t matter.</p>')
+        else:
+            t.append('<p>Everything it needs loads before it.</p>')
+        if r['masters']:
+            t.append('<p><b>What it needs:</b><br>' + '<br>'.join('&nbsp;&nbsp;' + e(x) for x in r['masters']) + '</p>')
+        if not r['known'] and r['state'] != 'off':
+            t.append('<p style="color:#8a8a8a">LOOT\'s list has nothing about this plugin. LOOT still sorts it, by what it needs and changes.</p>')
+        self.l_text.setHtml(''.join(t))
+
+    # NOTE: The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then.
+    # More: docs/how-it-was-made/load-order.md#letting-loot-sort
+    def _load_sort(self):
+        p, org = self.p, self.p._org
+        exe, args = loadorder.find_loot(org, str(p._setting('loot_exe') or '').strip())
+        if not exe:
+            if QMessageBox.question(self, 'Sort with LOOT', 'LOOT wasn\'t found. It\'s a free program that sorts your load order '
+                                    '(loot.github.io).\n\nIf you have it, show where LOOT.exe is?') != QMessageBox.StandardButton.Yes:
+                return
+            exe = QFileDialog.getOpenFileName(self, 'Where is LOOT.exe?', '', 'LOOT (LOOT.exe)')[0]
+            if not exe:
+                return
+            org.setPluginSetting(p.name(), 'loot_exe', exe)
+        if QMessageBox.question(
+                self, 'Sort with LOOT', 'LOOT will open, sort your plugins and close by itself. MO2 waits until it\'s done.\n\nYour order is saved first. '
+                'Afterwards you see what moved, and can put it back.\n\nSort now?') != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            plugins = loadorder.read(org)
+            game = org.managedGame()
+            args = loadorder.arguments(args, game.gameName(), game.gameDirectory().absolutePath())
+        except Exception as e:
+            QMessageBox.warning(self, 'Sort with LOOT', f'Nothing was changed.\n\n{e}')
+            return
+        old = [x['name'] for x in plugins]
+        saved = p.orders.add(old, p.profile_name(), 'Before sorting')
+        since = time.time()
+        self.l_sort.setEnabled(False)
+        try:
+            wrong = loadorder.run_loot(org, exe, args)
+        finally:
+            self.l_sort.setEnabled(True)
+        QTimer.singleShot(400, lambda: self._load_sorted(plugins, saved, wrong, loadorder.loot_errors(args, since)))
+
+    def _load_sorted(self, plugins, saved, wrong, errors):
+        old, new = [x['name'] for x in plugins], loadorder.names(self.p._org)
+        got = loadorder.moves(old, new)
+        if not got:
+            text = wrong or ('LOOT stopped with an error, and moved nothing:\n\n' + errors[-1] if errors else
+                             'LOOT is done, and nothing had to move.\n\nIf its window stayed open with a message, that says why.')
+            self.p._history.add('Sorted with LOOT', [text.replace('\n\n', ' ')])
+            QMessageBox.information(self, 'Sort with LOOT', text)
+            self.load_scan()
+            return
+        masters = {x['name']: x['masters'] for x in plugins}
+        rows = [(n, a, b, loadorder.why(n, old, new, masters.get(n, []), self.p.load_rules)) for n, a, b in got]
+        self._load_review = {'saved': saved, 'moves': rows}
+        t = self.moves
+        with bulk(t):
+            t.clear()
+            for n, a, b, y in rows:
+                it = QTreeWidgetItem([n, f'{a} → {b}', f'▼ {b - a}' if b > a else f'▲ {a - b}' if a > b else '=', y])
+                it.setForeground(2, QColor('#5b9bd5' if b > a else '#4caf50'))
+                it.setToolTip(3, y)
+                t.addTopLevelItem(it)
+        k = len(rows)
+        self.l_head.setText(f'<b>LOOT moved {k} of {len(new)} plugins.</b> The others only shifted along. Your order from before is saved.'
+                            + (f'<br><span style="color:#e0a030">{html.escape(wrong)}</span>' if wrong else ''))
+        self.p._history.add(f'Sorted with LOOT: {k} plugin{"s" * (k != 1)} moved', [f'{n}: {a} → {b} ({y})' for n, a, b, y in rows[:60]])
+        self.l_stack.setCurrentIndex(1)
+        self.tabs.setCurrentIndex(self.TAB_LOAD)
+        self.l_keep.setFocus()
+        self.load_scan()
+
+    def _load_decide(self, keep):
+        x, self._load_review = getattr(self, '_load_review', None), None
+        self.l_stack.setCurrentIndex(0)
+        if x and not keep:
+            self._load_put(x['saved'])
+        elif x:
+            self.p._history.add('Kept LOOT\'s order', [f'The order from {x["saved"]["time"]} is under Saved orders'])
+            self._fill_orders()
+            self.l_note.setText('✓ Kept LOOT\'s order. Your old one is under Saved orders.')
+
+    def _load_back(self):
+        x = self.l_pick.currentData()
+        if not x:
+            return
+        now = loadorder.names(self.p._org)
+        n = len(loadorder.moves(now, x['order']))
+        have = {y.lower() for y in now}
+        gone, new = sum(y.lower() not in have for y in x['order']), len(have - {y.lower() for y in x['order']})
+        if not n:
+            self.l_note.setText('✓ That\'s the order you have now.')
+            return
+        if QMessageBox.question(
+                self, 'Go back to a saved order', f'Go back to the order from {loadorder.day(x)} ({x["label"]})?\n\n{n} plugin{"s" * (n != 1)} will move.'
+                + (f'\n{gone} from then {"is" if gone == 1 else "are"} gone, and skipped.' if gone else '') + (f'\n{new} new one{" goes" if new == 1 else "s go"} to the end.' if new else '')
+                + '\n\nThe order you have now is saved first.') != QMessageBox.StandardButton.Yes:
+            return
+        self.p.orders.add(now, self.p.profile_name(), 'Before going back')
+        self._load_put(x)
+
+    def _load_put(self, x):
+        try:
+            ok = loadorder.put(self.p._org, x['order'])
+        except Exception as e:
+            ok = False
+            crashlog.log('Error setting the load order', traceback.format_exc())
+            QMessageBox.warning(self, 'Load order', f'The order couldn\'t be set: {e}')
+        self.p._history.add('Went back to a saved load order' if ok else 'Couldn\'t go back to a saved load order', [f'{x["time"]} ({x["label"]})'])
+        self.load_scan()
+        QTimer.singleShot(600, lambda: self.l_note.setText('✓ Your order from ' + loadorder.day(x) + ' is back.' if ok else
+                                                          '⚠ MO2 kept some plugins in another place (it always loads some files first).'))
 
     # ================================================================ Forms
     def _forms_scan(self, then=None):
@@ -5726,7 +6063,7 @@ class PatchWatchDialog(QDialog):
         if gen != getattr(self, '_seen_gen', None):
             self._seen_gen = gen
             self._overrides_done = False
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_FORMS}
         if gen != getattr(self, '_cfg_gen', None):
             self._cfg_built = False
         todo = [r for r in self.p._rows if r['status'] == engine.STATUS_TODO]
@@ -5741,6 +6078,8 @@ class PatchWatchDialog(QDialog):
         cur = self.tabs.currentIndex()
         if cur in self._stale:
             self._fill_tab(cur)
+        if self.TAB_LOAD in self._stale:                 # its title shows problems, so it's checked right away
+            self.load_scan()
         self._apply_mark()
         upd = f'Updated {self.p._results_time}' if self.p._results_time else 'Not scanned yet'
         if self.p.scanning():

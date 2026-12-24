@@ -27,6 +27,7 @@ FEATURES = [  # key, name, group, what it's about
     ('config-editor', 'Built-in config editor', 'Settings and files', 'an editor built around its history'),
     ('paths', 'Paths: every folder in one place', 'Settings and files', 'asking instead of guessing'),
     ('mod-checks', 'Mod checks', 'Checking and fixing', 'four things the files can prove'),
+    ('load-order', 'Load order', 'Checking and fixing', 'watching it, and letting LOOT sort with a way back. Planned for the next version'),
     ('wrong-tags', 'Wrong tags and reports', 'Checking and fixing', 'your tag wins, and reports with nothing hidden'),
     ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),

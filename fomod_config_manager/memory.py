@@ -25,6 +25,7 @@ KINDS = {
                 'in Current projects again.', True),
     'forms': ('Originals of converted plugins', 'You can\'t put that plugin\'s original back any more, and it leaves the Forms tab. '
               'The converted plugin stays in the mod.', True),
+    'orders': ('Saved load orders', 'You can\'t go back to that order any more. The order you have now stays.', True),
     'reports': ('Tag reports', 'Tag changes you haven\'t reported on GitHub yet won\'t be offered again.', False),
     'window': ('Window layout and favourites', 'Column widths go back to normal, and mods lose their star.', False),
     'index': ('Installer index and last results', 'You lose nothing. The next scan just takes longer.', False),
@@ -44,6 +45,7 @@ MEANS = {
     'ignored': 'The reason you gave when you skipped this option. It isn\'t suggested as a patch while it\'s on this list.',
     'expected': 'You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.',
     'forms': 'You converted this plugin in the Forms tab. The file from before, and a report of what changed, are kept.',
+    'orders': 'Your load order at that moment, for Go back to this one in the Load order tab.',
     'notmine': 'You clicked Not my edit on this file, so scans don\'t list it as edited.',
     'Edited files check': 'Which config files were compared with their mod\'s download already. Only new or changed ones are '
                           'compared again.',
@@ -240,6 +242,10 @@ def items(tool, ui_state, ui_save):
             lambda: forget_ui(lambda: (ui_state['columns'].clear(), ui_state.get('hidden', {}).clear())), tool._ui_path)
     for m in sorted(ui_state.get('favorites', []), key=str.lower):
         add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
+
+    for x in list(tool.orders.items):
+        add('orders', f'{x["time"][:16]} · {x["label"]}', f'{len(x["order"])} plugins, profile {x["profile"]}',
+            lambda x=x: (tool.orders.items.remove(x), tool.orders.save()), tool.orders.path, x['time'])
 
     def forget_index():
         kept = {k: v for k, v in store.cache.items() if k == '__expected__'}

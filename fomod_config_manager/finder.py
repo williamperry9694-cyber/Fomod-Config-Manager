@@ -75,6 +75,16 @@ def masterlists(base='', game='Skyrim Special Edition'):
     return sorted(set(out), key=lambda p: -os.path.getmtime(p))
 
 
+def _name(b):
+    """(name, the rest) of a plugin's part of the list. A # inside quotes is part of the name, and long names run over
+    several lines."""
+    q = re.match(r"name:\s*('(?:[^']|'')*'|\"(?:[^\"\\]|\\.)*\")[^\n]*\n?", b)
+    if q:
+        return _unquote(re.sub(r'\s*\n\s*', ' ', q[1])), b[q.end():]
+    head, _, body = b.partition('\n')
+    return _unquote(re.sub(r'\s+#.*$', '', head[5:])), body
+
+
 def _unquote(s):
     s = s.strip()
     if s[:1] == "'" and s[-1:] == "'" and len(s) > 1:
@@ -95,8 +105,7 @@ def read_masterlist(path):
     m = re.search(r'(?m)^plugins:', text)
     exact, rx = {}, []
     for b in re.split(r'(?m)^  - (?=name:)', text[m.end():] if m else '')[1:]:
-        head, _, body = b.partition('\n')
-        plug = _unquote(re.sub(r'\s+#.*$', '', head[5:]))
+        plug, body = _name(b)
         u = re.search(r'(?m)^    url:(.*(?:\n(?:      .*|[ \t]*))*)', body)
         if not u:
             continue

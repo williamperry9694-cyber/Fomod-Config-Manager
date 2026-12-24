@@ -454,6 +454,17 @@ config** (physics rows) opens the physics file the game actually uses.
   presets, Nemesis lists: off by default).
 - Right-click a mod in **FOMODs** or **Preferences** → *Show config files*.
 
+### Load order tab
+Checks your load order after every scan, and whenever you turn on or move a plugin. The number in the tab's name is how
+many problems there are: **Missing a master** and **Loads too early** can crash the game, **Better lower** comes from
+LOOT's list.
+
+- **Sort with LOOT…** saves your order, starts LOOT through MO2 (it sorts and closes by itself), and lists the plugins
+  that really moved. **Keep** it, or **Put my order back**.
+- **Saved orders** (bottom right): one from before each sort, and one a day if it changed. **Go back to this one…** asks
+  first. They're in `load orders - <instance>.json`.
+- LOOT is found if it's set up in MO2 or in its usual folder. If not, you're asked where it is (`loot_exe`).
+
 ### Forms tab (experimental)
 **Finds plugins made for the 2011 Skyrim ("form 43"), and converts the ones it safely can.**
 
@@ -561,6 +572,7 @@ installer). Delete a line to un-ignore.
 | `data_folder` | auto | Holds `cache.json` (installer index) and `ignore.txt`. Auto = `<project>\tools\Fomod and Config Manager` when the instance lives in an `Instances` folder, else `<instance>\Fomod and Config Manager`. Instances pointing at the same folder share the index and ignore list. |
 | `history_file` | auto | Auto = `<project>\Fomod and Config Manager History - <instance>.md` |
 | `popup_on_change` | on | Open the window automatically when new patches appear. |
+| `loot_exe` | (empty) | LOOT.exe for the Load order tab. Empty: find it. |
 | `check_installs` | on | Mod checks after each install. |
 | `game_version` | auto | Used for the DLL check. Auto asks MO2 (e.g. `1.6.1170.0`). |
 | `sevenzip_path` | auto | 7z.exe for `.7z` / `.rar` downloads. Auto = Program Files or PATH, else Windows' `tar.exe`. |
