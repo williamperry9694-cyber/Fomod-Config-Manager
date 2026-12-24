@@ -4,6 +4,7 @@ Watches for FOMOD patch options that apply to mods/plugins you have, lets you
 reinstall the right installer in one click, checks new installs, and writes a
 readable history. See README.md.
 """
+import datetime
 import json
 import re
 import os
@@ -24,6 +25,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QVBoxLayout, QWidget)
 
 from . import crashlog
+from . import detect
 from . import engine
 from . import entry
 from .installer import SHARED, PatchWatchInstaller
@@ -128,6 +130,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('history_file', 'History file path (blank = auto)', ''),
             mobase.PluginSetting('popup_on_change', 'Open the window by itself when a new patch or a problem turns up (it says why at the top)', True),
             mobase.PluginSetting('check_installs', 'Check new installs (KID files, masters, DLL version)', True),
+            mobase.PluginSetting('find_edits', 'Find config files you edited outside this plugin', True),
             mobase.PluginSetting('game_version', 'Game version for DLL checks (blank = ask MO2)', ''),
             mobase.PluginSetting('sevenzip_path', '7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)', ''),
             mobase.PluginSetting('external_editor', 'Program for "Open in external program" (blank = Windows default app)', ''),
@@ -274,6 +277,7 @@ class PatchWatch(mobase.IPluginTool):
         SHARED['tool'] = self
         self._results_path = os.path.join(data, f'results - {inst}.json')
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
+        self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         try:
             with open(self._ui_path, encoding='utf-8') as f:
                 UI_STATE.update(json.load(f))
@@ -463,6 +467,8 @@ class PatchWatch(mobase.IPluginTool):
             ('Crash log', crashlog.path(), 'write', 'Errors in this plugin, newest first (the last 40).'),
             ('Config Changes', os.path.join(data, cfg_editor.FOLDER), 'write',
              'A copy of each config file before every save or restore, and "your copy" of each file you edited.'),
+            ('Edited files check', self.edits.path, 'read / write',
+             'Which config files were compared with their mod\'s download, and the ones you said aren\'t your edit.'),
             ('Patch backups', self._changes.root, 'write',
              'Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.'),
             ('Saved choices', os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), 'read / write',
@@ -600,7 +606,8 @@ class PatchWatch(mobase.IPluginTool):
         if move:
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
-                for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json'):
+                for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
+                          f'edited files - {inst}.json'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -621,6 +628,7 @@ class PatchWatch(mobase.IPluginTool):
         self._scanner.store = self._store
         self._results_path = os.path.join(data, f'results - {inst}.json')
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
+        self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self._history.path = hist
         self._activity.path = act_path
         self._save_results()
@@ -795,6 +803,7 @@ class PatchWatch(mobase.IPluginTool):
             return
         todo = self._resolve_candidates()
         if not todo:
+            self._start_detect()
             return
         self._resolving = True
         mods_path = self._org.modsPath()
@@ -829,6 +838,7 @@ class PatchWatch(mobase.IPluginTool):
         if self._dialog is not None:
             self._dialog._tick_progress()
         if not out:
+            self._start_detect()
             return
         tried = self._store.cache.setdefault('__resolve__', {})
         changed, lines = [], []
@@ -850,6 +860,94 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add('Worked out earlier choices by comparing file contents', lines)
         if changed:
             self._rescan_async(changed=changed)
+        else:
+            self._start_detect()
+
+    # ------------------------------------------------------------- config files edited outside the plugin
+    def _start_detect(self):
+        if self.scanning() or not self._on('find_edits'):
+            return                                      # the scan starts it again when it's done
+        if getattr(self, '_detecting', False):
+            self._detect_again = True
+            return
+        self._detecting = True
+        ctx, edits, data = self._context(), self.edits, self._data_dir
+        try:
+            ow = self._org.overwritePath()
+        except Exception:
+            ow = None
+        self._scanner.progress = (0, 0, 'Looking for edited config files', '')
+        if self._dialog is not None:
+            self._dialog._tick_progress()
+
+        def tracked(r):
+            bk = cfg_editor.Backups(data, r['mod'], r['rel'])
+            m = bk.master()
+            return 'found' if m and m.get('found') else 'yours' if m or bk.mine() else None
+
+        def work():
+            rows = self._configs.build(ctx, self._scanner, ow)
+            return rows, detect.find(ctx, rows, self._scanner, self._changes, edits, tracked)
+
+        def done(res):
+            self._detecting = False
+            if res is not None:
+                self._config_rows = res[0]
+                self._detect_done(edits, data, res[1])
+            if self._dialog is not None:
+                self._dialog._tick_progress()
+            if getattr(self, '_detect_again', False):
+                self._detect_again = False
+                self._start_detect()
+        self.run_bg(work, done)
+
+    def _detect_done(self, edits, data, res):
+        if edits is not self.edits:                     # the data folder was moved meanwhile
+            return
+        lines, mods = [], []
+        for x in res['found']:
+            r = x['row']
+            if detect.key(r['mod'], r['rel']) in edits.not_mine:
+                continue
+            m = cfg_editor.Backups(data, r['mod'], r['rel']).master()
+            if m and not m.get('found'):                # saved in the editor while the scan ran
+                continue
+            try:
+                add, rem = detect.keep(x, data)
+            except OSError as e:
+                res['errors'].append(f'{r["mod"]}: {r["rel"]} ({e})')
+                res['seen'].pop(detect.key(r['mod'], r['rel']), None)
+                continue
+            mods.append(r['mod'])
+            lines.append(f'{r["mod"]}: {r["rel"]} (+{add} −{rem} lines, compared with {os.path.basename(x["archive"])})')
+        edits.seen.update(res['seen'])
+        if res['seen']:
+            edits.save()
+            engine.act('write', edits.path, f'Compared {res["checked"]} config files with their downloads')
+        if lines:
+            self._history.add('Found config files edited outside the plugin', lines)
+            self.refresh_edited(mods)
+        if res['many']:
+            self._history.add('Not listed as edited: too many files differ from the download',
+                              [f'{m}: {n} files' for m, n in res['many']])
+        if res['errors']:
+            self._history.add('Couldn\'t compare config files with the download', res['errors'][:20])
+        d = self._dialog
+        if d is not None and d.isVisible() and d.tabs.currentIndex() == d.TAB_CONFIGS:
+            d._fill_configs()
+
+    def not_my_edit(self, rows):
+        """Take files the scan found off the list for good. The files in the mods stay as they are."""
+        from . import memory
+        now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+        for r in rows:
+            folder = cfg_editor.Backups(self._data_dir, r['mod'], r['rel']).dir
+            if os.path.isdir(folder):
+                memory._Copies(folder).remove()
+            self.edits.not_mine[detect.key(r['mod'], r['rel'])] = {'mod': r['mod'], 'rel': r['rel'], 'time': now}
+        self.edits.save()
+        self._history.add('Not your edit', [f'{r["mod"]}: {r["rel"]}' for r in rows])
+        self.refresh_edited([r['mod'] for r in rows])
 
     def _rows_for(self, ctx, mods):
         fomods = getattr(self._scanner, 'fomods', {}) or {}
@@ -1599,6 +1697,8 @@ USED_BY_STYLE = {
 EDITED_BLUE = QColor(58, 134, 224, 90)       # config files you edited, and the mods they're in
 EDITED_ROLE = Qt.ItemDataRole.UserRole + 78
 COPY_CHIP = {'same': ('In use', '#3c9a4a', '#ffffff', 'Your version is the one in the mod. The plugin keeps its own copy too.'),
+             'found': ('Edited outside', '#2f6fb0', '#ffffff', 'This file was edited outside the plugin. A scan found it by '
+                       'comparing it with the mod\'s download.\nNot you? Click "Not my edit" in Current projects.'),
              'changed': ('Replaced', '#c0392b', '#ffffff', 'The file isn\'t your version any more (a mod update or another '
                          'program changed it).\nThe plugin still has your copy: "Put my copy back".'),
              'missing': ('Missing', '#7a7a7a', '#ffffff', 'The file is gone from the mod.\nThe plugin still has your copy: '
@@ -2681,7 +2781,7 @@ class PatchWatchDialog(QDialog):
         self.cview.addTab('All files')
         self.cview.setTabToolTip(0, 'Every config file, listed by mod')
         self.cview.addTab('Current projects')
-        self.cview.setTabToolTip(1, 'Only the files you\'ve edited, from every mod together. The last one you worked on '
+        self.cview.setTabToolTip(1, 'Only the files you\'ve edited, here or in another program, from every mod together. The last one you worked on '
                                  'comes first. The search works here; the Show and File types ticks don\'t apply.')
         self.cview.currentChanged.connect(self._cfg_view)
         cfl.addWidget(self.cview)
@@ -2710,9 +2810,14 @@ class PatchWatchDialog(QDialog):
         self.cf_cmpm = QPushButton('Compare with my copy')
         self.cf_cmpm.setToolTip('Your copy next to the file as it is now')
         self.cf_cmpm.clicked.connect(self._cfg_compare_mine)
-        for b in (self.cf_back, self.cf_mine, self.cf_cmpm):
+        self.cf_notm = QPushButton('Not my edit')
+        self.cf_notm.setToolTip('For files marked "Edited outside" that you didn\'t change (some mods rewrite their own '
+                                'settings).\nTakes the selected file(s) off this list for good. The file in the mod stays as '
+                                'it is.\nUndo: Storage → What it remembers → Files that aren\'t your edit.')
+        self.cf_notm.clicked.connect(self._cfg_not_mine)
+        for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_notm):
             b.hide()                                        # shown in Current projects
-        for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_edit, self.cf_cmp, self.cf_open):
+        for b in (self.cf_notm, self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_edit, self.cf_cmp, self.cf_open):
             cb.addWidget(b)
         cfl.addLayout(cb)
         self.tabs.addTab(cfw, 'Config files')
@@ -4140,6 +4245,10 @@ class PatchWatchDialog(QDialog):
              'When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.')
         tick(me, 'check_installs', 'Check every mod after it\'s installed',
              'Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).')
+        head('Config files')
+        tick(me, 'find_edits', 'Find config files you edited outside this plugin',
+             'Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
+             'Config files → Current projects.')
         head('In MO2\'s own window')
         tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
              'The orange F, next to your programs. It opens this window.')
@@ -4191,6 +4300,8 @@ class PatchWatchDialog(QDialog):
         self.p._org.setPluginSetting(plugin, key, value)
         if key == 'toolbar_button':
             entry.show_button(self.p, value)
+        if key == 'find_edits' and value:
+            self.p._start_detect()
         self.set_note.setText(f'✓ Saved: {label} is {"on" if value else "off"}'
                               + (' (restart MO2 to see it)' if key in ('content_icon', 'edited_icon') else ''))
         self.p._history.add('Changed a setting', [f'{label}: {"on" if value else "off"}'])
@@ -4855,6 +4966,15 @@ class PatchWatchDialog(QDialog):
             self.p._history.add('Made the current file your copy', [f'{r["mod"]}: {r["rel"]}' for r in rows])
         self._fill_configs()
 
+    def _cfg_not_mine(self):
+        rows = self._cfg_picked(('found',))
+        try:
+            if rows:
+                self.p.not_my_edit(rows)
+        except OSError as e:
+            QMessageBox.warning(self, 'Not my edit', f'Couldn\'t take it off the list:\n{e}')
+        self._fill_configs()
+
     def _cfg_compare_mine(self):
         r = self._cfg_current()
         if r:
@@ -4904,6 +5024,8 @@ class PatchWatchDialog(QDialog):
                     if bk.master() is None and os.path.isfile(r['path']):   # edited before the plugin kept copies
                         bk.set_master(r['path'], r['mod'], r['rel'], when=idx[-1]['time'])
                     state[id(r)] = bk.master_state(r['path'])
+                    if state[id(r)] == 'same' and (bk.master() or {}).get('found'):
+                        state[id(r)] = 'found'
                 except OSError:
                     state[id(r)] = 'none'
                 edited[id(r)] = (bk.master() or idx[-1])['time']
@@ -4950,7 +5072,8 @@ class PatchWatchDialog(QDialog):
                     f = QFont(it.font(0))
                     f.setBold(True)
                     it.setFont(0, f)
-                    note = f'You edited this file (last: {when}), so it\'s at the top, and in Current projects.'
+                    note = (f'This file was edited outside the plugin (last: {when})' if state[id(r)] == 'found' else
+                            f'You edited this file (last: {when})') + ', so it\'s at the top, and in Current projects.'
                     it.setToolTip(0, f'{note}\n{r["path"]}')
                     it.setToolTip(6, note)
                 t.addTopLevelItem(it)
@@ -5016,12 +5139,13 @@ class PatchWatchDialog(QDialog):
         self.cf_edit.setEnabled(bool(r))
         self.cf_open.setEnabled(bool(r))
         self.cf_cmp.setEnabled(bool(r and r.get('conflict')))
-        for b in (self.cf_back, self.cf_mine, self.cf_cmpm):
+        for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_notm):
             b.setVisible(self.cview.currentIndex() == 1)
         st = getattr(self, '_cfg_state', {}).get(os.path.normcase(r['path'])) if r else None
         self.cf_back.setEnabled(bool(self._cfg_picked(('changed', 'missing'))))
         self.cf_mine.setEnabled(bool(self._cfg_picked(('changed',))))
         self.cf_cmpm.setEnabled(st == 'changed')
+        self.cf_notm.setEnabled(bool(self._cfg_picked(('found',))))
         self.cf_edit.setEnabled(bool(r) and st != 'missing')
 
     def _cfg_double(self, item, col):
@@ -5168,7 +5292,7 @@ class PatchWatchDialog(QDialog):
 
     def _tick_progress(self):
         """Progress bar for background work: the scan, saving earlier choices, the contents check."""
-        busy = self.p.scanning() or getattr(self.p, '_resolving', False)
+        busy = self.p.scanning() or getattr(self.p, '_resolving', False) or getattr(self.p, '_detecting', False)
         if not busy:
             self._prog_timer.stop()
             self.progress.hide()

@@ -580,13 +580,13 @@ def read_archive_masters(path, members, extractors, sizes=None):
     return out
 
 
-def extract_members(path, members, extractors):
+def extract_members(path, members, extractors, why='for a patch-only change'):
     """Unpack the given files from an archive into a new temporary folder.
     -> (temp folder, {member: local path}). The caller deletes the folder."""
     members = list(dict.fromkeys(members))
     tmp = tempfile.mkdtemp(prefix='pw_patch_')
     out = {}
-    act('write', tmp, f'Temporary: unpacking {len(members)} files from {os.path.basename(path)} for a patch-only change')
+    act('write', tmp, f'Temporary: unpacking {len(members)} files from {os.path.basename(path)} {why}')
     if path.lower().endswith('.zip'):
         with zipfile.ZipFile(path) as z:
             real = {n.replace('\\', '/').lower(): n for n in z.namelist()}

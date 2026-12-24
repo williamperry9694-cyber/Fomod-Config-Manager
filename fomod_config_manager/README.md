@@ -411,6 +411,15 @@ config** (physics rows) opens the physics file the game actually uses.
   - **Make this my copy** keeps the file as it is now and makes that your copy. Your earlier one goes to the file's history.
   - **Compare with my copy** shows the differences.
   - Each MO2 instance has its own copies.
+- **Edits made outside the plugin are found by the scan.** Each scan compares new and changed config files with the same
+  file in the mod's own download. The ones you edited in another program join **Current projects**, marked **Edited
+  outside**, with the download's version as their original (for *Show original* and *Restore*).
+  - Not counted as edits: another installer option's version of the file, files written by Swap, Merge or a patch,
+    different line endings, and files the download doesn't have (mods make those themselves).
+  - Needs the mod's download. A mod with more than 20 different files isn't listed: it came from another version.
+  - **Not my edit** takes a file off the list for good, e.g. when a mod rewrites its own settings. Undo it in
+    Storage → What it remembers.
+  - The first scan reads your downloads once, so it takes longer. Turn it off in Settings → Config files.
 - **Left list:** every mod with config files and how many. Click **☆** (or right-click
   → *Add to favourites*) to pin a mod to the top as a **★ favourite**. Favourites are
   saved with the window layout.

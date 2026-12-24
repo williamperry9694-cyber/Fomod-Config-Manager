@@ -21,6 +21,8 @@ KINDS = {
     'tags': ('Tags you set', 'The option goes back to the tag the plugin gives it.', True),
     'ignored': ('Ignored options', 'The option can show up as a needed patch again.', True),
     'expected': ('Files marked as expected', 'The file shows as overridden again in Preferences.', True),
+    'notmine': ('Files that aren\'t your edit', 'If the file still differs from the mod\'s download, the next scan lists it '
+                'in Current projects again.', True),
     'reports': ('Tag reports', 'Tag changes you haven\'t reported on GitHub yet won\'t be offered again.', False),
     'window': ('Window layout and favourites', 'Column widths go back to normal, and mods lose their star.', False),
     'index': ('Installer index and last results', 'You lose nothing. The next scan just takes longer.', False),
@@ -39,6 +41,9 @@ MEANS = {
     'tags': 'The tag you gave this option by right-clicking it in the installer, instead of the one the plugin worked out.',
     'ignored': 'The reason you gave when you skipped this option. It isn\'t suggested as a patch while it\'s on this list.',
     'expected': 'You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.',
+    'notmine': 'You clicked Not my edit on this file, so scans don\'t list it as edited.',
+    'Edited files check': 'Which config files were compared with their mod\'s download already. Only new or changed ones are '
+                          'compared again.',
     'reports': '"Waiting" means the next installer\'s summary page offers to report it on GitHub. "Already reported" ones are '
                'only kept as a record.',
     'Column widths': 'The widths you gave columns by dragging them, and the ones you hid.',
@@ -192,6 +197,11 @@ def items(tool, ui_state, ui_save):
             add('expected', f'{mod}: {f}', '', lambda mod=mod, f=f: tool._scanner.flag_expected(mod, f, False),
                 store.cache_path)
 
+    edits = tool.edits
+    for k, v in sorted(edits.not_mine.items()):
+        add('notmine', f'{v["mod"]}: {v["rel"]}', 'not your edit',
+            lambda k=k: (edits.not_mine.pop(k, None), edits.seen.pop(k, None), edits.save()), edits.path, v.get('time', ''))
+
     try:
         with open(store.reports_path, encoding='utf-8') as f:
             reports = json.load(f)
@@ -225,6 +235,9 @@ def items(tool, ui_state, ui_save):
     if n:
         add('index', 'Installer index', f'{n} downloads read', forget_index, store.cache_path, _when(store.cache_path),
             _size(store.cache_path) if os.path.exists(store.cache_path) else 0)
+    if edits.seen:
+        add('index', 'Edited files check', f'{len(edits.seen)} files compared', lambda: (edits.seen.clear(), edits.save()),
+            edits.path, _when(edits.path), _size(edits.path) if os.path.exists(edits.path) else 0)
     for name, p, kind, detail in (
             ('Last scan results', tool._results_path, 'index', 'so the window opens straight away'),
             ('History', tool._history.path, 'logs', 'installs, changes and fixes'),

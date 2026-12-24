@@ -14,25 +14,14 @@ from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdi
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import engine
+from .detect import ORIGINAL, decode
 
 
 # --------------------------------------------------------------------------- text helpers
 def read_text(path):
     """-> (text, encoding, newline)"""
     with open(path, 'rb') as f:
-        raw = f.read()
-    enc = 'utf-8'
-    if raw.startswith(b'\xef\xbb\xbf'):
-        enc, raw = 'utf-8-sig', raw[3:]
-    elif raw.startswith((b'\xff\xfe', b'\xfe\xff')):
-        enc = 'utf-16'
-    try:
-        text = raw.decode('utf-16' if enc == 'utf-16' else 'utf-8')
-    except UnicodeDecodeError:
-        enc = 'cp1252'
-        text = raw.decode('cp1252', 'replace')
-    nl = '\r\n' if '\r\n' in text else '\n'
-    return text.replace('\r\n', '\n'), enc, nl
+        return decode(f.read())
 
 
 def write_text(path, text, enc, nl):
@@ -205,6 +194,17 @@ class Backups:
         engine.act('backup', dest, f'{note} (copy of {src_path})')
         return dest
 
+    def add_original(self, raw, note, when, added, removed):
+        """The file as the mod shipped it, read from its download. Only for a history that's still empty."""
+        os.makedirs(self.dir, exist_ok=True)
+        t = datetime.datetime.fromtimestamp(when)
+        dest = os.path.join(self.dir, t.strftime('%Y-%m-%d %H-%M-%S') + self.ext)
+        with open(dest, 'wb') as f:
+            f.write(raw)
+        self._save_index([{'time': t.strftime('%Y-%m-%d %H:%M:%S'), 'file': os.path.basename(dest), 'note': note,
+                           'added': added, 'removed': removed, 'inst': INSTANCE[0]}])
+        engine.act('backup', dest, f'{note}')
+
     def mine(self):
         """The versions saved from this MO2 instance (older ones don't say, so they count)."""
         return [e for e in self.index() if e.get('inst', INSTANCE[0]) == INSTANCE[0]]
@@ -219,7 +219,7 @@ class Backups:
         return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}.info')
 
     def master(self):
-        """{'time', 'mod', 'rel', 'external'} of your copy, or None if there isn't one."""
+        """{'time', 'mod', 'rel', 'external', 'found'} of your copy, or None if there isn't one."""
         if not os.path.isfile(self.master_path):
             return None
         try:
@@ -242,8 +242,9 @@ class Backups:
         with open(self._master_info, 'w', encoding='utf-8') as f:
             json.dump(m, f, indent=1)
 
-    def set_master(self, path, mod, rel, when=None, external=None):
-        """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet."""
+    def set_master(self, path, mod, rel, when=None, external=None, found=None):
+        """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
+        found: the download it was compared with, when the scan found the edit."""
         os.makedirs(self.dir, exist_ok=True)
         if os.path.isfile(self.master_path) and not filecmp.cmp(self.master_path, path, shallow=False):
             kept = [os.path.join(self.dir, e['file']) for e in self.index()]
@@ -253,7 +254,7 @@ class Backups:
         shutil.copyfile(path, tmp)
         os.replace(tmp, self.master_path)
         self._save_info({'time': when or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'mod': mod, 'rel': rel,
-                         'external': external})
+                         'external': external, 'found': found})
         engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
 
     def master_state(self, path):
@@ -588,6 +589,8 @@ class EditorDialog(QDialog):
         if idx:
             try:
                 text = read_text(os.path.join(self.bk.dir, idx[0]['file']))[0]
+                if idx[0].get('note') == ORIGINAL:
+                    return text, '<b>Original</b> — from the mod\'s download'
                 first = idx[0].get('note', '').startswith(('original', 'Before opening'))
                 return text, (f'<b>Original</b> — saved before your first edit ({idx[0]["time"][:16]})' if first else
                               f'<b>Oldest version kept</b> ({idx[0]["time"][:16]}). The original isn\'t in the history')
