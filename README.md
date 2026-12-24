@@ -74,7 +74,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
 - **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
 - **Patched** replaces *Up to date* for mods with nothing waiting.
-- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2 (reported by BoinkDonk and darkphoenixff4).
+- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
 - **Fixing KID files** (Mod checks tab) lists exactly what was changed, and a fixed file no longer comes back as a problem after the next scan.
 
 ![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
@@ -324,17 +324,25 @@ By **Reiji_Kishigami**, built with Claude.
 Thanks to [FOMOD Plus](https://github.com/aglowinthefield/mo2-fomod-plus) by aglowinthefield for inspiring the idea.
 
 <details>
-<summary><b>Thanks to everyone who suggested ideas and reported bugs</b> (click to open)</summary>
+<summary><b>Bug assists</b> (click to open)</summary>
+
+Thanks to everyone who reported a bug:
+
+- **darkphoenixff4**: the "Permission denied" error with Swap, the missing name suggestions, downloads not being marked as installed, and patches showing as missing after "Install Everything"
+- **BoinkDonk**: downloads not being marked as installed, and Rename not working like MO2's
+- **xdjzer0x**: reporting problems that got fixed
 
 ### 🐞 Found a bug? Please report it on [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues)
 
 That's where I'd prefer to get bug reports, so none of them get lost in the comments.
 
-- **Andyg65**: the FOMOD badge and filter idea
-- **IAmJustANeromalHuman**: asking for a way to make your own FOMODs
-- **darkphoenixff4**: reporting the "Permission denied" error with Swap, the missing name suggestions, and downloads not being marked as installed
-- **BoinkDonk**: reporting downloads not being marked as installed, and asking for Rename to work like MO2's
-- **xdjzer0x**: reporting problems that got fixed
+</details>
+
+<details>
+<summary><b>Ideas</b> (click to open)</summary>
+
+- **Andyg65**: the FOMOD badge and filter
+- **IAmJustANeromalHuman**: a way to make your own FOMODs
 
 </details>
 
