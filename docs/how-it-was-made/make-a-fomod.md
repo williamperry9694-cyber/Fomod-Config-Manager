@@ -121,6 +121,4 @@ One change so far. A time with a link opens the code of that build on GitHub.
 
 ---
 
-Code: [`creator.py`](../../fomod_config_manager/creator.py)
-
 [← All features](README.md) · [Main page](../../README.md)

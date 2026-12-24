@@ -112,6 +112,4 @@ Yours was on the left at first. Having it in the middle makes the order natural:
 
 ---
 
-Code: [`editor.py`](../../fomod_config_manager/editor.py)
-
 [← All features](README.md) · [Main page](../../README.md)

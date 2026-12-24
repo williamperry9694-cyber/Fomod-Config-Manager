@@ -143,6 +143,4 @@ Each change gets a folder with every file it replaced or removed, and a list of 
 
 ---
 
-Code: [`patcher.py`](../../fomod_config_manager/patcher.py) · [`installer.py`](../../fomod_config_manager/installer.py)
-
 [← All features](README.md) · [Main page](../../README.md)

@@ -108,6 +108,4 @@ The installer used to stall when you changed pages. The cause wasn't the reading
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py) · [`__init__.py`](../../fomod_config_manager/__init__.py)
-
 [← All features](README.md) · [Main page](../../README.md)

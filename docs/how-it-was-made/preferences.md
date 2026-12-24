@@ -125,6 +125,4 @@ Physics settings do nothing without a mod that reads them. The type of file says
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py)
-
 [← All features](README.md) · [Main page](../../README.md)
