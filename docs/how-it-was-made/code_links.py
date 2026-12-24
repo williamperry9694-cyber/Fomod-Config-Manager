@@ -10,6 +10,7 @@ import ast
 import os
 import re
 import subprocess
+import textwrap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
@@ -17,6 +18,8 @@ CODE = 'fomod_config_manager'
 ONLINE = '57ba6b08fff94ebe7b193ac432b1176f3b8a7630'
 BLOB = f'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/{ONLINE}/{CODE}/'
 CA, CB = '<!-- code -->', '<!-- /code -->'
+PA, PB = '<!-- code parts -->', '<!-- /code parts -->'
+PARTS_ON = {'badges'}      # the pages that show the code itself at the bottom
 
 
 def places(source):
@@ -62,6 +65,7 @@ def online():
     src = {os.path.basename(p): git('show', f'{ONLINE}:{p}')
            for p in git('ls-tree', '--name-only', ONLINE, CODE + '/').split() if p.endswith('.py')}
     out = {f: places(s) for f, s in src.items()}
+    out['source'] = src
     out['notes'] = any('# NOTE: ' in s for s in src.values())
     return out
 
@@ -85,3 +89,34 @@ def block(page, headings, slug, all_notes, there):
             out.append(f'| {f"[{known[s]}](#{s})" if s != last else ""} | {code}<br><sub>{f}</sub> | {text} |')
             last = s
     return '\n'.join(out + ['', CB, '', ''])
+
+
+def parts(page, s, all_notes, there):
+    """The bottom of the page: each code file opens to show the parts of it that belong to this page, as they are online."""
+    if page not in PARTS_ON:
+        return s
+    files = {}
+    for _p, _s, f, name, text in (n for n in all_notes if n[0] == page):
+        files.setdefault(f, []).append((name, text))
+    out = [PA, '', '**Code:** click a file to see the parts of it that make this work. This is the real code of the version that\'s out now.', '']
+    for f, mine in files.items():
+        shown, later = [], []
+        for name, text in mine:
+            got = there.get(f, {}).get(name)
+            if not got:
+                later.append(f'`{name}`')
+                continue
+            code = textwrap.dedent('\n'.join(there['source'][f].split('\n')[got[0] - 1:got[1]]))
+            assert '```' not in code
+            shown.append((got[0], ['', f'**`{name}`**: {text} [Lines {got[0]} to {got[1]}]({BLOB}{f}#L{got[0]}-L{got[1]})', '', '```python', code, '```']))
+        n = len(shown)
+        out += [f'<details><summary><code>{f}</code> ({n} part{"" if n == 1 else "s"})</summary>']
+        for _line, x in sorted(shown):
+            out += x
+        if later:
+            out += ['', 'Not out yet: ' + ', '.join(later) + '. The code shows up here with the next update.']
+        out += ['', f'[Open the whole file on GitHub]({BLOB}{f})', '', '</details>', '']
+    new = '\n'.join(out + [PB])
+    s, n = re.subn(r'(?m)^Code: .*$|' + re.escape(PA) + r'(?s:.*?)' + re.escape(PB), lambda _m: new, s)
+    assert n == 1, (page, n)
+    return s

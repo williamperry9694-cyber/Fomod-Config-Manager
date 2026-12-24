@@ -246,6 +246,8 @@ def page(i):
     if NOTES:
         block = code_links.block(os.path.basename(key), re.findall(r'(?m)^## (.+)$', s), slug, NOTES, THERE) + block
     s = s[:m.start()] + block + s[m.start():]
+    if NOTES:
+        s = code_links.parts(os.path.basename(key), s, NOTES, THERE)
     heads = re.findall(r'(?m)^## (.+)$', s)
     t = re.search(r'(?m)^# .+\n+', s)
     s = s[:t.end()] + navigator(i, heads) + '\n\n' + s[t.end():]
