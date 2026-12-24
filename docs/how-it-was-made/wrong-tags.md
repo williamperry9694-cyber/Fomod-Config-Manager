@@ -100,6 +100,216 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`report.py`](../../fomod_config_manager/report.py) · [`installer.py`](../../fomod_config_manager/installer.py) · [`crashlog.py`](../../fomod_config_manager/crashlog.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>crashlog.py</code> (1 part)</summary>
+
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 24 to 25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)
+
+```python
+def clean_paths(text):
+    return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py)
+
+</details>
+
+<details><summary><code>engine.py</code> (2 parts)</summary>
+
+**`Store.set_override`**: Saves the tag you picked, for that option in that mod. [Lines 335 to 345](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L335-L345)
+
+```python
+def set_override(self, mod, group, option, value):
+    ov = self.overrides()
+    k = override_key(mod, group, option)
+    if value:
+        ov[k] = value
+    else:
+        ov.pop(k, None)
+    with open(self.overrides_path, 'w', encoding='utf-8') as f:
+        json.dump(ov, f, indent=1, ensure_ascii=False)
+    act('write', self.overrides_path, f'{"Set" if value else "Cleared"}: {mod} | {group} | {option}'
+                                     + (f' = {value}' if value else ''))
+```
+
+**`Store.queue_report`**: Keeps a changed tag for the next report. If you change your mind, only the last one counts. [Lines 364 to 377](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L364-L377)
+
+```python
+def queue_report(self, entry):
+    """entry: mod, step, group, option, auto, yours, needs, desc. A later change to the same option replaces
+    it; going back to automatic drops it."""
+    try:
+        with open(self.reports_path, encoding='utf-8') as f:
+            items = json.load(f)
+    except Exception:
+        items = []
+    k = override_key(entry['mod'], entry['group'], entry['option'])
+    items = [r for r in items if r.get('reported') or override_key(r['mod'], r['group'], r['option']) != k]
+    if entry.get('yours') and entry['yours'] != entry.get('auto'):
+        items.append(dict(entry, time=time.strftime('%Y-%m-%d %H:%M')))
+    self._save_reports(items)
+    act('write', self.reports_path, f'Tag change waiting to be reported: {entry["mod"]} | {entry["option"]}')
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+
+</details>
+
+<details><summary><code>installer.py</code> (3 parts)</summary>
+
+**`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1257 to 1299](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1257-L1299)
+
+```python
+def _opt_menu(self, w, pos, i, gi, p):
+    """Right-click an option or its tag: pick the tag it should have. Remembered, and listed on the summary
+    page so you can report all your changes in one GitHub issue before installing."""
+    if self.ctx.get('preview'):
+        return
+    from PyQt6.QtWidgets import QMenu
+    store = getattr(SHARED.get('tool'), '_store', None)
+    if store is None:
+        return
+    cur = self._chip_key(i, gi, p)
+    auto = self._auto_tag(i, gi, p)
+    mine = self._override(i, gi, p)
+    m = QMenu(self)
+    finds = add_find_actions(m, self._missing(i, gi, p))
+    acts = fill_tag_menu(m, cur, auto, bool(mine))
+    m.addSeparator()
+    a_auto = m.addAction('Let the plugin decide again')
+    a_auto.setEnabled(bool(mine))
+    a = m.exec(w.mapToGlobal(pos))
+    if a in finds:
+        open_find(finds[a])
+        return
+    if a is None or (a in acts and acts[a] == cur and not (mine and acts[a] == auto)):
+        return
+    g = self.m.steps[i].groups[gi]
+    val = None if a == a_auto else acts[a]
+    if val == auto:
+        val = None                                   # same as the plugin's own pick: nothing to remember
+    store.set_override(self.ctx['name'], g.name, p.name, val)
+    store.queue_report({'mod': self.ctx['name'], 'step': self.m.steps[i].name, 'group': g.name, 'option': p.name,
+                        'auto': auto, 'yours': val, 'needs': self._deps(i, gi, p),
+                        'desc': ' '.join((p.desc or '').split())[:500]})
+    tool = SHARED.get('tool')
+    if tool is not None:
+        tool._history.add('You changed a tag', [f'{self.ctx["name"]} → {g.name} → {p.name}: '
+                                                + (f'{TAGS[auto][0]} → {TAGS[val][0]}' if val else
+                                                   'back to the plugin\'s pick')])
+    self._dep_cache.pop((i, gi, p.name), None)
+    self._update_chips(i)
+    self._last_action = ('Tag changed. You can report your tag changes on the summary page before you install.'
+                         if val else 'Back to the plugin\'s own tag.')
+    self._update_note()
+    self._dot_timer.start(150)
+```
+
+**`InstallerDialog._report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 1325 to 1362](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1325-L1362)
+
+```python
+def _report_tags(self):
+    """One GitHub issue with every tag change you haven't reported yet."""
+    import urllib.parse
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    store = getattr(SHARED.get('tool'), '_store', None)
+    items = store.pending_reports() if store else []
+    if not items:
+        return
+    def cell(x):
+        return str(x).replace('|', '/').replace('\n', ' ')
+    tool = SHARED.get('tool')
+    try:
+        import sys
+        ver = '.'.join(map(str, sys.modules[type(tool).__module__].VERSION))
+    except Exception:
+        ver = ''
+    lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
+             '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
+    for r in items:
+        lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
+                     f'{cell(engine.TAG_NAMES.get(r["auto"], r["auto"]))} | '
+                     f'{cell(engine.TAG_NAMES.get(r["yours"], r["yours"]))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
+    lines += ['', '<details><summary>Option descriptions</summary>', '']
+    lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
+    lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
+    body = '\n'.join(lines)
+    title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
+             else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
+    QApplication.clipboard().setText(f'{title}\n\n{body}')
+    url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
+    if len(url) > 7500:              # too long for a link: the report is on the clipboard
+        short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
+        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
+    QDesktopServices.openUrl(QUrl(url))
+    store.mark_reported(items)
+    self._show_summary()
+    self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
+```
+
+**`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1364 to 1371](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1364-L1371)
+
+```python
+def _chip_key(self, i, gi, p, sel=None):
+    ovr = self._override(i, gi, p)
+    if ovr:
+        if ovr in engine.PATCH_TAGS:
+            sel = self.s.sel if sel is None else sel
+            return 'patch' if p.name in sel.get((i, gi), []) and self._installed_before(i, gi, p) else 'need'
+        return ovr if ovr in TAGS else 'notpatch'
+    return self._auto_tag(i, gi, p, sel)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+
+</details>
+
+<details><summary><code>report.py</code> (1 part)</summary>
+
+**`open_issue`**: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. [Lines 29 to 59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py#L29-L59)
+
+````python
+def open_issue(org, window, kind, subject='', details=()):
+    """kind = what the problem is about, in a few words. details = (label, text) pairs. Returns the kind used."""
+    err = recent_error()
+    if err:
+        kind = 'Plugin error'
+    ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))
+    try:
+        mo2 = org.appVersion().canonicalString()
+    except Exception:
+        mo2 = '?'
+    lines = [f'**Kind of problem:** {clean(kind)} _(filled in automatically: change it if it\'s something else)_',
+             f'**Window:** {window}', f'**Plugin:** Fomod & Config Manager {ver}', f'**MO2:** {mo2}']
+    for label, text in details:
+        if isinstance(text, (list, tuple)):
+            if text:
+                lines += [f'**{label}:**'] + [f'- {clean(x)}' for x in text[:5]]
+        elif text not in (None, ''):
+            lines.append(f'**{label}:** {clean(text)}')
+    if err:
+        lines += [f'**Error:** {clean(err["what"])}', '```']
+        lines += [err['text'][-1500:].strip(), '```', '_(from the plugin\'s crash log)_']
+    body = '\n'.join(lines) + ('\n\n**What happened:** \n\n**What you expected:** \n\n'
+                               '**Screenshot (if you can):** \n')
+    title = f'[{window}] {clean(kind, 80)}' + (f': {clean(subject, 80)}' if subject else '')
+    QGuiApplication.clipboard().setText(body)
+    url = NEW + urllib.parse.urlencode({'title': title, 'body': body})
+    if len(url) > 7500:
+        url = NEW + urllib.parse.urlencode({'title': title, 'body': 'The details are on your clipboard: paste them '
+                                                                    'here (Ctrl+V) in place of this line.'})
+    QDesktopServices.openUrl(QUrl(url))
+    return kind
+````
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

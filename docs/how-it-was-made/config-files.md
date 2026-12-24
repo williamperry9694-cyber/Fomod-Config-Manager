@@ -91,9 +91,9 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 |  | [`_is_config`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2149-L2158)<br><sub>engine.py</sub> | The file type alone isn't enough: a .json only counts in places where settings live. |
 | [What does a file affect?](#what-does-a-file-affect) | [`ConfigIndex._plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2167-L2194)<br><sub>engine.py</sub> | Reads the rules in a file and collects the plugins they name. Comments are skipped. |
 |  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2196-L2286)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
-| [Current projects](#current-projects) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5234-L5251)<br><sub>__init__.py</sub> | Puts your version of the file back after a mod update replaced it. |
+| [Current projects](#current-projects) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5234-L5251)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
 |  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L245-L258)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
-| [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L953-L964)<br><sub>__init__.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
+| [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L953-L964)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
 |  | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L20-L20)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
 |  | [`plain`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L40-L42)<br><sub>detect.py</sub> | Leaves out differences that aren't edits, like line endings. |
 |  | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
@@ -132,6 +132,410 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`engine.py`](../../fomod_config_manager/engine.py) · [`detect.py`](../../fomod_config_manager/detect.py) · [`editor.py`](../../fomod_config_manager/editor.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (2 parts)</summary>
+
+**`PatchWatch.not_my_edit`**: Takes a wrongly found file off the list, and remembers that for later scans. [Lines 953 to 964](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L953-L964)
+
+```python
+def not_my_edit(self, rows):
+    """Take files the scan found off the list for good. The files in the mods stay as they are."""
+    from . import memory
+    now = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+    for r in rows:
+        folder = cfg_editor.Backups(self._data_dir, r['mod'], r['rel']).dir
+        if os.path.isdir(folder):
+            memory._Copies(folder).remove()
+        self.edits.not_mine[detect.key(r['mod'], r['rel'])] = {'mod': r['mod'], 'rel': r['rel'], 'time': now}
+    self.edits.save()
+    self._history.add('Not your edit', [f'{r["mod"]}: {r["rel"]}' for r in rows])
+    self.refresh_edited([r['mod'] for r in rows])
+```
+
+**`PatchWatchDialog._cfg_put_back`**: Puts your version of the file back after a mod update replaced it. [Lines 5234 to 5251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5234-L5251)
+
+```python
+def _cfg_put_back(self):
+    rows = self._cfg_picked(('changed', 'missing'))
+    done, bad = [], []
+    for r in rows:
+        try:
+            cfg_editor.Backups(self.p._data_dir, r['mod'], r['rel']).put_back(r['path'])
+            done.append(f'{r["mod"]}: {r["rel"]}')
+        except OSError as e:
+            bad.append(f'{r["mod"]}: {r["rel"]} ({e.strerror or e})')
+    if done:
+        self.p._history.add('Put your copy of a config file back', done)
+    self._fill_configs()
+    if bad:
+        QMessageBox.warning(self, 'Put my copy back', 'Couldn\'t replace:\n\n' + '\n'.join(bad)
+                            + '\n\nYour copies are still kept.')
+    elif done:
+        self.cf_note.setText(f'Put back: {done[0].split(": ", 1)[1]}' + (f' and {len(done) - 1} more' if len(done) > 1
+                                                                         else '') + '. Your copy is still kept.')
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>detect.py</code> (5 parts)</summary>
+
+**`MANY`**: This many differing files usually means another download, not a lot of editing. [Lines 20 to 20](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L20-L20)
+
+```python
+MANY = 20                # more edited files than this in one mod: it's not from this download, so nothing is listed
+```
+
+**`plain`**: Leaves out differences that aren't edits, like line endings. [Lines 40 to 42](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L40-L42)
+
+```python
+def plain(raw):
+    """The text without what isn't an edit: line endings, spaces at the end of a line, empty lines at the end."""
+    return '\n'.join(x.rstrip() for x in decode(raw)[0].split('\n')).strip()
+```
+
+**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 54 to 82](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)
+
+```python
+def list_archive(path, extractors):
+    """{file in the archive: (size, checksum or None)}, or None if it can't be read."""
+    if path.lower().endswith('.zip'):
+        try:
+            with zipfile.ZipFile(path) as z:
+                return {i.filename: (i.file_size, i.CRC) for i in z.infolist() if not i.is_dir()}
+        except Exception:
+            pass
+    for kind, exe in extractors:
+        try:
+            if kind == 'tar':
+                r = engine._run([exe, '-tvf', path])
+                got = {n: (s, None) for n, s in engine._parse_tar_v(r.stdout.decode('utf-8', 'replace')).items()
+                       if not n.endswith('/')}
+            else:
+                r = engine._run([exe, 'l', '-slt', '-ba', '-sccUTF-8', path])
+                got, cur, size = {}, None, 0
+                for line in r.stdout.decode('utf-8', 'replace').splitlines():
+                    if line.startswith('Path = '):
+                        cur, size = line[7:], 0
+                    elif line.startswith('Size = '):
+                        size = int(line[7:] or 0)
+                    elif line.startswith('CRC = ') and cur is not None:
+                        got[cur] = (size, int(line[6:], 16) if line[6:].strip() else None)
+            if r.returncode == 0 and got:
+                return got
+        except Exception:
+            continue
+    return None
+```
+
+**`find`**: Finds settings files you edited in another program, by comparing them with the mod's download. [Lines 210 to 285](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L210-L285)
+
+<details><summary>Show all 76 lines</summary>
+
+```python
+def find(ctx, rows, scanner, changes, state, tracked):
+    """(background thread) Compare what's new or changed since last time.
+    tracked(row) -> 'yours' (leave it alone), 'found' (found before, compare again) or None.
+    -> {'found': [...], 'seen': {...}, 'many': [(mod, how many)], 'errors': [...]}"""
+    out = {'found': [], 'seen': {}, 'many': [], 'errors': [], 'checked': 0}
+    by = {}
+    for r in rows:
+        if r['mod'] != 'Overwrite' and r['path'].lower().endswith(engine.CONFIG_EXTS):
+            by.setdefault(r['mod'], []).append(r)
+    metas = {m: engine.read_meta(os.path.join(ctx.mods_path, m))['general'] for m in ctx.mods if not m.endswith('_separator')}
+    first = lambda g: os.path.basename(g.get('installationFile', '').strip().strip('"').replace('\\', '/'))
+    others = None
+    todo = []
+    for mod, rs in by.items():
+        arch = scanner._archive_for(ctx, {'general': metas.get(mod, {})})
+        if not arch:
+            continue
+        need = []
+        for r in rs:
+            k = key(mod, r['rel'])
+            if k in state.not_mine:
+                continue
+            try:
+                sig = _sig(r['path'], arch)
+            except OSError:
+                continue
+            if state.seen.get(k) != sig and sig[0] <= MAX_SIZE:
+                need.append((r, k, sig))
+        if need:
+            todo.append((mod, arch, need))
+    for n, (mod, arch, need) in enumerate(todo):
+        scanner.progress = (n, len(todo), 'Looking for edited config files', mod)
+        try:
+            left, seen, edits = [], {}, []
+            for r, k, sig in need:
+                if tracked(r) == 'yours':
+                    continue
+                seen[k] = sig
+                rel = engine.norm(r['rel'])
+                if _written(changes, mod, rel, r['path']):
+                    continue
+                with open(r['path'], 'rb') as f:
+                    left.append((r, rel, f.read()))
+            out['checked'] += len(left)
+            more = [(c.get('new_record') or {}).get('archive') for c in changes.list(mod) if not c.get('reverted')]
+            more = [os.path.join(ctx.downloads_path, a) for a in dict.fromkeys(more) if a]
+            queue, closest = [arch], {}
+            while left and queue is not None:
+                for path in queue:
+                    if not left or not os.path.isfile(path):
+                        continue
+                    a = _Archive(path, scanner.extractors, scanner.index_archive(path).get('xml'))
+                    if a.files is None:
+                        if path == arch:
+                            raise OSError(f'{os.path.basename(path)} can\'t be read')
+                        continue
+                    left = _compare(a, left, closest)
+                if more is None:
+                    queue = None
+                else:                                   # not settled: anything else that went into this mod?
+                    if others is None and left:
+                        others = _other_downloads(ctx.downloads_path, {first(g).lower() for g in metas.values()})
+                    mid = str(metas.get(mod, {}).get('modid', '')).strip().strip('"')
+                    queue, more = [p for p in more if p != arch] + (others or {}).get(mid, []), None
+            for r, rel, raw in left:
+                if r['path'] in closest:
+                    _, orig, member, path = closest[r['path']]
+                    edits.append({'row': r, 'original': orig, 'member': member, 'archive': path})
+            if len(edits) > MANY:
+                out['many'].append((mod, len(edits)))
+            else:
+                out['found'] += edits
+            out['seen'].update(seen)
+        except Exception as e:
+            out['errors'].append(f'{mod}: {e}')
+    return out
+```
+
+</details>
+
+**`_compare`**: Is your file the same as any version in the download? Then you picked it, and didn't edit it. [Lines 288 to 312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L288-L312)
+
+```python
+def _compare(a, left, closest):
+    """The ones that aren't in this download as they are. closest: path -> the version in there that's most like it."""
+    rest, want = [], set()
+    for r, rel, raw in left:
+        named = set(a.same_name(rel)) | set(a.places(rel))
+        crc = zlib.crc32(raw)
+        if any(a.files[n] == (len(raw), crc) for n in named):
+            continue
+        rest.append((r, rel, raw, named))
+        want |= named
+    got = a.read(sorted(want))
+    out = []
+    for r, rel, raw, named in rest:
+        text = plain(raw)
+        if any(n in got and (got[n] == raw or plain(got[n]) == text) for n in named):
+            continue
+        mine = Counter(text.split('\n'))
+        for n in a.places(rel):
+            if n in got and len(got[n]) <= MAX_SIZE:
+                theirs = Counter(plain(got[n]).split('\n'))
+                like = 2 * sum((theirs & mine).values()) / max(1, sum(theirs.values()) + sum(mine.values()))
+                if r['path'] not in closest or like > closest[r['path']][0]:
+                    closest[r['path']] = (like, got[n], n, a.path)
+        out.append((r, rel, raw))
+    return out
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py)
+
+</details>
+
+<details><summary><code>editor.py</code> (1 part)</summary>
+
+**`Backups.set_master`**: Keeps your version outside the mod, so an update can't take it away. [Lines 245 to 258](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L245-L258)
+
+```python
+def set_master(self, path, mod, rel, when=None, external=None, found=None):
+    """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
+    found: the download it was compared with, when the scan found the edit."""
+    os.makedirs(self.dir, exist_ok=True)
+    if os.path.isfile(self.master_path) and not filecmp.cmp(self.master_path, path, shallow=False):
+        kept = [os.path.join(self.dir, e['file']) for e in self.index()]
+        if not any(os.path.isfile(p) and filecmp.cmp(p, self.master_path, shallow=False) for p in kept):
+            self.add(self.master_path, 'your copy until now')
+    tmp = self.master_path + '.tmp'
+    shutil.copyfile(path, tmp)
+    os.replace(tmp, self.master_path)
+    self._save_info({'time': when or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'mod': mod, 'rel': rel,
+                     'external': external, 'found': found})
+    engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py)
+
+</details>
+
+<details><summary><code>engine.py</code> (4 parts)</summary>
+
+**`DATA_PACK`**: Without this limit, a few big mods with thousands of data files would flood the list. [Lines 2092 to 2092](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2092-L2092)
+
+```python
+DATA_PACK = 30          # a folder with more json/xml/txt files than this is data (animations etc.), not settings
+```
+
+**`_is_config`**: The file type alone isn't enough: a .json only counts in places where settings live. [Lines 2149 to 2158](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2149-L2158)
+
+```python
+def _is_config(rel):
+    r = rel.lower()
+    name = r.split('/')[-1]
+    if r.startswith('fomod/') or name.startswith(SKIP_NAMES) or not name.endswith(CONFIG_EXTS):
+        return False
+    if name.endswith(ALWAYS_CONFIG):
+        return True
+    # json / txt / xml: only where configs live (not docs, not animation/data packs)
+    return r.startswith(('skse/', 'interface/', 'mcm/', 'seq/', 'nemesis_engine/mod/', 'configs/', 'config/')) \
+        or 'config' in name or 'settings' in name or name.endswith('.jslot')
+```
+
+**`ConfigIndex._plugins_in`**: Reads the rules in a file and collects the plugins they name. Comments are skipped. [Lines 2167 to 2194](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2167-L2194)
+
+```python
+def _plugins_in(self, path):
+    try:
+        mt = os.path.getmtime(path)
+    except OSError:
+        return []
+    c = self._refs.get(path)
+    if c and c[0] == mt:
+        return c[1]
+    found = []
+    try:
+        with open(path, 'rb') as f:
+            txt = f.read(400_000).decode('utf-8', 'replace')
+        seen_ = set()
+        for line in txt.splitlines():
+            ls = line.strip()
+            if not ls or ls[0] in ';#':
+                continue                     # comments often list mods as "Name [plugin.esp]"
+            for tok in PLUGIN_SPLIT.split(ls):
+                n = tok.strip().strip("'").strip()
+                nl = n.lower()
+                if nl.endswith(PLUGIN_EXTS) and 4 < len(n) <= 80 and '/' not in n and '\\' not in n \
+                        and nl not in seen_ and nl not in BASE_PLUGINS:
+                    seen_.add(nl)
+                    found.append(n)
+    except Exception:
+        pass
+    self._refs[path] = (mt, found)
+    return found
+```
+
+**`ConfigIndex.build`**: Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. [Lines 2196 to 2286](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2196-L2286)
+
+<details><summary>Show all 91 lines</summary>
+
+```python
+def build(self, ctx, scanner, overwrite_path=None):
+    order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+    pos = {m: i for i, m in enumerate(order)}
+    files = {m: scanner._files(ctx.mods_path, m) for m in order}
+    cases = {m: scanner._cases.get(m, {}) for m in order}
+    if overwrite_path and os.path.isdir(overwrite_path):
+        s, case = set(), {}
+        for r, ds, fs in os.walk(overwrite_path):
+            for x in fs:
+                rel = os.path.relpath(os.path.join(r, x), overwrite_path).replace('\\', '/')
+                s.add(norm(rel))
+                case[norm(rel)] = rel
+        files['Overwrite'] = s
+        cases['Overwrite'] = case
+        pos['Overwrite'] = len(order)
+    dll, mcm, owner = {}, {}, {}
+    for m in order:
+        for f in files[m]:
+            if f.startswith('skse/plugins/') and f.endswith('.dll') and f.count('/') == 2:
+                dll[f.split('/')[-1][:-4]] = m
+            elif f.startswith('mcm/config/') and f.count('/') >= 3:
+                mcm.setdefault(f.split('/')[2], m)
+    packs = set()          # (mod, subtree) holding lots of config-looking files = data (animations, NPC data…)
+
+    def tree_key(f):
+        parts = f.split('/')
+        return '/'.join(parts[:3]) if len(parts) > 3 else (f.rsplit('/', 1)[0] if '/' in f else '')
+
+    def exempt(f):
+        name = f.split('/')[-1]
+        return DISTRIBUTOR.search(name) or f.startswith('mcm/settings/') or \
+            (f.startswith('skse/plugins/') and f.count('/') == 2)
+    for m, fs in files.items():
+        cnt = {}
+        for f in fs:
+            if _is_config(f) and not exempt(f):
+                k = tree_key(f)
+                cnt[k] = cnt.get(k, 0) + 1
+        packs.update((m, k) for k, n in cnt.items() if n > DATA_PACK)
+    is_cfg = lambda m, f: _is_config(f) and (exempt(f) or (m, tree_key(f)) not in packs)
+    for m, fs in files.items():
+        for f in fs:
+            if is_cfg(m, f):
+                owner.setdefault(f, []).append(m)
+    origin = {k.lower(): v for k, v in ctx.origin.items()}
+    out = []
+    for m, fs in files.items():
+        base = overwrite_path if m == 'Overwrite' else os.path.join(ctx.mods_path, m)
+        for f in sorted(fs):
+            if not is_cfg(m, f):
+                continue
+            real = cases.get(m, {}).get(f, f)
+            parts = real.split('/')
+            name = parts[-1]
+            stem = name.rsplit('.', 1)[0]
+            aff = []                                  # (mod, why)
+            if f.startswith('skse/plugins/'):
+                key = (parts[2] if len(parts) > 3 else stem).lower()
+                tgt = dll.get(key) or dll.get(stem.lower())
+                if tgt:
+                    aff.append((tgt, f'settings for {tgt}\'s {key}.dll'))
+            if f.startswith('mcm/settings/'):
+                tgt = mcm.get(stem.lower())
+                if tgt:
+                    aff.append((tgt, f'MCM settings for {tgt}'))
+            missing = []
+            if DISTRIBUTOR.search(name):
+                full = os.path.join(base, *parts)
+                for pl in self._plugins_in(full):
+                    tgt = origin.get(pl.lower())
+                    if tgt and tgt not in [a for a, _ in aff]:
+                        aff.append((tgt, f'names {pl}'))
+                    elif not tgt:
+                        missing.append(pl)
+            others = [o for o in owner.get(f, []) if o != m]
+            win = max(owner.get(f, [m]), key=lambda x: pos.get(x, -1))
+            aff = [(a, w) for a, w in aff if a != m]
+
+            def path_in(o):
+                b = overwrite_path if o == 'Overwrite' else os.path.join(ctx.mods_path, o)
+                return os.path.join(b, *cases.get(o, {}).get(f, real).split('/'))
+            conflict = None
+            if others:
+                conflict = ({'wins': True, 'over': [(o, path_in(o)) for o in others]} if win == m else
+                            {'wins': False, 'to': (win, path_in(win))})
+            folder = '/'.join(parts[:-1])
+            out.append({'mod': m, 'rel': real, 'name': parts[-1], 'location': folder + '/' if folder else '(mod root)',
+                        'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
+                        'section': config_section(real), 'type': config_type(real, files.get(m, ())),
+                        'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
+    return out
+```
+
+</details>
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

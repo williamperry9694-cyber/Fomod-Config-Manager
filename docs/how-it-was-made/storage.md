@@ -130,6 +130,366 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`memory.py`](../../fomod_config_manager/memory.py) · [`engine.py`](../../fomod_config_manager/engine.py) · [`crashlog.py`](../../fomod_config_manager/crashlog.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>crashlog.py</code> (3 parts)</summary>
+
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 24 to 25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)
+
+```python
+def clean_paths(text):
+    return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
+```
+
+**`log`**: Writes an error down, with the last things the plugin did before it. [Lines 44 to 68](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L44-L68)
+
+```python
+def log(what, text):
+    """Add an error to the crash log. Never raises: it's called while something else is already going wrong."""
+    try:
+        text = clean_paths(text).strip()
+        engine.LAST_ERROR = {'t': time.time(), 'what': what, 'text': text}
+        if not path():
+            return
+        with _lock:
+            if _state['last'][0] == text and time.time() - _state['last'][1] < 60:
+                return                                      # the same error over and over: once is enough
+            _state['last'] = (text, time.time())
+            ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))
+            entry = [datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S') + f'   {what}',
+                     f'Plugin {ver} · Python {sys.version.split()[0]}', '', text]
+            if RECENT:
+                entry += ['', 'Just before that:'] + ['  ' + clean_paths(x) for x in RECENT]
+            os.makedirs(_state['dir'], exist_ok=True)
+            tmp = path() + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                f.write('Fomod & Config Manager crash log. Newest first.\n')
+                for e in ['\n'.join(entry)] + _entries()[:KEEP - 1]:
+                    f.write(_LINE + '\n' + e + '\n\n')
+            os.replace(tmp, path())
+    except Exception:
+        pass
+```
+
+**`_ours`**: Only errors from this plugin's own code are logged. [Lines 78 to 83](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L78-L83)
+
+```python
+def _ours(tb):
+    while tb is not None:
+        if os.path.normcase(os.path.abspath(tb.tb_frame.f_code.co_filename)).startswith(HERE + os.sep):
+            return True
+        tb = tb.tb_next
+    return False
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py)
+
+</details>
+
+<details><summary><code>engine.py</code> (3 parts)</summary>
+
+**`History`**: The history is a plain text file, newest entry first, so you can read it without the plugin. [Lines 1938 to 1966](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1938-L1966)
+
+```python
+class History:
+    def __init__(self, path, title):
+        self.path = path
+        self.title = title
+
+    def add(self, heading, lines):
+        if ON_ERROR and re.search(r'\berror\b|could not', heading):
+            ON_ERROR(heading, lines)
+        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+        block = f'## {stamp}\n**{heading}**\n' + ''.join(f'- {l}\n' for l in lines) + '\n'
+        old = ''
+        if os.path.exists(self.path):
+            with open(self.path, encoding='utf-8') as f:
+                old = f.read()
+        head = f'# Fomod & Config Manager History — {self.title}\n\nNewest first.\n\n'
+        body = old.split('\n\n', 2)[2] if old.startswith(('# Fomod & Config Manager History', '# FOMOD Manager History', '# Patch Watch History')) \
+            and old.count('\n\n') >= 2 else old
+        tmp = self.path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            f.write(head + block + body)
+        os.replace(tmp, self.path)
+        io_seen('write', self.path)
+
+    def read(self):
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                return f.read()
+        except Exception:
+            return '*No history yet.*'
+```
+
+**`Activity`**: The list of every file the plugin touches. Things that happen thousands of times become one line. [Lines 1999 to 2069](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1999-L2069)
+
+<details><summary>Show all 71 lines</summary>
+
+```python
+class Activity:
+    """Every file Fomod & Config Manager reads or writes: kept in memory for the Storage tab and appended to a
+    Markdown log file. `log` writes a line; `seen` only updates last-read/last-write times."""
+
+    def __init__(self, path, title):
+        self.path = path
+        self.title = title
+        self.lock = _threading.Lock()
+        self.entries = []          # this session, oldest first: (time, action, target, detail)
+        self.stats = {}            # target -> {'read': time, 'write': time}
+
+    @staticmethod
+    def _now(full=False):
+        return datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S' if full else '%H:%M:%S')
+
+    def seen(self, action, target):
+        t = self._now()
+        with self.lock:
+            st = self.stats.setdefault(os.path.normcase(os.path.normpath(target)), {})
+            st['write' if action in ('write', 'move', 'backup', 'delete', 'restore', 'save') else 'read'] = t
+
+    def log(self, action, target, detail=''):
+        self.seen(action, target)
+        t = self._now(True)
+        e = (t, action, target, detail)
+        with self.lock:
+            self.entries.append(e)
+            if len(self.entries) > 5000:
+                del self.entries[:1000]
+            try:
+                new = not os.path.exists(self.path)
+                with open(self.path, 'a', encoding='utf-8') as f:
+                    if new:
+                        f.write(f'# Fomod & Config Manager Activity — {self.title}\n\nEvery file Fomod & Config Manager read or '
+                                f'wrote (oldest first).\n\n| Time | Action | Target | Detail |\n|---|---|---|---|\n')
+                    f.write('| ' + ' | '.join(str(x).replace('|', '/').replace('\n', ' ') for x in e) + ' |\n')
+            except Exception:
+                pass
+
+    def last(self, location):
+        """Latest read/write time for a file or anything inside a folder."""
+        loc = os.path.normcase(os.path.normpath(location))
+        r = w = ''
+        with self.lock:
+            for k, st in self.stats.items():
+                if k == loc or k.startswith(loc + os.sep):
+                    r = max(r, st.get('read', ''))
+                    w = max(w, st.get('write', ''))
+        return r, w
+
+    def by_day(self):
+        """Every entry in the log file (all sessions) by day, newest day first: [(day, entries oldest first)]."""
+        try:
+            st = os.stat(self.path)
+            key = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            return []
+        if getattr(self, '_days_key', None) == key:
+            return self._days
+        days = {}
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                for l in f:
+                    if l.startswith('| 20'):
+                        parts = [p.strip() for p in l.strip().strip('|').split(' | ')]
+                        if len(parts) >= 4:
+                            days.setdefault(parts[0][:10], []).append(tuple(parts[:3] + [' | '.join(parts[3:])]))
+        except Exception:
+            return []
+        self._days_key, self._days = key, sorted(days.items(), reverse=True)
+        return self._days
+```
+
+</details>
+
+**`act`**: Everything that reads or writes a file calls this, so the list in the Storage tab is complete. [Lines 2075 to 2079](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2075-L2079)
+
+```python
+def act(action, target, detail=''):
+    if ON_ACT:
+        ON_ACT(action, target, detail)
+    if ACTIVITY is not None:
+        ACTIVITY.log(action, target, detail)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+
+</details>
+
+<details><summary><code>memory.py</code> (2 parts)</summary>
+
+**`trash`**: Clearing means the recycle bin. If that fails, nothing is deleted. [Lines 87 to 94](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L87-L94)
+
+```python
+def trash(path):
+    """To the recycle bin. Raises if that fails: nothing is ever deleted for good instead."""
+    if not os.path.exists(path):
+        return
+    r = QFile.moveToTrash(path)
+    if not (r[0] if isinstance(r, tuple) else r):
+        raise OSError('Windows couldn\'t move it to the recycle bin')
+    engine.act('delete', path, 'You cleared it (moved to the recycle bin)')
+```
+
+**`items`**: Lists everything the plugin has saved, with what you'd lose if you clear it. [Lines 119 to 260](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L119-L260)
+
+<details><summary>Show all 142 lines</summary>
+
+```python
+def items(tool, ui_state, ui_save):
+    """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
+    out, data, store = [], tool._data_dir, tool._store
+
+    def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag=''):
+        """under: names of the fold-outs this line sits in, inside its group."""
+        out.append(dict(kind=kind, name=name, detail=detail, remove=remove, path=path, when=when, size=size, under=under, tag=tag))
+
+    def rewrite(path, value):
+        with open(path, 'w', encoding='utf-8') as f:
+            json.dump(value, f, indent=1, ensure_ascii=False)
+        engine.act('write', path, 'You cleared an entry')
+
+    base = os.path.join(data, editor.FOLDER)
+    for m in sorted(os.listdir(base), key=str.lower) if os.path.isdir(base) else []:
+        for f in sorted(os.listdir(os.path.join(base, m))) if os.path.isdir(os.path.join(base, m)) else []:
+            p = os.path.join(base, m, f)
+            try:
+                c = _Copies(p)
+            except OSError:
+                continue
+            if c.copy or c.versions:
+                n = len(c.versions)
+                add('copies', f'{m}: {f.replace("__", "/")}', ' + '.join(
+                    (['your copy'] if c.copy else []) + ([f'{n} older version{"s" * (n != 1)}'] if n else [])),
+                    c.remove, p, _when(p), _size(p))
+
+    def forget_choice(mod):
+        m = tool._org.modList().getMod(mod)
+        if m is not None:
+            m.setPluginSetting(engine.KEY, 'choices', '')
+            engine.act('write', os.path.join(tool._org.modsPath(), mod, 'meta.ini'), 'You cleared the saved choices')
+        SHARED['records'].pop(mod, None)
+    for mod, rec in sorted(SHARED['records'].items(), key=lambda x: x[0].lower()):
+        n = sum(len(g.get('selected') or []) for s in rec.get('steps', []) for g in s.get('groups', []))
+        add('choices', mod, f'{n} option{"s" * (n != 1)} picked', lambda mod=mod: forget_choice(mod),
+            os.path.join(tool._org.modsPath(), mod))
+
+    for mod in tool._changes.mods():
+        p, n = tool._changes.dir(mod), len(tool._changes.list(mod))
+        add('changes', mod, f'{n} change{"s" * (n != 1)}', lambda p=p: trash(p), p, _when(p), _size(p))
+
+    def forget_tag(k):
+        store.overrides().pop(k, None)
+        rewrite(store.overrides_path, store.overrides())
+    # the tags are saved in lower case: take the names as they're written from the installers and the reports
+    real = {}
+    try:
+        with open(store.reports_path, encoding='utf-8') as f:
+            seen = [(r['mod'], r['group'], r['option']) for r in json.load(f)]
+    except Exception:
+        seen = []
+    seen += [(r['installer'], r['group'], r['option']) for r in tool._rows]
+    for names in seen:
+        for i, n in enumerate(names):
+            real[(i, n.strip().lower())] = n.strip()
+    for k, v in sorted(store.overrides().items()):
+        mod, group, option = (real.get((i, n.strip()), n.strip()) for i, n in enumerate((k.split('|', 2) + ['', ''])[:3]))
+        add('tags', option, f'You set: {engine.TAG_NAMES.get(v, "Needs patch" if v == "patch" else v)}',
+            lambda k=k: forget_tag(k), store.overrides_path, under=(mod, group or 'Options'), tag=v)
+
+    def forget_ignored(line):
+        with open(store.ignore_path, encoding='utf-8') as f:
+            lines = f.readlines()
+        if line in lines:
+            lines.remove(line)
+        with open(store.ignore_path, 'w', encoding='utf-8') as f:
+            f.writelines(lines)
+        engine.act('write', store.ignore_path, 'You cleared an entry')
+    try:
+        with open(store.ignore_path, encoding='utf-8') as f:
+            for line in f:
+                parts = [x.strip() for x in line.split('|')]
+                if len(parts) >= 2 and not line.lstrip().startswith('#'):
+                    add('ignored', f'{parts[0]} → {"every option" if parts[1] == "*" else parts[1]}',
+                        parts[2] if len(parts) > 2 else '', lambda line=line: forget_ignored(line), store.ignore_path)
+    except OSError:
+        pass
+
+    for mod, files in sorted(store.cache.get('__expected__', {}).items()):
+        for f in files:
+            add('expected', f'{mod}: {f}', '', lambda mod=mod, f=f: tool._scanner.flag_expected(mod, f, False),
+                store.cache_path)
+
+    def forget_form(x):
+        trash(tool.form_log.folder(x))
+        tool.form_log.forget(x)
+    for x in tool.form_log.items:
+        p = tool.form_log.folder(x)
+        add('forms', f'{x["mod"]}: {x["name"]}', f'form {x["from"]} → {x["to"]}', lambda x=x: forget_form(x), p, x['time'],
+            _size(p) if os.path.isdir(p) else 0)
+
+    edits = tool.edits
+    for k, v in sorted(edits.not_mine.items()):
+        add('notmine', f'{v["mod"]}: {v["rel"]}', 'not your edit',
+            lambda k=k: (edits.not_mine.pop(k, None), edits.seen.pop(k, None), edits.save()), edits.path, v.get('time', ''))
+
+    try:
+        with open(store.reports_path, encoding='utf-8') as f:
+            reports = json.load(f)
+    except Exception:
+        reports = []
+
+    def forget_report(r):
+        with open(store.reports_path, encoding='utf-8') as f:
+            rewrite(store.reports_path, [x for x in json.load(f) if x != r])
+    for r in reports:
+        add('reports', f'{r["mod"]} → {r["option"]}', 'already reported' if r.get('reported') else 'waiting to be reported',
+            lambda r=r: forget_report(r), store.reports_path, r.get('time', ''))
+
+    def forget_ui(fn):
+        fn()
+        if ui_save[0]:
+            ui_save[0]()
+    if ui_state.get('columns') or ui_state.get('hidden'):
+        add('window', 'Column widths', f'and hidden columns, in {len(set(ui_state["columns"]) | set(ui_state.get("hidden", {})))} '
+            'tables (seen after a restart)',
+            lambda: forget_ui(lambda: (ui_state['columns'].clear(), ui_state.get('hidden', {}).clear())), tool._ui_path)
+    for m in sorted(ui_state.get('favorites', []), key=str.lower):
+        add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
+
+    def forget_index():
+        kept = {k: v for k, v in store.cache.items() if k == '__expected__'}
+        store.cache.clear()
+        store.cache.update(kept)
+        store.save_cache()
+    n = len([k for k in store.cache if not k.startswith('__')])
+    if n:
+        add('index', 'Installer index', f'{n} downloads read', forget_index, store.cache_path, _when(store.cache_path),
+            _size(store.cache_path) if os.path.exists(store.cache_path) else 0)
+    if edits.seen:
+        add('index', 'Edited files check', f'{len(edits.seen)} files compared', lambda: (edits.seen.clear(), edits.save()),
+            edits.path, _when(edits.path), _size(edits.path) if os.path.exists(edits.path) else 0)
+    for name, p, kind, detail in (
+            ('Last scan results', tool._results_path, 'index', 'so the window opens straight away'),
+            ('History', tool._history.path, 'logs', 'installs, changes and fixes'),
+            ('Activity log', tool._activity.path, 'logs', 'every file the plugin read or wrote'),
+            ('Crash log', crashlog.path(), 'logs', 'errors in the plugin')):
+        if p and os.path.exists(p):
+            add(kind, name, detail, lambda p=p: trash(p), p, _when(p), _size(p))
+    order = list(KINDS)
+    return sorted(out, key=lambda x: order.index(x['kind']))
+```
+
+</details>
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py)
+
+</details>
+
+The parts in `crashcatch.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

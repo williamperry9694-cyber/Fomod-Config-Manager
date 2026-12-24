@@ -105,6 +105,320 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`editor.py`](../../fomod_config_manager/editor.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>editor.py</code> (7 parts)</summary>
+
+**`write_text`**: Writes the file with the same encoding and line endings it had. Some mods need that. [Lines 27 to 32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L27-L32)
+
+```python
+def write_text(path, text, enc, nl):
+    data = text.replace('\n', nl)
+    tmp = path + '.fmtmp'
+    with open(tmp, 'w', encoding=enc, newline='') as f:
+        f.write(data)
+    os.replace(tmp, path)
+```
+
+**`validate`**: Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. [Lines 35 to 49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L35-L49)
+
+```python
+def validate(path, text):
+    """-> None if fine, else a message."""
+    p = path.lower()
+    try:
+        if p.endswith('.json'):
+            json.loads(text)
+        elif p.endswith('.toml'):
+            try:
+                import tomllib
+            except ImportError:
+                return None
+            tomllib.loads(text)
+    except Exception as e:
+        return f'{e}'
+    return None
+```
+
+**`Backups`**: The history of one file: ordinary files with a date as their name. The folder is the history. [Lines 139 to 289](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L139-L289)
+
+<details><summary>Show all 151 lines</summary>
+
+```python
+class Backups:
+    """Versions of one file, kept in <data>/Config Changes/<mod>/<path with __>/. The files in that folder are the
+    history; index.json only adds what each one is."""
+
+    def __init__(self, data_dir, mod, rel):
+        self.dir = os.path.join(data_dir, FOLDER, safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
+        self.index_path = os.path.join(self.dir, 'index.json')
+        self.ext = os.path.splitext(rel)[1] or '.txt'
+
+    def index(self):
+        """Every version in the folder, oldest first. Deleted by hand: gone from here too. Put back: listed again."""
+        try:
+            with open(self.index_path, encoding='utf-8') as f:
+                idx = json.load(f)
+        except Exception:
+            idx = []
+        try:
+            files = set(os.listdir(self.dir))
+        except OSError:
+            return []
+        known = {e.get('file') for e in idx}
+        idx = [e for e in idx if e.get('file') in files]
+        for n in files - known:
+            m = re.match(r'(\d{4}-\d\d-\d\d) (\d\d)-(\d\d)-(\d\d)', n)
+            if m and n.lower().endswith(self.ext.lower()):
+                idx.append({'time': f'{m[1]} {m[2]}:{m[3]}:{m[4]}', 'file': n, 'note': 'Found in the folder',
+                            'added': 0, 'removed': 0})
+        return sorted(idx, key=lambda e: e.get('time', ''))
+
+    def remove(self, name):
+        """Take one version out of the history. The file goes to the recycle bin."""
+        from .memory import trash
+        trash(os.path.join(self.dir, name))
+        self._save_index([e for e in self.index() if e['file'] != name])
+
+    def _save_index(self, idx):
+        os.makedirs(self.dir, exist_ok=True)
+        with open(self.index_path, 'w', encoding='utf-8') as f:
+            json.dump(idx, f, indent=1)
+
+    def add(self, src_path, note, added=0, removed=0):
+        """Copy the file as it is now into the backups. Returns the backup path."""
+        os.makedirs(self.dir, exist_ok=True)
+        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H-%M-%S')
+        dest = os.path.join(self.dir, stamp + self.ext)
+        n = 1
+        while os.path.exists(dest):
+            dest = os.path.join(self.dir, f'{stamp} ({n}){self.ext}')
+            n += 1
+        idx = self.index()                              # before the copy, or the folder would list it twice
+        shutil.copy2(src_path, dest)
+        idx.append({'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                    'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed,
+                    'inst': INSTANCE[0]})
+        self._save_index(idx)
+        engine.act('backup', dest, f'{note} (copy of {src_path})')
+        return dest
+
+    def add_original(self, raw, note, when, added, removed):
+        """The file as the mod shipped it, read from its download. Only for a history that's still empty."""
+        os.makedirs(self.dir, exist_ok=True)
+        t = datetime.datetime.fromtimestamp(when)
+        dest = os.path.join(self.dir, t.strftime('%Y-%m-%d %H-%M-%S') + self.ext)
+        with open(dest, 'wb') as f:
+            f.write(raw)
+        self._save_index([{'time': t.strftime('%Y-%m-%d %H:%M:%S'), 'file': os.path.basename(dest), 'note': note,
+                           'added': added, 'removed': removed, 'inst': INSTANCE[0]}])
+        engine.act('backup', dest, f'{note}')
+
+    def mine(self):
+        """The versions saved from this MO2 instance (older ones don't say, so they count)."""
+        return [e for e in self.index() if e.get('inst', INSTANCE[0]) == INSTANCE[0]]
+
+    # ---- your copy (the master file): your version of the file, kept here whatever happens in the mod folder
+    @property
+    def master_path(self):
+        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}{self.ext}')
+
+    @property
+    def _master_info(self):
+        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}.info')
+
+    def master(self):
+        """{'time', 'mod', 'rel', 'external', 'found'} of your copy, or None if there isn't one."""
+        if not os.path.isfile(self.master_path):
+            return None
+        try:
+            with open(self._master_info, encoding='utf-8') as f:
+                return json.load(f)
+        except Exception:
+            return {'time': datetime.datetime.fromtimestamp(os.path.getmtime(self.master_path)).strftime(
+                '%Y-%m-%d %H:%M:%S')}
+
+    @classmethod
+    def at(cls, folder):
+        """The one that lives in this folder, when only the folder is known."""
+        b = cls.__new__(cls)
+        b.dir, b.index_path = folder, os.path.join(folder, 'index.json')
+        names = os.listdir(folder)
+        b.ext = next((os.path.splitext(n)[1] for n in names if n not in ('index.json',) and not n.endswith('.info')), '.txt')
+        return b
+
+    def _save_info(self, m):
+        with open(self._master_info, 'w', encoding='utf-8') as f:
+            json.dump(m, f, indent=1)
+
+    def set_master(self, path, mod, rel, when=None, external=None, found=None):
+        """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
+        found: the download it was compared with, when the scan found the edit."""
+        os.makedirs(self.dir, exist_ok=True)
+        if os.path.isfile(self.master_path) and not filecmp.cmp(self.master_path, path, shallow=False):
+            kept = [os.path.join(self.dir, e['file']) for e in self.index()]
+            if not any(os.path.isfile(p) and filecmp.cmp(p, self.master_path, shallow=False) for p in kept):
+                self.add(self.master_path, 'your copy until now')
+        tmp = self.master_path + '.tmp'
+        shutil.copyfile(path, tmp)
+        os.replace(tmp, self.master_path)
+        self._save_info({'time': when or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'mod': mod, 'rel': rel,
+                         'external': external, 'found': found})
+        engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
+
+    def master_state(self, path):
+        """'none' (no copy kept) | 'same' (your copy is in place) | 'changed' | 'missing'"""
+        m = self.master()
+        if m is None:
+            return 'none'
+        if not os.path.isfile(path):
+            return 'missing'
+        if filecmp.cmp(self.master_path, path, shallow=False):
+            return 'same'
+        ext = m.get('external')             # you opened it in another program: a save within a day is your edit
+        if ext and ext <= os.path.getmtime(path) <= ext + 86400:
+            self.set_master(path, m.get('mod', ''), m.get('rel', ''), external=ext)
+            return 'same'
+        return 'changed'
+
+    def put_back(self, path):
+        """Replace the file with your copy. The replaced file is backed up; your copy stays where it is."""
+        if os.path.isfile(path):
+            self.add(path, 'before putting your copy back')
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.fmtmp'
+        shutil.copyfile(self.master_path, tmp)
+        os.replace(tmp, path)
+        engine.act('restore', path, f'Put your copy back ({self.master_path} is kept)')
+
+    def note_save(self, added, removed):
+        idx = self.index()
+        if idx:
+            idx[-1]['next_change'] = f'+{added} −{removed}'
+            self._save_index(idx)
+```
+
+</details>
+
+**`line_changes`**: Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. [Lines 375 to 389](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L375-L389)
+
+```python
+def line_changes(old, new):
+    """[(tag, i1, i2, j1, j2)] between two lists of lines, like difflib. The same lines at the start and end are skipped
+    first, so typing in a long file stays quick."""
+    a, n = 0, min(len(old), len(new))
+    while a < n and old[a] == new[a]:
+        a += 1
+    b = 0
+    while b < n - a and old[-1 - b] == new[-1 - b]:
+        b += 1
+    mid = difflib.SequenceMatcher(None, old[a:len(old) - b], new[a:len(new) - b], autojunk=len(old) > 3000)
+    out = [('equal', 0, a, 0, a)] if a else []
+    out += [(t, i1 + a, i2 + a, j1 + a, j2 + a) for t, i1, i2, j1, j2 in mid.get_opcodes()]
+    if b:
+        out.append(('equal', len(old) - b, len(old), len(new) - b, len(new)))
+    return out
+```
+
+**`OriginalView`**: The original, with your new value written behind each line you changed. [Lines 406 to 431](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L406-L431)
+
+```python
+class OriginalView(CodeEdit):
+    """The original file, read-only. What you change in the editor is written behind the line it replaces."""
+
+    def __init__(self):
+        super().__init__()
+        self.setReadOnly(True)
+        self.notes = {}                                 # line number: (text, colour)
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        p = QPainter(self.viewport())
+        p.setFont(self.font())
+        fm, off = self.fontMetrics(), self.contentOffset()
+        block = self.firstVisibleBlock()
+        while block.isValid():
+            r = self.blockBoundingGeometry(block).translated(off)
+            if r.top() > ev.rect().bottom():
+                break
+            note = self.notes.get(block.blockNumber())
+            if note:
+                line = block.layout().lineAt(0)
+                x = r.left() + (line.x() + line.naturalTextWidth() if line.isValid() else 0) + 22
+                p.setPen(QColor(note[1]))
+                p.drawText(int(x), int(r.top()) + fm.ascent(), note[0])
+            block = block.next()
+        p.end()
+```
+
+**`EditorDialog.save`**: Keeps the version from before, then saves. [Lines 763 to 795](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L763-L795)
+
+```python
+def save(self):
+    if self.read_only or not self.ed.document().isModified():
+        return True
+    new = self.ed.toPlainText()
+    err = validate(self.path, new)
+    if err and QMessageBox.warning(
+            self, 'Config editor', f'This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. '
+            'Save anyway?', QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+    ) != QMessageBox.StandardButton.Save:
+        return False
+    try:
+        current, _, _ = read_text(self.path)
+    except Exception:
+        current = self.text
+    if current != self.text and QMessageBox.question(
+            self, 'Config editor', 'This file was changed by something else since you opened it.\n'
+            'Save anyway? (Its current version is backed up first either way.)') != QMessageBox.StandardButton.Yes:
+        return False
+    first = not self.bk.index()
+    added, removed = diff_counts(current, new)
+    self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
+    write_text(self.path, new, self.enc, self.nl)
+    self.bk.set_master(self.path, self.mod, self.rel)
+    engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
+    if self.history:
+        self.history.add(f'Edited config: {self.mod} · {self.rel}',
+                         [f'+{added} −{removed} lines', f'Backup of the previous version: {self.bk.dir}'])
+    self.text = new
+    self.ed.document().setModified(False)
+    self._fill_history()
+    self._changed()
+    self._show_changes()
+    return True
+```
+
+**`EditorDialog._restore`**: Going back to an old version is a save too, so you can undo that as well. [Lines 865 to 883](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L865-L883)
+
+```python
+def _restore(self):
+    item = self.hist.currentItem()
+    if item is None:
+        return
+    if QMessageBox.question(self, 'Config editor', f'Restore the version from {item.text(0)}?\n\n'
+                            'The current file is backed up first, so you can undo this.') \
+            != QMessageBox.StandardButton.Yes:
+        return
+    p = item.data(0, Qt.ItemDataRole.UserRole)
+    old, _, _ = read_text(p)
+    current, _, _ = read_text(self.path)
+    added, removed = diff_counts(current, old)
+    self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
+    write_text(self.path, old, self.enc, self.nl)
+    self.bk.set_master(self.path, self.mod, self.rel)
+    engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')
+    if self.history:
+        self.history.add(f'Restored config: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])
+    self._load()
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

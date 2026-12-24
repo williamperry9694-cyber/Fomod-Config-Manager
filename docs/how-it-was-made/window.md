@@ -56,11 +56,11 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)<br><sub>__init__.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
-| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)<br><sub>__init__.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
+| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
+| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
 | [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L371-L392)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. |
-| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)<br><sub>__init__.py</sub> | When the window opens by itself, this line at the top says why. |
-|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)<br><sub>__init__.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
+| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
+|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
 
 <!-- /code -->
 
@@ -93,6 +93,239 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`__init__.py`](../../fomod_config_manager/__init__.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (4 parts)</summary>
+
+**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. [Lines 2119 to 2156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)
+
+```python
+def _col_moved(t, i, old, new):
+    """Drag an edge and it pushes the columns on that side together, starting at the far end: the last one shrinks
+    down to its own name, then the next one in, and so on. The table's right edge stays put.
+    Worked out from the widths when the drag started (Qt reports start width + mouse distance), so
+    each step is exactly as far as the mouse moved."""
+    if getattr(t, '_pw_sizing', False) or not getattr(t, '_pw_sized', False):
+        return
+    h = t.header()
+    n = h.count()
+    t._pw_sizing = True
+    try:
+        after = next((c for c in range(i + 1, n) if not t.isColumnHidden(c)), None)
+        if after is None:
+            h.resizeSection(i, old)                 # the right border doesn't move
+            return
+        cur = [h.sectionSize(c) for c in range(n)]
+        cur[i] = old
+        drag = getattr(t, '_pw_drag', None)
+        if getattr(t, '_pw_pressed', False):
+            if drag is None or drag[0] != i:
+                drag = t._pw_drag = (i, list(cur))
+            base = list(drag[1])
+        else:
+            base = cur                               # resized from code: step from where it is now
+        widths = list(base)
+        d = new - base[i]
+        if d >= 0:
+            # dragged right: this column grows, the right-most column makes room first
+            widths[i] = base[i] + d - _push(t, widths, range(n - 1, i, -1), d)
+        else:
+            # dragged left: the left-most column makes room first, the one right of the edge gets it
+            widths[after] += -d - _push(t, widths, range(0, i + 1), -d)
+        for c in range(n):
+            if h.sectionSize(c) != widths[c]:
+                h.resizeSection(c, widths[c])
+    finally:
+        t._pw_sizing = False
+    _save_props(t)
+```
+
+**`HiddenDots`**: A yellow dot where a column is hidden, so you don't forget about it. [Lines 2285 to 2339](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)
+
+```python
+class HiddenDots(QObject):
+    """Keeps a dot above the names at every place where columns of this table are hidden."""
+
+    def __init__(self, t):
+        super().__init__(t)
+        self.t, self.dots, self.watched = t, [], []
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.place)
+        t.header().sectionResized.connect(lambda *_: self.timer.start(0))
+        t.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        if ev.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show, QEvent.Type.Hide):
+            self.timer.start(0)
+        return False
+
+    def _page(self):
+        """What the dots are drawn on: the tab page (or window) the table is in, so they can sit above the table."""
+        w = self.t.parentWidget()
+        while w is not None and not w.isWindow() and not isinstance(w.parentWidget(), QStackedWidget):
+            if w not in self.watched:                   # a divider moving it counts too
+                self.watched.append(w)
+                w.installEventFilter(self)
+            w = w.parentWidget()
+        return w
+
+    def place(self):
+        t = self.t
+        for d in self.dots:
+            d.hide()
+            d.deleteLater()
+        self.dots = []
+        page = self._page()
+        if page is None or not t.isVisible():
+            return
+        h, n = t.header(), t.columnCount()
+        gaps, run = [], []
+        for c in range(n):
+            if t.isColumnHidden(c):
+                if c not in t._pw_locked:
+                    run.append(c)
+            else:
+                if run:
+                    gaps.append((run, h.sectionViewportPosition(c)))
+                run = []
+        if run:
+            gaps.append((run, t.viewport().width()))
+        for cols, x in gaps:
+            d = _Dot(t, cols, page)
+            at = h.viewport().mapTo(page, QPoint(x, 0))
+            d.move(max(0, at.x() - d.width() // 2), max(0, at.y() - d.height() - 1))
+            d.show()
+            d.raise_()
+            self.dots.append(d)
+```
+
+**`PatchWatchDialog.show_why`**: When the window opens by itself, this line at the top says why. [Lines 4262 to 4267](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)
+
+```python
+def show_why(self, why):
+    self._why = why
+    self.why.setVisible(bool(why))
+    if why:
+        self.why_text.setText('Opened by itself because ' + why['text'])
+        self._why_go()
+```
+
+**`PatchWatchDialog._build_settings`**: The same switches as in MO2's own settings, each with a sentence that says what it does. [Lines 4293 to 4359](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)
+
+<details><summary>Show all 67 lines</summary>
+
+```python
+def _build_settings(self):
+    w = QWidget()
+    lay = QVBoxLayout(w)
+    lay.addWidget(self._intro('<b>Plugin settings.</b> Changes are saved straight away. These are the same settings as in '
+                              'MO2\'s own Settings → Plugins.'))
+    self._set_boxes = {}
+    me, inst = self.p.name(), self.p.name() + ' Installer'
+
+    def head(text):
+        l = QLabel(f'<b>{text}</b>')
+        l.setContentsMargins(0, 10, 0, 0)
+        lay.addWidget(l)
+
+    def tick(plugin, key, label, note):
+        c = QCheckBox(label)
+        c.setToolTip(note)
+        c.clicked.connect(lambda on: self._set(plugin, key, bool(on), label))
+        lay.addWidget(c)
+        n = QLabel(note)
+        n.setWordWrap(True)
+        n.setContentsMargins(24, 0, 0, 4)
+        n.setStyleSheet('color: #8a8a8a')
+        lay.addWidget(n)
+        self._set_boxes[(plugin, key)] = c
+    head('Opening by itself')
+    tick(me, 'popup_on_change', 'Open this window when a new patch or a problem turns up',
+         'After you install a mod or turn a plugin on. A line at the top says why it opened. When this is off, '
+         'everything is still found and logged in History.')
+    head('Installing mods')
+    tick(inst, 'enabled', 'Use this plugin\'s installer for FOMOD mods',
+         'When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.')
+    tick(me, 'check_installs', 'Check every mod after it\'s installed',
+         'Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).')
+    head('Config files')
+    tick(me, 'find_edits', 'Find config files you edited outside this plugin',
+         'Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
+         'Config files → Current projects.')
+    head('In MO2\'s own window')
+    tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
+         'The orange F, next to your programs. It opens this window.')
+    tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
+         'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
+         'Takes effect after you restart MO2.')
+    tick(me, 'edited_icon', 'Show a blue pencil in MO2\'s Content column for config files you edited',
+         'Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
+         'Edited" to the Filter panel. Takes effect after you restart MO2.')
+    head('Game version for the DLL check')
+    row = QHBoxLayout()
+    self.set_ver = QLineEdit()
+    self.set_ver.setMaximumWidth(220)
+    self.set_ver.setToolTip('Leave it empty to use the version MO2 reports')
+    self.set_ver.editingFinished.connect(self._set_version)
+    row.addWidget(self.set_ver)
+    self.set_ver_note = QLabel()
+    self.set_ver_note.setStyleSheet('color: #8a8a8a')
+    row.addWidget(self.set_ver_note, 1)
+    lay.addLayout(row)
+    lay.addStretch()
+    self.set_note = QLabel()
+    b1 = QPushButton('Folders and tools…')
+    b1.setToolTip('Data folder, history file, 7-Zip, BodySlide and the external program are on the Paths tab')
+    b1.clicked.connect(lambda: self.tabs.setCurrentIndex(self.TAB_PATHS))
+    b2 = QPushButton('Restore defaults')
+    b2.setToolTip('Turn every tick above back on and use the game version MO2 reports')
+    b2.clicked.connect(self._set_defaults)
+    lay.addLayout(self._bar(self.set_note, b1, b2))
+    return w
+```
+
+</details>
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>installer.py</code> (1 part)</summary>
+
+**`_TipWrap`**: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. [Lines 371 to 392](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L371-L392)
+
+```python
+class _TipWrap(QObject):
+    """Shows the plugin's own tooltips wrapped to a readable width (only in the plugin's windows)."""
+
+    def eventFilter(self, obj, ev):
+        if ev.type() != QEvent.Type.ToolTip:
+            return False
+        try:
+            from PyQt6.QtWidgets import QAbstractItemView, QToolTip, QWidget
+            if not isinstance(obj, QWidget) or type(obj.window()).__name__ not in OUR_WINDOWS:
+                return False
+            view = obj.parent() if isinstance(obj.parent(), QAbstractItemView) else None
+            if view is not None and obj is view.viewport():
+                idx = view.indexAt(ev.pos())
+                text = idx.data(Qt.ItemDataRole.ToolTipRole) if idx.isValid() else None
+            else:
+                text = obj.toolTip()
+            if not text or len(str(text)) <= 80 or str(text).lstrip().startswith('<'):
+                return False
+            QToolTip.showText(ev.globalPos(), wrap_tip(str(text)), obj)
+            return True
+        except Exception:
+            return False
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)

@@ -54,9 +54,9 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Asking instead of guessing](#asking-instead-of-guessing) | [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>__init__.py</sub> | Asks MO2 where its folders are, so any setup works. |
-| [Moving the files](#moving-the-files) | [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>__init__.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
-| [What went wrong first](#what-went-wrong-first) | [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>__init__.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
+| [Asking instead of guessing](#asking-instead-of-guessing) | [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 where its folders are, so any setup works. |
+| [Moving the files](#moving-the-files) | [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>\_\_init\_\_.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
+| [What went wrong first](#what-went-wrong-first) | [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>\_\_init\_\_.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
 
 <!-- /code -->
 
@@ -85,6 +85,156 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ---
 
-Code: [`__init__.py`](../../fomod_config_manager/__init__.py)
+<!-- code parts -->
+
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (3 parts)</summary>
+
+**`PatchWatch._migrate`**: The plugin had other names before. This moves the files from under those names, once. [Lines 191 to 247](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)
+
+```python
+def _migrate(self, data, hist, project, inst):
+    """One-time move from older names (FOMOD Manager, Patch Watch): data files, history, activity log."""
+    moved = []
+    keep = ('cache.json', 'ignore.txt', 'backups')
+    for old in engine.OLD_NAMES:
+        old_data = os.path.join(os.path.dirname(data), old)
+        if os.path.isdir(old_data) and os.path.normcase(old_data) != os.path.normcase(data):
+            os.makedirs(data, exist_ok=True)
+            for n in os.listdir(old_data):
+                if n in keep or (n.startswith(('results - ', 'ui - ')) and n.endswith('.json')):
+                    src, dst = os.path.join(old_data, n), os.path.join(data, n)
+                    if not os.path.exists(dst):
+                        shutil.move(src, dst)
+                        moved.append((src, dst))
+            try:
+                os.rmdir(old_data)          # only removes the old folder if nothing else is left in it
+            except OSError:
+                pass
+        for kind in ('History', 'Activity'):
+            new = hist if kind == 'History' else os.path.join(project, f'{engine.KEY} Activity - {inst}.md')
+            src = os.path.join(os.path.dirname(new), f'{old} {kind} - {inst}.md')
+            if os.path.exists(src) and not os.path.exists(new):
+                with open(src, encoding='utf-8') as f:
+                    txt = f.read()
+                txt = txt.replace(f'# {old} {kind}', f'# {engine.NAME} {kind}', 1)
+                with open(new, 'w', encoding='utf-8') as f:
+                    f.write(txt)
+                os.remove(src)
+                moved.append((src, new))
+    # a short-lived build kept everything in <instance>\Fomod and Config Manager\: bring it back
+    inst_dir = os.path.join(self._org.basePath(), engine.KEY) if self._org else ''
+    if inst_dir and os.path.isdir(inst_dir) and os.path.normcase(os.path.abspath(inst_dir)) != os.path.normcase(os.path.abspath(data)):
+        back = {f'results - {inst}.json': os.path.join(data, f'results - {inst}.json'),
+                f'ui - {inst}.json': os.path.join(data, f'ui - {inst}.json'),
+                f'History - {inst}.md': hist,
+                f'Activity - {inst}.md': os.path.join(project, f'{engine.KEY} Activity - {inst}.md'),
+                'cache.json': os.path.join(data, 'cache.json'),
+                'ignore.txt': os.path.join(data, 'ignore.txt'),
+                'backups': os.path.join(data, 'backups')}
+        for n, dst in back.items():
+            src = os.path.join(inst_dir, n)
+            if not os.path.exists(src):
+                continue
+            if not os.path.exists(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.move(src, dst)
+                moved.append((src, dst))
+            elif n in ('cache.json', 'ignore.txt') or (n.endswith('.md') and os.path.getmtime(src) <= os.path.getmtime(dst)):
+                os.remove(src)                # an extra copy of a file that's still in place
+            elif n.endswith('.md') or n.endswith('.json'):
+                os.replace(src, dst)          # the newer copy wins
+                moved.append((src, dst))
+        try:
+            os.rmdir(inst_dir)
+        except OSError:
+            pass
+    return moved
+```
+
+**`PatchWatch.mo2_paths`**: Asks MO2 where its folders are, so any setup works. [Lines 510 to 529](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)
+
+```python
+def mo2_paths(self):
+    """Folders MO2 itself reports: (label, path, what it's used for)."""
+    org = self._org
+    out = [('MO2 instance', org.basePath(), 'Where ModOrganizer.ini lives. Plugin settings are saved there.'),
+           ('Mods', org.modsPath(), 'Scanned for installed files and saved choices (meta.ini).'),
+           ('Downloads', org.downloadsPath(), 'FOMOD installers are read from here, never changed.'),
+           ('Overwrite', getattr(org, 'overwritePath', lambda: os.path.join(org.basePath(), 'overwrite'))(),
+            'Config files here are listed and editable.')]
+    try:
+        out.append(('Profile', org.profilePath(), 'Active mod list and plugin list.'))
+    except Exception:
+        pass
+    try:
+        g = org.managedGame()
+        out.append(('Game', g.gameDirectory().absolutePath(), 'The game folder MO2 runs.'))
+        out.append(('Game Data', g.dataDirectory().absolutePath(),
+                    'Base game and Creation Club plugins are read from here.'))
+    except Exception:
+        pass
+    return out
+```
+
+**`PatchWatch.set_paths`**: Moves the plugin's files to another folder. A file that's already there is never overwritten. [Lines 607 to 654](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)
+
+```python
+def set_paths(self, data_setting, hist_setting, move):
+    """Change where the plugin keeps its own files. '' = default. move=True carries the files over.
+    Returns a list of lines describing what happened."""
+    old_data, old_hist, inst = self._paths()
+    old_act = self._activity.path
+    self._org.setPluginSetting(self.name(), 'data_folder', data_setting or '')
+    self._org.setPluginSetting(self.name(), 'history_file', hist_setting or '')
+    data, hist, inst = self._paths()
+    act_path = os.path.join(os.path.dirname(hist), os.path.basename(old_act))
+    done = []
+    os.makedirs(data, exist_ok=True)
+    os.makedirs(os.path.dirname(hist), exist_ok=True)
+    if move:
+        pairs = []
+        if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
+            for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
+                      f'edited files - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
+        pairs += [(old_hist, hist), (old_act, act_path)]
+        for src, dst in pairs:
+            if os.path.normcase(os.path.abspath(src)) == os.path.normcase(os.path.abspath(dst)):
+                continue
+            if os.path.exists(src) and not os.path.exists(dst):
+                shutil.move(src, dst)
+                done.append(f'Moved {src} → {dst}')
+            elif os.path.exists(src):
+                done.append(f'Kept {dst} (already there); {src} left where it was')
+    cache = self._store.cache
+    self._data_dir = data
+    crashlog.set_dir(data)
+    self._store = engine.Store(data)
+    self._changes = patcher.Changes(data)
+    if not self._store.cache:
+        self._store.cache = cache            # nothing at the new place yet: keep what's in memory
+    self._scanner.store = self._store
+    self._results_path = os.path.join(data, f'results - {inst}.json')
+    self._ui_path = os.path.join(data, f'ui - {inst}.json')
+    self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
+    self.form_log = forms.Log(data, inst)
+    self._history.path = hist
+    self._activity.path = act_path
+    self._save_results()
+    self._write_ui()
+    engine.act('write', os.path.join(self._org.basePath(), 'ModOrganizer.ini'),
+               f'Paths saved: data folder {data}, history {hist}')
+    self._history.add('Changed where the plugin keeps its files',
+                      [f'Data folder: {old_data} → {data}', f'History file: {old_hist} → {hist}'] + done)
+    return done
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+
+</details>
+
+<!-- /code parts -->
 
 [← All features](README.md) · [Main page](../../README.md)
