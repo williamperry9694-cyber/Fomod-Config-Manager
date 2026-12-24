@@ -78,7 +78,7 @@ Neither the button on the top bar nor the click is an official feature. So:
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -88,6 +88,7 @@ Neither the button on the top bar nor the click is an official feature. So:
 | [Dec&nbsp;23,&nbsp;14:12](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b2e1862) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The blue pencil for mods with edited config files | The same idea, for your own changes |
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small | The plain orange F could have been anybody's |
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
+| [Dec&nbsp;23,&nbsp;21:59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f2392a) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
 
 <!-- /timeline -->
 
