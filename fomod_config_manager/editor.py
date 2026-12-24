@@ -8,10 +8,10 @@ import os
 import re
 import shutil
 
-from PyQt6.QtCore import QRect, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QTextCursor, QTextDocument
+from PyQt6.QtCore import QRect, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QTextCursor, QTextDocument, QTextFormat
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
-                             QSplitter, QStyle, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                             QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import engine
 
@@ -73,22 +73,78 @@ OLD_FOLDER = 'backups'   # its name before 2.2
 
 
 def move_old_folder(data_dir):
-    """Bring the history over from the folder's old name. Returns (old, new) if there was anything to move."""
+    """Bring the history over from the folder's old name. Returns (old, new) if there was anything to move.
+    File by file, because Windows won't rename a folder that's open in a window. What can't move now is tried again at
+    the next start."""
     old, new = os.path.join(data_dir, OLD_FOLDER), os.path.join(data_dir, FOLDER)
     if not os.path.isdir(old):
         return None
     if not os.path.exists(new):
-        os.rename(old, new)
-        return old, new
+        try:
+            os.rename(old, new)
+            return old, new
+        except OSError:
+            pass
     moved = False
-    for mod in os.listdir(old):                         # both there: only add what the new one doesn't have
+    for mod in os.listdir(old):
         for f in os.listdir(os.path.join(old, mod)) if os.path.isdir(os.path.join(old, mod)) else []:
-            to = os.path.join(new, mod, f)
-            if not os.path.exists(to):
-                os.makedirs(os.path.dirname(to), exist_ok=True)
-                os.rename(os.path.join(old, mod, f), to)
-                moved = True
+            src, dst = os.path.join(old, mod, f), os.path.join(new, mod, f)
+            if os.path.isdir(src):
+                moved |= _merge_history(src, dst)
+    for folder, _, _ in os.walk(old, topdown=False):
+        try:
+            os.rmdir(folder)                            # only goes if it's empty
+        except OSError:
+            pass
     return (old, new) if moved else None
+
+
+def _merge_history(src, dst):
+    """Move one file's saved versions into dst, which may already have newer ones. True if anything moved."""
+    def load(folder):
+        try:
+            with open(os.path.join(folder, 'index.json'), encoding='utf-8') as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return []
+    os.makedirs(dst, exist_ok=True)
+    idx, moved = load(dst), False
+    have = {e.get('file') for e in idx}
+    idx += [e for e in load(src) if e.get('file') not in have]
+    idx.sort(key=lambda e: e.get('time', ''))
+    for e in idx[1:]:                                   # only the oldest is the original
+        if e.get('note') == 'original (first backup)':
+            e['note'] = 'before your edit'
+    with open(os.path.join(dst, 'index.json'), 'w', encoding='utf-8') as f:
+        json.dump(idx, f, indent=1)
+    failed = False
+    for n in os.listdir(src):
+        p, to = os.path.join(src, n), os.path.join(dst, n)
+        if n == 'index.json':
+            continue
+        try:
+            if n.startswith('your copy - ') and os.path.exists(to):
+                if n.endswith('.info'):
+                    os.remove(p)                        # the newer copy counts; this one's details aren't needed
+                    continue
+                if any(v != n and os.path.isfile(os.path.join(dst, v))
+                       and filecmp.cmp(p, os.path.join(dst, v), shallow=False) for v in os.listdir(dst)):
+                    os.remove(p)                        # the very same version is in the history already
+                    continue
+                stamp = datetime.datetime.fromtimestamp(os.path.getmtime(p)).strftime('%Y-%m-%d %H-%M-%S')
+                to = os.path.join(dst, f'{stamp} (older copy){os.path.splitext(n)[1]}')
+            if os.path.exists(to):
+                continue
+            os.rename(p, to)
+            moved = True
+        except OSError:
+            failed = True
+    if not failed:
+        try:
+            os.remove(os.path.join(src, 'index.json'))
+        except OSError:
+            pass
+    return moved
 
 
 class Backups:
@@ -315,6 +371,65 @@ class CodeEdit(QPlainTextEdit):
             n += 1
 
 
+def line_changes(old, new):
+    """[(tag, i1, i2, j1, j2)] between two lists of lines, like difflib. The same lines at the start and end are skipped
+    first, so typing in a long file stays quick."""
+    a, n = 0, min(len(old), len(new))
+    while a < n and old[a] == new[a]:
+        a += 1
+    b = 0
+    while b < n - a and old[-1 - b] == new[-1 - b]:
+        b += 1
+    mid = difflib.SequenceMatcher(None, old[a:len(old) - b], new[a:len(new) - b], autojunk=len(old) > 3000)
+    out = [('equal', 0, a, 0, a)] if a else []
+    out += [(t, i1 + a, i2 + a, j1 + a, j2 + a) for t, i1, i2, j1, j2 in mid.get_opcodes()]
+    if b:
+        out.append(('equal', len(old) - b, len(old), len(new) - b, len(new)))
+    return out
+
+
+def mark_lines(ed, marks):
+    """Colour whole lines: {line number: colour}."""
+    out = []
+    for n, colour in marks.items():
+        block = ed.document().findBlockByNumber(n)
+        if block.isValid():
+            x = QTextEdit.ExtraSelection()
+            x.cursor = QTextCursor(block)
+            x.format.setBackground(QColor(colour))
+            x.format.setProperty(QTextFormat.Property.FullWidthSelection, True)
+            out.append(x)
+    ed.setExtraSelections(out)
+
+
+class OriginalView(CodeEdit):
+    """The original file, read-only. What you change in the editor is written behind the line it replaces."""
+
+    def __init__(self):
+        super().__init__()
+        self.setReadOnly(True)
+        self.notes = {}                                 # line number: (text, colour)
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        p = QPainter(self.viewport())
+        p.setFont(self.font())
+        fm, off = self.fontMetrics(), self.contentOffset()
+        block = self.firstVisibleBlock()
+        while block.isValid():
+            r = self.blockBoundingGeometry(block).translated(off)
+            if r.top() > ev.rect().bottom():
+                break
+            note = self.notes.get(block.blockNumber())
+            if note:
+                line = block.layout().lineAt(0)
+                x = r.left() + (line.x() + line.naturalTextWidth() if line.isValid() else 0) + 22
+                p.setPen(QColor(note[1]))
+                p.drawText(int(x), int(r.top()) + fm.ascent(), note[0])
+            block = block.next()
+        p.end()
+
+
 # --------------------------------------------------------------------------- editor window
 class EditorDialog(QDialog):
     def __init__(self, parent, path, mod, rel, data_dir, affects=(), history=None, read_only=False):
@@ -334,6 +449,11 @@ class EditorDialog(QDialog):
         info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         top = QHBoxLayout()
         top.addWidget(info, 1)
+        self.b_orig = QPushButton('Show original')
+        self.b_orig.setCheckable(True)
+        self.b_orig.setToolTip('Open the original file next to yours. Every change you make shows up in it as you type.')
+        self.b_orig.toggled.connect(self._toggle_original)
+        top.addWidget(self.b_orig)
         b = QPushButton('Open folder')
         b.setToolTip('Open this file\'s folder in Explorer')
         b.clicked.connect(lambda: os.startfile(os.path.dirname(path)) if hasattr(os, 'startfile') else None)
@@ -344,6 +464,9 @@ class EditorDialog(QDialog):
         left = QWidget()
         ll = QVBoxLayout(left)
         ll.setContentsMargins(0, 0, 0, 0)
+        self.ed_name = QLabel('<b>Yours</b> — what you\'re editing')
+        self.ed_name.hide()                             # only next to the original, so the lines are level
+        ll.addWidget(self.ed_name)
         self.ed = CodeEdit()
         ll.addWidget(self.ed, 1)
         fr = QHBoxLayout()
@@ -364,6 +487,25 @@ class EditorDialog(QDialog):
         ll.addLayout(fr)
         split.addWidget(left)
 
+        self.orig_box = QWidget()
+        ol = QVBoxLayout(self.orig_box)
+        ol.setContentsMargins(0, 0, 0, 0)
+        self.orig_name = QLabel()
+        ol.addWidget(self.orig_name)
+        self.orig = OriginalView()
+        ol.addWidget(self.orig, 1)
+        self.orig_note = QLabel()
+        ol.addWidget(self.orig_note)
+        self.orig_box.hide()
+        split.addWidget(self.orig_box)
+        self.split, self._blocks, self._syncing, self._grew = split, [], False, 0
+        self.ed.verticalScrollBar().valueChanged.connect(lambda _: self._sync(self.ed, self.orig, 3, 1))
+        self.orig.verticalScrollBar().valueChanged.connect(lambda _: self._sync(self.orig, self.ed, 1, 3))
+        self._live = QTimer(self)                       # a moment after the last key press
+        self._live.setSingleShot(True)
+        self._live.setInterval(120)
+        self._live.timeout.connect(self._show_changes)
+
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
@@ -382,7 +524,8 @@ class EditorDialog(QDialog):
         rl.addWidget(self.hist, 2)
         hb = QHBoxLayout()
         self.b_cmp = QPushButton('Compare with current')
-        self.b_cmp.setToolTip('Show what changed between the selected backup and the file as it is now')
+        self.b_cmp.setToolTip('Show what changed between the selected version and what\'s in the editor. It follows along '
+                              'as you type.')
         self.b_cmp.clicked.connect(lambda: self._show_version(self.hist.currentItem()))
         self.b_restore = QPushButton('Restore this version')
         self.b_restore.setToolTip('Put the selected backup back (the current file is backed up first)')
@@ -398,7 +541,7 @@ class EditorDialog(QDialog):
                                    os.startfile(self.bk.dir) if hasattr(os, 'startfile') else None))
         rl.addWidget(b)
         split.addWidget(right)
-        split.setSizes([700, 450])
+        split.setSizes([700, 0, 450])
         lay.addWidget(split, 1)
 
         bb = QHBoxLayout()
@@ -429,6 +572,7 @@ class EditorDialog(QDialog):
         from .engine import fill_missing_tips
         fill_missing_tips(self)
         self.ed.textChanged.connect(self._changed)
+        self.ed.textChanged.connect(lambda: self._live.start())
         self.ed.cursorPositionChanged.connect(self._cursor)
         self._load()
         if read_only:
@@ -436,6 +580,119 @@ class EditorDialog(QDialog):
             self.ed.setReadOnly(True)
             for b in (self.b_save, self.b_revert, self.b_restore):
                 b.setVisible(False)
+
+    # ---------------------------------------------------------------- the original, and changes as you type
+    def _original(self):
+        """(text, what it is). The oldest version kept; before the first save, the file as it was opened."""
+        idx = self.bk.index()
+        if idx:
+            try:
+                text = read_text(os.path.join(self.bk.dir, idx[0]['file']))[0]
+                first = idx[0].get('note', '').startswith(('original', 'Before opening'))
+                return text, (f'<b>Original</b> — saved before your first edit ({idx[0]["time"][:16]})' if first else
+                              f'<b>Oldest version kept</b> ({idx[0]["time"][:16]}). The original isn\'t in the history')
+            except OSError:
+                pass
+        return self.text, '<b>Original</b> — the file as you opened it'
+
+    def _toggle_original(self, on):
+        """The window grows by the pane's width (as far as the screen allows), and shrinks back."""
+        self.b_orig.setText('Hide original' if on else 'Show original')
+        sizes = self.split.sizes()
+        free = not self.isMaximized() and not self.isFullScreen()
+        screen = self.screen().availableGeometry()
+        if on:
+            want = max(420, min(sizes[0], 700))
+            self._grew = max(0, min(want, screen.width() - self.frameGeometry().width())) if free else 0
+            self.orig_box.show()
+            self.ed_name.show()
+            if self._grew:
+                self.resize(self.width() + self._grew, self.height())
+                over = self.frameGeometry().right() - screen.right()
+                if over > 0:                            # keep it on the screen
+                    self.move(max(screen.left(), self.x() - over), self.y())
+            room = sizes[0] + self._grew                # the history keeps its width
+            want = min(want, room // 2)                 # not enough screen: half each
+            self.split.setSizes([room - want, want, sizes[2]])
+            self._show_changes()
+            self._sync(self.ed, self.orig, 3, 1)
+        else:
+            self.orig_box.hide()
+            self.ed_name.hide()
+            mark_lines(self.ed, {})
+            if self._grew and free:
+                self.resize(self.width() - self._grew, self.height())
+            self._grew = 0
+
+    def _show_changes(self):
+        """What you changed, in the other panes, as you type."""
+        item = self.hist.currentItem()
+        if item is not None:
+            self._show_version(item)
+        elif self.hist.topLevelItemCount() or self.ed.document().isModified():
+            self._set_diff('<b>What you changed</b>, compared with the original:<br>'
+                           + diff_html(self._original()[0], self.ed.toPlainText(), 'original', 'editor'))
+        if self.orig_box.isHidden():
+            return
+        text, name = self._original()
+        self.orig_name.setText(name)
+        if self.orig.toPlainText() != text:
+            self.orig.setPlainText(text)
+        old, new = text.split('\n'), self.ed.toPlainText().split('\n')
+        self._blocks = line_changes(old, new)
+        here, there, notes = {}, {}, {}
+        dark = self.ed.palette().text().color().lightness() > 128
+        amber, red, green = QColor(212, 160, 23, 90), QColor(200, 50, 50, 95), QColor(60, 154, 74, 95)
+        t_amber, t_red, t_green = ('#ffd479', '#ff9a9a', '#9be59b') if dark else ('#7a5200', '#a01818', '#1d6b2c')
+        n_changed = n_added = n_removed = 0
+        for tag, i1, i2, j1, j2 in self._blocks:
+            if tag == 'equal':
+                continue
+            both = min(i2 - i1, j2 - j1)
+            for k in range(both):                       # line by line as far as both have one
+                there[i1 + k] = here[j1 + k] = amber
+                notes[i1 + k] = ('→  ' + (new[j1 + k].strip() or '(empty line)'), t_amber)
+            for i in range(i1 + both, i2):
+                there[i] = red
+                notes[i] = ('✕ removed', t_red)
+            added = [x.strip() for x in new[j1 + both:j2]]
+            for j in range(j1 + both, j2):
+                here[j] = green
+            if added:
+                at = max(0, i1 + both - 1)              # shown behind the line it comes after
+                note = '+  ' + next((x for x in added if x), '(empty line)') \
+                    + (f'  (+{len(added) - 1} more)' if len(added) > 1 else '')
+                before = notes.get(at)
+                notes[at] = (before[0] + '   ' + note, before[1]) if before else (note, t_green)
+            n_changed, n_added, n_removed = n_changed + both, n_added + len(added), n_removed + (i2 - i1 - both)
+        self.orig.notes = notes
+        mark_lines(self.orig, there)
+        mark_lines(self.ed, here)
+        self.orig.viewport().update()
+        got = [f'{n} line{"s" * (n != 1)} {w}' for n, w in ((n_changed, 'changed'), (n_added, 'added'),
+                                                              (n_removed, 'removed')) if n]
+        self.orig_note.setText(' · '.join(got) or 'No changes: yours is the same as the original')
+
+    def _set_diff(self, page):
+        """Refill the compare pane without losing your place in it."""
+        bar = self.diff.verticalScrollBar()
+        at = bar.value()
+        self.diff.setHtml(page)
+        bar.setValue(at)
+
+    def _sync(self, a, b, mine, other):
+        """Scroll b along with a, so the same part of the file is next to each other. mine/other: where each one's line
+        numbers are in a change block."""
+        if self._syncing or self.orig_box.isHidden():
+            return
+        n = to = a.verticalScrollBar().value()
+        for block in self._blocks:
+            if block[mine] <= n < block[mine + 1]:
+                to = block[other] + min(n - block[mine], max(0, block[other + 1] - block[other] - 1))
+                break
+        self._syncing = True
+        b.verticalScrollBar().setValue(to)
+        self._syncing = False
 
     # ---------------------------------------------------------------- file
     def _load(self):
@@ -447,6 +704,7 @@ class EditorDialog(QDialog):
         self.ed.document().setModified(False)
         self._fill_history()
         self._changed()
+        self._show_changes()
 
     def _changed(self):
         dirty = self.ed.document().isModified()
@@ -459,7 +717,7 @@ class EditorDialog(QDialog):
             msg = '<b style="color:#d4a017">● Unsaved changes</b>   ' + msg
         idx = self.bk.index()
         if idx:
-            msg += f'   ·   {len(idx)} backup{"s" * (len(idx) != 1)}'
+            msg += f'   ·   {len(idx)} saved version{"s" * (len(idx) != 1)}'
         self.state.setText(msg)
 
     def _cursor(self):
@@ -530,6 +788,7 @@ class EditorDialog(QDialog):
         self.ed.document().setModified(False)
         self._fill_history()
         self._changed()
+        self._show_changes()
         return True
 
     def _revert(self):
@@ -597,8 +856,8 @@ class EditorDialog(QDialog):
         except Exception as e:
             self.diff.setPlainText(str(e))
             return
-        self.diff.setHtml(f'<b>{html.escape(item.text(0))}</b> ({html.escape(item.text(1))}) → what\'s in the editor '
-                          f'now:<br>' + diff_html(old, self.ed.toPlainText(), 'backup', 'current'))
+        self._set_diff(f'<b>{html.escape(item.text(0))}</b> ({html.escape(item.text(1))}) → what\'s in the editor '
+                       f'now:<br>' + diff_html(old, self.ed.toPlainText(), 'then', 'now'))
 
     def _restore(self):
         item = self.hist.currentItem()
