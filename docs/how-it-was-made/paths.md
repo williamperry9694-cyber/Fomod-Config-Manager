@@ -28,7 +28,7 @@ The plugin's own things can be changed: where it keeps its files, the history fi
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>__init__.py</sub> | Asks MO2 where its folders are, so any setup works. |
+| [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 where its folders are, so any setup works. |
 
 </details>
 <!-- /code -->
@@ -42,7 +42,7 @@ If you pick another folder, the plugin offers to move what it has. If a file wit
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>__init__.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
+| [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>\_\_init\_\_.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
 
 </details>
 <!-- /code -->
@@ -64,7 +64,7 @@ The plugin has also had two other names. Files from under the old names are move
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>__init__.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
+| [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>\_\_init\_\_.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
 
 </details>
 <!-- /code -->
