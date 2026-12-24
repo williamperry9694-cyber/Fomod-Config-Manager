@@ -5,7 +5,7 @@
 | ← [Wrong tags and reports](wrong-tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Form converter (experimental)](../form-converter.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [What it remembers](#what-it-remembers) · [Crash log](#crash-log) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [What it remembers](#what-it-remembers) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -81,7 +81,7 @@ It was tested by really crashing a program in seven ways, and closing it normall
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -91,6 +91,7 @@ It was tested by really crashing a program in seven ways, and closing it normall
 | [Dec&nbsp;23,&nbsp;13:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/84b89f6) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | What it remembers, with clean-up | If it saves something, you should be able to clear it |
 | [Dec&nbsp;23,&nbsp;13:35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/68d0737) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Plain steps, and a box that says what you'd lose | Clearing something shouldn't be a gamble |
 | [Dec&nbsp;23,&nbsp;13:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/18145b9) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Tags fold up by mod and group | Long lists were hard to read |
+| Dec&nbsp;23,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
 
 <!-- /timeline -->
 

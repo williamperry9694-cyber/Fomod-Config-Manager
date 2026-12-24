@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 3 · 🔵 Better: 2 · 🟠 Fix: 2
+🟢 New: 4 · 🔵 Better: 2 · 🟠 Fix: 2
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -190,6 +190,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;23,&nbsp;21:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
 | Dec&nbsp;23,&nbsp;21:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Badges, filter and the F button](badges.md) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
 | Dec&nbsp;23,&nbsp;22:06 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
+| Dec&nbsp;23,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
 
 [↑ Navigator](#timeline)
 
