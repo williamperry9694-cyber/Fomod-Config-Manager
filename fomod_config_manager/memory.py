@@ -87,12 +87,11 @@ def trash(path):
 
 
 class _Copies:
-    """One edited file's folder in <data>/backups. Other MO2 instances' copies in the same folder are left alone."""
+    """One edited file's folder in <data>/Config Changes. Other MO2 instances' copies in the same folder are left alone."""
 
     def __init__(self, folder):
         self.folder = folder
-        self.bk = editor.Backups.__new__(editor.Backups)
-        self.bk.dir, self.bk.index_path = folder, os.path.join(folder, 'index.json')
+        self.bk = editor.Backups.at(folder)
         stem = f'your copy - {editor.safe(editor.INSTANCE[0])}.'
         names = os.listdir(folder)
         self.copy = [n for n in names if n.startswith(stem)]
@@ -122,7 +121,7 @@ def items(tool, ui_state, ui_save):
             json.dump(value, f, indent=1, ensure_ascii=False)
         engine.act('write', path, 'You cleared an entry')
 
-    base = os.path.join(data, 'backups')
+    base = os.path.join(data, editor.FOLDER)
     for m in sorted(os.listdir(base), key=str.lower) if os.path.isdir(base) else []:
         for f in sorted(os.listdir(os.path.join(base, m))) if os.path.isdir(os.path.join(base, m)) else []:
             p = os.path.join(base, m, f)

@@ -10,8 +10,8 @@ import shutil
 
 from PyQt6.QtCore import QRect, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QTextCursor, QTextDocument
-from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
-                             QSplitter, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+                             QSplitter, QStyle, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import engine
 
@@ -68,20 +68,63 @@ def safe(x):
 INSTANCE = ['']          # set by the plugin: each MO2 instance keeps its own "your copy"
 
 
+FOLDER = 'Config Changes'
+OLD_FOLDER = 'backups'   # its name before 2.2
+
+
+def move_old_folder(data_dir):
+    """Bring the history over from the folder's old name. Returns (old, new) if there was anything to move."""
+    old, new = os.path.join(data_dir, OLD_FOLDER), os.path.join(data_dir, FOLDER)
+    if not os.path.isdir(old):
+        return None
+    if not os.path.exists(new):
+        os.rename(old, new)
+        return old, new
+    moved = False
+    for mod in os.listdir(old):                         # both there: only add what the new one doesn't have
+        for f in os.listdir(os.path.join(old, mod)) if os.path.isdir(os.path.join(old, mod)) else []:
+            to = os.path.join(new, mod, f)
+            if not os.path.exists(to):
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                os.rename(os.path.join(old, mod, f), to)
+                moved = True
+    return (old, new) if moved else None
+
+
 class Backups:
-    """Versions of one file, kept in <data>/backups/<mod>/<path with __>/  with index.json."""
+    """Versions of one file, kept in <data>/Config Changes/<mod>/<path with __>/. The files in that folder are the
+    history; index.json only adds what each one is."""
 
     def __init__(self, data_dir, mod, rel):
-        self.dir = os.path.join(data_dir, 'backups', safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
+        self.dir = os.path.join(data_dir, FOLDER, safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
         self.index_path = os.path.join(self.dir, 'index.json')
         self.ext = os.path.splitext(rel)[1] or '.txt'
 
     def index(self):
+        """Every version in the folder, oldest first. Deleted by hand: gone from here too. Put back: listed again."""
         try:
             with open(self.index_path, encoding='utf-8') as f:
-                return json.load(f)
+                idx = json.load(f)
         except Exception:
+            idx = []
+        try:
+            files = set(os.listdir(self.dir))
+        except OSError:
             return []
+        known = {e.get('file') for e in idx}
+        idx = [e for e in idx if e.get('file') in files]
+        for n in files - known:
+            m = re.match(r'(\d{4}-\d\d-\d\d) (\d\d)-(\d\d)-(\d\d)', n)
+            if m and n.lower().endswith(self.ext.lower()):
+                idx.append({'time': f'{m[1]} {m[2]}:{m[3]}:{m[4]}', 'file': n, 'note': 'Found in the folder',
+                            'added': 0, 'removed': 0})
+        return sorted(idx, key=lambda e: e.get('time', ''))
+
+    def remove(self, name):
+        """Take one version out of the history. The file goes to the recycle bin."""
+        from .memory import trash
+        trash(os.path.join(self.dir, name))
+        self._save_index([e for e in self.index() if e['file'] != name])
 
     def _save_index(self, idx):
         os.makedirs(self.dir, exist_ok=True)
@@ -97,8 +140,8 @@ class Backups:
         while os.path.exists(dest):
             dest = os.path.join(self.dir, f'{stamp} ({n}){self.ext}')
             n += 1
+        idx = self.index()                              # before the copy, or the folder would list it twice
         shutil.copy2(src_path, dest)
-        idx = self.index()
         idx.append({'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
                     'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed,
                     'inst': INSTANCE[0]})
@@ -324,14 +367,18 @@ class EditorDialog(QDialog):
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
-        rl.addWidget(QLabel('<b>History</b> — every saved version (backups)'))
+        rl.addWidget(QLabel('<b>History</b> — every saved version'))
         self.hist = QTreeWidget()
-        self.hist.setHeaderLabels(['When', 'What', 'Changes after'])
+        self.hist.setHeaderLabels(['When', 'What', 'Changes after', ''])
         for i, tip in enumerate(['When this version was saved', 'Original backup, a save, or a restore',
-                                 'Lines added / removed compared with the version before']):
+                                 'Lines added / removed compared with the version before',
+                                 'Click a trash can to take that version out of the history']):
             self.hist.headerItem().setToolTip(i, tip)
         self.hist.setRootIsDecorated(False)
         self.hist.currentItemChanged.connect(lambda c, p: self._show_version(c))
+        self.hist.itemClicked.connect(lambda it, c: self._delete_version(it) if c == 3 else None)
+        QShortcut(QKeySequence.StandardKey.Delete, self.hist, context=Qt.ShortcutContext.WidgetShortcut,
+                  activated=lambda: self._delete_version(self.hist.currentItem()))
         rl.addWidget(self.hist, 2)
         hb = QHBoxLayout()
         self.b_cmp = QPushButton('Compare with current')
@@ -345,8 +392,8 @@ class EditorDialog(QDialog):
         rl.addLayout(hb)
         self.diff = QTextBrowser()
         rl.addWidget(self.diff, 3)
-        b = QPushButton('Open backups folder')
-        b.setToolTip('Open the folder where this file\'s backups are kept')
+        b = QPushButton('Open Config Changes folder')
+        b.setToolTip('Open this file\'s own folder inside "Config Changes". The files in it are the history above.')
         b.clicked.connect(lambda: (os.makedirs(self.bk.dir, exist_ok=True),
                                    os.startfile(self.bk.dir) if hasattr(os, 'startfile') else None))
         rl.addWidget(b)
@@ -494,20 +541,52 @@ class EditorDialog(QDialog):
     def _fill_history(self):
         self.hist.clear()
         idx = self.bk.index()
+        bin_ = self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
         for e in reversed(idx):
             it = QTreeWidgetItem([e.get('time', ''), e.get('note', ''),
                                   f'+{e.get("added", 0)} −{e.get("removed", 0)}'])
             it.setData(0, Qt.ItemDataRole.UserRole, os.path.join(self.bk.dir, e['file']))
             it.setToolTip(0, os.path.join(self.bk.dir, e['file']))
+            it.setToolTip(1, e.get('note', ''))
+            if not self.read_only:
+                it.setIcon(3, bin_)
+                it.setToolTip(3, 'Delete this version from the history (it goes to the recycle bin)')
             self.hist.addTopLevelItem(it)
-        for c in range(3):
+        h = self.hist.header()
+        h.setStretchLastSection(False)
+        h.setMinimumSectionSize(24)
+        for c in (0, 2):
             self.hist.resizeColumnToContents(c)
+        h.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        h.resizeSection(3, 30)
         has = bool(idx)
         self.b_cmp.setEnabled(has)
         self.b_restore.setEnabled(has)
-        if not has:
-            self.diff.setHtml('<i>No backups yet. The first time you save, the original file is backed up '
-                              'here automatically.</i>')
+        self.diff.setHtml('<i>Pick a version above to see what changed since.</i>' if has else
+                          '<i>No versions yet. The first time you save, the original file is kept here '
+                          'automatically.</i>')
+
+    def _delete_version(self, item):
+        if item is None or self.read_only:
+            return
+        p, row = item.data(0, Qt.ItemDataRole.UserRole), self.hist.indexOfTopLevelItem(item)
+        last = row == self.hist.topLevelItemCount() - 1
+        if last and QMessageBox.question(
+                self, 'Config editor', f'This is the oldest version ({item.text(0)}): usually the file as the mod shipped '
+                                       'it.\n\nDelete it from the history?') != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.bk.remove(os.path.basename(p))
+        except OSError as e:
+            QMessageBox.warning(self, 'Config editor', f'Couldn\'t delete it, so it\'s still there:\n{e}')
+            return
+        if self.history:
+            self.history.add(f'Deleted a config version: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])
+        self.diff.clear()
+        self._fill_history()
+        n = self.hist.topLevelItemCount()
+        if n:
+            self.hist.setCurrentItem(self.hist.topLevelItem(min(row, n - 1)))
 
     def _show_version(self, item):
         if item is None:

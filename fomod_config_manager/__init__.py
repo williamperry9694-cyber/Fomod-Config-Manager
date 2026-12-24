@@ -248,13 +248,18 @@ class PatchWatch(mobase.IPluginTool):
             moved = self._migrate(data, hist, project, inst)
         except Exception as e:
             moved = [('error', str(e))]
+        try:
+            got = cfg_editor.move_old_folder(data)
+            moved += [got] if got else []
+        except OSError as e:
+            moved.append(('error', f'Config history is still in "{cfg_editor.OLD_FOLDER}": {e}'))
         self._data_dir = data
         cfg_editor.INSTANCE[0] = inst
         crashlog.install(data, self._show_error)
         self._activity = engine.Activity(os.path.join(project, f'{engine.KEY} Activity - {inst}.md'), inst)
         engine.ACTIVITY = self._activity
         for src, dst in moved:
-            engine.act('move', dst, f'Renamed to {engine.NAME} (was {src})')
+            engine.act('move', dst, f'Moved here (was {src})')
         self._store = engine.Store(data)
         self._changes = patcher.Changes(data)
         engine.SEVENZIP = (self._setting('sevenzip_path') or '').strip()
@@ -456,7 +461,7 @@ class PatchWatch(mobase.IPluginTool):
             ('History', self._history.path, 'write', 'Readable log of installs, choices, patches, edits.'),
             ('Activity log', self._activity.path, 'write', 'Every file read/write/move/backup (this list below).'),
             ('Crash log', crashlog.path(), 'write', 'Errors in this plugin, newest first (the last 40).'),
-            ('Config editor backups', os.path.join(data, 'backups'), 'write',
+            ('Config Changes', os.path.join(data, cfg_editor.FOLDER), 'write',
              'A copy of each config file before every save or restore, and "your copy" of each file you edited.'),
             ('Patch backups', self._changes.root, 'write',
              'Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.'),
@@ -564,7 +569,7 @@ class PatchWatch(mobase.IPluginTool):
             return False
         engine.act('open', path, f'Opened in {os.path.basename(prog) if prog else "the default app"} (backed up first)')
         self._history.add('Opened a file in an external program',
-                          [f'{mod}: {rel} → {prog or "Windows default app"} (backup kept in Config backups)'])
+                          [f'{mod}: {rel} → {prog or "Windows default app"} (backup kept in Config Changes)'])
         return True
 
     def default_paths(self):
@@ -595,7 +600,7 @@ class PatchWatch(mobase.IPluginTool):
         if move:
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
-                for n in ('cache.json', 'ignore.txt', 'backups', 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json'):
+                for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -1112,7 +1117,7 @@ class PatchWatch(mobase.IPluginTool):
 
     def _edited_files(self, mod):
         """Files of the mod you changed in the config editor (they have editor backups)."""
-        base = os.path.join(self._data_dir, 'backups', cfg_editor.safe(mod))
+        base = os.path.join(self._data_dir, cfg_editor.FOLDER, cfg_editor.safe(mod))
         try:
             return {d.replace('__', '/').lower() for d in os.listdir(base)}
         except OSError:
@@ -1513,7 +1518,7 @@ class PatchWatch(mobase.IPluginTool):
     # ---- config files you edited, per mod
     def edited_files(self, mod=None):
         """{mod folder (lower): [(time, path in the mod or '')]}, newest first. Only from this MO2 instance."""
-        base, out = os.path.join(self._data_dir, 'backups'), {}
+        base, out = os.path.join(self._data_dir, cfg_editor.FOLDER), {}
         try:
             mods = [m for m in os.listdir(base) if mod is None or m.lower() == cfg_editor.safe(mod).lower()]
         except OSError:
@@ -4300,7 +4305,7 @@ class PatchWatchDialog(QDialog):
         d_data, d_hist, _ = p.default_paths()
         self._path_header(r, 'Plugin files (yours to choose)'); r += 1
         e = self._path_row(r, 'Data folder', p._setting('data_folder') or '',
-                           'Installer index, ignore list, saved results, window layout and config backups.',
+                           'Installer index, ignore list, saved results, window layout and Config Changes (the history of config files you edited).',
                            [('Open', 'Open the data folder in Explorer', lambda: self._open_path(self._path_value('data', True), folder=True)),
                             ('Change…', 'Pick another folder', lambda: self._pick_path('data')),
                             ('Default', 'Use the default folder again', lambda: self._path_edits['data'].setText(''))],
@@ -4768,7 +4773,7 @@ class PatchWatchDialog(QDialog):
     # ---- "Current projects": the files you edited
     def _cfg_edits(self):
         """Backup folders that exist, {(mod folder, file folder): path}: one look at the disk instead of one per file."""
-        base, out = os.path.join(self.p._data_dir, 'backups'), {}
+        base, out = os.path.join(self.p._data_dir, cfg_editor.FOLDER), {}
         try:
             for m in os.listdir(base):
                 try:

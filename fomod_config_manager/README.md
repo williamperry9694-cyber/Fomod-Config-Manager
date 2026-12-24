@@ -453,10 +453,12 @@ Double-click a file (Config files tab, or a file row in Mod checks).
 - Line numbers, **Find** (Ctrl+F), **Save** (Ctrl+S), **Revert**.
 - `.json` / `.toml` are checked as you type. Saving a broken file asks first.
 - **Before every save the current file is backed up** to
-  `<data>\backups\<mod>\<file>\`. The first backup is the original.
+  `<data>\Config Changes\<mod>\<file>\`. The first one is the original. **Open Config Changes folder** opens it.
 - **History:** every version with time and lines changed. Select one to see the
   differences (red/green). **Restore this version** backs up the current file first,
   so nothing is ever lost.
+- **Delete a version:** click its trash can (or press Delete). The file goes to the recycle bin. The history is simply
+  what's in the folder: delete a version there and it's gone here, put it back and it's listed again.
 - If something else changed the file while it was open, you're asked before saving.
 - Saves and restores go into the history and the activity log.
 
@@ -481,7 +483,7 @@ Every folder the plugin uses, in one place.
 - **From MO2 (read only):** MO2 instance, Mods, Downloads, Overwrite, Profile, Game, Game Data,
   exactly as MO2 reports them. **Open** opens each one.
 - **Plugin files:** the **Data folder** (installer index, ignore list, results, window layout,
-  config backups) and the **History file** (the activity log sits next to it). Type a path or
+  Config Changes) and the **History file** (the activity log sits next to it). Type a path or
   use **Change…**; **Default** goes back to the automatic location. On **Apply** you're asked
   whether to move your existing files to the new place.
 - **Tools:** the **7-Zip** program used for `.7z` / `.rar` downloads (**Auto** finds it),
@@ -578,7 +580,7 @@ Fomod & Config Manager.
 | `<data>\cache.json` | Installer index (rebuilt automatically; safe to delete) |
 | `<data>\ignore.txt` | Your ignore list |
 | `<data>\results - <instance>.json` | Last results (window opens instantly at start) |
-| `<data>\backups\` | Config editor backups (one folder per file, with `index.json`) |
+| `<data>\Config Changes\` | History of config files you edited (one folder per file, with `index.json`) |
 | `Fomod and Config Manager Activity - <instance>.md` | Every read / write / move / backup Fomod & Config Manager did |
 | `Fomod and Config Manager History - <instance>.md` | Readable history |
 
