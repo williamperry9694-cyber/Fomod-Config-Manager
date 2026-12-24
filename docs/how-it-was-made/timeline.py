@@ -141,6 +141,8 @@ BUILDS = [
  ('../form-converter', '23 19:10', 'New', 'The Forms tab: finds plugins from the 2011 game and converts the ones it safely can', 'Mod Organizer warns about them, but doesn\'t say what to do', '57ba6b0'),
  ('../form-converter', '23 19:24', 'Better', 'Converted ammo weighs 0.1 instead of nothing', 'That\'s what nearly all of Bethesda\'s ammo weighs in Special Edition', 'f6e1598'),
  ('../form-converter', '23 19:33', 'New', '"Report it…" for plugins it won\'t convert, with the fields it didn\'t recognize', 'So it can be taught new layouts, after each one is checked', 'a7495fa'),
+ ('badges', '23 21:54', 'New', 'A new icon: the F is a green rose vine in a red and black frame. A detailed one for large sizes, a simple one for small', 'The plain orange F could have been anybody\'s', '72f6edf'),
+ ('badges', '23 21:54', 'Fix', 'Badges can be clicked on coloured rows', 'Mod Organizer colours rows when mods conflict, and the icon could get lost in it', '72f6edf'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

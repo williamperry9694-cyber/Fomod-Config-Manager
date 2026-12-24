@@ -23,7 +23,7 @@ code,pre{font:13px/1.6 "DejaVu Sans Mono",monospace;margin:0}pre{white-space:pre
 V=T.VERSIONS; cards=''
 mins=lambda t:(int(t[:2])-22)*1440+int(t[3:5])*60+int(t[6:])
 when={'0':'before','1.0':'Dec 22 · 13:40','1.1':'14:25','2.0':'14:45 – 16:54','2.1':'17:46 – Dec 23 · 08:53','2.2':'10:16 – 18:13','next':'19:10 →'}
-key={'0':['one long list'],'1.0':['watches your mod list'],'1.1':['Preferences','Mod checks'],'2.0':['its own installer','config files + editor','on GitHub and Nexus'],'2.1':['add patches with undo','a tag on every option','Make a FOMOD'],'2.2':['F badge and filter','names the missing mod','finds your edits'],'next':['Forms tab']}
+key={'0':['one long list'],'1.0':['watches your mod list'],'1.1':['Preferences','Mod checks'],'2.0':['its own installer','config files + editor','on GitHub and Nexus'],'2.1':['add patches with undo','a tag on every option','Make a FOMOD'],'2.2':['F badge and filter','names the missing mod','finds your edits'],'next':['Forms tab','a new icon']}
 name={'0':'Script','1.0':'1.0','1.1':'1.1','2.0':'2.0','2.1':'2.1','2.2':'2.2','next':'Next'}
 W=[104,120,118,150,172,160,104]; x=0; tot=max(1,0)
 for k,v in enumerate(V):

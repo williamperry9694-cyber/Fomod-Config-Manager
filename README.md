@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" width="140" align="right" alt="The plugin's icon: an F made of a green rose vine">
+
 # Fomod & Config Manager
 
 **A FOMOD installer for Mod Organizer 2 that remembers your choices, tells you when a patch you need is waiting in a mod you already installed, and puts every mod's config files in one place with a safe, backed-up editor.**

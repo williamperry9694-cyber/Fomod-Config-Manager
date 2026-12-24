@@ -44,7 +44,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
-| [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 23, 14:12 | [4 changes](badges.md#timeline) |
+| [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 23, 21:54 | [6 changes](badges.md#timeline) |
 | [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 23, 14:22 | [7 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 22, 22:01 | [4 changes](speed.md#timeline) |
 
