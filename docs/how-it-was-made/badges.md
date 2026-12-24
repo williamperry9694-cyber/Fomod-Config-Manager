@@ -60,8 +60,8 @@ The first icon was a plain white F on an orange tile, made to be readable at 16 
 
 Every step was tried at its real size before it counted, because most ideas look good when they're large. Thin vines disappear at 16 pixels, and so does a rose with twenty petals. That's why there are two:
 
-- **The detailed one** is for the window, Nexus and GitHub.
-- **The simple one** is for the mod list and the top bar: thicker lines, fewer curls, and a plain frame.
+- **The detailed one** is for the top bar, Nexus and GitHub. The button's picture is drawn slightly larger than Mod Organizer asks for, because a square icon looks small in its wide buttons.
+- **The simple one** is for the mod list and other tiny places: thicker lines, fewer curls, and a plain frame.
 
 The letter is based on Great Vibes, a typeface with an open licence. The vines, leaves and rose were drawn for this icon.
 

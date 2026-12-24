@@ -5,15 +5,15 @@ they aren't there. No files of MO2's are changed."""
 import os
 from collections import Counter
 
-from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
 
 from . import engine
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge, and the top bar button
-APP_ICON = os.path.join(HERE, 'app_icon.png')           # the same F with the vines drawn out, for larger sizes
+ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge in the mod list
+APP_ICON = os.path.join(HERE, 'app_icon.png')           # the same F with the vines drawn out, for the top bar and windows
 F_LEFT, F_WIDTH = .19, .66                              # where the green F is in the badge, as a part of its width
 
 BUTTON = 'fomod_config_manager_button'      # not "custom__...": MO2 rebuilds the buttons with that name
@@ -21,11 +21,14 @@ _state = {'window': None, 'badge': None}
 
 
 def icon():
-    """The plugin's own icon: simple when it's small, detailed when it's large."""
+    """The plugin's own icon: detailed in the top bar, simple where it's tiny (menus, window titles)."""
     i = QIcon()
-    for z in (16, 20, 24, 32, 40, 48, 64):           # MO2's top bar asks for up to 48, more on scaled screens
+    big = QPixmap(APP_ICON)
+    for z in (16, 20, 24):
         i.addPixmap(QPixmap(ICON).scaled(z, z, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-    i.addFile(APP_ICON)
+    for z in range(28, 129, 4):                         # the top bar's button can be any size: have one that fits
+        i.addPixmap(big.scaled(z, z, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+    i.addPixmap(big)
     return i
 
 
@@ -56,7 +59,21 @@ def show_button(tool, on):
         bar.insertAction(seps[-1], a)
     else:
         bar.addAction(a)
+    _enlarge(bar)
+    if not bar.property('fomod_config_manager'):        # MO2 can change the size of its buttons while it runs
+        bar.setProperty('fomod_config_manager', True)
+        bar.iconSizeChanged.connect(lambda _size, bar=bar: _enlarge(bar))
     return True
+
+
+def _enlarge(bar):
+    """The button's icon is square, so in MO2's wide buttons it looks smaller than the rest: give it a little extra."""
+    for a in bar.actions():
+        b = bar.widgetForAction(a) if a.objectName() == BUTTON else None
+        if b is not None and hasattr(b, 'setIconSize'):
+            z = bar.iconSize()
+            side = round(min(z.width(), z.height()) * 1.12)
+            b.setIconSize(QSize(max(side, z.width()), side))
 
 
 def _badge_span(image, blue=False):
