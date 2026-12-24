@@ -1328,6 +1328,7 @@ class Scanner:
         self.store = store
         self.extractors = find_extractors() if extractors is None else extractors
         self._walk = {}
+        self._ctx = None                # the mod list of the last scan; none before the first one
         self.records = {}
         self._dirty = False
         self.walk_gen = 0

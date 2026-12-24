@@ -2062,7 +2062,8 @@ def size_columns(t, fit=False):
         return
     saved = UI_STATE['columns'].get(t._pw_name)
     if saved and len(saved) == n and not fit and all(isinstance(x, float) and x <= 1 for x in saved):
-        widths = [x * total for x in saved]
+        fit_ = getattr(t, '_pw_fit', ())
+        widths = [max(x * total, t._pw_min.get(i, 0)) if i in fit_ else x * total for i, x in enumerate(saved)]
     else:
         t._pw_sizing = True
         try:
@@ -2768,7 +2769,8 @@ class PatchWatchDialog(QDialog):
         csplit.addWidget(self.cmods)
         self.configs = make_tree(['File', 'Location', 'Type', 'Conflict', 'Affects', 'In mod', 'Last edited',
                                   'Your copy'], chip_cols=(7,),
-                                 stretch=(1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110, 7: 90})
+                                 stretch=(1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110, 7: 118})
+        self.configs._pw_fit = (7,)                         # "Edited outside" has to fit, whatever was saved before
         self.configs.setRootIsDecorated(False)
         self.configs.itemDoubleClicked.connect(self._cfg_double)
         self.configs.itemClicked.connect(self._cfg_clicked)
@@ -3558,7 +3560,7 @@ class PatchWatchDialog(QDialog):
 
     def _fill_prefs(self, check=False):
         sc = self.p._scanner
-        if (check or not self._overrides_done) and not self.p.scanning() and not getattr(self, '_ov_running', False):
+        if (check or not self._overrides_done) and self.p._scanner._ctx is not None and not self.p.scanning() and not getattr(self, '_ov_running', False):
             self._ov_running = True
             self.tabs.setTabText(self.TAB_PREFS, 'Preferences (⏳ checking overrides…)')
 

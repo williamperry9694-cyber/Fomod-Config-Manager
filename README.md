@@ -199,12 +199,19 @@ The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
 
 ![Config files](docs/images/config-files.png)
 
+**Current projects** gathers every file you've edited, from all your mods.
+- Files you changed in another program are found by the scan and marked **Edited outside**.
+- If an update replaces your version, **Put my copy back** restores it.
+
+![Current projects](docs/images/current-projects.png)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Built-in config editor
 - Line numbers, find, and JSON/TOML checking.
 - The original is **backed up before your first save**, and every saved version is kept.
 - You can compare or restore any saved version.
+- **Show original** puts the original next to yours, and each change shows up in it as you type.
 
 ![Config editor](docs/images/config-editor.png)
 
@@ -224,7 +231,10 @@ Runs after each install and catches common *crashes on launch* and *mod does not
 ### Storage: nothing hidden
 Every file and folder the plugin reads or writes, with when and why, plus a full activity log. There's also a plain-text **history** of every install, reinstall and choice change.
 
+**What it remembers** lists everything the plugin has saved, says what you'd lose, and lets you clear any of it.
+
 ![Storage](docs/images/storage.png)
+![What it remembers](docs/images/storage-remembers.png)
 ![History](docs/images/history.png)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
