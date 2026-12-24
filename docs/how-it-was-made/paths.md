@@ -24,7 +24,18 @@ The first idea was one folder per instance, inside that instance. It sounded tid
 
 ![First a folder for each instance, now one shared folder](../images/making/paths-shared.png)
 
+*Mock-up. Three instances are only an example.*
+
 The plugin has also had two other names. Files from under the old names are moved over once, so nobody lost their history.
+
+## What isn't certain
+
+- Mod Organizer's own folders are as sure as its answer. 7-Zip and BodySlide are looked for in the usual places, so an unusual one may not be found.
+- Several instances sharing one folder is the default. It was built for one setup with five instances.
+
+**What it's meant to do:** Work with any folder layout, without you having to set anything up.
+
+**What to expect:** Most people never need this tab. If a tool isn't found, point to it here once.
 
 ---
 

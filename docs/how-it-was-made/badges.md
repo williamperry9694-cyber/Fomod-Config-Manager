@@ -26,6 +26,8 @@ That led to its own bug: some themes make the selected row orange too. So the ce
 
 ![On an orange selected row everything matches. Drawn unselected, only the F does](../images/making/badge-colour.png)
 
+*Mock-up. The F is the real icon, and the green marks come from the real colour check. The two grey icons and the row colour are stand-ins.*
+
 ## Being a good guest
 
 Neither the button on the top bar nor the click is an official feature. So:
@@ -34,6 +36,16 @@ Neither the button on the top bar nor the click is an official feature. So:
 - if clicking ever causes an error, it's switched off until the next start
 - none of Mod Organizer's files are changed
 - each can be turned off in the Settings tab
+
+## What isn't certain
+
+- Clicking a badge relies on how Mod Organizer looks today. It was tried on version 2.5.2, and a later version could break it.
+- It looks for a colour, so a theme with similar orange or blue icons could confuse it.
+- If two mods have the very same files at the top, it may not know which is which, and shows no badge.
+
+**What it's meant to do:** Show at a glance which mods are FOMODs or have your edits, and get you there in one click.
+
+**What to expect:** The badges and filters should work on Mod Organizer 2.5 and up. If a click does nothing, everything can still be reached through the window.
 
 ---
 

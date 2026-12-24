@@ -34,6 +34,8 @@ The third one has a catch: two options can install files with the same names. Th
 
 ![Saved choices, then FOMOD Plus, then your files](../images/making/installer-memory.png)
 
+*Mock-up. The mod and its options are made up, and the files are shortened. The order of the three steps is real.*
+
 ## Giving every option a tag
 
 Roughly, these are the questions it asks:
@@ -56,6 +58,8 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 
 ![A made-up page: at first almost everything said Needs patch, now only the real patch does](../images/making/installer-tags.png)
 
+*Mock-up. A made-up installer that puts several real mistakes on one page. An early version didn't show exactly this.*
+
 - **It called too much a patch.** Outfits, standalone versions and a mod's own extras all showed as "Needs patch". The rules were tightened, and checked against 62 real installers.
 - **"Install Everything" confused it.** That option installs every patch without ticking any, so all of them showed as missing. Now it also looks at which files are there, and at which pages your pick hides. darkphoenixff4 reported it.
 - **Flipping pages was slow.** Every tag had its own style, and hovering read files from the disk. Now a window has one shared style, and the file lists are read once in the background.
@@ -68,6 +72,16 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 ## If it fails
 
 If an installer can't be read, you get the error and can use Mod Organizer's own installer instead.
+
+## What isn't certain
+
+- The tags are the plugin's best reading. FOMODs don't say "this is a patch", so some tags will be wrong.
+- Choices worked out from your files can be wrong if two options look alike. Saved choices don't have this problem.
+- It was tried on the installers of one real mod list. An unusual installer can still behave differently.
+
+**What it's meant to do:** Remember what you picked, and point at the options that matter for your mods.
+
+**What to expect:** Last time's choices are filled in, and most tags are right. When a tag or a choice looks odd, trust the author's description, and right-click the tag to fix it.
 
 ---
 

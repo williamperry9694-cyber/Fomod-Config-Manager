@@ -2,7 +2,7 @@
 
 One page per feature: where the idea came from, how it works, what went wrong first, and what it can't do. They're written for people who use the plugin, so you don't need to know any code.
 
-The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer. **Mock-ups** are drawn to show a step you can't see, or how something looked before it was fixed. They're marked "Mock-up", and the mods in them are made up.
+The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer. **Mock-ups** are drawn to show a step you can't see, or how something looked before it was fixed. They're marked "Mock-up", and the text under each one says what in it is made up.
 
 ![A mock-up of the installer, before and after the tags were improved](../images/making/installer-tags.png)
 
@@ -37,6 +37,19 @@ A few rules shaped every feature:
 - **Nothing is sent anywhere** unless you send it.
 
 Thanks to everyone who suggested something or reported a bug. They're named on the pages of what they helped with, and in the credits on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
+
+## How sure is all this?
+
+Each page ends with **What isn't certain**, followed by what the feature is meant to do and what you can expect from it. In general:
+
+- **It was built and tested on one PC,** with Mod Organizer 2.5.2, Skyrim 1.6.1170 and one large mod list. Reports from people on Nexus fixed problems on other setups, but not every setup has been tried.
+- **Much of it is worked out, not read.** FOMODs and mods leave many things unsaid, so the plugin uses rules, and rules have exceptions.
+- **These pages describe version 2.2.** Details can change in later versions.
+- **The pages were written afterwards,** from the code and its history. If a page and the plugin disagree, the plugin is right and the page needs fixing.
+
+**The intent:** you miss fewer patches, lose no edits, and can always go back.
+
+**What to expect:** a helper that is right most of the time, says so when it can't tell, and leaves the decision to you.
 
 Something unclear, or wrong? [Open an issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
 

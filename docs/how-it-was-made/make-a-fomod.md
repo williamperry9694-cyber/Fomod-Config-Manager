@@ -16,6 +16,8 @@ IAmJustANeromalHuman asked for a way to make your own FOMODs. Normally that mean
 
 ![The editor, the script it writes, and the zip](../images/making/fomod-to-zip.png)
 
+*Mock-up. A made-up mod, with the script shortened.*
+
 ## What the zip looks like
 
 ```
@@ -43,6 +45,16 @@ Your installed mod is never changed, because the zip is made from copies. If the
 ## Why it's experimental
 
 It writes simple installers well. It doesn't write everything the format can do, like pages that only show after a certain choice.
+
+## What isn't certain
+
+- It has been tried with a small number of made-up and real mods, not with every kind.
+- The zip follows the standard format, but it wasn't tested in every version of every mod manager.
+- It can't judge whether you may share someone's files.
+
+**What it's meant to do:** Let anyone build a normal installer without writing XML.
+
+**What to expect:** Simple installers with pages, options and plugin conditions should work. Install your own zip once to check it before you share it.
 
 ---
 

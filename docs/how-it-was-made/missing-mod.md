@@ -14,6 +14,8 @@ So the plugin only reads what's there. Nothing is downloaded, and LOOT doesn't h
 
 ![From Cloaks.esp, through the masterlist, to the name of the mod](../images/making/missing-lookup.png)
 
+*Mock-up. The masterlist entry is shortened to the parts that are read.*
+
 ## The search, in order
 
 ```mermaid
@@ -49,6 +51,16 @@ The [step-by-step picture guide](../images/find-missing-mod.png) shows the whole
 ## Limits
 
 It knows what LOOT and your own downloads know. For a rare mod you get a web search with the exact file name.
+
+## What isn't certain
+
+- LOOT's list is kept by people, so an entry can be missing or out of date.
+- A name taken from another installer is a guess. It says "Probably" when it isn't sure.
+- Two mods can use the same file name. Then it may name the wrong one.
+
+**What it's meant to do:** Turn a file name into something you can search for or download.
+
+**What to expect:** Well-known mods get a name and a link. Rare ones get a web search. Check that the page is the mod you need before you download it.
 
 ---
 
