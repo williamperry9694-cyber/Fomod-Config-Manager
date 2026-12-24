@@ -5,10 +5,10 @@
 
 [size=5][b]On this page[/b][/size]
 [list]
-[*][b]Start:[/b] Why? • What's new in 2.2 • What's new in 2.1
+[*][b]Start:[/b] Why? • What's new in 2.2 • What's next? • What's new in 2.1
 [*][b]Installing mods:[/b] The installer • Missing a mod? (picture guide) • FOMODs tab (picture guide: make your own FOMOD) • All patch options
 [*][b]Settings and files:[/b] Preferences • Config files • Built-in config editor
-[*][b]Checks and changes:[/b] Mod checks • Forms (experimental) • Storage • Patch-only changes, with undo
+[*][b]Checks and changes:[/b] Mod checks • Storage • Patch-only changes, with undo
 [*][b]More features:[/b] Make a FOMOD • Paths • Speed • FOMOD badge and filter • Report a wrong tag
 [*][b]Help:[/b] Where updates come out • Requirements • Installation • Uninstalling • Support • FAQ • Credits & permissions
 [/list]
@@ -32,13 +32,27 @@ Fomod & Config Manager has its own installer, written from scratch from the publ
 [*][b]Better bug reports[/b]: "Report an issue" is in every main window now, fills in the kind of problem for you, and adds the entry from the plugin's own [b]crash log[/b] if something just went wrong.
 [*][b]Finds your edits[/b]: config files you changed in another program show up in Current projects too, with the original from the mod's download next to them.
 [*][b]Your copy is always kept[/b]: the plugin stores its own copy of every config file you edit, so you can put your version back after a mod update.
-[*][b]Forms tab[/b] [color=#e67e22](experimental)[/color]: finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely can. You see everything it will change first, and the original is kept.
 [*][b]Clean up what it remembers[/b]: the Storage tab lists everything the plugin has saved, and you can clear any of it.
 [*][b]One click to get in[/b]: an orange F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
 [*][b]File Edited badge[/b]: mods with config files you edited get a blue pencil in MO2's Content column. Click it to open the file you edited last. There's a filter for it too.
 [*]Mods with nothing waiting now say [b]Patched[/b] instead of Up to date.
 [*]Swap and Merge no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
 [/list]
+
+[size=5][b]What's next?[/b][/size]
+This is being built for the next version. It isn't in the current download yet, and details can still change.
+
+[b]Forms tab[/b] [color=#e67e22](experimental)[/color]: finds plugins made for the original 2011 Skyrim (form 43) and converts the ones it safely can.
+[list]
+[*][b]Most should convert.[/b] Plugins from the original game are normally form 43, and a few are older.
+[*][b]Weapons and ammo get repaired[/b] along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
+[*][b]Some will be refused.[/b] Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says [b]Won't convert[/b], tells you why, and leaves the file alone.
+[*][b]You can teach it.[/b] [b]Report it…[/b] opens a GitHub issue, filled in with what it didn't recognize. Once that layout is checked, a later version can convert plugins like it.
+[*][b]Nothing happens behind your back.[/b] You read exactly what will change first. The original is kept, the result is checked entry by entry, and [b]Put original back[/b] undoes it.
+[/list]
+It converts the plugin only. Old meshes, animations, .bsa archives and SKSE plugins (.dll) can still need work or a new version, so a Special Edition version of a mod is always better.
+
+Curious how it works? [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/main/docs/form-converter.md]Read what it changes, byte by byte, and how it was tested[/url].
 
 [size=5][b]What's new in 2.1[/b][/size]
 [b]Installer[/b]
@@ -147,27 +161,6 @@ Line numbers, find, JSON/TOML checking. The original is backed up before your fi
 [center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/mod-checks.png[/img][/center]
 Runs after each install and catches common "crashes on launch" and "mod does nothing" causes: missing masters, SKSE DLLs built for another game version, KID files in the wrong folder, installers that couldn't be read.
 
-[size=4][b]Forms: old Skyrim plugins [color=#e67e22](experimental)[/color][/b] [color=#3c9a4a][size=2]NEW IN 2.2[/size][/color][/size]
-Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely can.
-[list]
-[*][b]Read first:[/b] select a plugin to see exactly what would change and what stays the same. Convert only works once you tick that you've read it.
-[*][b]Repairs weapons:[/b] the game misreads the critical hit data of old weapons. It's moved to the new layout, with the same values.
-[*][b]Backed up and checked:[/b] the original is kept, the result is compared with it entry by entry, and [b]Put original back[/b] undoes it. Converted plugins stay in the list with a full report.
-[*][b]Doesn't guess:[/b] if something in the file isn't laid out the way it knows, it says what and leaves the file alone.
-[/list]
-[b]Can it convert mods made for the original Skyrim (Legendary Edition)?[/b] Their plugin, usually yes:
-[list]
-[*][b]Most should convert.[/b] Plugins from the original game are normally form 43, and a few are older.
-[*][b]Weapons and ammo get repaired[/b] along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
-[*][b]Some will be refused.[/b] Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says [b]Won't convert[/b], tells you why, and leaves the file alone.
-[*][b]You can teach it.[/b] [b]Report it…[/b] opens a GitHub issue, filled in with what it didn't recognize. Once that layout is checked, a later version can convert plugins like it.
-[/list]
-[b]The rest of the mod isn't converted.[/b] Old meshes, animations, .bsa archives and SKSE plugins (.dll) can still need work or a new version. A Special Edition version of a mod is always better.
-
-[b]See it step by step[/b] (click to open):
-[spoiler][center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/forms-steps.png[/img][/center][/spoiler]
-Want the details? [url=https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/main/docs/form-converter.md]How the form converter works[/url] shows what changes byte by byte, and how it was tested.
-
 [size=4][b]Storage: nothing hidden[/b][/size]
 [center][img]https://raw.githubusercontent.com/williamperry9694-cyber/Fomod-Config-Manager/main/docs/images/storage.png[/img][/center]
 Every file and folder Fomod & Config Manager reads or writes, when, and why, with a full activity log. Plus a plain-text history of every install, reinstall and choice change.
@@ -246,7 +239,7 @@ Right-click the option (or its tag) and pick what it should be. It is fixed for 
 Use the [b]Report an issue…[/b] button (main window or installer). It opens a GitHub issue with your version and what you were looking at filled in. Please report bugs on GitHub rather than in Nexus comments, so nothing gets lost.
 
 [b]Does it change my files?[/b]
-Only when you ask: installing, the config editor and the Forms tab (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.
+Only when you ask: installing, the config editor (always backed up first) and the KID-file "Fix" button. Everything it touches is listed in the Storage tab.
 
 [b]Known limits[/b]
 [list]
