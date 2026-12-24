@@ -1,5 +1,23 @@
 # How it was made: Built-in config editor
 
+<!-- navigator -->
+
+| ← [Config files and Current projects](config-files.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Paths: every folder in one place](paths.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [Every version is an ordinary file](#every-version-is-an-ordinary-file) · [Saving safely](#saving-safely) · [Show original](#show-original) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · **Built-in config editor** (you are here) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** a small editor that never saves without keeping what was there before.
 
 ## The idea
@@ -42,6 +60,21 @@ The original is on the left, yours is in the middle, and the history is on the r
 *Mock-up. Drawn from the two real versions of the window, with a made-up file.*
 
 Yours was on the left at first. Having it in the middle makes the order natural: before, now, history.
+
+<!-- timeline -->
+
+## Timeline
+
+4 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;15:20 | 🟢&nbsp;New | [2.0](TIMELINE.md#20-its-own-installer) | An editor that backs up before every save, with history and compare | Editing is easy, getting back isn't |
+| [Dec&nbsp;23,&nbsp;17:00](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/4add82f) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The history is an ordinary folder, "Config Changes". A trash can deletes one version | So the folder and the list can't disagree |
+| [Dec&nbsp;23,&nbsp;17:14](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f9426af) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Show original, with your changes shown in it as you type | So you see what you replaced without looking it up |
+| [Dec&nbsp;23,&nbsp;17:28](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f525ff0) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Yours moves to the middle: original, yours, history | It follows the order in which things happened |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

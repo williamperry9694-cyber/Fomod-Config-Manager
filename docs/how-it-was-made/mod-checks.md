@@ -1,5 +1,23 @@
 # How it was made: Mod checks
 
+<!-- navigator -->
+
+| ← [Paths: every folder in one place](paths.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [The four checks](#the-four-checks) · [Details](#details) · [Limits](#limits) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** **Mod checks** (you are here) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** four checks right after each install, for mistakes that otherwise show up as a crash, or as a mod that does nothing.
 
 ## The idea
@@ -41,6 +59,19 @@ Each check had to be something the files can **prove**. "This might be a problem
 ## Limits
 
 It can't find a mod that's broken in itself, or two mods that don't get along. For load order, use LOOT.
+
+<!-- timeline -->
+
+## Timeline
+
+2 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;14:25 | 🟢&nbsp;New | [1.1](TIMELINE.md#11-more-than-patches) | Missing masters, DLL version, KID folder, and installers that can't be read | These mistakes only show up when the game crashes, or not at all |
+| [Dec&nbsp;23,&nbsp;10:35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b7945cf) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A KID file you fixed no longer comes back as a problem. The Fix button says what it changed | The check used what it remembered from before the fix |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

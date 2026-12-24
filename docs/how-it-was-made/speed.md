@@ -1,5 +1,23 @@
 # How it was made: Doesn't slow MO2 down
 
+<!-- navigator -->
+
+| ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [What went wrong first](#what-went-wrong-first) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · **Doesn't slow MO2 down** (you are here)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** read things once, in the background, and remember them.
 
 ## The idea
@@ -38,6 +56,21 @@ The last row made a big difference while building this. Every better rule for "i
 ## What went wrong first
 
 The installer used to stall when you changed pages. The cause wasn't the reading: each coloured tag had a style of its own, and the window had to work them all out again. With one shared style, the stall was gone.
+
+<!-- timeline -->
+
+## Timeline
+
+4 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;13:40 | 🟢&nbsp;New | [1.0](TIMELINE.md#10-patch-watch) | What's inside each download is remembered | Reading 241 downloads at every start would take far too long |
+| Dec&nbsp;22,&nbsp;15:20 | 🔵&nbsp;Better | [2.0](TIMELINE.md#20-its-own-installer) | Results are saved, scans run in the background, and tabs load when you open them | The window should open right away |
+| [Dec&nbsp;22,&nbsp;21:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/695601c) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | A progress bar for scans in the background | So you know that something is still running |
+| [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/122a0a4) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | New rules run on the saved installers, without opening the downloads | The rules changed several times that evening |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

@@ -1,5 +1,23 @@
 # How it was made: The installer
 
+<!-- navigator -->
+
+| ← [Doesn't slow MO2 down](speed.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Missing a mod? It tells you which one](missing-mod.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** **The installer** (you are here) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 **In short:** it's a FOMOD installer written from scratch, which knows what you have, what you picked last time, and what each option is for.
 
 ## The idea
@@ -72,6 +90,36 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 ## If it fails
 
 If an installer can't be read, you get the error and can use Mod Organizer's own installer instead.
+
+<!-- timeline -->
+
+## Timeline
+
+19 changes, oldest first. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;14:45 | 🟢&nbsp;New | [2.0](TIMELINE.md#20-its-own-installer) | The first installer of its own, written from the public FOMOD format | The plugin shouldn't depend on another installer |
+| Dec&nbsp;22,&nbsp;14:45 | 🟢&nbsp;New | [2.0](TIMELINE.md#20-its-own-installer) | Choices are saved in each mod. For mods you already have, they're worked out from the files | On the first start this filled in 62 mods at once |
+| [Dec&nbsp;22,&nbsp;18:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3998803) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | It always opens on top, and pages turn faster | It could hide behind another window, and hovering read files from the disk |
+| [Dec&nbsp;22,&nbsp;18:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0c98488) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Page dots you can click, coloured by what's on the page | So you can go straight to the page that needs you |
+| [Dec&nbsp;22,&nbsp;18:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0c98488) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | The short freeze when changing pages | Every tag had its own style, and all of them were worked out again |
+| [Dec&nbsp;22,&nbsp;18:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/67ef892) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | A dot is only yellow while a patch isn't ticked | Otherwise it asks for attention after you've dealt with it |
+| [Dec&nbsp;22,&nbsp;21:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/87197f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The tag "Other one picked". Tags change while you click | In a pick-one group, the options you didn't pick aren't missing |
+| [Dec&nbsp;22,&nbsp;21:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c7d369c) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Choices saved by FOMOD Plus are imported | Switching shouldn't mean starting over. Only its saved data is read |
+| [Dec&nbsp;22,&nbsp;21:47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7331bad) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The tag "Covered" | A merged patch already brings the single ones |
+| [Dec&nbsp;22,&nbsp;22:08](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/daa755d) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The tag "Read first" | Some authors write that a patch is old, or only for some setups |
+| [Dec&nbsp;22,&nbsp;22:12](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/6289373) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The tag "Add-on" | An extra for another patch isn't a patch you need |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Every option gets a tag, and the dots use the same colours | An option without a tag left you wondering whether it had been checked |
+| [Dec&nbsp;22,&nbsp;22:42](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cb028ce) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Not needed" gets its own purple | It isn't a warning, just something you can untick |
+| [Dec&nbsp;22,&nbsp;23:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d90adc1) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | It fits on small screens | Dots and buttons ran off the edge |
+| [Dec&nbsp;22,&nbsp;23:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/011e885) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | A key of all tags, next to the options | Colours only help if you know what they mean |
+| [Dec&nbsp;22,&nbsp;23:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/236cb21) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "✚ adding" and "− removing" show what Install will change | A ticked patch looked as if it was installed already |
+| [Dec&nbsp;23,&nbsp;08:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9463f1e) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Install as" suggests names, like Mod Organizer does | Reported by darkphoenixff4 |
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The tag "Setting", and version ranges like "1.5.97-1.6+" | A range that includes your version was marked as wrong |
+| [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | No option is ever locked. You're told why it was marked | The author can't know every setup, so it's your decision |
+
+<!-- /timeline -->
 
 ## What isn't certain
 

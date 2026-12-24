@@ -1,0 +1,194 @@
+# Timeline
+
+Every build of Fomod & Config Manager, from the first script to now. Times are Pacific Time, December 2026.
+
+![The versions on one line, with the number of new features and fixes in each](../images/making/timeline.png)
+
+**Navigator:** [Before the plugin: a script](#before-the-plugin-a-script) · [1.0: Patch Watch](#10-patch-watch) · [1.1: more than patches](#11-more-than-patches) · [2.0: its own installer](#20-its-own-installer) · [2.1: getting the tags right](#21-getting-the-tags-right) · [2.2: your edits, and Mod Organizer's own window](#22-your-edits-and-mod-organizers-own-window) · [Next version](#next-version)
+
+**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
+
+## How to read this
+
+| | |
+|---|---|
+| 🟢 New | something that wasn't there before |
+| 🔵 Better | something that worked, and works better now |
+| 🟠 Fix | something that was wrong |
+| ⚪ Undone | an idea that was taken back |
+
+**The word "patch" means two things here.**
+
+- **A patch for a mod** is a small file that makes two mods work together. Finding those is what this plugin is for.
+- **A patch of this plugin** is a new version of it: 1.0, 1.1, 2.0 and so on. Those are the sections below. Each one is made of many small **builds**, and each row is one change in a build.
+
+## Before the plugin: a script
+
+A small script read every FOMOD in the downloads folder and wrote one long list: which options are patches, and for which mods. It worked, but somebody had to run it, read the list, and reinstall the mods by hand.
+
+🟢 New: 1
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| Before | 🟢&nbsp;New | [FOMODs tab and All patch options](fomods-tab.md) | A script lists every patch option in every download | To never lose track of a patch that's waiting for another mod |
+
+[↑ Navigator](#timeline)
+
+## 1.0: Patch Watch
+
+The script became a Mod Organizer plugin. It read 241 downloads once, remembered them, and showed which patches were waiting. Installing them was still left to FOMOD Plus.
+
+🟢 New: 2
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;13:40 | 🟢&nbsp;New | [FOMODs tab and All patch options](fomods-tab.md) | Patch Watch 1.0: the script becomes a plugin that watches your mod list | A list you have to run yourself is a list you forget |
+| Dec&nbsp;22,&nbsp;13:40 | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | What's inside each download is remembered | Reading 241 downloads at every start would take far too long |
+
+[↑ Navigator](#timeline)
+
+## 1.1: more than patches
+
+Knowing what's in every installer turned out to be useful for more than patches. This one added the coloured status labels, and the tabs for preferences and mod checks.
+
+🟢 New: 3
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;14:25 | 🟢&nbsp;New | [FOMODs tab and All patch options](fomods-tab.md) | FOMODs tab, and All patch options with a search and a "Why" column | You should see the reason, not just the result |
+| Dec&nbsp;22,&nbsp;14:25 | 🟢&nbsp;New | [Preferences](preferences.md) | First version: choices that aren't patches, and whether another mod overrides them | The scan already knew every option, so it could answer this too |
+| Dec&nbsp;22,&nbsp;14:25 | 🟢&nbsp;New | [Mod checks](mod-checks.md) | Missing masters, DLL version, KID folder, and installers that can't be read | These mistakes only show up when the game crashes, or not at all |
+
+[↑ Navigator](#timeline)
+
+## 2.0: its own installer
+
+The plugin got an installer of its own, so it no longer needed another one. It also got the config files, the editor, and the Storage tab. It was renamed twice on the way, from Patch Watch to FOMOD Manager to **Fomod & Config Manager**, because it did more than its name said. This is the first version on GitHub and Nexus.
+
+🟢 New: 5 · 🔵 Better: 2
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;22,&nbsp;14:45 | 🟢&nbsp;New | [The installer](installer.md) | The first installer of its own, written from the public FOMOD format | The plugin shouldn't depend on another installer |
+| Dec&nbsp;22,&nbsp;14:45 | 🟢&nbsp;New | [The installer](installer.md) | Choices are saved in each mod. For mods you already have, they're worked out from the files | On the first start this filled in 62 mods at once |
+| Dec&nbsp;22,&nbsp;15:20 | 🟢&nbsp;New | [Config files and Current projects](config-files.md) | All settings files in one list, linked to the mods they affect | Settings are spread over hundreds of folders |
+| Dec&nbsp;22,&nbsp;15:20 | 🟢&nbsp;New | [Built-in config editor](config-editor.md) | An editor that backs up before every save, with history and compare | Editing is easy, getting back isn't |
+| Dec&nbsp;22,&nbsp;15:20 | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | The Storage tab and the activity log | A plugin that touches your mods should show what it does |
+| Dec&nbsp;22,&nbsp;15:20 | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | Results are saved, scans run in the background, and tabs load when you open them | The window should open right away |
+| [Dec&nbsp;22,&nbsp;16:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7ba5746) | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | Two panes on every tab, favourites, and a tooltip on every button | So every tab works the same way |
+
+[↑ Navigator](#timeline)
+
+## 2.1: getting the tags right
+
+Two themes. **Less work:** add a patch without reinstalling, with undo. **Fewer false alarms:** many of these builds fix cases where an option was called a patch and wasn't. The rules were run against 62 real installers. Make a FOMOD was added too.
+
+🟢 New: 18 · 🔵 Better: 12 · 🟠 Fix: 13 · ⚪ Undone: 1
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| [Dec&nbsp;22,&nbsp;17:46](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2f996af) | 🟢&nbsp;New | [Paths: every folder in one place](paths.md) | Folders come from Mod Organizer. The plugin's own files go in a folder inside each instance | Guessing a folder layout only works for the person who wrote it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | 🟢&nbsp;New | [Paths: every folder in one place](paths.md) | The Paths tab: every folder in one place, and you can change the plugin's own | So you can see what it uses, and fix it |
+| [Dec&nbsp;22,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8fd02c4) | ⚪&nbsp;Undone | [Paths: every folder in one place](paths.md) | The folder inside each instance, after nine minutes. All instances share one again | Otherwise each one keeps its own copy of the same information |
+| [Dec&nbsp;22,&nbsp;18:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3998803) | 🟠&nbsp;Fix | [The installer](installer.md) | It always opens on top, and pages turn faster | It could hide behind another window, and hovering read files from the disk |
+| [Dec&nbsp;22,&nbsp;18:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3998803) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | A mod's own extras, and outfit choices, no longer count as patches | They need a plugin too, but not another mod's |
+| [Dec&nbsp;22,&nbsp;18:37](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/86b057c) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | The installer and the scan agree again. Creation Club only counts if you have it | One installer had an invisible space in a file name |
+| [Dec&nbsp;22,&nbsp;18:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0c98488) | 🟢&nbsp;New | [The installer](installer.md) | Page dots you can click, coloured by what's on the page | So you can go straight to the page that needs you |
+| [Dec&nbsp;22,&nbsp;18:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0c98488) | 🟠&nbsp;Fix | [The installer](installer.md) | The short freeze when changing pages | Every tag had its own style, and all of them were worked out again |
+| [Dec&nbsp;22,&nbsp;18:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/67ef892) | 🔵&nbsp;Better | [The installer](installer.md) | A dot is only yellow while a patch isn't ticked | Otherwise it asks for attention after you've dealt with it |
+| [Dec&nbsp;22,&nbsp;19:08](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/785d46f) | 🟢&nbsp;New | [Patch-only changes, with undo](patch-only-changes.md) | Add needed patches without reinstalling, with a list of changes and Revert change | One patch is often one file |
+| [Dec&nbsp;22,&nbsp;19:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5ca9011) | 🔵&nbsp;Better | [Patch-only changes, with undo](patch-only-changes.md) | "Open in installer" goes to the patch's page | For when you want to look first |
+| [Dec&nbsp;22,&nbsp;19:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3def47e) | 🟢&nbsp;New | [Patch-only changes, with undo](patch-only-changes.md) | Swap, Merge and Rename instead of Mod Organizer's question | Merge leaves old files, and Replace deletes your own |
+| [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e) | 🔵&nbsp;Better | [Preferences](preferences.md) | "Can't tell" is settled by comparing file contents. You can also set it yourself | Some options install files with the same names |
+| [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e) | 🟢&nbsp;New | [Preferences](preferences.md) | The conflicts window, and Used by | Seeing a problem isn't much use if you can't fix it there |
+| [Dec&nbsp;22,&nbsp;20:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2e7b149) | 🔵&nbsp;Better | [Config files and Current projects](config-files.md) | Selecting a conflict highlights the other mod, and one click goes to the winning file | The two copies can be far apart in the list |
+| [Dec&nbsp;22,&nbsp;20:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b058e2a) | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | Dragging a column shares the space between the others | Before, only the next one gave way, and then the edge got stuck |
+| [Dec&nbsp;22,&nbsp;20:46](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7be4922) | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | Only the side you drag towards gives way. Every column name has a tooltip |  |
+| [Dec&nbsp;22,&nbsp;20:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/ab04606) | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | The edge follows the mouse exactly | Each step started from the last one, so small differences added up |
+| [Dec&nbsp;22,&nbsp;21:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0fc27d5) | 🟢&nbsp;New | [Make a FOMOD (experimental)](make-a-fomod.md) | An editor laid out like the installer, with preview and packing | Asked for by IAmJustANeromalHuman |
+| [Dec&nbsp;22,&nbsp;21:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/87197f5) | 🟢&nbsp;New | [The installer](installer.md) | The tag "Other one picked". Tags change while you click | In a pick-one group, the options you didn't pick aren't missing |
+| [Dec&nbsp;22,&nbsp;21:19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/62d8f13) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | A plugin that the installer brings itself never counts as another mod | Big installers often have one main plugin that every option needs |
+| [Dec&nbsp;22,&nbsp;21:27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/92bf2ec) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | If the author didn't write a condition, the option must be named after the other mod, or be called a patch | Depending on a plugin isn't proof. First checked against 62 real installers here |
+| [Dec&nbsp;22,&nbsp;21:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c7d369c) | 🟢&nbsp;New | [The installer](installer.md) | Choices saved by FOMOD Plus are imported | Switching shouldn't mean starting over. Only its saved data is read |
+| [Dec&nbsp;22,&nbsp;21:47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7331bad) | 🟢&nbsp;New | [The installer](installer.md) | The tag "Covered" | A merged patch already brings the single ones |
+| [Dec&nbsp;22,&nbsp;21:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/695601c) | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | A progress bar for scans in the background | So you know that something is still running |
+| [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/27e4fc7) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | The word "patch" must be in the option's own name, not just in its group's | A group called "Icon Color Patch" was full of colours |
+| [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/122a0a4) | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | New rules run on the saved installers, without opening the downloads | The rules changed several times that evening |
+| [Dec&nbsp;22,&nbsp;22:08](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/daa755d) | 🟢&nbsp;New | [The installer](installer.md) | The tag "Read first" | Some authors write that a patch is old, or only for some setups |
+| [Dec&nbsp;22,&nbsp;22:12](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/6289373) | 🟢&nbsp;New | [The installer](installer.md) | The tag "Add-on" | An extra for another patch isn't a patch you need |
+| [Dec&nbsp;22,&nbsp;22:21](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/fcc7db2) | 🟢&nbsp;New | [Wrong tags and reports](wrong-tags.md) | Right-click to say whether something is a patch, and report it on GitHub | Rules will always get some installers wrong |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🟢&nbsp;New | [The installer](installer.md) | Every option gets a tag, and the dots use the same colours | An option without a tag left you wondering whether it had been checked |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🟢&nbsp;New | [FOMODs tab and All patch options](fomods-tab.md) | "Not needed": a patch you have, for a mod that's gone | A patch can be left over just like it can be missing |
+| [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960) | 🔵&nbsp;Better | [Wrong tags and reports](wrong-tags.md) | You can pick any tag, and report all your changes at once from the summary page | One report for ten tags is better than ten reports |
+| [Dec&nbsp;22,&nbsp;22:42](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cb028ce) | 🔵&nbsp;Better | [The installer](installer.md) | "Not needed" gets its own purple | It isn't a warning, just something you can untick |
+| [Dec&nbsp;22,&nbsp;22:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/284130d) | 🟢&nbsp;New | [Patch-only changes, with undo](patch-only-changes.md) | Remove unneeded patches, with Revert | The other half of adding them |
+| [Dec&nbsp;22,&nbsp;22:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f1045aa) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | What you picked counts for more than which files are there | Two options can share a file, so one looked installed when it wasn't |
+| [Dec&nbsp;22,&nbsp;23:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d90adc1) | 🔵&nbsp;Better | [The installer](installer.md) | It fits on small screens | Dots and buttons ran off the edge |
+| [Dec&nbsp;22,&nbsp;23:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/011e885) | 🟢&nbsp;New | [The installer](installer.md) | A key of all tags, next to the options | Colours only help if you know what they mean |
+| [Dec&nbsp;22,&nbsp;23:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/236cb21) | 🔵&nbsp;Better | [The installer](installer.md) | "✚ adding" and "− removing" show what Install will change | A ticked patch looked as if it was installed already |
+| [Dec&nbsp;22,&nbsp;23:19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9bacd4d) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | Standalone versions aren't patches | They're made for another mod's style, but don't need fixing |
+| [Dec&nbsp;23,&nbsp;08:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9463f1e) | 🟠&nbsp;Fix | [Patch-only changes, with undo](patch-only-changes.md) | Swap failed with "Permission denied". Downloads weren't marked as installed | Reported by darkphoenixff4 and BoinkDonk |
+| [Dec&nbsp;23,&nbsp;08:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9463f1e) | 🔵&nbsp;Better | [The installer](installer.md) | "Install as" suggests names, like Mod Organizer does | Reported by darkphoenixff4 |
+| [Dec&nbsp;23,&nbsp;08:50](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/edaf735) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | "Not needed" was too quick. It now needs proof from the patch's own plugin | Installers often list extra conditions that don't matter |
+| [Dec&nbsp;23,&nbsp;08:53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0de6c99) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | The same for patches that are for several mods | Having one of them is enough |
+
+[↑ Navigator](#timeline)
+
+## 2.2: your edits, and Mod Organizer's own window
+
+Built around three questions: which mods are FOMODs, which mod is this missing file from, and which files did I change? Much of it came from people on Nexus and from daily use.
+
+🟢 New: 12 · 🔵 Better: 13 · 🟠 Fix: 5
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | The orange F in Mod Organizer's mod list, with a filter | Suggested by Andyg65 |
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🔵&nbsp;Better | [Patch-only changes, with undo](patch-only-changes.md) | Each change opens up to show its files | "3 files changed" makes you ask which ones |
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🔵&nbsp;Better | [The installer](installer.md) | The tag "Setting", and version ranges like "1.5.97-1.6+" | A range that includes your version was marked as wrong |
+| [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2) | 🔵&nbsp;Better | [FOMODs tab and All patch options](fomods-tab.md) | "Patched" instead of "Up to date" | "Up to date" sounded like the mod's version |
+| [Dec&nbsp;23,&nbsp;10:35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b7945cf) | 🟠&nbsp;Fix | [Mod checks](mod-checks.md) | A KID file you fixed no longer comes back as a problem. The Fix button says what it changed | The check used what it remembered from before the fix |
+| [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🟢&nbsp;New | [Missing a mod? It tells you which one](missing-mod.md) | A missing plugin gets a mod name and a link | "Needs Cloaks.esp" doesn't tell you what to install |
+| [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🔵&nbsp;Better | [The installer](installer.md) | No option is ever locked. You're told why it was marked | The author can't know every setup, so it's your decision |
+| [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The Settings tab, and a line that says why the window opened by itself | A window that just appears should explain itself |
+| [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1) | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | History and activity log get a page for each day, and a search | The list got long within a day |
+| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf) | 🟢&nbsp;New | [Config files and Current projects](config-files.md) | Current projects: only the files you edited, from all mods | Those are the ones you come back to |
+| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf) | 🔵&nbsp;Better | [Wrong tags and reports](wrong-tags.md) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
+| [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf) | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | Its own crash log | "It gave an error" isn't enough to find one |
+| [Dec&nbsp;23,&nbsp;13:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/84b89f6) | 🟢&nbsp;New | [Config files and Current projects](config-files.md) | Your copy of every edited file is always kept | A mod update can replace your file without a word |
+| [Dec&nbsp;23,&nbsp;13:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/84b89f6) | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | What it remembers, with clean-up | If it saves something, you should be able to clear it |
+| [Dec&nbsp;23,&nbsp;13:35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/68d0737) | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | Plain steps, and a box that says what you'd lose | Clearing something shouldn't be a gamble |
+| [Dec&nbsp;23,&nbsp;13:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/18145b9) | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | Tags fold up by mod and group | Long lists were hard to read |
+| [Dec&nbsp;23,&nbsp;13:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f56fa6) | 🔵&nbsp;Better | [Config files and Current projects](config-files.md) | The file names get their own panel, with edited files at the top | Long names were cut off |
+| [Dec&nbsp;23,&nbsp;13:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f56fa6) | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | Columns push each other from the far end | So the one next to your mouse shrinks last |
+| [Dec&nbsp;23,&nbsp;13:51](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/10e43aa) | 🔵&nbsp;Better | [Config files and Current projects](config-files.md) | Smaller sideways steps, and it stops at the end of the text | It scrolled too far |
+| [Dec&nbsp;23,&nbsp;14:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/da29a76) | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | An F button on the top bar. Clicking a mod's F opens the window at that mod | The Tools menu was a long way to go |
+| [Dec&nbsp;23,&nbsp;14:04](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2cca89f) | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Clicking the F works with orange themes | The plugin looks for orange, and the selected row was orange too |
+| [Dec&nbsp;23,&nbsp;14:12](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b2e1862) | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | The blue pencil for mods with edited config files | The same idea, for your own changes |
+| [Dec&nbsp;23,&nbsp;14:22](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7dc98f5) | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Hide columns. A dot marks where one is hidden | Not everyone needs every column, and a hidden one shouldn't be lost |
+| [Dec&nbsp;23,&nbsp;17:00](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/4add82f) | 🔵&nbsp;Better | [Built-in config editor](config-editor.md) | The history is an ordinary folder, "Config Changes". A trash can deletes one version | So the folder and the list can't disagree |
+| [Dec&nbsp;23,&nbsp;17:14](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f9426af) | 🟢&nbsp;New | [Built-in config editor](config-editor.md) | Show original, with your changes shown in it as you type | So you see what you replaced without looking it up |
+| [Dec&nbsp;23,&nbsp;17:25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/192825b) | 🟢&nbsp;New | [Config files and Current projects](config-files.md) | Edits made in other programs are found by comparing with the download. Not my edit | Not everyone edits in this window |
+| [Dec&nbsp;23,&nbsp;17:28](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f525ff0) | 🔵&nbsp;Better | [Built-in config editor](config-editor.md) | Yours moves to the middle: original, yours, history | It follows the order in which things happened |
+| [Dec&nbsp;23,&nbsp;17:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/27182d8) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | "Install Everything" no longer leaves its patches marked as missing | It installs them without ticking them. Reported by darkphoenixff4 |
+| [Dec&nbsp;23,&nbsp;17:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b458468) | 🟠&nbsp;Fix | [FOMODs tab and All patch options](fomods-tab.md) | The main window calls them "Covered" too | It said "Other option picked", which was confusing |
+| [Dec&nbsp;23,&nbsp;18:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cd5d5cd) | 🟠&nbsp;Fix | [Preferences](preferences.md) | Opening Preferences before the first scan no longer logs an error | It asked for a mod list that wasn't there yet |
+
+[↑ Navigator](#timeline)
+
+## Next version
+
+Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
+
+🟢 New: 1
+
+| When | | Feature | What changed | Why |
+|---|---|---|---|---|
+| [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [Form converter (experimental)](../form-converter.md) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
+
+[↑ Navigator](#timeline)
+
+---
+
+**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the project's own log. Changes to the documentation aren't listed, and builds that weren't published yet are missing.
+
+[← All features](README.md) · [Main page](../../README.md)

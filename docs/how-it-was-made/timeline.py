@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Every build of the plugin, written down once. Run this file to rebuild TIMELINE.md, and the timeline and navigator on
+each feature's page:   python3 docs/how-it-was-made/timeline.py
+
+To add a build, add a line to BUILDS: (feature, 'day hour:minute', kind, what changed, why, commit).
+kind: New / Better / Fix / Undone. Several lines can share a commit."""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
+
+FEATURES = [  # key, name, group, what it's about
+    ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
+    ('missing-mod', 'Missing a mod? It tells you which one', 'Installing mods', 'from a file name to a mod and its page'),
+    ('fomods-tab', 'FOMODs tab and All patch options', 'Installing mods', 'asking every installer again, and what counts as a patch'),
+    ('patch-only-changes', 'Patch-only changes, with undo', 'Installing mods', 'installing twice on paper, and applying the difference'),
+    ('make-a-fomod', 'Make a FOMOD (experimental)', 'Installing mods', 'the installer turned into an editor'),
+    ('preferences', 'Preferences', 'Settings and files', 'what you picked, and what the game really loads'),
+    ('config-files', 'Config files and Current projects', 'Settings and files', 'finding settings, what they affect, and what you edited'),
+    ('config-editor', 'Built-in config editor', 'Settings and files', 'an editor built around its history'),
+    ('paths', 'Paths: every folder in one place', 'Settings and files', 'asking instead of guessing'),
+    ('mod-checks', 'Mod checks', 'Checking and fixing', 'four things the files can prove'),
+    ('wrong-tags', 'Wrong tags and reports', 'Checking and fixing', 'your tag wins, and reports with nothing hidden'),
+    ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
+    ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
+    ('badges', 'Badges, filter and the F button', 'The window and MO2', 'finding an icon by its colour'),
+    ('window', 'The window: columns, tooltips and settings', 'The window and MO2', 'making hundreds of rows readable'),
+    ('speed', "Doesn't slow MO2 down", 'The window and MO2', 'reading everything once'),
+]
+
+VERSIONS = [  # name, first build, title, what this patch was for
+    ('0', '00 00:00', 'Before the plugin: a script', 'A small script read every FOMOD in the downloads folder and wrote one long list: which options are patches, and for '
+     'which mods. It worked, but somebody had to run it, read the list, and reinstall the mods by hand.'),
+    ('1.0', '22 13:40', '1.0: Patch Watch', 'The script became a Mod Organizer plugin. It read 241 downloads once, remembered them, and showed which patches were waiting. '
+     'Installing them was still left to FOMOD Plus.'),
+    ('1.1', '22 14:25', '1.1: more than patches', 'Knowing what\'s in every installer turned out to be useful for more than patches. This one added the coloured status labels, '
+     'and the tabs for preferences and mod checks.'),
+    ('2.0', '22 14:45', '2.0: its own installer', 'The plugin got an installer of its own, so it no longer needed another one. It also got the config files, the editor, and the '
+     'Storage tab. It was renamed twice on the way, from Patch Watch to FOMOD Manager to **Fomod & Config Manager**, because it did more than its name said. This is the first version on GitHub and Nexus.'),
+    ('2.1', '22 17:46', '2.1: getting the tags right', 'Two themes. **Less work:** add a patch without reinstalling, with undo. **Fewer false alarms:** many of these builds fix '
+     'cases where an option was called a patch and wasn\'t. The rules were run against 62 real installers. Make a FOMOD was added too.'),
+    ('2.2', '23 10:16', '2.2: your edits, and Mod Organizer\'s own window', 'Built around three questions: which mods are FOMODs, which mod is this missing file from, and '
+     'which files did I change? Much of it came from people on Nexus and from daily use.'),
+    ('next', '23 19:10', 'Next version', 'Being built now. It\'s on GitHub, but not on Nexus yet, and details can still change.'),
+]
+
+BUILDS = [
+ # ---- before GitHub: from the project's own log
+ ('fomods-tab', '00 00:00', 'New', 'A script lists every patch option in every download', 'To never lose track of a patch that\'s waiting for another mod', ''),
+ ('fomods-tab', '22 13:40', 'New', 'Patch Watch 1.0: the script becomes a plugin that watches your mod list', 'A list you have to run yourself is a list you forget', ''),
+ ('speed', '22 13:40', 'New', 'What\'s inside each download is remembered', 'Reading 241 downloads at every start would take far too long', ''),
+ ('fomods-tab', '22 14:25', 'New', 'FOMODs tab, and All patch options with a search and a "Why" column', 'You should see the reason, not just the result', ''),
+ ('preferences', '22 14:25', 'New', 'First version: choices that aren\'t patches, and whether another mod overrides them', 'The scan already knew every option, so it could answer this too', ''),
+ ('mod-checks', '22 14:25', 'New', 'Missing masters, DLL version, KID folder, and installers that can\'t be read', 'These mistakes only show up when the game crashes, or not at all', ''),
+ ('installer', '22 14:45', 'New', 'The first installer of its own, written from the public FOMOD format', 'The plugin shouldn\'t depend on another installer', ''),
+ ('installer', '22 14:45', 'New', 'Choices are saved in each mod. For mods you already have, they\'re worked out from the files', 'On the first start this filled in 62 mods at once', ''),
+ ('config-files', '22 15:20', 'New', 'All settings files in one list, linked to the mods they affect', 'Settings are spread over hundreds of folders', ''),
+ ('config-editor', '22 15:20', 'New', 'An editor that backs up before every save, with history and compare', 'Editing is easy, getting back isn\'t', ''),
+ ('storage', '22 15:20', 'New', 'The Storage tab and the activity log', 'A plugin that touches your mods should show what it does', ''),
+ ('speed', '22 15:20', 'Better', 'Results are saved, scans run in the background, and tabs load when you open them', 'The window should open right away', ''),
+ ('window', '22 16:54', 'Better', 'Two panes on every tab, favourites, and a tooltip on every button', 'So every tab works the same way', '7ba5746'),
+ # ---- 2.1
+ ('paths', '22 17:46', 'New', 'Folders come from Mod Organizer. The plugin\'s own files go in a folder inside each instance', 'Guessing a folder layout only works for the person who wrote it', '2f996af'),
+ ('paths', '22 17:55', 'New', 'The Paths tab: every folder in one place, and you can change the plugin\'s own', 'So you can see what it uses, and fix it', '8fd02c4'),
+ ('paths', '22 17:55', 'Undone', 'The folder inside each instance, after nine minutes. All instances share one again', 'Otherwise each one keeps its own copy of the same information', '8fd02c4'),
+ ('installer', '22 18:31', 'Fix', 'It always opens on top, and pages turn faster', 'It could hide behind another window, and hovering read files from the disk', '3998803'),
+ ('fomods-tab', '22 18:31', 'Fix', 'A mod\'s own extras, and outfit choices, no longer count as patches', 'They need a plugin too, but not another mod\'s', '3998803'),
+ ('fomods-tab', '22 18:37', 'Fix', 'The installer and the scan agree again. Creation Club only counts if you have it', 'One installer had an invisible space in a file name', '86b057c'),
+ ('installer', '22 18:49', 'New', 'Page dots you can click, coloured by what\'s on the page', 'So you can go straight to the page that needs you', '0c98488'),
+ ('installer', '22 18:49', 'Fix', 'The short freeze when changing pages', 'Every tag had its own style, and all of them were worked out again', '0c98488'),
+ ('installer', '22 18:54', 'Better', 'A dot is only yellow while a patch isn\'t ticked', 'Otherwise it asks for attention after you\'ve dealt with it', '67ef892'),
+ ('patch-only-changes', '22 19:08', 'New', 'Add needed patches without reinstalling, with a list of changes and Revert change', 'One patch is often one file', '785d46f'),
+ ('patch-only-changes', '22 19:13', 'Better', '"Open in installer" goes to the patch\'s page', 'For when you want to look first', '5ca9011'),
+ ('patch-only-changes', '22 19:40', 'New', 'Swap, Merge and Rename instead of Mod Organizer\'s question', 'Merge leaves old files, and Replace deletes your own', '3def47e'),
+ ('preferences', '22 20:18', 'Better', '"Can\'t tell" is settled by comparing file contents. You can also set it yourself', 'Some options install files with the same names', '77dd28e'),
+ ('preferences', '22 20:18', 'New', 'The conflicts window, and Used by', 'Seeing a problem isn\'t much use if you can\'t fix it there', '77dd28e'),
+ ('config-files', '22 20:32', 'Better', 'Selecting a conflict highlights the other mod, and one click goes to the winning file', 'The two copies can be far apart in the list', '2e7b149'),
+ ('window', '22 20:40', 'Better', 'Dragging a column shares the space between the others', 'Before, only the next one gave way, and then the edge got stuck', 'b058e2a'),
+ ('window', '22 20:46', 'Better', 'Only the side you drag towards gives way. Every column name has a tooltip', '', '7be4922'),
+ ('window', '22 20:49', 'Fix', 'The edge follows the mouse exactly', 'Each step started from the last one, so small differences added up', 'ab04606'),
+ ('make-a-fomod', '22 21:06', 'New', 'An editor laid out like the installer, with preview and packing', 'Asked for by IAmJustANeromalHuman', '0fc27d5'),
+ ('installer', '22 21:13', 'New', 'The tag "Other one picked". Tags change while you click', 'In a pick-one group, the options you didn\'t pick aren\'t missing', '87197f5'),
+ ('fomods-tab', '22 21:19', 'Fix', 'A plugin that the installer brings itself never counts as another mod', 'Big installers often have one main plugin that every option needs', '62d8f13'),
+ ('fomods-tab', '22 21:27', 'Fix', 'If the author didn\'t write a condition, the option must be named after the other mod, or be called a patch', 'Depending on a plugin isn\'t proof. First checked against 62 real installers here', '92bf2ec'),
+ ('installer', '22 21:32', 'New', 'Choices saved by FOMOD Plus are imported', 'Switching shouldn\'t mean starting over. Only its saved data is read', 'c7d369c'),
+ ('installer', '22 21:47', 'New', 'The tag "Covered"', 'A merged patch already brings the single ones', '7331bad'),
+ ('speed', '22 21:58', 'New', 'A progress bar for scans in the background', 'So you know that something is still running', '695601c'),
+ ('fomods-tab', '22 22:01', 'Fix', 'The word "patch" must be in the option\'s own name, not just in its group\'s', 'A group called "Icon Color Patch" was full of colours', '27e4fc7'),
+ ('speed', '22 22:01', 'Better', 'New rules run on the saved installers, without opening the downloads', 'The rules changed several times that evening', '122a0a4'),
+ ('installer', '22 22:08', 'New', 'The tag "Read first"', 'Some authors write that a patch is old, or only for some setups', 'daa755d'),
+ ('installer', '22 22:12', 'New', 'The tag "Add-on"', 'An extra for another patch isn\'t a patch you need', '6289373'),
+ ('wrong-tags', '22 22:21', 'New', 'Right-click to say whether something is a patch, and report it on GitHub', 'Rules will always get some installers wrong', 'fcc7db2'),
+ ('installer', '22 22:38', 'New', 'Every option gets a tag, and the dots use the same colours', 'An option without a tag left you wondering whether it had been checked', '2ef7960'),
+ ('fomods-tab', '22 22:38', 'New', '"Not needed": a patch you have, for a mod that\'s gone', 'A patch can be left over just like it can be missing', '2ef7960'),
+ ('wrong-tags', '22 22:38', 'Better', 'You can pick any tag, and report all your changes at once from the summary page', 'One report for ten tags is better than ten reports', '2ef7960'),
+ ('installer', '22 22:42', 'Better', '"Not needed" gets its own purple', 'It isn\'t a warning, just something you can untick', 'cb028ce'),
+ ('patch-only-changes', '22 22:49', 'New', 'Remove unneeded patches, with Revert', 'The other half of adding them', '284130d'),
+ ('fomods-tab', '22 22:54', 'Fix', 'What you picked counts for more than which files are there', 'Two options can share a file, so one looked installed when it wasn\'t', 'f1045aa'),
+ ('installer', '22 23:01', 'Better', 'It fits on small screens', 'Dots and buttons ran off the edge', 'd90adc1'),
+ ('installer', '22 23:06', 'New', 'A key of all tags, next to the options', 'Colours only help if you know what they mean', '011e885'),
+ ('installer', '22 23:13', 'Better', '"✚ adding" and "− removing" show what Install will change', 'A ticked patch looked as if it was installed already', '236cb21'),
+ ('fomods-tab', '22 23:19', 'Fix', 'Standalone versions aren\'t patches', 'They\'re made for another mod\'s style, but don\'t need fixing', '9bacd4d'),
+ ('patch-only-changes', '23 08:45', 'Fix', 'Swap failed with "Permission denied". Downloads weren\'t marked as installed', 'Reported by darkphoenixff4 and BoinkDonk', '9463f1e'),
+ ('installer', '23 08:45', 'Better', '"Install as" suggests names, like Mod Organizer does', 'Reported by darkphoenixff4', '9463f1e'),
+ ('fomods-tab', '23 08:50', 'Fix', '"Not needed" was too quick. It now needs proof from the patch\'s own plugin', 'Installers often list extra conditions that don\'t matter', 'edaf735'),
+ ('fomods-tab', '23 08:53', 'Fix', 'The same for patches that are for several mods', 'Having one of them is enough', '0de6c99'),
+ # ---- 2.2
+ ('badges', '23 10:16', 'New', 'The orange F in Mod Organizer\'s mod list, with a filter', 'Suggested by Andyg65', '7fc8be2'),
+ ('patch-only-changes', '23 10:16', 'Better', 'Each change opens up to show its files', '"3 files changed" makes you ask which ones', '7fc8be2'),
+ ('installer', '23 10:16', 'Better', 'The tag "Setting", and version ranges like "1.5.97-1.6+"', 'A range that includes your version was marked as wrong', '7fc8be2'),
+ ('fomods-tab', '23 10:16', 'Better', '"Patched" instead of "Up to date"', '"Up to date" sounded like the mod\'s version', '7fc8be2'),
+ ('mod-checks', '23 10:35', 'Fix', 'A KID file you fixed no longer comes back as a problem. The Fix button says what it changed', 'The check used what it remembered from before the fix', 'b7945cf'),
+ ('missing-mod', '23 12:15', 'New', 'A missing plugin gets a mod name and a link', '"Needs Cloaks.esp" doesn\'t tell you what to install', 'c5bfae1'),
+ ('installer', '23 12:15', 'Better', 'No option is ever locked. You\'re told why it was marked', 'The author can\'t know every setup, so it\'s your decision', 'c5bfae1'),
+ ('window', '23 12:15', 'New', 'The Settings tab, and a line that says why the window opened by itself', 'A window that just appears should explain itself', 'c5bfae1'),
+ ('storage', '23 12:15', 'Better', 'History and activity log get a page for each day, and a search', 'The list got long within a day', 'c5bfae1'),
+ ('config-files', '23 13:24', 'New', 'Current projects: only the files you edited, from all mods', 'Those are the ones you come back to', 'bc6dbaf'),
+ ('wrong-tags', '23 13:24', 'Better', 'A report button in every main window, with the kind of problem filled in', 'The plugin already knows what you were looking at', 'bc6dbaf'),
+ ('storage', '23 13:24', 'New', 'Its own crash log', '"It gave an error" isn\'t enough to find one', 'bc6dbaf'),
+ ('config-files', '23 13:32', 'New', 'Your copy of every edited file is always kept', 'A mod update can replace your file without a word', '84b89f6'),
+ ('storage', '23 13:32', 'New', 'What it remembers, with clean-up', 'If it saves something, you should be able to clear it', '84b89f6'),
+ ('storage', '23 13:35', 'Better', 'Plain steps, and a box that says what you\'d lose', 'Clearing something shouldn\'t be a gamble', '68d0737'),
+ ('storage', '23 13:40', 'Better', 'Tags fold up by mod and group', 'Long lists were hard to read', '18145b9'),
+ ('config-files', '23 13:49', 'Better', 'The file names get their own panel, with edited files at the top', 'Long names were cut off', '5f56fa6'),
+ ('window', '23 13:49', 'Better', 'Columns push each other from the far end', 'So the one next to your mouse shrinks last', '5f56fa6'),
+ ('config-files', '23 13:51', 'Better', 'Smaller sideways steps, and it stops at the end of the text', 'It scrolled too far', '10e43aa'),
+ ('badges', '23 14:01', 'New', 'An F button on the top bar. Clicking a mod\'s F opens the window at that mod', 'The Tools menu was a long way to go', 'da29a76'),
+ ('badges', '23 14:04', 'Fix', 'Clicking the F works with orange themes', 'The plugin looks for orange, and the selected row was orange too', '2cca89f'),
+ ('badges', '23 14:12', 'New', 'The blue pencil for mods with edited config files', 'The same idea, for your own changes', 'b2e1862'),
+ ('window', '23 14:22', 'New', 'Hide columns. A dot marks where one is hidden', 'Not everyone needs every column, and a hidden one shouldn\'t be lost', '7dc98f5'),
+ ('config-editor', '23 17:00', 'Better', 'The history is an ordinary folder, "Config Changes". A trash can deletes one version', 'So the folder and the list can\'t disagree', '4add82f'),
+ ('config-editor', '23 17:14', 'New', 'Show original, with your changes shown in it as you type', 'So you see what you replaced without looking it up', 'f9426af'),
+ ('config-files', '23 17:25', 'New', 'Edits made in other programs are found by comparing with the download. Not my edit', 'Not everyone edits in this window', '192825b'),
+ ('config-editor', '23 17:28', 'Better', 'Yours moves to the middle: original, yours, history', 'It follows the order in which things happened', 'f525ff0'),
+ ('fomods-tab', '23 17:54', 'Fix', '"Install Everything" no longer leaves its patches marked as missing', 'It installs them without ticking them. Reported by darkphoenixff4', '27182d8'),
+ ('fomods-tab', '23 17:58', 'Fix', 'The main window calls them "Covered" too', 'It said "Other option picked", which was confusing', 'b458468'),
+ ('preferences', '23 18:13', 'Fix', 'Opening Preferences before the first scan no longer logs an error', 'It asked for a mod list that wasn\'t there yet', 'cd5d5cd'),
+ # ---- next
+ ('../form-converter', '23 19:10', 'New', 'The Forms tab: finds plugins from the 2011 game and converts the ones it safely can', 'Mod Organizer warns about them, but doesn\'t say what to do', '57ba6b0'),
+]
+
+KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
+A, B = '<!-- navigator -->', '<!-- /navigator -->'
+TA, TB = '<!-- timeline -->', '<!-- /timeline -->'
+
+
+def when(t):
+    return 'Before' if t == '00 00:00' else f'Dec {t[:2]}, {t[3:]}'
+
+
+def version_of(t):
+    return [v for v in VERSIONS if v[1] <= t][-1]
+
+
+def slug(h):
+    return re.sub(r'[^\w\- ]', '', h.strip().lower()).replace(' ', '-')
+
+
+def link(key):
+    return key + '.md'
+
+
+def table(rows, feature_column=False):
+    out = ['| When | | ' + ('Feature | ' if feature_column else 'Version | ') + 'What changed | Why |', '|---|---|---|---|---|']
+    names = {k: n for k, n, _g, _d in FEATURES}
+    for f, t, kind, what, why, c in rows:
+        w = when(t).replace(' ', '&nbsp;')
+        at = f'[{w}]({REPO}{c})' if c else w
+        third = f'[{names[f]}]({link(f)})' if feature_column else f'[{version_of(t)[0]}]({{tl}}#{slug(version_of(t)[2])})' if version_of(t)[0] != '0' else '–'
+        out.append(f'| {at} | {KIND[kind].replace(" ", "&nbsp;")} | {third} | {what} | {why} |')
+    return '\n'.join(out)
+
+
+def navigator(i, headings):
+    """The box at the top of a feature's page: previous, next, all, and what's on this page."""
+    here = '../form-converter' == FEATURES[i][0]
+    fix = lambda k: ('how-it-was-made/' + k if here and not k.startswith('../') else k.replace('../', '') if here else k) + '.md'
+    p, n = FEATURES[i - 1], FEATURES[(i + 1) % len(FEATURES)]
+    out = [A, '', f'| ← [{p[1]}]({fix(p[0])}) | [All features]({fix("README")}) · [Main timeline]({fix("TIMELINE")}) | [{n[1]}]({fix(n[0])}) → |', '|:---|:---:|---:|', '']
+    if headings:
+        out += ['**On this page:** ' + ' · '.join(f'[{h}](#{slug(h)})' for h in headings), '']
+    out += ['<details><summary>Go to another feature</summary>', '']
+    for g in dict.fromkeys(f[2] for f in FEATURES):
+        out.append(f'- **{g}:** ' + ' · '.join(f'**{f[1]}** (you are here)' if f is FEATURES[i] else f'[{f[1]}]({fix(f[0])})' for f in FEATURES if f[2] == g))
+    return '\n'.join(out + ['', '</details>', '', B])
+
+
+def cut(s, a, b):
+    return re.sub(re.escape(a) + r'.*?' + re.escape(b) + r'\n*', '', s, flags=re.S)
+
+
+def page(i):
+    key, name = FEATURES[i][:2]
+    path = os.path.normpath(os.path.join(HERE, key + '.md'))
+    with open(path, encoding='utf-8') as f:
+        s = cut(cut(f.read(), A, B), TA, TB)
+    rows = [b for b in BUILDS if b[0] == key]
+    tl = ('how-it-was-made/' if key.startswith('../') else '') + 'TIMELINE.md'
+    n = len(rows)
+    first, last = rows[0][1], rows[-1][1]
+    block = '\n'.join([TA, '', '## Timeline', '', (f'{n} changes, oldest first.' if n > 1 else 'One change so far.') + ' A time with a link opens the code of that build on GitHub.', '',
+                       table(rows).replace('{tl}', tl), '', TB, '', ''])
+    # before "What isn't certain" (or "Check it yourself"), so the page ends with how sure it is
+    m = re.search(r"(?m)^## (?:What isn't certain|Check it yourself)$", s)
+    s = s[:m.start()] + block + s[m.start():]
+    heads = re.findall(r'(?m)^## (.+)$', s)
+    t = re.search(r'(?m)^# .+\n+', s)
+    s = s[:t.end()] + navigator(i, heads) + '\n\n' + s[t.end():]
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(s)
+    return n, first, last
+
+
+def main_timeline():
+    out = ['# Timeline', '', 'Every build of Fomod & Config Manager, from the first script to now. Times are Pacific Time, December 2026.', '',
+           '![The versions on one line, with the number of new features and fixes in each](../images/making/timeline.png)', '',
+           '**Navigator:** ' + ' · '.join(f'[{v[2]}](#{slug(v[2])})' for v in VERSIONS), '',
+           '**By feature:** ' + ' · '.join(f'[{f[1]}]({f[0]}.md#timeline)' for f in FEATURES), '',
+           '## How to read this', '', '| | |', '|---|---|', '| 🟢 New | something that wasn\'t there before |', '| 🔵 Better | something that worked, and works better now |',
+           '| 🟠 Fix | something that was wrong |', '| ⚪ Undone | an idea that was taken back |', '',
+           '**The word "patch" means two things here.**', '',
+           '- **A patch for a mod** is a small file that makes two mods work together. Finding those is what this plugin is for.',
+           '- **A patch of this plugin** is a new version of it: 1.0, 1.1, 2.0 and so on. Those are the sections below. Each one is made of many small **builds**, and each row is one change in a build.', '']
+    for k, v in enumerate(VERSIONS):
+        end = VERSIONS[k + 1][1] if k + 1 < len(VERSIONS) else '99'
+        rows = [b for b in BUILDS if v[1] <= b[1] < end]
+        n = {x: sum(b[2] == x for b in rows) for x in KIND}
+        out += [f'## {v[2]}', '', v[3], '', ' · '.join(f'{KIND[x]}: {n[x]}' for x in KIND if n[x]), '', table(rows, True), '',
+                '[↑ Navigator](#timeline)', '']
+    out += ['---', '', '**Where this comes from:** the builds since 2.0 come from the history on GitHub, and you can open each one. The ones before that were on one PC only, and come from the '
+            'project\'s own log. Changes to the documentation aren\'t listed, and builds that weren\'t published yet are missing.', '', '[← All features](README.md) · [Main page](../../README.md)', '']
+    with open(os.path.join(HERE, 'TIMELINE.md'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(out))
+
+
+def overview(stats):
+    path = os.path.join(HERE, 'README.md')
+    with open(path, encoding='utf-8') as f:
+        s = f.read()
+    s = cut(s, A, B)
+    s = re.sub(r'\| Feature \| What it\'s about \|\n\|---\|---\|\n(?:\|.*\n)+\n*', '\x00', s)
+    out = [A, '', '## Navigator', '', '**[Main timeline](TIMELINE.md)**: every version and build of the plugin in order, and what each one was for.', '']
+    for g in dict.fromkeys(f[2] for f in FEATURES):
+        out += [f'### {g}', '', '| Feature | What it\'s about | Built | Timeline |', '|---|---|---|---|']
+        for i, (key, name, grp, about) in enumerate(FEATURES):
+            if grp == g:
+                n, first, last = stats[i]
+                span = when(first) if first == last else f'{when(first)} → {when(last)}'
+                out.append(f'| [{name}]({key}.md) | {about} | {span} | [{n} change{"s" * (n != 1)}]({key}.md#timeline) |')
+        out.append('')
+    nav = '\n'.join(out + [B]) + '\n\n'
+    if '\x00' in s:
+        s = s.replace('\x00', nav)
+    else:
+        m = re.search(r'(?m)^## How the work was done$', s)
+        s = s[:m.start()] + nav + s[m.start():]
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(s)
+
+
+if __name__ == '__main__':
+    assert [b[1] for b in BUILDS] == sorted(b[1] for b in BUILDS), 'keep the builds in order'
+    overview([page(i) for i in range(len(FEATURES))])
+    main_timeline()
+    print(len(BUILDS), 'changes,', len(FEATURES), 'features')

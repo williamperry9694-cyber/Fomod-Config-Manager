@@ -1,5 +1,23 @@
 # How the form converter works
 
+<!-- navigator -->
+
+| ← [Storage: nothing hidden](how-it-was-made/storage.md) | [All features](how-it-was-made/README.md) · [Main timeline](how-it-was-made/TIMELINE.md) | [Badges, filter and the F button](how-it-was-made/badges.md) → |
+|:---|:---:|---:|
+
+**On this page:** [What a form number is](#what-a-form-number-is) · [What's really different](#whats-really-different) · [What it changes](#what-it-changes) · [What it leaves alone, and why](#what-it-leaves-alone-and-why) · [When it says "Won't convert"](#when-it-says-wont-convert) · [What happens when you press Convert](#what-happens-when-you-press-convert) · [How it was tested](#how-it-was-tested) · [What it can't do](#what-it-cant-do) · [Timeline](#timeline) · [Check it yourself](#check-it-yourself) · [Sources](#sources)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](how-it-was-made/installer.md) · [Missing a mod? It tells you which one](how-it-was-made/missing-mod.md) · [FOMODs tab and All patch options](how-it-was-made/fomods-tab.md) · [Patch-only changes, with undo](how-it-was-made/patch-only-changes.md) · [Make a FOMOD (experimental)](how-it-was-made/make-a-fomod.md)
+- **Settings and files:** [Preferences](how-it-was-made/preferences.md) · [Config files and Current projects](how-it-was-made/config-files.md) · [Built-in config editor](how-it-was-made/config-editor.md) · [Paths: every folder in one place](how-it-was-made/paths.md)
+- **Checking and fixing:** [Mod checks](how-it-was-made/mod-checks.md) · [Wrong tags and reports](how-it-was-made/wrong-tags.md) · [Storage: nothing hidden](how-it-was-made/storage.md) · **Form converter (experimental)** (you are here)
+- **The window and MO2:** [Badges, filter and the F button](how-it-was-made/badges.md) · [The window: columns, tooltips and settings](how-it-was-made/window.md) · [Doesn't slow MO2 down](how-it-was-made/speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 This page explains what the **Forms** tab does to a plugin, why, and how it was tested. The converter is **experimental**. The code is in [`forms.py`](../fomod_config_manager/forms.py), and the tables it checks against are in [`forms_layout.py`](../fomod_config_manager/forms_layout.py).
 
 **In short:** a plugin is a long row of numbers, and each one has a fixed place. A few places moved between the 2011 Skyrim and Special Edition. The converter moves only those, and proves that nothing else changed.
@@ -131,6 +149,18 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 - It converts **the plugin file only**. Meshes, textures, animations and scripts made for the 2011 game aren't checked or changed, and they cause more crashes than the form number does.
 - It can't tell whether a mod was ported well in other ways.
 - **A Special Edition version of a mod is always better** than converting an old one.
+
+<!-- timeline -->
+
+## Timeline
+
+One change so far. A time with a link opens the code of that build on GitHub.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
+
+<!-- /timeline -->
 
 ## Check it yourself
 
