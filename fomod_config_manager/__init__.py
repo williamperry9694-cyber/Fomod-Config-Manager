@@ -31,6 +31,7 @@ from . import entry
 from .installer import SHARED, PatchWatchInstaller
 from . import editor as cfg_editor
 from . import fomod as fm
+from . import forms
 from . import patcher
 
 VERSION = (2, 2, 0)
@@ -279,12 +280,14 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add(f'Renamed to {engine.NAME}',
                               [f'Moved {os.path.basename(s_)} → {d}' for s_, d in moved])
         self._configs = engine.ConfigIndex()
+        self._form_scan = forms.Scan()
         self._config_rows = []
         self._scanner.records = SHARED['records']
         SHARED['tool'] = self
         self._results_path = os.path.join(data, f'results - {inst}.json')
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
+        self.form_log = forms.Log(data, inst)
         try:
             with open(self._ui_path, encoding='utf-8') as f:
                 UI_STATE.update(json.load(f))
@@ -476,6 +479,9 @@ class PatchWatch(mobase.IPluginTool):
              'A copy of each config file before every save or restore, and "your copy" of each file you edited.'),
             ('Edited files check', self.edits.path, 'read / write',
              'Which config files were compared with their mod\'s download, and the ones you said aren\'t your edit.'),
+            ('Converted plugins', self.form_log.root, 'write',
+             'Forms tab: the original of every plugin you converted, and a report of what was changed.'),
+            ('Converted plugins list', self.form_log.path, 'read / write', 'Which plugins you converted, so they stay in the Forms tab.'),
             ('Patch backups', self._changes.root, 'write',
              'Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.'),
             ('Saved choices', os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), 'read / write',
@@ -614,7 +620,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json'):
+                          f'edited files - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -636,6 +642,7 @@ class PatchWatch(mobase.IPluginTool):
         self._results_path = os.path.join(data, f'results - {inst}.json')
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
+        self.form_log = forms.Log(data, inst)
         self._history.path = hist
         self._activity.path = act_path
         self._save_results()
@@ -1711,6 +1718,18 @@ COPY_CHIP = {'same': ('In use', '#3c9a4a', '#ffffff', 'Your version is the one i
              'missing': ('Missing', '#7a7a7a', '#ffffff', 'The file is gone from the mod.\nThe plugin still has your copy: '
                          '"Put my copy back".'),
              'none': ('No copy', '#7a7a7a', '#ffffff', 'No copy of your version is kept for this file.')}
+FORM_CHIP = {
+    'convert': ('Can be converted', '#d4a017', '#1a1400', 'Made for the 2011 Skyrim. Select it to read what converting would change.'),
+    'weapons': ('Needs repair', '#d4a017', '#1a1400', 'It says it\'s for Special Edition, but its weapons or ammo still have the old '
+                'layout.'),
+    'stop': ('Won\'t convert', '#e07b1a', '#ffffff', 'Something in it isn\'t laid out the way this converter knows, so it won\'t touch the '
+             'file. Select it to see what.'),
+    'converted': ('Converted', '#3c9a4a', '#ffffff', 'You converted it here. The original is kept.'),
+    'back': ('Original is back', '#6a7f94', '#ffffff', 'You converted it before, but the mod has the original again.'),
+    'changed': ('Changed since', '#e07b1a', '#ffffff', 'You converted it, and something changed the file afterwards (a mod update or '
+                'another tool).'),
+    'missing': ('File is gone', '#7a7a7a', '#ffffff', 'You converted it, but the plugin isn\'t in the mod any more.'),
+    'ok': ('Fine', '#7d7d7d', '#ffffff', 'Made for Special Edition. Nothing to do.')}
 CHECK_OK = ('OK', '#3c9a4a', '#ffffff', 'Check passed.')
 CHECK_BAD = ('Problem', '#c0392b', '#ffffff', 'Check failed. See "What to do".')
 
@@ -1972,7 +1991,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
+HEADER_TIPS = {'forms': ['The plugin file', 'The mod it belongs to', 'Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it', 'How many entries (weapons, places, quests…) are in it', 'Whether it needs converting, and what happened to it', 'When you converted it', 'In a few words. Select the plugin to read everything'], 'mem_list': ['What is remembered. Tick it to clear it', 'On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)', 'When it last changed', 'Its size on disk'], 'fom_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (installed with a FOMOD installer)', 'Whether any of its patches are still needed'], 'fom_right': ['The installer option', 'Where it is in the installer: page → group', 'The mod this option patches', 'Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice', 'Why it has that status'], 'fom_changes': ['When the change was made', 'What changed (patch added, swap, merge…)', 'How many files it added, replaced or removed', 'Active, or reverted'], 'all_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'Grouped by the mod patched or by installer (set above)', 'How many patch options are in this group', "How many of them you need but haven't installed"], 'all_right': ['The mod whose installer has this option', 'The installer option', 'The mod this option patches', 'Needed, done, not needed yet, unclear or a choice', 'Why it has that status'], 'pref_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (or category)', 'How many non-patch choices it has', 'How many of its picks another mod overrides'], 'pref_right': ['Where it is in the installer: page → group', 'The option you picked (italic: worked out from the files)', "The options you didn't pick", 'What reads these files, and which mods in your list do', "Active, overridden, expected, physics, identical, not chosen or can't tell", 'The copy the game actually loads'], 'pref_files': ['A file of the selected choice that another mod replaces', 'Your copy (not used by the game)', 'The copy the game uses, and the mod it comes from'], 'cfg_mods2': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod (source mod or affected mod, set above)', 'How many config files are listed for it', '⚠ one of its files loses a conflict · ✓ one of its files wins'], 'cfg_files': ['The config file', 'Its folder inside the mod', 'What kind of settings file it is', 'Whether another mod has the same file: wins over / loses to (click to jump to the other copy)', 'The mods or DLLs this file changes', 'The mod the file comes from', 'When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects', 'The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file'], 'chk_left': ["Favourite: click a row's ☆ to pin that mod at the top of the list", 'The mod', 'How many checks found a problem'], 'chk_right': ['What was checked', 'OK or Problem', 'What was found', 'How to fix it'], 'sto_left': ['A file the plugin keeps', 'When the plugin last read it', 'When the plugin last wrote it', 'Its size on disk'], 'sto_right': ['When it happened', 'Read, write, delete, rename…', 'The file or folder', 'More about it'], 'conflicts': ["The file, then every mod's copy of it (★ = yours)", 'The mod the copy comes from', 'Its place in your mod list (higher loads later and wins)', 'Loads, loses or hidden']}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2520,8 +2539,8 @@ def why_text(r):
 
 
 class PatchWatchDialog(QDialog):
-    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
-        TAB_SETTINGS = range(9)
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_FORMS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
+        TAB_SETTINGS = range(10)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -2880,6 +2899,52 @@ class PatchWatchDialog(QDialog):
         cl.addLayout(self._bar(self.k_note, self.k_find, self.k_fix, self.cfixall, self.k_edit, self.b_checkall))
         self.tabs.addTab(cw, 'Mod checks')
 
+        # ---- Forms --------------------------------------------------------------------
+        ow = QWidget()
+        ol = QVBoxLayout(ow)
+        ol.addWidget(self._intro(
+            '<b><span style="color:#e07b1a">EXPERIMENTAL</span> · Plugins made for the 2011 Skyrim.</b> A plugin\'s <b>form</b> '
+            'number says which game it was written for: <b>43</b> is the 2011 game, <b>44</b> is Special Edition. Most old plugins work '
+            'as they are, but weapons can lose their critical hit effect. Converting fixes that and the number.<br>'
+            '<b>Select a plugin to read exactly what would change.</b> Nothing is written until you press Convert and confirm. The '
+            'original is always kept, and plugins you convert stay in this list.'))
+        row = QHBoxLayout()
+        self.oshow = toggle_row(['Old and converted', 'All plugins'], lambda i: self._fill_forms(),
+                                tips=('Plugins that need converting, and every one you converted.',
+                                      'Every plugin in your mods, including the ones that are fine.'))
+        row.addLayout(self.oshow)
+        row.addWidget(QLabel('  Search:'))
+        self.osearch = self._search(lambda: self._fill_forms(), 'plugin or mod…')
+        row.addWidget(self.osearch, 1)
+        ol.addLayout(row)
+        self.forms = make_tree(['Plugin', 'Mod', 'Form', 'Entries', 'Status', 'Converted', 'In short'], chip_cols=(4,),
+                               stretch=(0, 1, 6), name='forms', mins={2: 70, 3: 70, 4: 140, 5: 130})
+        self.forms.setRootIsDecorated(False)
+        self.forms.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.forms.currentItemChanged.connect(lambda c, p_: self._form_details())
+        self.o_text = QTextBrowser()
+        self.o_text.setOpenLinks(False)
+        ov = QSplitter(Qt.Orientation.Vertical)
+        ov.addWidget(self.forms)
+        ov.addWidget(self.o_text)
+        ov.setSizes([200, 330])
+        ol.addWidget(ov, 1)
+        self.o_note = QLabel()
+        self.o_conv = QPushButton('Convert…')
+        self.o_conv.setToolTip('Shows everything it will change and asks first. The original is kept.')
+        self.o_conv.clicked.connect(self._form_convert)
+        self.o_back = QPushButton('Put original back…')
+        self.o_back.setToolTip('Replace the converted plugin with the exact file you had before. It stays in this list.')
+        self.o_back.clicked.connect(self._form_back)
+        self.o_rep = QPushButton('Open report')
+        self.o_rep.setToolTip('The written report of the conversion (a text file next to the kept original)')
+        self.o_rep.clicked.connect(lambda: self._form_open('report.txt'))
+        self.o_dir = QPushButton('Open folder')
+        self.o_dir.setToolTip('The mod\'s folder, with the plugin in it')
+        self.o_dir.clicked.connect(lambda: self._form_cur() and self._open_path(self._form_cur()['path'], folder=True))
+        ol.addLayout(self._bar(self.o_note, self.o_conv, self.o_back, self.o_rep, self.o_dir))
+        self.tabs.addTab(ow, 'Forms')
+
         # ---- Storage -----------------------------------------------------------------
         sw = QWidget()
         so = QVBoxLayout(sw)
@@ -3114,7 +3179,7 @@ class PatchWatchDialog(QDialog):
         if UI_SAVE[0]:
             UI_SAVE[0]()
         engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_FORMS}
         self._fill_tab(self.tabs.currentIndex())
 
     def _mod_menu(self, tree, pos):
@@ -4603,6 +4668,220 @@ class PatchWatchDialog(QDialog):
             self._fill_checks()
         elif i == self.TAB_CONFIGS:
             self._fill_configs(build=True)
+        elif i == self.TAB_FORMS:
+            self._forms_scan()
+
+    # ================================================================ Forms
+    def _forms_scan(self, then=None):
+        """Read the plugins in the background. Ones that didn't change since last time are remembered."""
+        if getattr(self, '_forms_running', False):
+            self._forms_again = True
+            return
+        self._forms_running = True
+        ctx, log, scan = self.p._context(), self.p.form_log, self.p._form_scan
+        self._form_prog = (0, 0)
+        self.o_note.setText('⏳ Reading your plugins in the background…')
+        self._form_buttons()
+
+        def done(rows):
+            self._forms_running = False
+            if rows is not None:
+                self._form_rows = rows
+            self._fill_forms()
+            if then:
+                then()
+            if getattr(self, '_forms_again', False):
+                self._forms_again = False
+                self._forms_scan()
+        self.p.run_bg(lambda: scan.run(ctx, log), done)
+
+    @staticmethod
+    def _form_key(r):
+        if r['item']:
+            return r['state']
+        return 'ok' if not r['needed'] else 'stop' if r['stop'] else 'weapons' if r['form'] >= forms.NEW else 'convert'
+
+    def _form_cur(self):
+        it = self.forms.currentItem()
+        r = it.data(0, MOD_ROLE) if it is not None else None
+        return r if isinstance(r, dict) else None
+
+    def _fill_forms(self):
+        rows, q = getattr(self, '_form_rows', []), self.osearch.text().strip().lower()
+        cur = self._form_cur()
+        keep = cur['path'] if cur else None
+        todo = sum(bool(r['needed'] and not r['stop']) for r in rows)
+        rank = {'convert': 0, 'weapons': 0, 'changed': 1, 'back': 1, 'stop': 2, 'converted': 3, 'missing': 4, 'ok': 5}
+        shown = [r for r in rows if (self.oshow.grp.checkedId() == 1 or self._form_key(r) != 'ok')
+                 and (not q or q in r['name'].lower() or q in r['mod'].lower())]
+        t, pick = self.forms, None
+        with bulk(t):
+            t.clear()
+            for r in sorted(shown, key=lambda r: (rank[self._form_key(r)], r['name'].lower())):
+                k, x = self._form_key(r), r['item']
+                n = str(r['form'])
+                if x and k == 'converted' and x['from'] != x['to']:
+                    n = f'{x["from"]} → {x["to"]}'
+                it = QTreeWidgetItem([r['name'], r['mod'] + (' (off)' if r.get('off') else ''), n, f'{r["entries"]:,}', '',
+                                      x['time'][:16] if x else '—', self._form_short(r, k)])
+                it.setData(0, MOD_ROLE, r)
+                set_chip(it, 4, FORM_CHIP[k])
+                it.setToolTip(0, r['path'])
+                it.setToolTip(6, self._form_short(r, k))
+                t.addTopLevelItem(it)
+                if keep and r['path'] == keep:
+                    pick = it
+            if pick is not None or t.topLevelItemCount():
+                t.setCurrentItem(pick or t.topLevelItem(0))
+        self.tabs.setTabText(self.TAB_FORMS, 'Forms' + (f' ({todo})' if todo else ''))
+        if not getattr(self, '_forms_running', False):
+            made = sum(self._form_key(r) == 'converted' for r in rows)
+            self.o_note.setText(f'{len(rows)} plugins read · {todo} can be converted · {made} converted' if rows else 'No plugins found.')
+        self._form_details()
+
+    def _form_short(self, r, k):
+        x = r['item']
+        if k == 'stop':
+            return r['stop']
+        if k == 'converted':
+            n = x['weapons'] + x['ammo']
+            return 'Header number' + (f' and {n} repaired entr{"y" if n == 1 else "ies"}' if n else ' only')
+        if k in ('back', 'changed', 'missing', 'ok'):
+            return FORM_CHIP[k][3].split('. ')[0]
+        n = len(r['plan']['changes'])
+        return ('Would change the header number' if r['form'] < forms.NEW else 'Would change') + (
+            f'{" and" if r["form"] < forms.NEW else ""} {n} weapon or ammo entr{"y" if n == 1 else "ies"}' if n else ' only')
+
+    @staticmethod
+    def _form_html(sections):
+        e = html.escape
+        return ''.join(f'<p style="margin-bottom:2px"><b>{e(h)}</b></p>' + ''.join(
+            f'<div style="margin-left:{34 if l.startswith("    ") else 14}px">{"◦" if l.startswith("    ") else "•"} {e(l.strip())}</div>'
+            for l in ls) for h, ls in sections)
+
+    def _form_plan_html(self, r):
+        """Everything converting would do, in words."""
+        return self._form_html(forms.describe(r['plan'], r['mod'], r['name'])
+                               + [('What keeps it safe', forms.SAFETY), ('Good to know', forms.risks())])
+
+    def _form_details(self):
+        r = self._form_cur()
+        self._form_buttons()
+        if r is None:
+            self.o_text.setHtml('<p style="color:gray">Nothing here needs converting. Plugins you convert stay in this list.</p>'
+                                if getattr(self, '_form_rows', None) else '')
+            return
+        k, x, e = self._form_key(r), r['item'], html.escape
+        lab, bg, fg, tip = FORM_CHIP[k]
+        out = [f'<b>{e(r["name"])}</b> in <b>{e(r["mod"])}</b> <span style="background:{bg};color:{fg}">&nbsp;{lab}&nbsp;</span> {e(tip)}']
+        if r['plan'] and r['plan']['kinds']:
+            ks = sorted(r['plan']['kinds'].items(), key=lambda v: -v[1])
+            out.append('<p>In it: ' + e(', '.join(forms.kind(a, n) for a, n in ks[:14])) + (' and more' if len(ks) > 14 else '') + '.</p>')
+        if x and k in ('converted', 'changed', 'missing'):
+            a, b = x['size']
+            out.append(self._form_html([(f'Converted {x["time"]}: form {x["from"]} → {x["to"]}, {a:,} → {b:,} bytes', [])]
+                                       + [(h.replace('What changes', 'What was changed').replace('What stays', 'What stayed'), ls)
+                                          for h, ls in x['did']]
+                                       + [('Checked after converting (all passed)', x['checks']),
+                                          ('The original', [self.p.form_log.original(x)])]))
+        elif x and x.get('back'):
+            out.append(f'<p>You converted it on {e(x["time"])}, and put the original back on {e(x["back"])}.</p>')
+        elif x and k == 'back':
+            out.append(f'<p>You converted it on {e(x["time"])}. The mod has the original again, most likely because it was '
+                       'reinstalled.</p>')
+        if r['needed'] and r['stop']:
+            out.append(self._form_html([('Why it isn\'t converted here', [r['stop'], 'The file is left alone: a wrong guess could break '
+                                        'the mod.']),
+                                        ('What you can do', ['Look for a Special Edition version of the mod: that\'s the best fix.',
+                                                             'Or open the plugin in the Special Edition Creation Kit and save it. Use it '
+                                                             'with Creation Kit Platform Extended: without it, saving can erase the '
+                                                             'critical hit effects of weapons.',
+                                                             'Or leave it: if the mod works in the game, nothing has to be done.'])]))
+        elif r['needed'] and r['plan']:
+            out.append(self._form_plan_html(r))
+        self.o_text.setHtml(''.join(out))
+
+    def _form_buttons(self):
+        r = self._form_cur()
+        busy = getattr(self, '_forms_running', False)
+        x = r['item'] if r else None
+        self.o_conv.setEnabled(bool(r and r['needed'] and not r['stop'] and not busy))
+        self.o_back.setEnabled(bool(x and r['state'] in ('converted', 'changed') and not busy))
+        self.o_rep.setEnabled(bool(x and os.path.isfile(os.path.join(self.p.form_log.folder(x), 'report.txt'))))
+        self.o_dir.setEnabled(bool(r and os.path.isfile(r['path'])))
+
+    def _form_open(self, name):
+        r = self._form_cur()
+        if r and r['item'] and hasattr(os, 'startfile'):
+            os.startfile(os.path.join(self.p.form_log.folder(r['item']), name))
+
+    def _form_ask(self, r):
+        """The whole plan once more, with a tick before Convert works."""
+        d = QDialog(self)
+        d.setWindowTitle(f'Convert {r["name"]} (experimental)')
+        d.resize(760, 620)
+        lay = QVBoxLayout(d)
+        lay.addWidget(self._intro(f'<b><span style="color:#e07b1a">EXPERIMENTAL</span> · Convert {html.escape(r["name"])} '
+                                  f'({html.escape(r["mod"])})?</b><br>Close Skyrim, xEdit and the Creation Kit first. This is '
+                                  'everything it does:'))
+        text = QTextBrowser()
+        text.setHtml(self._form_plan_html(r) + self._form_html([('The original goes to', [os.path.join(self.p.form_log.root,
+                                                                                                        r['mod'])])]))
+        lay.addWidget(text, 1)
+        tick = QCheckBox('I\'ve read what will change')
+        tick.setToolTip('Convert works once this is ticked')
+        lay.addWidget(tick)
+        go, no = QPushButton('Convert'), QPushButton('Cancel')
+        go.setEnabled(False)
+        go.setToolTip('Save the original, convert, check the result, and write it to the mod')
+        no.setToolTip('Close without changing anything')
+        no.setDefault(True)
+        tick.toggled.connect(go.setEnabled)
+        go.clicked.connect(d.accept)
+        no.clicked.connect(d.reject)
+        lay.addLayout(self._bar(QLabel(), go, no))
+        return d.exec() == QDialog.DialogCode.Accepted
+
+    def _form_convert(self):
+        r = self._form_cur()
+        if not r or not r['needed'] or r['stop'] or not self._form_ask(r):
+            return
+        try:
+            x = self.p.form_log.convert(r['path'], r['mod'], r['plan']['md5'])
+        except Exception as e:
+            if not isinstance(e, (forms.CantConvert, OSError, RuntimeError)):
+                crashlog.log('Error converting a plugin', traceback.format_exc())
+            self.p._history.add(f'Couldn\'t convert {r["name"]}', [str(e)])
+            QMessageBox.warning(self, 'Not converted', f'{r["name"]} wasn\'t converted, and it\'s as it was.\n\n{e}')
+            return self._forms_scan()
+        lines = [f'{r["mod"]}: form {x["from"]} → {x["to"]}']
+        lines += [l.strip() for h, ls in x['did'] if h == 'What changes' for l in ls]
+        lines += [f'Checks passed: {len(x["checks"])}', f'Original: {self.p.form_log.original(x)}']
+        self.p._history.add(f'Converted a plugin (experimental): {r["name"]}', lines)
+        self._form_changed(f'✓ Converted {r["name"]}. Everything that was done is written above. Try the mod in the game before you save.')
+
+    def _form_back(self):
+        r = self._form_cur()
+        if not r or not r['item']:
+            return
+        extra = '\n\nSomething changed the plugin after you converted it. Those changes are lost.' if r['state'] == 'changed' else ''
+        if QMessageBox.question(self, 'Put original back', f'Replace {r["name"]} with the file you had before converting '
+                                f'({r["item"]["time"]})?{extra}') != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.p.form_log.put_back(r['item'], r['path'])
+        except (OSError, RuntimeError) as e:
+            QMessageBox.warning(self, 'Put original back', f'The plugin wasn\'t changed.\n\n{e}')
+            return self._forms_scan()
+        self.p._history.add(f'Put a plugin\'s original back: {r["name"]}', [f'{r["mod"]}: form {r["item"]["from"]} again'])
+        self._form_changed(f'✓ The original {r["name"]} is back.')
+
+    def _form_changed(self, note):
+        try:
+            self.p._org.refresh(True)                   # MO2's own form 43 warning goes away (or comes back)
+        except Exception:
+            pass
+        self._forms_scan(lambda: self.o_note.setText(note))
 
     def _patch_rows(self):
         return [r for r in self.p._rows if r['status'] != engine.STATUS_CHOICE]
@@ -5337,7 +5616,7 @@ class PatchWatchDialog(QDialog):
         if gen != getattr(self, '_seen_gen', None):
             self._seen_gen = gen
             self._overrides_done = False
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_FORMS}
         if gen != getattr(self, '_cfg_gen', None):
             self._cfg_built = False
         todo = [r for r in self.p._rows if r['status'] == engine.STATUS_TODO]

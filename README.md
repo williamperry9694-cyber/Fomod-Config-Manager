@@ -39,6 +39,7 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 </td>
 <td>
 <a href="#mod-checks">Mod checks</a><br>
+<a href="#forms-old-skyrim-plugins-experimental">Forms (experimental)</a><br>
 <a href="#storage-nothing-hidden">Storage and history</a><br>
 <a href="#doesnt-slow-mo2-down">Speed</a><br>
 <a href="#found-a-wrong-tag-fix-it-and-report-it">Report a wrong tag</a>
@@ -96,6 +97,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Hide columns:** right-click any column name to hide it. A dot marks where a column is hidden, and clicking it brings them all back.
 - **Current projects:** a view in the Config files tab with just the files you've edited, from every mod together, last one first.
 - **Your copy is always kept:** the plugin stores its own copy of every config file you edit. If a mod update replaces the file, **Put my copy back** restores your version and still keeps the copy.
+- **Forms tab (experimental):** finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely can. You see everything it will change first, and the original is kept.
 - **Clean up what it remembers:** Storage → What it remembers lists everything the plugin has saved, and lets you clear any of it.
 - **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
 - **Tables:** dragging a column edge pushes the columns on that side together from the far end, one after another (never narrower than their name); tooltips on every column name; a progress bar for background scans.
@@ -225,6 +227,17 @@ Runs after each install and catches common *crashes on launch* and *mod does not
 - installers that couldn't be read
 
 ![Mod checks](docs/images/mod-checks.png)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Forms: old Skyrim plugins (experimental)
+Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely can.
+- **Read first:** select a plugin to see exactly what would change and what stays the same.
+- **Repairs weapons:** the game misreads the critical hit data of old weapons. It's moved to the new layout, with the same values.
+- **Backed up and checked:** the original is kept, the result is compared entry by entry, and **Put original back** undoes it.
+- **Doesn't guess:** if something in the file isn't laid out the way it knows, it says what and leaves the file alone.
+
+It converts the plugin file only, not old meshes, textures or animations.
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 

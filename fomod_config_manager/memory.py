@@ -23,6 +23,8 @@ KINDS = {
     'expected': ('Files marked as expected', 'The file shows as overridden again in Preferences.', True),
     'notmine': ('Files that aren\'t your edit', 'If the file still differs from the mod\'s download, the next scan lists it '
                 'in Current projects again.', True),
+    'forms': ('Originals of converted plugins', 'You can\'t put that plugin\'s original back any more, and it leaves the Forms tab. '
+              'The converted plugin stays in the mod.', True),
     'reports': ('Tag reports', 'Tag changes you haven\'t reported on GitHub yet won\'t be offered again.', False),
     'window': ('Window layout and favourites', 'Column widths go back to normal, and mods lose their star.', False),
     'index': ('Installer index and last results', 'You lose nothing. The next scan just takes longer.', False),
@@ -41,6 +43,7 @@ MEANS = {
     'tags': 'The tag you gave this option by right-clicking it in the installer, instead of the one the plugin worked out.',
     'ignored': 'The reason you gave when you skipped this option. It isn\'t suggested as a patch while it\'s on this list.',
     'expected': 'You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.',
+    'forms': 'You converted this plugin in the Forms tab. The file from before, and a report of what changed, are kept.',
     'notmine': 'You clicked Not my edit on this file, so scans don\'t list it as edited.',
     'Edited files check': 'Which config files were compared with their mod\'s download already. Only new or changed ones are '
                           'compared again.',
@@ -196,6 +199,14 @@ def items(tool, ui_state, ui_save):
         for f in files:
             add('expected', f'{mod}: {f}', '', lambda mod=mod, f=f: tool._scanner.flag_expected(mod, f, False),
                 store.cache_path)
+
+    def forget_form(x):
+        trash(tool.form_log.folder(x))
+        tool.form_log.forget(x)
+    for x in tool.form_log.items:
+        p = tool.form_log.folder(x)
+        add('forms', f'{x["mod"]}: {x["name"]}', f'form {x["from"]} → {x["to"]}', lambda x=x: forget_form(x), p, x['time'],
+            _size(p) if os.path.isdir(p) else 0)
 
     edits = tool.edits
     for k, v in sorted(edits.not_mine.items()):

@@ -451,6 +451,26 @@ config** (physics rows) opens the physics file the game actually uses.
   presets, Nemesis lists: off by default).
 - Right-click a mod in **FOMODs** or **Preferences** → *Show config files*.
 
+### Forms tab (experimental)
+**Finds plugins made for the 2011 Skyrim ("form 43"), and converts the ones it safely can.**
+
+- **What a form number is:** it says which game a plugin was written for. 43 is the 2011 game, 44 is Special Edition. Most old
+  plugins work as they are. Weapons are the exception: the game misreads their old critical hit data and loses the effect.
+- **Select a plugin** to read what's in it, exactly what converting would change, and what stays the same.
+- **Convert…** shows all of it again and only works once you tick that you've read it. What it changes:
+  - the form number in the file's header
+  - weapons: critical hit data goes to the new layout, with the same values
+  - ammo: gets the weight field Special Edition added (0, as in the old game)
+  - every other entry stays byte for byte the same
+- **What keeps it safe:** the original is copied first, the result is compared with it entry by entry, and nothing is written if a
+  check fails.
+- **Won't convert** means something in the file isn't laid out the way it knows. It says what, and leaves the file alone.
+- **Converted plugins stay in the list**, with the full report. The status tells you if the mod got the original back
+  (**Original is back**), if something else changed the file (**Changed since**) or if it's gone.
+- **Put original back…** restores the exact file from before. **Open report** opens the written report.
+- It converts the plugin file only. Old meshes, textures, animations and scripts aren't checked, and they cause more crashes than
+  the form number does. A Special Edition version of the mod is always better.
+
 ### Storage tab: what it remembers
 **Storage → What it remembers** lists everything the plugin has saved: your copies of config files, installer choices,
 backups of changes, tags you set, ignored options, files marked as expected, tag reports, window layout and favourites,
