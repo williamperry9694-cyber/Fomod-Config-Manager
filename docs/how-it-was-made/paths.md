@@ -5,7 +5,16 @@
 | ← [Built-in config editor](config-editor.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Mod checks](mod-checks.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Asking instead of guessing](#asking-instead-of-guessing) · [Moving the files](#moving-the-files) · [What went wrong first](#what-went-wrong-first) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Asking instead of guessing](#asking-instead-of-guessing) · [Moving the files](#moving-the-files) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · **Paths: every folder in one place** (you are here)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
 
 <!-- /navigator -->
 
@@ -23,29 +32,9 @@ The plugin's own things can be changed: where it keeps its files, the history fi
 
 ![The Paths tab: Mod Organizer's folders at the top, the plugin's own below](../images/paths.png)
 
-<!-- code -->
-<details><summary>The code for this part</summary>
-
-| Code | What happens there |
-|---|---|
-| [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 where its folders are, so any setup works. |
-
-</details>
-<!-- /code -->
-
 ## Moving the files
 
 If you pick another folder, the plugin offers to move what it has. If a file with the same name is already there, it isn't overwritten. Both stay where they are, and you're told.
-
-<!-- code -->
-<details><summary>The code for this part</summary>
-
-| Code | What happens there |
-|---|---|
-| [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>\_\_init\_\_.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
-
-</details>
-<!-- /code -->
 
 ## What went wrong first
 
@@ -57,17 +46,21 @@ The first idea was one folder per instance, inside that instance. It sounded tid
 
 The plugin has also had two other names. Files from under the old names are moved over once, so nobody lost their history.
 
-<!-- timeline -->
-
 <!-- code -->
-<details><summary>The code for this part</summary>
 
-| Code | What happens there |
-|---|---|
-| [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>\_\_init\_\_.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
+## In the code
 
-</details>
+The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Asking instead of guessing](#asking-instead-of-guessing) | [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L510-L529)<br><sub>__init__.py</sub> | Asks MO2 where its folders are, so any setup works. |
+| [Moving the files](#moving-the-files) | [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L607-L654)<br><sub>__init__.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
+| [What went wrong first](#what-went-wrong-first) | [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L191-L247)<br><sub>__init__.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
+
 <!-- /code -->
+
+<!-- timeline -->
 
 ## Timeline
 
@@ -91,5 +84,7 @@ The plugin has also had two other names. Files from under the old names are move
 **What to expect:** Most people never need this tab. If a tool isn't found, point to it here once.
 
 ---
+
+Code: [`__init__.py`](../../fomod_config_manager/__init__.py)
 
 [← All features](README.md) · [Main page](../../README.md)
