@@ -2,6 +2,10 @@
 
 One page per feature: where the idea came from, how it works, what went wrong first, and what it can't do. They're written for people who use the plugin, so you don't need to know any code.
 
+The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer. **Mock-ups** are drawn to show a step you can't see, or how something looked before it was fixed. They're marked "Mock-up", and the mods in them are made up.
+
+![A mock-up of the installer, before and after the tags were improved](../images/making/installer-tags.png)
+
 | Feature | What it's about |
 |---|---|
 | [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag |

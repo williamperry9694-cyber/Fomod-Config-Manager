@@ -10,6 +10,8 @@ The plugin wants to know what's in every mod and every installer. With hundreds 
 
 A scan starts by asking Mod Organizer for your mod and plugin list. That has to happen in the main program, and it's quick. The slow part, reading files, runs next to it. When it's done, the window is updated. Until then you see the last results, which are saved between starts.
 
+![Mod Organizer only does the two short parts, the rest runs next to it](../images/making/speed-lanes.png)
+
 ## Reading each thing once
 
 | What | Read again when |
@@ -20,6 +22,8 @@ A scan starts by asking Mod Organizer for your mod and plugin list. That has to 
 | The same installer after an update of this plugin | never: the script itself is remembered, so new rules run on the saved copy |
 
 The last row made a big difference while building this. Every better rule for "is this a patch?" could be used on all installers at once, without opening the downloads again.
+
+![Saved scripts can be checked again without opening a download](../images/making/speed-reread.png)
 
 ## Not reading more than needed
 

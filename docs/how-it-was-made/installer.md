@@ -6,6 +6,10 @@
 
 You install a patch hub, pick the patches for the mods you have, and move on. Fifty mods later you install it again, and every tick is gone. The installer already asks all the questions, so it should also remember the answers, and point at the options that matter for your list.
 
+![The installer: page dots, a key of all tags, and what the selected option needs](../images/installer.png)
+
+*The finished installer. The page dots, the tags and the "Needs" list all come from the steps below.*
+
 ## Reading the installer
 
 A FOMOD is a script (`ModuleConfig.xml`) inside the download. It lists pages, groups and options, which files each option installs, and conditions like "only if this plugin is active".
@@ -28,6 +32,8 @@ After an install, your choices are saved in the mod's own `meta.ini`. They stay 
 
 The third one has a catch: two options can install files with the same names. Then the contents are compared (see [Preferences](preferences.md)). If that doesn't settle it either, the installer says it can't tell instead of guessing.
 
+![Saved choices, then FOMOD Plus, then your files](../images/making/installer-memory.png)
+
 ## Giving every option a tag
 
 Roughly, these are the questions it asks:
@@ -48,10 +54,16 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 
 ## What went wrong first
 
-- **It called too much a patch.** Outfits, texture sizes and a mod's own extras all showed as "Needs patch". The rules were tightened, and checked against 62 real installers.
+![A made-up page: at first almost everything said Needs patch, now only the real patch does](../images/making/installer-tags.png)
+
+- **It called too much a patch.** Outfits, standalone versions and a mod's own extras all showed as "Needs patch". The rules were tightened, and checked against 62 real installers.
 - **"Install Everything" confused it.** That option installs every patch without ticking any, so all of them showed as missing. Now it also looks at which files are there, and at which pages your pick hides. darkphoenixff4 reported it.
 - **Flipping pages was slow.** Every tag had its own style, and hovering read files from the disk. Now a window has one shared style, and the file lists are read once in the background.
 - **It blocked options.** If an installer marks an option as not usable, most installers won't let you tick it. The author can't know every setup, so here you can pick it anyway. You're told why it was marked, and the choice is remembered.
+
+![The summary page before Install, with what changed since last time](../images/installer-summary.png)
+
+*The summary page: the same rules, run once more, show what will change before you install.*
 
 ## If it fails
 

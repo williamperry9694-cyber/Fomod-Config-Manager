@@ -6,6 +6,8 @@
 
 Settings are spread over hundreds of folders, and the file name often doesn't say what it does. And if you edit one, nothing keeps track of it: a mod update can quietly put the default back.
 
+![The Config files tab](../images/config-files.png)
+
 ## Which files are settings?
 
 - `.ini`, `.toml`, `.yaml` and `.cfg` nearly always are.
@@ -18,11 +20,17 @@ Settings are spread over hundreds of folders, and the file name often doesn't sa
 - **MCM settings** are matched with the mod that owns the menu.
 - **Distributor files** (KID, SPID and others) are read, and the plugins named in their rules are looked up. Comments are skipped, because authors often list mods there that the rule doesn't use.
 
+![Matched by DLL name, by menu name, or by the plugins in the rules](../images/making/config-links.png)
+
 If two mods have the same file, both are shown: the one that wins, and the one that loses.
 
 ## Current projects
 
 When you save in the editor, the plugin keeps **its own copy** of your version, outside the mod. If an update replaces the file, it sees the difference, and **Put my copy back** restores yours.
+
+![Current projects: files edited in the plugin and outside it](../images/current-projects.png)
+
+*Current projects. The blue ones were edited in another program, and found by the comparison below.*
 
 ## Finding edits made in another program
 
@@ -36,6 +44,8 @@ flowchart LR
     D -->|yes| C
     D -->|no| E[Edited outside]
 ```
+
+![Your file compared with every version of it in the download](../images/making/edit-detect.png)
 
 What made this reliable:
 
