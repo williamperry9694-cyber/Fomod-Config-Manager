@@ -18,7 +18,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
-| [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 12:15 | [19 changes](installer.md#timeline) |
+| [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 23:09 | [20 changes](installer.md#timeline) |
 | [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 → Dec 23, 23:01 | [2 changes](missing-mod.md#timeline) |
 | [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 23, 17:58 | [16 changes](fomods-tab.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 23, 10:16 | [6 changes](patch-only-changes.md#timeline) |

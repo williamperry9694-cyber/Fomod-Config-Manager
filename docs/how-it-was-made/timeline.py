@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112'}
+NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112', '0a512bc'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -154,6 +154,7 @@ BUILDS = [
  ('storage', '23 22:17', 'New', 'If the plugin crashes Mod Organizer, it says so at the next start and helps you report it', 'A crash leaves nothing in a normal log', 'f5ccd34'),
  ('load-order', '23 23:01', 'New', 'The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back', 'LOOT sorts well, but you have to remember it, and going back was up to you', 'e888112'),
  ('missing-mod', '23 23:01', 'Fix', 'Names in LOOT\'s list with a # in them, or on several lines, are read right', 'Found while comparing the small reader with a full one', 'e888112'),
+ ('installer', '23 23:09', 'New', 'An Effect line: what the files of an option do, and if they only do something in a tool', 'A file name like ".patch" says nothing by itself', '0a512bc'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
