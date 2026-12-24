@@ -47,6 +47,8 @@ Each page ends with **What isn't certain**, followed by what the feature is mean
 - **These pages describe version 2.2.** Details can change in later versions.
 - **The pages were written afterwards,** from the code and its history. If a page and the plugin disagree, the plugin is right and the page needs fixing.
 
+**Your reports make it better.** The more people report, the better the rules get. Every installer is written differently, and one PC only has so many of them. A report shows a case the rules haven't met yet. They don't learn by themselves: each report is looked at, and the fix comes in a later version for everyone. [Report something](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues).
+
 **The intent:** you miss fewer patches, lose no edits, and can always go back.
 
 **What to expect:** a helper that is right most of the time, says so when it can't tell, and leaves the decision to you.

@@ -311,7 +311,7 @@ Scans run in the background and results are cached, so the window opens instantl
 
 ![Reporting a wrong tag, step by step](docs/images/report-steps.png)
 
-Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report.
+Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report. **The more reports people send, the better the rules get for everyone.**
 
 [How this was made](docs/how-it-was-made/wrong-tags.md)
 

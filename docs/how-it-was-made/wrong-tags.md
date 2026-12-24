@@ -34,6 +34,8 @@ There's no server, and the plugin sends nothing by itself. The button opens a **
 
 ## What a report turns into
 
+**The more reports people send, the better the rules get.** Each one shows a case the rules haven't met yet, and a fix for one installer often helps with others that are written the same way.
+
 The rule gets fixed, and the case is added to the tests so it stays fixed. Sometimes a case shows that a tag was missing. That's how "Other one picked", "Covered", "Add-on" and "Read first" came to be while this was built: "Needs patch" was wrong there, and none of the other tags fit either.
 
 ## What isn't certain
