@@ -179,6 +179,8 @@ A dot is gold (!) if anything on its page needs you, purple if a ticked patch th
   version, what you were looking at and the kind of problem filled in (for example *Packing failed* or *Patch status
   "Needs patch"*). If the plugin just ran into an error, the crash log entry goes in too. Nothing is sent until you
   submit it on GitHub, and the contents of your config files are never included.
+- **Effect** (installer, bottom right) says what each kind of file in an option does, and if it only does something in a tool
+  such as DynDOLOD or BodySlide.
 - **Crash log:** errors in this plugin go into `crash log.txt` in its data folder, newest first (the last 40), with what
   it was doing just before. Your Windows user name is left out. Open it with **Open crash log**.
 - **If this plugin crashes MO2**, a message says so at the next start, with your last click and, if known, the line of

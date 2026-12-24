@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, Q
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
 from . import crashcatch, engine
+from . import filekinds
 from . import fomod as fm
 
 SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
@@ -1705,6 +1706,11 @@ class InstallerDialog(QDialog):
             conf = ('<br>'.join(f'{html.escape(m)}: {n} file{"s" * (n != 1)} '
                                 f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
                     if conflicts else 'none (checked the first 25 files)')
+        kinds = filekinds.effects([v[1] for v in files.values()])
+        lines = [f'<b>{html.escape(a)}</b>{f" ({c})" if c > 1 else ""}: {html.escape(t)}' for a, c, t, _f in kinds]
+        if filekinds.tools_only(kinds):
+            lines.insert(0, '<span style="color:#e0a040"><b>Nothing changes in the game yet.</b> These files are for a tool:</span>')
+        effect = '<br>'.join(lines[:5]) + (f'<br>… and {len(lines) - 5} other kinds' if len(lines) > 5 else '') if lines else 'installs no files'
         desc = html.escape(p.desc).replace('\n', '<br>')
         warn = engine.caution(p.desc)
         warn = (f'<p style="color:#e0a040"><b>⚠ Read first:</b> {html.escape(warn)}</p>' if warn else '')
@@ -1715,7 +1721,8 @@ class InstallerDialog(QDialog):
             + f'<b>Needs:</b><br>{need}'
             + f'<b>Installs:</b> {len(files)} file{"s" * (len(files) != 1)}'
             + (': ' + ', '.join(html.escape(x) for x in shown) + (' …' if len(files) > 12 else '') if shown else '')
-            + f'<br><b>Conflicts:</b> {conf}')
+            + f'<br><b>Effect:</b><br>{effect}<br>'
+            + f'<b>Conflicts:</b> {conf}')
 
     # ---------------------------------------------------------------- navigation
     def _back(self):

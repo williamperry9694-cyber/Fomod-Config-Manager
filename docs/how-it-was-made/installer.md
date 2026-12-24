@@ -72,6 +72,16 @@ Roughly, these are the questions it asks:
 
 How it decides what counts as a real patch is on the [FOMODs tab page](fomods-tab.md#what-counts-as-a-patch). The page dots add up the tags on each page: gold if something needs you, purple if something can be unticked, and so on.
 
+## What does an option do?
+
+> **Coming with the next update.**
+
+"Installs 1 file: DesyncBirdsOfPrey_All.patch" is true, but it only helps if you know what a `.patch` is. So the panel has an **Effect** line, which says what each kind of file does:
+
+![An option with one .patch file: nothing changes in the game yet, DynDOLOD.exe reads it](../images/effect.png)
+
+It goes by the file's name and place, not by what's in it. Some files do nothing in the game until a tool uses them, like DynDOLOD's `.patch` files or BodySlide's. If that's all an option has, it says **Nothing changes in the game yet**, so you don't look for a change that isn't there. If it doesn't know a kind of file, it says that too.
+
 ## What went wrong first
 
 ![A made-up page: at first almost everything said Needs patch, now only the real patch does](../images/making/installer-tags.png)
