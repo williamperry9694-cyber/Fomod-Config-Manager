@@ -30,7 +30,7 @@ This took five builds, because "share the space" can mean many things:
 
 | Code | What happens there |
 |---|---|
-| [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)<br><sub>__init__.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
+| [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
 
 </details>
 <!-- /code -->
@@ -44,7 +44,7 @@ Right-click a column's name to hide it. The risk is that you forget about it, so
 
 | Code | What happens there |
 |---|---|
-| [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)<br><sub>__init__.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
+| [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
 
 </details>
 <!-- /code -->
@@ -76,8 +76,8 @@ Mod Organizer has a place for plugin settings, but it only shows names and value
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)<br><sub>__init__.py</sub> | When the window opens by itself, this line at the top says why. |
-| [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)<br><sub>__init__.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
+| [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
+| [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
 
 </details>
 <!-- /code -->

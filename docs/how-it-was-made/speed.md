@@ -28,10 +28,10 @@ A scan starts by asking Mod Organizer for your mod and plugin list. That has to 
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)<br><sub>__init__.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
-| [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)<br><sub>__init__.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
-| [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)<br><sub>__init__.py</sub> | Shows the results from last time, until the new scan is done. |
-| [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)<br><sub>__init__.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
+| [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L329-L337)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
+| [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L343-L365)<br><sub>\_\_init\_\_.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
+| [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L412-L425)<br><sub>\_\_init\_\_.py</sub> | Shows the results from last time, until the new scan is done. |
+| [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L722-L751)<br><sub>\_\_init\_\_.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
 
 </details>
 <!-- /code -->

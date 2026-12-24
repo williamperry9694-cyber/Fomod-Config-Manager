@@ -65,7 +65,7 @@ Each check had to be something the files can **prove**. "This might be a problem
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3942-L3945)<br><sub>__init__.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
+| [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3942-L3945)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
 | [`check_mod_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1804-L1825)<br><sub>engine.py</sub> | The slow half of a check: read the files. The result is remembered. |
 | [`check_rows_from_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1828-L1866)<br><sub>engine.py</sub> | The quick half: judge what was read. It runs again whenever your plugin list changes. |
 

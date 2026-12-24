@@ -70,7 +70,7 @@ When you save in the editor, the plugin keeps **its own copy** of your version, 
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5234-L5251)<br><sub>__init__.py</sub> | Puts your version of the file back after a mod update replaced it. |
+| [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5234-L5251)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
 | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/editor.py#L245-L258)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
 
 </details>
@@ -110,7 +110,7 @@ On the first real mod list, it found changed files in three mods. If it's wrong 
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L953-L964)<br><sub>__init__.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
+| [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L953-L964)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
 | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L20-L20)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
 | [`plain`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L40-L42)<br><sub>detect.py</sub> | Leaves out differences that aren't edits, like line endings. |
 | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/detect.py#L54-L82)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |

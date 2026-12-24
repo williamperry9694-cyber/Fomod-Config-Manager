@@ -60,7 +60,7 @@ Every enabled mod's file list is put together in priority order, so each file ha
 
 | Code | What happens there |
 |---|---|
-| [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>__init__.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
+| [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
 | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
 | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
 | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
@@ -94,8 +94,8 @@ Physics settings do nothing without a mod that reads them. The type of file says
 
 | Code | What happens there |
 |---|---|
-| [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>__init__.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
-| [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>__init__.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
+| [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
+| [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
 
 </details>
 <!-- /code -->

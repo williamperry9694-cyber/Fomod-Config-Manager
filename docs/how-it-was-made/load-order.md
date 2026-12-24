@@ -30,7 +30,7 @@ The order is checked again after every scan, and whenever you turn on or move a 
 
 | Code | What happens there |
 |---|---|
-| `PatchWatchDialog.load_scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>__init__.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
+| `PatchWatchDialog.load_scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
 
 </details>
 <!-- /code -->
@@ -78,7 +78,7 @@ If LOOT is set up in Mod Organizer, it's started with the settings you gave it t
 
 | Code | What happens there |
 |---|---|
-| `PatchWatchDialog._load_sort` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>__init__.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
+| `PatchWatchDialog._load_sort` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
 | `find_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
 | `run_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
 

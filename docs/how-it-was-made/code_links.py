@@ -80,8 +80,9 @@ def put_in(page, text, slug, all_notes, there):
         out = [CA, '<details><summary>The code for this part</summary>', '', '| Code | What happens there |', '|---|---|']
         for _p, _s, f, name, note in rows:
             got = there.get(f, {}).get(name)
+            shown = f.replace('_', '\\_')                  # or __init__ turns bold
             code = f'[`{name}`]({BLOB}{f}#L{got[0]}-L{got[1]})' if got else f'`{name}` <sub>not&nbsp;out&nbsp;yet</sub>'
-            out.append(f'| {code}<br><sub>{f}</sub> | {note} |')
+            out.append(f'| {code}<br><sub>{shown}</sub> | {note} |')
         parts[i] = part.rstrip('\n') + '\n\n' + '\n'.join(out + ['', '</details>', CB]) + '\n\n'
     lost = [n for n in mine if n[1] not in seen]
     assert not lost, f'{page}: no such section: {lost}'

@@ -44,7 +44,7 @@ Only the difference is applied. Using the installer's own rules matters, because
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1119-L1205)<br><sub>__init__.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
+| [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1119-L1205)<br><sub>\_\_init\_\_.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
 | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L27-L38)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
 | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L46-L50)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
 
@@ -74,8 +74,8 @@ For Swap to know what the old version installed, its file list is remembered, ev
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1230-L1236)<br><sub>__init__.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
-| [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1238-L1302)<br><sub>__init__.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
+| [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1230-L1236)<br><sub>\_\_init\_\_.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
+| [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1238-L1302)<br><sub>\_\_init\_\_.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
 | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L269-L341)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
 
 </details>
@@ -90,7 +90,7 @@ Each change gets a folder with every file it replaced or removed, and a list of 
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1398-L1448)<br><sub>__init__.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
+| [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1398-L1448)<br><sub>\_\_init\_\_.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
 | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L236-L286)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
 | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L289-L296)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
 | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L299-L320)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |

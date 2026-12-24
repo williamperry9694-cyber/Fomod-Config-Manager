@@ -98,7 +98,7 @@ It's the same scan, turned around. Instead of "what's in this installer?", you c
 
 | Code | What happens there |
 |---|---|
-| [`PatchWatchDialog._fill_all`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3525-L3561)<br><sub>__init__.py</sub> | The same scan results, turned around: who has a patch for this mod? |
+| [`PatchWatchDialog._fill_all`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3525-L3561)<br><sub>\_\_init\_\_.py</sub> | The same scan results, turned around: who has a patch for this mod? |
 
 </details>
 <!-- /code -->
