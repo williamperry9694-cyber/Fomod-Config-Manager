@@ -1,0 +1,42 @@
+# How it was made: Built-in config editor
+
+**In short:** a small editor that never saves without keeping what was there before.
+
+## The idea
+
+Editing a setting is easy. Getting back to how it was, two weeks later, isn't. So the editor was built around its history, not the other way round.
+
+## Every version is an ordinary file
+
+Before the first save, the original is copied. Every save after that adds another version. They're plain files with a date as their name, in a folder called `Config Changes`:
+
+```
+Config Changes\<mod>\<file>\
+    2026-12-23 14-05-10.ini        an older version
+    2026-12-23 14-20-31.ini        a newer one
+    your copy - Instance 1.ini     your latest version
+```
+
+You can open them with any program, even without the plugin. If you delete one by hand, it leaves the history. Put it back, and it's listed again. The folder *is* the history, so the two can't disagree.
+
+## Saving safely
+
+- **JSON and TOML are checked before saving,** because one missing comma can make a mod ignore the whole file.
+- **The file's text encoding and line endings are kept.** Some mods can't read a file if those change.
+- **Restoring is a save too,** so you can undo it.
+
+## Show original
+
+The original is on the left, yours is in the middle, and the history is on the right. The changes show up in the original as you type.
+
+- **Where the texts differ** is worked out with a standard line comparison. The parts at the top and bottom that are the same are skipped first, so typing stays quick in long files.
+- **Your new value is written behind the old line,** so you see both without comparing two places.
+- **The panes scroll together,** also when you added or removed lines.
+
+Yours was on the left at first. Having it in the middle makes the order natural: before, now, history.
+
+---
+
+Code: [`editor.py`](../../fomod_config_manager/editor.py)
+
+[← All features](README.md) · [Main page](../../README.md)

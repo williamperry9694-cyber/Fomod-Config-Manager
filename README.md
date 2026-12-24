@@ -21,6 +21,7 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 <a href="#requirements">Requirements</a><br>
 <a href="#known-limits">Known limits</a><br>
 <a href="#where-updates-come-out">Where updates come out</a><br>
+<a href="docs/how-it-was-made/README.md">How it was made</a><br>
 <a href="#support">Support</a>
 </td>
 <td>
@@ -121,6 +122,8 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ![Summary page: what changed since last time](docs/images/installer-summary.png)
 
+[How this was made](docs/how-it-was-made/installer.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Missing a mod? It tells you which one
@@ -146,12 +149,16 @@ It never downloads anything for you. Without LOOT it still works, but knows fewe
 
 </details>
 
+[How this was made](docs/how-it-was-made/missing-mod.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Make a FOMOD (experimental)
 Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 See the [picture guide](#fomods-tab) under **FOMODs tab**.
+
+[How this was made](docs/how-it-was-made/make-a-fomod.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -171,12 +178,16 @@ This is also where you can make your own FOMOD: right-click a mod and pick **Mak
 
 </details>
 
+[How this was made](docs/how-it-was-made/fomods-tab.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### All patch options
 Every patch option inside every FOMOD you own, grouped by the mod it patches or by installer. Search for a mod and see every installer that has a patch for it, with the requirements it meets and misses.
 
 ![All patch options](docs/images/all-patch-options.png)
+
+[How this was made](docs/how-it-was-made/fomods-tab.md#all-patch-options)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -190,6 +201,8 @@ The choices that aren't patches: body type, armor style, texture size, physics p
 - **Compare** them, **open BodySlide**, or **change your choices**.
 
 ![Preferences](docs/images/preferences.png)
+
+[How this was made](docs/how-it-was-made/preferences.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -207,6 +220,8 @@ The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
 
 ![Current projects](docs/images/current-projects.png)
 
+[How this was made](docs/how-it-was-made/config-files.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Built-in config editor
@@ -216,6 +231,8 @@ The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
 - **Show original** puts the original next to yours, and each change shows up in it as you type.
 
 ![Config editor](docs/images/config-editor.png)
+
+[How this was made](docs/how-it-was-made/config-editor.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -227,6 +244,8 @@ Runs after each install and catches common *crashes on launch* and *mod does not
 - installers that couldn't be read
 
 ![Mod checks](docs/images/mod-checks.png)
+
+[How this was made](docs/how-it-was-made/mod-checks.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -252,6 +271,8 @@ Every file and folder the plugin reads or writes, with when and why, plus a full
 ![What it remembers](docs/images/storage-remembers.png)
 ![History](docs/images/history.png)
 
+[How this was made](docs/how-it-was-made/storage.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Patch-only changes, with undo
@@ -263,6 +284,8 @@ Adding a patch to a mod you already have no longer needs a reinstall: **Install 
 
 ![Swap / Merge / Rename](docs/images/swap-merge-rename.png)
 
+[How this was made](docs/how-it-was-made/patch-only-changes.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Paths: every folder in one place
@@ -271,10 +294,14 @@ Adding a patch to a mod you already have no longer needs a reinstall: **Install 
 
 The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
 
+[How this was made](docs/how-it-was-made/paths.md)
+
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Doesn't slow MO2 down
 Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
+
+[How this was made](docs/how-it-was-made/speed.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -285,6 +312,8 @@ Scans run in the background and results are cached, so the window opens instantl
 ![Reporting a wrong tag, step by step](docs/images/report-steps.png)
 
 Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report.
+
+[How this was made](docs/how-it-was-made/wrong-tags.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
