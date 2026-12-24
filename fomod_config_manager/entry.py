@@ -3,17 +3,30 @@
 MO2 has no official way for a plugin to do either, so both look for the parts they need and leave everything alone if
 they aren't there. No files of MO2's are changed."""
 import os
+from collections import Counter
 
 from PyQt6.QtCore import QEvent, QObject, QRect, Qt, QTimer
-from PyQt6.QtGui import QAction, QIcon, QImage, QPainter
+from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
 
 from . import engine
 
-ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fomod_badge.png')     # the same picture as the badge
+HERE = os.path.dirname(os.path.abspath(__file__))
+ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge, and the top bar button
+APP_ICON = os.path.join(HERE, 'app_icon.png')           # the same F with the vines drawn out, for larger sizes
+F_LEFT, F_WIDTH = .19, .66                              # where the green F is in the badge, as a part of its width
 
 BUTTON = 'fomod_config_manager_button'      # not "custom__...": MO2 rebuilds the buttons with that name
 _state = {'window': None, 'badge': None}
+
+
+def icon():
+    """The plugin's own icon: simple when it's small, detailed when it's large."""
+    i = QIcon()
+    for z in (16, 20, 24, 32, 40):
+        i.addPixmap(QPixmap(ICON).scaled(z, z, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+    i.addFile(APP_ICON)
+    return i
 
 
 def _toolbar(window):
@@ -32,7 +45,7 @@ def show_button(tool, on):
             a.deleteLater()
     if not on:
         return False
-    a = QAction(QIcon(ICON), 'Fomod && Config Manager', bar)
+    a = QAction(icon(), 'Fomod && Config Manager', bar)
     a.setObjectName(BUTTON)
     a.setToolTip('Open Fomod & Config Manager')
     a.setStatusTip('Open Fomod & Config Manager: patches, installer choices and config files')
@@ -48,14 +61,19 @@ def show_button(tool, on):
 
 def _badge_span(image, blue=False):
     """Where the F badge (or the blue pencil) is drawn in a picture of the cell: (left, right) in pixels, or None. Found
-    by its colour: MO2
-    doesn't tell plugins where it puts each icon, and shrinks them to a few pixels when the column is narrow."""
+    by its colour (the F is green): MO2 doesn't tell plugins where it puts each icon, and shrinks them to a few pixels when
+    the column is narrow. MO2 also colours whole rows (green and red for conflicts), so only what differs from the row counts."""
+    edge = Counter(image.pixelColor(min(1, image.width() - 1), y).rgb() for y in range(image.height())).most_common(1)[0][0]
+    row = QColor(edge)
+
     def ours(x, y):
         c = image.pixelColor(x, y)
         r, g, b = c.red(), c.green(), c.blue()
+        if abs(r - row.red()) + abs(g - row.green()) + abs(b - row.blue()) < 50:
+            return False
         if blue:
             return b > 150 and b - r > 75 and b - g > 40 and g - r > 25
-        return r > 170 and r - g > 55 and g - b > 22 and g < 190
+        return g > 62 and g - r > 26 and g - b > 26
 
     spans, start, last = [], None, None
     for x in range(image.width()):
@@ -65,8 +83,14 @@ def _badge_span(image, blue=False):
                 spans.append([x, x])
             spans[-1][1] = last = x
     r = image.devicePixelRatio()
-    spans = [(a, b) for a, b in spans if 3 * r <= b - a + 1 <= 20 * r]     # wider: a row coloured by the user
-    return spans[-1] if spans else None                                     # content types of plugins come last
+    spans = [(a, b) for a, b in spans if (3 if blue else 2) * r <= b - a + 1 <= 20 * r]     # wider: a row coloured by the user
+    if not spans:
+        return None
+    a, b = spans[-1]                                    # content types of plugins come last
+    if not blue:                                        # the F is inside a frame, which is part of the badge too
+        w = (b - a + 1) / F_WIDTH
+        a, b = max(0, a - F_LEFT * w), min(image.width() - 1, b + (1 - F_LEFT - F_WIDTH) * w)
+    return a, b
 
 
 class _BadgeClick(QObject):
@@ -132,7 +156,7 @@ class _BadgeClick(QObject):
                 + '\nClick to see its patches and choices in Fomod & Config Manager')
 
     def _plain_cell(self, ix, cell):
-        """The cell as MO2 draws it, but not selected and not under the mouse: some themes make those rows orange too."""
+        """The cell as MO2 draws it, but not selected and not under the mouse: a theme can give those rows any colour."""
         v = self.view
         o = QStyleOptionViewItem()
         o.initFrom(v)

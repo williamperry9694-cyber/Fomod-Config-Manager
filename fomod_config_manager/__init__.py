@@ -157,7 +157,7 @@ class PatchWatch(mobase.IPluginTool):
         return 'Needed patches highlighted, one-click reinstall, install checks and history'
 
     def icon(self):
-        return QIcon(entry.ICON)
+        return entry.icon()
 
     # ------------------------------------------------------------- setup
     def _setting(self, key):
@@ -2546,6 +2546,7 @@ class PatchWatchDialog(QDialog):
         super().__init__(parent)
         self.p = plugin
         self.setWindowTitle('Fomod & Config Manager')
+        self.setWindowIcon(entry.icon())
         self.resize(1250, 740)
         self._open = {}            # remembered open/closed groups: key -> bool
         self._stale = set()
@@ -4340,8 +4341,8 @@ class PatchWatchDialog(QDialog):
              'Config files → Current projects.')
         head('In MO2\'s own window')
         tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
-             'The orange F, next to your programs. It opens this window.')
-        tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
+             'The green F, next to your programs. It opens this window.')
+        tick(me, 'content_icon', 'Show the green F badge in MO2\'s Content column',
              'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
              'Takes effect after you restart MO2.')
         tick(me, 'edited_icon', 'Show a blue pencil in MO2\'s Content column for config files you edited',

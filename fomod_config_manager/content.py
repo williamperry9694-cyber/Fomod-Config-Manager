@@ -1,4 +1,4 @@
-"""'FOMOD' in MO2's Content column (an orange F badge) and a 'Contains FOMOD' filter in the mod list, and the same
+"""'FOMOD' in MO2's Content column (a green F in a red frame) and a 'Contains FOMOD' filter in the mod list, and the same
 for mods with config files you edited ('File Edited', a blue pencil).
 
 MO2 lets plugins add content types (game feature: ModDataContent). Each mod MO2 asks about is matched to

@@ -583,6 +583,8 @@ class InstallerDialog(QDialog):
         self.result_name = ctx['name']
         self._hovers = []
         self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
+        from . import entry
+        self.setWindowIcon(entry.icon())
         self.resize(1150, 720)
         self.setMinimumSize(820, 480)
         self.setSizeGripEnabled(True)

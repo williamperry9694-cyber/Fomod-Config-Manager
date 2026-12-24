@@ -76,7 +76,7 @@ installing anything).
    `plugins\fomod_config_manager\`.)
 3. Start MO2. You get two things:
    - **Tools menu → Fomod & Config Manager**: the window with the tabs.
-     The **orange F button on MO2's top bar** opens the same window (Settings tab: turn it off).
+     The **green F button on MO2's top bar** opens the same window (Settings tab: turn it off).
    - **Click the F badge** of a mod in MO2's Content column: the window opens at that mod.
    - **Click the blue pencil** (*File Edited*, on mods with config files you edited): the file you edited last opens in the
      editor, with its place in Config files behind it. Both badges say what they do when you hover them, and both can be
