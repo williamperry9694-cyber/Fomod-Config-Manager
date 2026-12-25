@@ -1301,6 +1301,16 @@ class InstallerDialog(QDialog):
                 self._names = []
         return self._names
 
+    def _named(self, option):
+        """The mod you have that this option is named after, or ''."""
+        if getattr(self, '_name_index', None) is None:
+            self._name_index = {}
+            for n in sorted(self._active_names(), key=len):
+                k = engine._bare(n)
+                if len(k) >= 5 and k not in engine.PLAIN and not engine.is_always_active(n):
+                    self._name_index.setdefault(k, n)
+        return engine.named_mod(option, self._name_index, self.ctx['name'])
+
     # NOTE: Right-click on a tag: pick the right one. It's saved and goes before every rule.
     # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
     def _opt_menu(self, w, pos, i, gi, p):
@@ -1479,12 +1489,18 @@ class InstallerDialog(QDialog):
         # not a patch for another mod
         if ty == fm.REQUIRED or g.type == 'SelectAll':
             return 'required'
-        if re.fullmatch(r'\s*(?:none|nothing|no(?:ne)?\s*(?:patch|thanks)?|skip|disabled?|off)\s*', p.name, re.I):
+        if re.fullmatch(r'\s*(?:none|nothing|no(?:ne)?\s*(?:patch|thanks)?|skip|disabled?|off)\s*', p.name, re.I) or (
+                not p.files and not self._deps(i, gi, p) and engine.NOTHING.search(p.name)):
             return 'notpatch'
         if wrong:
             return 'wrongver'
         if engine.conflict_with(p.desc, self._active_names()):
             return 'conflict'
+        if not self._deps(i, gi, p) and not look and (engine.PATCHY.search(p.name) or engine.PATCHY.search(g.name)):
+            if engine.RETIRED.search(p.desc or ''):
+                return 'check'                   # the installer says it isn't needed any more
+            if self._named(p.name) and not other and not engine.caution(p.desc):     # named after a mod you have, as in the scan
+                return 'patch' if ticked and self._installed_before(i, gi, p) else 'need'
         if not deps and (engine.MANUAL.search(p.desc or '') or
                          (engine.PATCHY.search(p.name) and not self._deps(i, gi, p) and not look)):
             return 'nodetect'

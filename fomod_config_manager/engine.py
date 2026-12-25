@@ -62,6 +62,8 @@ def same_family(installer, plugin, origin):
     return base in (family_base(origin or ''), family_base(plugin))
 
 
+# files that only change how a person looks: SkyPatcher's rules for people, and their faces
+PEOPLE = re.compile(r'(?:^|/)skypatcher/npc/|(?:^|/)facegendata/|(?:^|/)facetint/', re.I)
 LOOKS = re.compile(r'\boutfits?\b|appearance|cosmetic|alternative (?:armou?rs?|outfits?)|\blooks?\b', re.I)
 
 
@@ -75,12 +77,64 @@ def is_look_choice(gtype, name, files, siblings, where=''):
         return False
     if any(str(f).lower().endswith(PLUGIN_EXTS) for f in files or ()):
         return False
-    if LOOKS.search(where or ''):
+    if LOOKS.search(where or '') or any(PEOPLE.search(str(f).replace('\\', '/')) for f in files or ()):
         return True
     if gtype not in SINGLE:
         return False
     return any(not c.get('deps') and (c.get('files') or c.get('dests')) for c in siblings
                if c.get('option') != name)
+# ---- options that name a mod, but don't say which plugin they need
+NOT_PART = re.compile(r"\b(?:se|sse|ae|le|le/se|skyrim|special edition|anniversary edition|by \w+)\b", re.I)
+ASKS = re.compile(r"^\W*(?:install|add|enable|use|with|for|patch(?:es)?|compat\w*|support|the)\b[\s:-]*|"
+                  r"[\s:-]*\b(?:(?:compat\w*\s*)?patch(?:es)?|support|compat\w*|add-?on|version)\W*$", re.I)
+PLAIN = {'vanilla', 'default', 'original', 'standalone', 'performance', 'textures', 'meshes', 'armors', 'armours', 'weapons', 'dragonborn',
+         'dawnguard', 'hearthfire', 'hearthfires', 'creationclub', 'interface', 'sounds', 'music', 'animations', 'quality', 'settings', 'config'}
+
+
+def _bare(name):
+    n = re.sub(r'\(.*?\)|\[.*?\]', ' ', re.sub(r'\.(?:esp|esm|esl)$', '', (name or '').strip(), flags=re.I))
+    return re.sub(r'[^a-z0-9]', '', NOT_PART.sub(' ', n).lower())
+
+
+def names_of(ctx):
+    """{bare name: mod} of every mod and plugin that's on."""
+    out = {}
+    for m in sorted(ctx.enabled_mods, key=lambda x: (len(x), x)):        # the shortest name first: the mod itself, not its translation
+        for part in (m, re.split(r'\s+[-–:]\s+', m)[0]):
+            out.setdefault(_bare(part), m)
+    for p in ctx.active:
+        if not is_always_active(p) and p not in ctx.game_data:
+            out.setdefault(_bare(p), ctx.origin.get(p, p))
+    return {k: m for k, m in out.items() if len(k) >= 5 and k not in PLAIN}
+
+
+# NOTE: Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the
+# one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing.
+# More: docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch
+def named_mod(option, names, installer=''):
+    """The mod this option is named after, or ''."""
+    n, prev = option or '', None
+    while n != prev:
+        prev, n = n, ASKS.sub('', n).strip()
+    for part in (n, re.split(r'\s+[-–:]\s+', n)[0]):
+        m = names.get(_bare(part))
+        if m and m != installer and not same_family(installer, m, ''):
+            return m
+    return ''
+
+
+# "None", "No" and "No X support": you pick it because you don't use that
+NOTHING = re.compile(r"^\W*(?:none\b|nothing\b|no\s*$|no thanks|no\b.*\b(?:support|patch(?:es)?|compat\w*)\W*$)", re.I)
+# the author says it isn't needed or supported any more
+RETIRED = re.compile(r"\bno patch(?:es)? (?:is |are )?(?:required|needed|necessary)|\bpatch(?:es)? (?:is |are )?(?:no longer|not) (?:required|needed|necessary|supported)|"
+                     r"\bno longer (?:supported|maintained)", re.I)
+
+
+def picks_nothing(o):
+    """An option that only says you don't use something: it brings no files."""
+    return not o.get('deps') and not o.get('dests') and bool(NOTHING.search(o.get('option') or ''))
+
+
 CACHE_VERSION = 6
 NAME = 'Fomod & Config Manager'          # what the user sees
 KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder names (no '&')
@@ -1546,6 +1600,7 @@ class Scanner:
         self.fomods = {}          # every enabled mod installed through a FOMOD: mod -> archive
         self.prefs = {}           # mod -> list of preference groups
         self._ctx = ctx
+        names = names_of(ctx)
         todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
         self.progress = (0, len(todo_mods), tr('Reading mods'), '')
         for k, mod in enumerate(todo_mods):
@@ -1627,12 +1682,18 @@ class Scanner:
                 g = gmap.get(((o.get('step') or '').lower(), k[0]))
                 look = is_look_choice(o.get('gtype'), o['option'], o.get('dests', []),
                                       g['choices'] if g else [], f"{o.get('step', '')} {o['group']}")
-                row['triggers'] = sorted({ctx.origin.get(d.lower()) or
-                                          (tr('Base game / Creation Club') if is_always_active(d) or d.lower()
-                                           in ctx.game_data else d)
-                                          for d in outside}) if outside else []
+                # the game's own files first: they can sit in a mod too, like cleaned ones
+                row['triggers'] = sorted({tr('Base game / Creation Club') if is_always_active(d) or d.lower() in ctx.game_data
+                                          else ctx.origin.get(d.lower()) or d for d in outside}) if outside else []
+                named = named_mod(o['option'], names, mod) if not o['deps'] and not look else ''
+                if named:
+                    row['triggers'] = [named]
                 if igm is not None:
                     row['status'], row['reason'] = STATUS_IGNORED, igm
+                elif picks_nothing(o):
+                    row['status'], row['reason'] = STATUS_CHOICE, tr('You pick this if you don\'t use what the group is about. Nothing to patch.')
+                elif installed[k] and look and any(PEOPLE.search(x) for x in o.get('dests', [])):
+                    row['status'], row['reason'] = STATUS_CHOICE, tr('How a character looks, not a patch: see Preferences.')
                 elif installed[k]:
                     row['status'] = STATUS_DONE
                     miss = [d for d in outside if not ctx.is_active(d) and not is_always_active(d)]
@@ -1663,6 +1724,13 @@ class Scanner:
                     row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
                     row['reason'] = (tr('An optional add-on to {addon_to} (another patch from this installer). Tick it only if you want what it '
                                         'describes.', addon_to=", ".join(addon_to(o, shipped, depcount, shippers))))
+                elif not o['deps'] and RETIRED.search(o.get('desc', '')):
+                    row['status'] = STATUS_CHOICE
+                    row['reason'] = tr('The installer says this patch isn\'t needed or supported any more.')
+                elif named and not caution(o.get('desc', '')):
+                    single = o.get('gtype') in SINGLE
+                    row['status'] = STATUS_ALT if single and k[0] in groups_done else STATUS_TODO
+                    row['reason'] = tr('The option is named after {mod}, which you have.', mod=named)
                 elif not o['deps'] and is_setting(o['option'], o.get('desc', ''), o.get('dests', [])):
                     row['status'] = STATUS_SETTING
                     row['reason'] = tr('Changes how the mod itself works, not a patch for another mod. Your choice.')
