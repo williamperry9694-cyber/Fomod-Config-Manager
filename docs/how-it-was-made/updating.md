@@ -125,7 +125,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -133,6 +133,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update + my changes: your settings go into the new version, and you can check them in the editor | Keeping the old file missed new settings, taking the new one lost yours |
 | Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A simpler question, with a button to see what is changing | It had too many ifs and ands |
 | Dec&nbsp;24,&nbsp;23:47 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | See what is changing: your copy and the update side by side, in red and blue | You could only see which files, not what is different in them |
+| Dec&nbsp;25,&nbsp;00:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A mod you updated stays in the list for a week, with Undo update. The question says that you can undo it | The undo button left the list together with the mod |
 
 <!-- /timeline -->
 
