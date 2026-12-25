@@ -46,6 +46,7 @@ from . import release
 from . import memorypage
 from . import getting
 from . import fomodpage
+from . import modspage
 from . import ties
 from . import lang
 from .lang import tr
@@ -700,7 +701,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -2275,7 +2276,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('What the tags mean is on the right')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'mods': [tr('The mod. [+] shows its plugins and config files'), tr('Square: standard tags. Round: MO2 categories')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('What the tags mean is on the right')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2826,9 +2827,9 @@ def why_text(r):
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
+class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
-        TAB_HIST, TAB_SETTINGS, TAB_MEMORY = range(13)
+        TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS = range(14)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -3258,11 +3259,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
         # ---- Memory and Backups
         self.memory = memorypage.MemoryPage(self)
         self.tabs.addTab(self.memory, tr('Memory and Backups'))
+        self.tabs.addTab(self._build_mods(), tr('Mods'))        # in modspage.py; first in the menu
         self.tabs.currentChanged.connect(self._tab_changed)
-        self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
+        self.menu = look.Menu(self.tabs, (self.TAB_MODS, self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES, self.TAB_FORMS),
                               (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
-                              (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon(), {self.TAB_FORMS: tr('(experimental)')})
+                              (self.TAB_MODS, self.TAB_FOMODS, self.TAB_UPDATES), entry.icon(), {self.TAB_FORMS: tr('(experimental)')})
         self._middle.insertWidget(0, self.menu)
         self._theme = QApplication.instance().styleSheet()
         self.setStyleSheet(look.sheet(look.accent()))
@@ -3450,7 +3452,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
         if UI_SAVE[0]:
             UI_SAVE[0]()
         engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_MODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
         self._fill_tab(self.tabs.currentIndex())
 
     def _mod_menu(self, tree, pos):
@@ -4793,6 +4795,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
             self.memory.opened()
         elif i == self.TAB_PATHS:
             self._fill_paths()
+        elif i == self.TAB_MODS:                        # MO2's list may have changed
+            self._stale.discard(i)
+            self.mods_scan()
         elif i in self._stale:
             self._fill_tab(i)
 
@@ -4816,6 +4821,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
             self.updates_scan()
         elif i == self.TAB_FORMS:
             self._forms_scan()
+        elif i == self.TAB_MODS:
+            self.mods_scan()
 
     # ================================================================ Updates
     def _build_updates(self):
@@ -4932,6 +4939,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
                 if self.p.fix_notes(rows):
                     self._upd_again = True
             self._fill_updates()
+            self._mods_changed()
             if getattr(self, '_upd_again', False):
                 self._upd_again = False
                 self.updates_scan()
@@ -5453,6 +5461,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
             if rows is not None:
                 self._load_rows, self._load_tied = rows, {}
             self._fill_load()
+            self._mods_changed()
             if getattr(self, '_load_again', False):
                 self._load_again = False
                 self.load_scan()
@@ -5575,7 +5584,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
         if said and time.time() < until:
             self.l_note.setText(said + ' · ' + self.l_note.text())
         if self._load_done:
-            self.l_note.setText(self.l_note.text() + ' · ' + tr('<a href="undo">Undo: {what}</a>', what=html.escape(self._load_done[-1]['what'])))
+            self.l_note.setText(self.l_note.text() + ' · ' + tr('<a style="color:#e8a04a" href="undo">Undo: {what}</a>', what=html.escape(self._load_done[-1]['what'])))
         self._fill_orders()
         self._load_details()
 
@@ -7108,7 +7117,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, QDialog):
         if gen != getattr(self, '_seen_gen', None):
             self._seen_gen = gen
             self._overrides_done = False
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_MODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
         if gen != getattr(self, '_cfg_gen', None):
             self._cfg_built = False
         todo = [r for r in self.p._rows if r['status'] == engine.STATUS_TODO]

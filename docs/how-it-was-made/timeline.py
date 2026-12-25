@@ -35,6 +35,7 @@ FEATURES = [  # key, name, group, what it's about
     ('wrong-tags', 'Wrong tags and reports', 'Checking and fixing', 'your tag wins, and reports with nothing hidden'),
     ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
+    ('mods-page', 'Mods: your whole list', 'The window and MO2', 'every mod with its tags and MO2 categories. Planned for the next version'),
     ('badges', 'Badges, filter and the F button', 'The window and MO2', 'finding an icon by its colour'),
     ('window', 'The window: columns, tooltips and settings', 'The window and MO2', 'making hundreds of rows readable'),
     ('speed', "Doesn't slow MO2 down", 'The window and MO2', 'reading everything once'),
