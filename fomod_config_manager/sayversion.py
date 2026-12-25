@@ -1,5 +1,6 @@
 """The window where you fill in which game version a file is for, and report it if you like."""
 import html
+import re
 import urllib.parse
 
 from PyQt6.QtCore import Qt, QUrl
@@ -105,11 +106,14 @@ class SayVersion(QDialog):
         self.accept()
 
     def send(self):
-        """A GitHub issue with everything filled in. Nothing is sent until you submit it there."""
-        from .installer import ISSUES
-        r = self.r
-        title = f'Game version: {r["mod"]} {self.version} is for {self.text}'
-        body = '\n'.join([f'- **Mod:** {r["mod"]}', f'- **Nexus:** https://www.nexusmods.com/{updates.domain(r)}/mods/{r["id"]}', f'- **Version of the mod:** {self.version}',
-                          f'- **It\'s for game version:** {self.text}', '- **The plugin said:** not written down', '', '**Where it says so (a line from the page, or "I tried it"):** ', ''])
-        QApplication.clipboard().setText(f'{title}\n\n{body}')
-        QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'game version'})))
+        report(self.r, self.version, self.text, 'not written down', '**Where it says so (a line from the page, or "I tried it"):** ')
+
+def report(r, version, text, said, more=''):
+    """A GitHub issue with everything filled in. Nothing is sent until you submit it there."""
+    from .installer import ISSUES
+    mine = re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', r['game_version'])
+    title = f'Game version: {r["mod"]} {version} is for {text}' if text else f'Game version: {r["mod"]} {version} isn\'t for {mine}'
+    body = '\n'.join([f'- **Mod:** {r["mod"]}', f'- **Nexus:** https://www.nexusmods.com/{updates.domain(r)}/mods/{r["id"]}', f'- **Version of the mod:** {version}',
+                      f'- **It\'s for game version:** {text or "it doesn" + chr(39) + "t name one"}', f'- **My game:** {mine}', f'- **The plugin said:** {said}', '', more, ''])
+    QApplication.clipboard().setText(f'{title}\n\n{body}')
+    QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'game version'})))

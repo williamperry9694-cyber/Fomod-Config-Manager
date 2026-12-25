@@ -1927,6 +1927,8 @@
    "for your game": "",
    "not for your game": "",
    "read from the file": "",
+   "report opened, <a style=\"color:#e8a04a\" href=\"rep:{v}\">open it again</a>": "",
+   "Send report": "",
    "<p>This mod has only one main file.</p>": "",
    "<p>Its author says: <i>{line}</i></p>": "",
    "<p>Its page says: <i>{line}</i></p>": "",

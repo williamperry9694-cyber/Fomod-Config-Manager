@@ -4251,7 +4251,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             x.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
         self.u_top.setMinimumHeight(11 * line)
         self.u_vers.setOpenLinks(False)
-        self.u_vers.anchorClicked.connect(lambda u: self._say_version(u.toString()[4:]))
+        self.u_vers.anchorClicked.connect(lambda u: (self._report_version if u.toString().startswith('rep:') else self._say_version)(u.toString()[4:]))
         self.u_vers.setFixedHeight(8 * (line + 6) + 14)
         self.u_vers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.u_vers.setStyleSheet('QTextBrowser { border: 1px solid #6a6a6a; border-radius: 4px; }')
@@ -4499,7 +4499,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         a, todo = getattr(self, '_asker', None), self._to_ask(r)
         busy = todo or (isinstance(a, nexuskey.Lists) and a.running() and not self.p.answers.files(r))
         said = self.p.answers.said(r)
-        self.u_vers.setHtml(self._update_versions(r, updates.one_main(r, updates.told(self.p.answers.files(r), said)), said, self.p.answers.said_by_you(r)) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
+        self.u_vers.setHtml(self._update_versions(r, updates.one_main(r, updates.told(self.p.answers.files(r), said)), said, self.p.answers.said_by_you(r), self.p.answers.known(r), self.p.answers.was_sent(r)) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
                                                         '' if self.p.answers.files(r) else tr('<p style="color:#8a8a8a">There may be more: these are the ones known on this PC.</p>')))
         if todo:
             self.u_timer.start()
@@ -4560,6 +4560,25 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             d.send()
         self._fill_updates()
 
+    def _report_version(self, v):
+        """The file itself said it isn't for your game: tell others, so they know it before they download it"""
+        from .sayversion import report
+        r = self._update_cur()
+        if not r:
+            return
+        got = r['got'] if r['got'] and r['got']['fits'] == 'bad' and v == updates._plain(r['got']['version']) else None
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            builds = updates.builds_in(os.path.join(self.p._org.downloadsPath(), got['file'])) if got else r['builds']
+        finally:
+            QApplication.restoreOverrideCursor()
+        report(r, v, ', '.join(builds), 'read from the DLL in the file')
+        try:
+            self.p.answers.send(r, v)
+        except OSError:
+            pass                                        # the report is open: only the note next to it is missing
+        self._fill_updates()
+
     def _my_game(self):
         return re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(self.p._game_version()))
 
@@ -4589,9 +4608,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         return out
 
     @staticmethod
-    def _update_versions(r, one=None, said=(), own=()):
+    def _update_versions(r, one=None, said=(), own=(), known=(), sent=()):
         """The box with every version that's known of. one = only these, because the page has a single main file.
-        said, own: the versions that people reported or you filled in, and which of those are yours"""
+        said, own: the versions that people reported or you filled in, and which of those are yours.
+        known, sent: the versions that came with the plugin, and those you opened a report for"""
         e, good, bad = html.escape, '<span style="color:#7ddc8a">✓</span> ', '<span style="color:#ff7b72">✗</span> '
         grey = '<span style="color:#8a8a8a">{}</span>'
         rows = []
@@ -4601,6 +4621,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 f'<a href="ver:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tags.name("info")}&nbsp;&nbsp;</b></a>' if re.match(r'\d', v or '') else grey.format(tr('not written down')))
             if r['got'] and r['got']['fits'] and where != 'mine' and v == updates._plain(r['got']['version']):       # the file itself knows best
                 what, note = good + tr('for your game') if r['got']['fits'] == 'ok' else bad + tr('not for your game'), tr('read from the file')
+            if v and v not in known and (where == 'mine' and r['fits'] == 'bad' or where != 'mine' and r['got'] and r['got']['fits'] == 'bad' and v == updates._plain(r['got']['version'])):
+                note = tr('report opened, <a style="color:#e8a04a" href="rep:{v}">open it again</a>', v=e(v)) if v in sent else (
+                    f'<a href="rep:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tr("Send report")}&nbsp;&nbsp;</b></a>')
             rows.append(f'<tr><td>{e(v if "." in v or not v.isdigit() else v + ".0")}&nbsp;&nbsp;</td><td>{what}</td><td>&nbsp;&nbsp;{grey.format(note)}</td></tr>')
         return (tr('<p>This mod has only one main file.</p>') if one else '') + '<table cellpadding="2">' + ''.join(rows) + '</table>'
 

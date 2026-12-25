@@ -310,18 +310,29 @@ def has_dll(folder):
 # More: docs/how-it-was-made/updates.md#does-it-fit-your-game
 def fits(archive, game_version):
     """'ok', 'bad', or '' if it has no DLL or can't be told. One DLL that fits is enough: installers often have several."""
+    said = [engine.dll_verdict(info, game_version) for info in read_dlls(archive)] if game_version else []
+    return 'ok' if 'ok' in said else 'bad' if 'bad' in said else ''
+
+
+def builds_in(archive):
+    """The game versions that the DLLs in a download name: ['1.5.97', '1.6.640']"""
+    out = {c for info in read_dlls(archive) if info and not info.get('legacy') for c in info['compat']}
+    return sorted(out, key=lambda c: [int(n) for n in c.split('.')])
+
+
+def read_dlls(archive):
+    """What every SKSE DLL in a download says about itself. Slow: unpacks them, and cleans up after."""
     tmp = None
     try:
         tools = engine.find_extractors()
         names = engine.read_moduleconfig_sized(archive, tools)[2]
         dlls = [n for n in names if n.lower().endswith('.dll') and 'plugins' in n.lower().replace('\\', '/').split('/')[:-1]][:12]
-        if not dlls or not game_version:
-            return ''
+        if not dlls:
+            return []
         tmp, got = engine.extract_members(archive, dlls, tools, 'to see if its DLL fits your game version')
-        said = [engine.dll_verdict(engine.skse_plugin_info(p), game_version) for p in got.values()]
-        return 'ok' if 'ok' in said else 'bad' if 'bad' in said else ''
+        return [engine.skse_plugin_info(p) for p in got.values()]
     except Exception:
-        return ''
+        return []
     finally:
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -482,6 +493,7 @@ class Answers:
         self.skips = self.items.pop('skipped', {})
         self.fits = self.items.pop('fits', {})
         self.yours = self.items.pop('yours', {})       # {'game/id': {version: {'text', 'reported'}}}
+        self.sent = self.items.pop('sent', {})         # {'game/id': [version]}: a report was opened for it
         self._shipped = shipped()
 
     def get(self, r):
@@ -519,6 +531,19 @@ class Answers:
             self.yours.pop(k)
         self.save()
 
+    def was_sent(self, r):
+        return self.sent.get(f'{r["game"]}/{r["id"]}', [])
+
+    def known(self, r):
+        """The versions that came with the plugin: those were reported before"""
+        return self._shipped.get(f'{r["game"]}/{r["id"]}'.lower(), {})
+
+    def send(self, r, version):
+        got = self.sent.setdefault(f'{r["game"]}/{r["id"]}', [])
+        if version not in got:
+            got.append(version)
+            self.save()
+
     def put(self, r, answer):
         self.items[f'{r["game"]}/{r["id"]}/{r["fid"]}'] = dict(answer, fid=r['fid'], time=int(time.time()))
 
@@ -541,7 +566,7 @@ class Answers:
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump(dict(self.items, skipped=self.skips, fits=self.fits, yours=self.yours), f, ensure_ascii=False)
+            json.dump(dict(self.items, skipped=self.skips, fits=self.fits, yours=self.yours, sent=self.sent), f, ensure_ascii=False)
         os.replace(self.path + '.tmp', self.path)
         engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 
