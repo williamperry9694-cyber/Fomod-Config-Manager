@@ -2,130 +2,28 @@
 import html
 import sys
 
-from PyQt6.QtCore import QPoint, QRect, QSize, Qt, QTimer, QUrl
+from PyQt6.QtCore import QPoint, Qt, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import (QAbstractItemView, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem,
+from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
-from . import engine, look
+from . import engine, look, tags
 from .lang import tr
 
 HOW = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/main/docs/how-it-was-made/fomods-tab.md#what-counts-as-a-patch'
-LOOK_AT = (engine.STATUS_TODO, engine.STATUS_INFO, engine.STATUS_UNNEEDED)
-FINE = (engine.STATUS_DONE, engine.STATUS_WAIT, engine.STATUS_ALT, engine.STATUS_SETTING, 'covered', engine.STATUS_IGNORED)
-GROUPS = (engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_INFO, engine.STATUS_DONE, 'covered', engine.STATUS_ALT, engine.STATUS_SETTING,
+GROUPS = (engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_INFO, engine.STATUS_DONE, engine.STATUS_ALT, engine.STATUS_SETTING,
           engine.STATUS_WAIT, engine.STATUS_IGNORED)
-TINT = {engine.STATUS_TODO: '#60d4a017', engine.STATUS_UNNEEDED: '#6a8e6bbf', engine.STATUS_INFO: '#5ac2185b', engine.STATUS_DONE: '#305fd47a',
-        'covered': '#307a8b2f', engine.STATUS_ALT: '#406a7f94', engine.STATUS_SETTING: '#3026a69a', engine.STATUS_WAIT: '#508a8a8a',
-        engine.STATUS_IGNORED: '#408a7f72'}
+TINT = {engine.STATUS_TODO: '#60e02b20', engine.STATUS_UNNEEDED: '#508e63c0', engine.STATUS_INFO: '#5aab49a6', engine.STATUS_DONE: '#305fd47a',
+        engine.STATUS_ALT: '#308e63c0', engine.STATUS_SETTING: '#408a8a8a', engine.STATUS_WAIT: '#508a8a8a', engine.STATUS_IGNORED: '#408a8a8a'}
+TIPS = {engine.STATUS_TODO: tags.rich('todo', click=tr('Click to install it')), engine.STATUS_INFO: tags.rich('info', click=tr('Click to tell it')),
+        engine.STATUS_UNNEEDED: tags.rich('unneeded', click=tr('Click to take it out')), engine.STATUS_DONE: tags.rich('done'), engine.STATUS_WAIT: tags.rich('wait'),
+        engine.STATUS_IGNORED: tags.rich('ignored')}
 MAX_FILES = 200
 
 
 def ui():
     """The main module, with the parts all pages share. (It imports this one, so it's asked for when it's needed.)"""
     return sys.modules[__package__]
-
-
-class Flow(QLayout):
-    """Puts widgets next to each other, and goes on in the next line when there's no room."""
-
-    def __init__(self, gap=5):
-        super().__init__()
-        self.items, self.gap = [], gap
-        self.setContentsMargins(0, 0, 0, 0)
-
-    def addItem(self, it):
-        self.items.append(it)
-
-    def count(self):
-        return len(self.items)
-
-    def itemAt(self, i):
-        return self.items[i] if 0 <= i < len(self.items) else None
-
-    def takeAt(self, i):
-        return self.items.pop(i) if 0 <= i < len(self.items) else None
-
-    def expandingDirections(self):
-        return Qt.Orientation(0)
-
-    def hasHeightForWidth(self):
-        return True
-
-    def heightForWidth(self, w):
-        return self._place(QRect(0, 0, w, 0), False)
-
-    def setGeometry(self, r):
-        super().setGeometry(r)
-        self._place(r, True)
-
-    def sizeHint(self):
-        return self.minimumSize()
-
-    def minimumSize(self):
-        return QSize(max((i.sizeHint().width() for i in self.items), default=0), max((i.sizeHint().height() for i in self.items), default=0))
-
-    def _place(self, r, move):
-        x, y, line = r.x(), r.y(), 0
-        for it in self.items:
-            s = it.sizeHint()
-            if x > r.x() and x + s.width() > r.right() + 1:
-                x, y, line = r.x(), y + line + self.gap, 0
-            if move:
-                it.setGeometry(QRect(QPoint(x, y), s))
-            x, line = x + s.width() + self.gap, max(line, s.height())
-        return y + line - r.y()
-
-
-# NOTE: What the tags mean, always in view. Few people report wrong tags, so everyone should be able to see what a tag says and
-# whether it fits. A click shows only the options with that tag.
-# More: docs/how-it-was-made/fomods-tab.md#the-tags
-class TagBox(QFrame):
-    def __init__(self, picked):
-        super().__init__()
-        self.setObjectName('tagbox')
-        self.setStyleSheet('QFrame#tagbox { border: 1px solid rgba(128, 128, 128, 90); }')
-        self.now, self.picked, self.buttons = None, picked, {}
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(10, 7, 10, 9)
-        lay.setSpacing(4)
-        top = QHBoxLayout()
-        top.addWidget(QLabel(tr('<b>What the tags mean</b>')))
-        top.addStretch(1)
-        self.hint = QLabel()
-        self.hint.setStyleSheet('color: #9b9b9b;')
-        top.addWidget(self.hint)
-        lay.addLayout(top)
-        for title, keys in ((tr('Look at these'), LOOK_AT), (tr('Nothing to do'), FINE)):
-            lay.addWidget(QLabel(title))
-            flow = Flow()
-            for k in keys:
-                b = QPushButton()
-                b.setCursor(Qt.CursorShape.PointingHandCursor)
-                b.setToolTip(ui().STATUS_STYLE[k][3] + '\n\n' + tr('Click to show only these. Click again to show everything.'))
-                b.clicked.connect(lambda _=False, k=k: self.pick(None if self.now == k else k))
-                flow.addWidget(b)
-                self.buttons[k] = b
-            w = QWidget()
-            w.setLayout(flow)
-            p = w.sizePolicy()
-            p.setHeightForWidth(True)
-            w.setSizePolicy(p)
-            lay.addWidget(w)
-        self.fill({})
-
-    def pick(self, k):
-        self.now = k
-        self.picked()
-
-    def fill(self, counts):
-        for k, b in self.buttons.items():
-            label, bg, fg, _tip = ui().STATUS_STYLE[k]
-            b.setText(f'{label}  {counts.get(k, 0)}')
-            edge = look.EDGES.get(bg, bg)
-            b.setStyleSheet(f'QPushButton {{ background: {bg}; color: {fg}; border: {"2px solid #ffffff" if k == self.now else "1px solid " + edge}; '
-                            f'border-radius: 4px; padding: {"1px 6px" if k == self.now else "2px 7px"}; font-weight: bold; min-width: 0px; min-height: 16px; }}')
-        self.hint.setText(tr('Click one to show only those') if self.now is None else tr('Showing only these'))
 
 
 class FomodsPage:
@@ -155,15 +53,15 @@ class FomodsPage:
         self.fopts.customContextMenuRequested.connect(lambda pos: self._opt_row_menu(self.fopts, pos))
         self.fmods.currentItemChanged.connect(lambda c, p_: self._fill_fom_opts())
         self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_details())
-        self.fopts.itemDoubleClicked.connect(lambda it, c: self._show_option(it.data(0, m.MOD_ROLE)))
+        act = (engine.STATUS_TODO, engine.STATUS_INFO, engine.STATUS_UNNEEDED)
+        tags.button(self.fopts, 2, m.CHIP_ROLE, self._fom_click, lambda it: (it.data(0, m.MOD_ROLE) or {}).get('status') in act)
+        tags.button(self.fmods, 2, m.CHIP_ROLE, lambda it: self._fom_do(it.data(0, m.MOD_ROLE)))
         self.fopts.itemExpanded.connect(lambda it: self._fom_group(it, True))
         self.fopts.itemCollapsed.connect(lambda it: self._fom_group(it, False))
 
         side = QWidget()
         sl = QVBoxLayout(side)
         sl.setContentsMargins(0, 0, 0, 0)
-        self.f_tags = TagBox(lambda: self._fill_fomods())
-        sl.addWidget(self.f_tags)
         self.f_text = QTextBrowser()
         self.f_text.setOpenLinks(False)
         self.f_text.document().setDefaultStyleSheet('a { color: #e8a04a; }')
@@ -201,37 +99,34 @@ class FomodsPage:
 
     # ---------------------------------------------------------------- left: the mods
     def _fill_fomods(self):
-        m, q, only = ui(), self.fsearch.text().strip().lower(), self.f_tags.now
-        by_mod, counts = {}, {}
+        m, q = ui(), self.fsearch.text().strip().lower()
+        by_mod = {}
         for r in self._patch_rows():
             by_mod.setdefault(r['installer'], []).append(r)
-            k = m.shown_status(r)
-            counts[k] = counts.get(k, 0) + 1
-        self.f_tags.fill(counts)
         mods = set(getattr(self.p._scanner, 'fomods', {}) or {}) | set(by_mod)
         entries, n_need = [], 0
         for mod in mods:
             rows = by_mod.get(mod, [])
             n = {k: 0 for k in GROUPS}
             for r in rows:
-                n[m.shown_status(r)] = n.get(m.shown_status(r), 0) + 1
+                n[r['status']] = n.get(r['status'], 0) + 1
             todo, extra = n[engine.STATUS_TODO], n[engine.STATUS_UNNEEDED]
             n_need += bool(todo or extra)
-            if (only and not n.get(only)) or (q and q not in mod.lower() and not any(self._fom_hit(r, q) for r in rows)):
+            if (q and q not in mod.lower() and not any(self._fom_hit(r, q) for r in rows)):
                 continue
             e = {'key': mod, 'cols': [mod, ''], 'tip': mod}
             if todo or extra:
                 lab, bg, fg, tip = m.STATUS_STYLE[engine.STATUS_TODO if todo else engine.STATUS_UNNEEDED]
                 text = tr('{n} needed', n=todo) if todo else tr('{n} not needed', n=extra)
-                e.update(section='need' if todo else 'extra', chips={2: (text, bg, fg, tip)})
+                e.update(section='need' if todo else 'extra', chips={2: (text, bg, fg, TIPS[engine.STATUS_TODO if todo else engine.STATUS_UNNEEDED])})
                 pf = sorted({x for r in rows if r['status'] == engine.STATUS_TODO for x in r['triggers']})
                 if pf:
                     e['tip'] += tr('\n\nNeeded patches are for:\n') + '\n'.join(f'• {x}' for x in pf)
             elif rows:
                 e['section'] = 'rest'
-                done, unclear = n[engine.STATUS_DONE] + n['covered'], n[engine.STATUS_INFO]
-                e['cols'][1] = (str(done) if done else tr('none')) + (tr(' · {n} unclear', n=unclear) if unclear else '')
-                e['tips'] = {2: tr('{n} patches installed', n=done) + (tr(', and {n} you may want to look at yourself', n=unclear) if unclear else '')}
+                done, unclear = n[engine.STATUS_DONE], n[engine.STATUS_INFO]
+                e['cols'][1] = (str(done) if done else tr('none')) + (tr(' · {n} to define', n=unclear) if unclear else '')
+                e['tips'] = {2: tr('{n} patches installed', n=done) + (tr(', and {n} the plugin isn\'t sure about', n=unclear) if unclear else '')}
             else:
                 e['section'] = 'none'
             entries.append(e)
@@ -243,7 +138,7 @@ class FomodsPage:
         self.fmods.blockSignals(True)
         for i in range(self.fmods.topLevelItemCount()):             # what you search for shouldn't hide in a closed group
             it = self.fmods.topLevelItem(i)
-            it.setExpanded(bool(q or only) or self._open.get(it.data(0, m.GROUP_ROLE), True) or (cur is not None and cur.parent() is it))
+            it.setExpanded(bool(q) or self._open.get(it.data(0, m.GROUP_ROLE), True) or (cur is not None and cur.parent() is it))
         self.fmods.blockSignals(False)
         self._fom_filling = False
         self._fill_fom_opts()
@@ -255,7 +150,7 @@ class FomodsPage:
 
     def _fom_section(self, it, opened):
         k = it.data(0, ui().GROUP_ROLE)
-        if k and not self._fom_filling and not self.fsearch.text().strip() and self.f_tags.now is None:
+        if k and not self._fom_filling and not self.fsearch.text().strip():
             self._open[k] = opened
 
     @staticmethod
@@ -266,8 +161,6 @@ class FomodsPage:
         """Select a mod in the FOMODs list. If the first scan isn't done yet, it's picked when the list fills."""
         m = ui()
         self._want_mod = None
-        if self.f_tags.now is not None:
-            self.f_tags.pick(None)
         if self.fsearch.text():
             self.fsearch.clear()
         for it, _path in m._walk_items(self.fmods):
@@ -282,25 +175,36 @@ class FomodsPage:
                             tr("{mod} isn't in the list yet: press Full rescan to look again.", mod=mod))
         return False
 
+    def show_fomod_option(self, r):
+        """The FOMODs page, at this option."""
+        m = ui()
+        self.tabs.setCurrentIndex(self.TAB_FOMODS)
+        self._fopen[r['status']] = True
+        if not self.pick_fomod(r['installer']):
+            return
+        self._fill_fom_opts()
+        for it, _path in m._walk_items(self.fopts):
+            if it.data(0, m.KEY_ROLE) == (r['installer'], r['group'], r['option']):
+                self.fopts.setCurrentItem(it)
+                self.fopts.scrollToItem(it, QAbstractItemView.ScrollHint.PositionAtCenter)
+
     # ---------------------------------------------------------------- middle: its options
     def _fom_group(self, it, opened):
         k = it.data(0, ui().GROUP_ROLE)
-        if k and not self.fsearch.text().strip() and self.f_tags.now is None:
+        if k and not self.fsearch.text().strip():
             self._fopen[k[1]] = opened
 
     # NOTE: The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't
     # have. Those are in a closed group at the bottom, so you see the ones that matter.
     # More: docs/how-it-was-made/fomods-tab.md#the-page
     def _fill_fom_opts(self):
-        m, mod, q, only = ui(), self._sel(self.fmods), self.fsearch.text().strip().lower(), self.f_tags.now
+        m, mod, q = ui(), self._sel(self.fmods), self.fsearch.text().strip().lower()
         rows = [r for r in self._patch_rows() if r['installer'] == mod] if mod else []
         if q and mod and q not in mod.lower():
             rows = [r for r in rows if self._fom_hit(r, q)]
         by = {}
         for r in rows:
-            k = m.shown_status(r)
-            if only is None or k == only:
-                by.setdefault(k, []).append(r)
+            by.setdefault(r['status'], []).append(r)
         t, pick, first = self.fopts, None, None
         cur = t.currentItem()
         keep = cur.data(0, m.KEY_ROLE) if cur is not None else None
@@ -319,7 +223,8 @@ class FomodsPage:
                     key = (r['installer'], r['group'], r['option'])
                     it.setData(0, m.KEY_ROLE, key)
                     it.setData(0, m.MOD_ROLE, r)
-                    m.set_chip(it, 2, m.STATUS_STYLE[k])
+                    if k != engine.STATUS_SETTING:              # a choice, not a patch: it has no tag
+                        m.set_chip(it, 2, m.STATUS_STYLE[m.shown_status(r)], TIPS.get(k))
                     it.setToolTip(0, r['option'])
                     if r['triggers']:
                         it.setToolTip(1, tr('Patch for:\n') + '\n'.join(f'• {x}' for x in r['triggers']))
@@ -329,7 +234,7 @@ class FomodsPage:
                 g.addChildren(items)
                 t.addTopLevelItem(g)
                 g.setFirstColumnSpanned(True)
-                g.setExpanded(bool(q or only) or self._fopen.get(k, True))
+                g.setExpanded(bool(q) or self._fopen.get(k, True))
                 if first is None and g.isExpanded():
                     first = items[0]
             if pick is not None and not pick.parent().isExpanded():
@@ -337,6 +242,44 @@ class FomodsPage:
             if pick is not None or first is not None:
                 t.setCurrentItem(pick or first)
         self._fom_details()
+
+    DEFINE = (('need', tr('I need it')), ('skip', tr('I don\'t need it')), ('setting', tr('It\'s not a patch')))
+
+    def _fom_do(self, mod):
+        """The tag of a mod: install what it needs, or take out what's left over. Both ask first."""
+        mine = {r['status'] for r in self.p._rows if r['installer'] == mod}
+        if engine.STATUS_TODO in mine:
+            self.p.install_needed(mod)
+        elif engine.STATUS_UNNEEDED in mine:
+            self.p.remove_unneeded(mod)
+
+    def _fom_click(self, it):
+        """A click on a tag: "Please Define" asks right there, the others do what they say."""
+        m = ui()
+        r = it.data(0, m.MOD_ROLE)
+        if r['status'] != engine.STATUS_INFO:
+            return self._fom_do(r['installer'])
+        menu = QMenu(self)
+        head = menu.addAction(tr('Do you need this one?'))
+        head.setEnabled(False)
+        acts = {menu.addAction(x): v for v, x in self.DEFINE}
+        got = menu.exec(self.fopts.viewport().mapToGlobal(self.fopts.visualItemRect(it).bottomLeft() + QPoint(self.fopts.columnViewportPosition(2), 0)))
+        if got in acts:
+            self.define(r, acts[got])
+
+    # NOTE: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin
+    # gets it right for everyone.
+    # More: docs/how-it-was-made/tags.md#please-define
+    def define(self, r, what):
+        self.give_tag(r, what)
+        box = QMessageBox(QMessageBox.Icon.Question, tr('Please Define'), tr('Saved. It won\'t ask about this one again.\n\nReport it too? Then the plugin gets it right for everyone. '
+                          'It opens a page on GitHub with everything filled in, and you decide if you send it.'), parent=self)
+        yes = box.addButton(tr('Report it'), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr('Not now'), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        if box.clickedButton() is yes:
+            from .installer import report_tags
+            report_tags(self)
 
     # ---------------------------------------------------------------- right: what it means
     def _fom_row(self):
@@ -378,13 +321,15 @@ class FomodsPage:
         m, e = ui(), html.escape
         k = m.shown_status(r)
         grey = '<span style="color:#9b9b9b">{}</span>'
-        head = {engine.STATUS_TODO: ('#e8b84a', tr('You need this patch.')), engine.STATUS_UNNEEDED: ('#b48be0', tr('You don\'t need this patch any more.')),
-                engine.STATUS_INFO: ('#f06a9b', tr('This one is unclear. Check it yourself.')), engine.STATUS_DONE: ('#6fd083', tr('Installed.')),
+        head = {engine.STATUS_TODO: ('#ff7b72', tr('You need this patch.')), engine.STATUS_UNNEEDED: ('#b48be0', tr('You don\'t need this patch any more.')),
+                engine.STATUS_INFO: ('#e58be0', tr('The plugin isn\'t sure about this one. What is it?')), engine.STATUS_DONE: ('#6fd083', tr('Installed.')),
                 engine.STATUS_WAIT: ('#c4c4c8', tr('You don\'t need this yet.')), 'covered': ('#c3d47a', tr('Already covered.')),
-                engine.STATUS_ALT: ('#a9bed2', tr('You picked another option here.')), engine.STATUS_SETTING: ('#7fd6cd', tr('A setting of the mod.')),
-                engine.STATUS_IGNORED: ('#cbbfb1', tr('You skipped this one.'))}[k]
+                engine.STATUS_ALT: ('#a9bed2', tr('You picked another option here.')), engine.STATUS_SETTING: ('#b3c0cd', tr('Your own choice, not a patch.')),
+                engine.STATUS_IGNORED: ('#cbbfb1', tr('You told the plugin to ignore this one.'))}[k]
         t = [f'<p><b>{e(r["option"])}</b><br>' + grey.format(tr('in {mod}', mod=e(r['installer']))) + '</p>',
              f'<p><b style="color:{head[0]}">{head[1]}</b><br>{e(m.why_text(r))}</p>']
+        if k == engine.STATUS_INFO:
+            t.append('<p>' + ' &nbsp;·&nbsp; '.join(f'<a href="define:{v}"><b>{x}</b></a>' for v, x in self.DEFINE) + '</p>')
         if k == engine.STATUS_WAIT:
             links = [x for x in (self.p.finder().html(d) for d in (r.get('missing') or [])[:6]) if x]
             if links:
@@ -404,7 +349,7 @@ class FomodsPage:
         files = [f for f in r.get('dests', []) if f]
         if files:
             t.append(tr('<p><b>What it adds:</b><br>') + '<br>'.join(e(f) for f in files[:8]) + (tr('<br>… and {n} more', n=len(files) - 8) if len(files) > 8 else '') + '</p>')
-        links = [('tag', tr('Change the tag')), ('report', tr('Report it'))] + ([('skip', tr('Skip it'))] if k != engine.STATUS_IGNORED else []) + [('how', tr('How tags are picked'))]
+        links = [('tag', tr('Change the tag')), ('report', tr('Report it'))] + ([('skip', tr('Ignore it'))] if k != engine.STATUS_IGNORED else []) + [('how', tr('How tags are picked'))]
         t.append(tr('<p><b>Is the tag wrong?</b><br>') + ' · '.join(f'<a href="{a}">{x}</a>' for a, x in links) + '</p>')
         return t
 
@@ -450,6 +395,8 @@ class FomodsPage:
             c = next((c for c in self.p._changes.list(mod) if str(c.get('id')) == a[5:]), None)
             if c is not None:
                 self.p.revert_change(mod, c)
+        elif a.startswith('define:') and r:
+            self.define(r, a[7:])
         elif a == 'tag' and r:
             self._opt_row_menu(self.fopts, self.fopts.visualItemRect(self.fopts.currentItem()).bottomLeft() + QPoint(20, 0), self.fopts.currentItem())
         elif a == 'report':

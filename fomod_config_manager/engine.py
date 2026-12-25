@@ -250,7 +250,7 @@ TAG_NAMES = {'need': tr('Needs patch'), 'unneeded': tr('Not needed'), 'conflict'
              'wrongver': tr('Wrong version'), 'patch': tr('Patch'), 'covered': tr('Covered'), 'required': tr('Required'),
              'look': tr('Look'), 'setting': tr('Setting'), 'version': tr('Version'), 'extra': tr('Extra'), 'language': tr('Language'),
              'addon': tr('Add-on'), 'recommended': tr('Recommended'), 'nodetect': tr("Can't detect"), 'wait': tr('Not needed yet'),
-             'alt': tr('Other one picked'), 'skip': tr('Skipped'), 'notpatch': tr('Not a patch')}
+             'alt': tr('Other one picked'), 'skip': tr('Ignored'), 'notpatch': tr('Not a patch')}
 CONFLICT = re.compile(r"(?:\bnot\s+compatible|\bincompatible|\bdo\s*n[o']t\s+(?:use|install)\b[^.]*?\bwith|\bconflicts?\s+with"
                       r"|\bdon't\s+use\s+(?:this\s+)?(?:with|alongside)|\bnot\s+(?:to\s+be\s+)?used\s+(?:with|alongside))"
                       r"\s+(?:with\s+)?([^.;\n]{3,80})", re.I)

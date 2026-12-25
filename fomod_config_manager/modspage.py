@@ -3,17 +3,15 @@ import html
 import os
 import sys
 
-from PyQt6.QtCore import QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
-from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QSplitter, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PyQt6.QtCore import QSize, Qt, QTimer
+from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
+from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import engine, loadorder, look, updates
+from . import engine, loadorder, tags, updates
 from .lang import tr
+from .tags import TAGS_ROLE, TagDelegate
 
-TAGS_ROLE = Qt.ItemDataRole.UserRole + 80               # [(text, background, text color, round)]
 GO_ROLE = Qt.ItemDataRole.UserRole + 81                 # where a double-click on a plugin or config file goes
-COLORS = [('#1d3f66', '#a9d1ff'), ('#5a3a12', '#ffd08a'), ('#4a1f5c', '#e3b5f5'), ('#5c1f2b', '#ffb3bf'), ('#1f4d3a', '#a4ebc6'),
-          ('#14494f', '#9be3ea'), ('#4f4a14', '#ece58f'), ('#45454a', '#dedee2')]
 
 
 def ui():
@@ -62,11 +60,6 @@ class Categories:
         return [(n, under(i, {i})) for i, n in sorted(kids.get(0, []), key=lambda x: x[1].lower())]
 
 
-def color_of(name):
-    """Always the same color for the same category."""
-    return COLORS[sum(ord(c) * (i + 3) for i, c in enumerate(name.lower())) % len(COLORS)]
-
-
 # NOTE: MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty.
 # More: docs/how-it-was-made/mods-page.md#the-list
 def plugins_in(base, mods):
@@ -81,44 +74,6 @@ def plugins_in(base, mods):
         if got:
             out[n] = got
     return out
-
-
-class TagDelegate(QStyledItemDelegate):
-    """Paints tags in a cell: categories are round, the plugin's own tags are square."""
-
-    def paint(self, p, option, index):
-        super().paint(p, option, index)
-        tags = index.data(TAGS_ROLE)
-        if not tags:
-            return
-        f = QFont(option.font)
-        f.setBold(True)
-        fm, r = QFontMetrics(f), option.rect
-        h = min(r.height() - 2, fm.height() + 2)
-        x, y, end = r.x() + 4, r.y() + (r.height() - h) / 2, r.right() - 2
-        p.save()
-        p.setClipRect(r)
-        p.setFont(f)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        for i, (text, bg, fg, is_round) in enumerate(tags):
-            w = fm.horizontalAdvance(text) + 14
-            if x + w > end and i:                       # no room: say how many more there are
-                p.setPen(option.palette.color(option.palette.ColorRole.Text))
-                p.drawText(QRectF(x, y, 40, h), Qt.AlignmentFlag.AlignVCenter, f'+{len(tags) - i}')
-                break
-            edge = look.EDGES.get(bg)
-            box = QRectF(x, y, w, h).adjusted(.5, .5, -.5, -.5)
-            p.setPen(QColor(edge) if edge else Qt.PenStyle.NoPen)
-            p.setBrush(QColor(bg))
-            p.drawRoundedRect(box, h / 2 if is_round else 3, h / 2 if is_round else 3)
-            p.setPen(QColor(fg))
-            p.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
-            x += w + 4
-        p.restore()
-
-    def sizeHint(self, option, index):
-        s = super().sizeHint(option, index)
-        return QSize(s.width(), max(s.height(), 20))
 
 
 class BoxTree(QTreeWidget):
@@ -151,7 +106,7 @@ class ModsPage:
         m = ui()
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(self._intro(tr('Your whole mod list. Click a tag to show only those mods. <b>Right-click</b> mods to give them an MO2 category. '
+        lay.addWidget(self._intro(tr('Your whole mod list. Click a tag on the left to show only those mods. <b>Right-click</b> anything for more. '
                                      '<b>[+]</b> shows a mod\'s plugins and config files.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
@@ -169,7 +124,8 @@ class ModsPage:
         self.mtags.setIndentation(0)
         self.mtags.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)     # a click picks one, another click lets it go
         self.mtags.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.mtags.setItemDelegateForColumn(0, TagDelegate(self.mtags))
+        self.mtags.setItemDelegateForColumn(0, TagDelegate(self.mtags, say=lambda _k, t: tags.rich(t[4], click=tr('Click to show only these mods. Click more to combine them.')) if t[4] else
+                                                      tr('<p><b>{name}</b><br>A category from MO2.</p><p style="color:#e8a04a">Click to show only these mods</p>', name=html.escape(t[0]))))
         self.mtags.header().setStretchLastSection(False)
         self.mtags.header().setSectionResizeMode(0, m.QHeaderView.ResizeMode.Stretch)
         self.mtags.header().setSectionResizeMode(1, m.QHeaderView.ResizeMode.ResizeToContents)
@@ -178,7 +134,7 @@ class ModsPage:
 
         self.modlist = m.make_tree([tr('Mod'), tr('Tags')], stretch=(0, 1), name='mods', tree=BoxTree())
         self.modlist.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        self.modlist.setItemDelegateForColumn(1, TagDelegate(self.modlist))
+        self.modlist.setItemDelegateForColumn(1, TagDelegate(self.modlist, self._mod_tag, self._mod_tag_tip))
         self.modlist.setIndentation(18)
         self.modlist.setExpandsOnDoubleClick(False)
         self.modlist.itemExpanded.connect(self._mod_opened)
@@ -200,34 +156,30 @@ class ModsPage:
         return w
 
     # ---------------------------------------------------------------- what the plugin knows
+    KINDS = ('todo', 'master', 'update', 'load', 'replaced', 'check', 'info', 'unneeded', 'edited', 'on', 'off')
+
     def _auto_tags(self):
-        """[(key, (text, background, text color, False), what it means)], and {mod: {keys}}"""
-        S = ui().STATUS_STYLE
-        quiet = ('#38383b', '#c4c4c8')
-        kinds = [('update', (tr('Update'), '#2f7fc4', '#ffffff', False), tr('There\'s something to look at on the Updates page')),
-                 ('todo', (tr('Needs patch'), *S[engine.STATUS_TODO][1:3], False), S[engine.STATUS_TODO][3]),
-                 ('info', (S[engine.STATUS_INFO][0], *S[engine.STATUS_INFO][1:3], False), tr('One of its options looks like a patch, but the installer doesn\'t say which mod it\'s for')),
-                 ('unneeded', (tr('Not needed'), *S[engine.STATUS_UNNEEDED][1:3], False), tr('It has a patch for a mod you don\'t use any more')),
-                 ('load', (tr('Load order'), '#c0392b', '#ffffff', False), tr('One of its plugins loads in the wrong place, or misses something it needs')),
-                 ('check', (tr('Mod check'), '#c0392b', '#ffffff', False), tr('A mod check found a problem')),
-                 ('edited', (tr('Edited'), *quiet, False), tr('You edited one of its config files')),
-                 ('off', (tr('Turned off'), *quiet, False), tr('The mod is turned off in MO2'))]
+        """{mod: {tags}}"""
         has = {}
         put = lambda mod, k: has.setdefault(mod, set()).add(k)
         for r in getattr(self, '_upd_rows', None) or []:
             if r.get('shown') in updates.TO_LOOK_AT:
                 put(r['mod'], 'update')
+        of = {engine.STATUS_TODO: 'todo', engine.STATUS_INFO: 'info', engine.STATUS_UNNEEDED: 'unneeded'}
         for r in self.p._rows:
-            if r['status'] in (engine.STATUS_TODO, engine.STATUS_INFO, engine.STATUS_UNNEEDED):
-                put(r['installer'], r['status'])
+            if r['status'] in of:
+                put(r['installer'], of[r['status']])
         for r in loadorder.problems(getattr(self, '_load_rows', None) or []):
-            put(r['mod'], 'load')
+            put(r['mod'], 'master' if r['state'] == 'missing' else 'load')
         for r in self.p._check_rows:
             if not r['ok']:
-                put(r['mod'], 'check')
+                put(r['mod'], 'master' if r['kind'] == 'master' else 'check')
+        for r in self.p._config_rows:
+            if (r.get('conflict') or {}).get('wins') is False and r.get('section') != 'Other':
+                put(r['mod'], 'replaced')
         for mod in getattr(self, '_mods_edited', ()):
             put(mod, 'edited')
-        return kinds, has
+        return has
 
     def _mod_list(self):
         """[(separator, [(mod, is it on)])], in MO2's order. (UI thread: it asks MO2)"""
@@ -268,9 +220,7 @@ class ModsPage:
 
     def _fill_mods(self):
         m, q = ui(), self.msearch.text().strip().lower()
-        kinds, has = self._auto_tags()
-        style = {k: s for k, s, _tip in kinds}
-        order = {k: i for i, (k, _s, _t) in enumerate(kinds)}
+        has, order = self._auto_tags(), {k: i for i, k in enumerate(('on', 'off') + self.KINDS[:-2])}
         try:
             groups = self._mod_groups = self._mod_list()
         except Exception as e:
@@ -278,8 +228,10 @@ class ModsPage:
             return
         for _sep, mods in groups:
             for n, on in mods:
-                if not on:
-                    has.setdefault(n, set()).add('off')
+                if on:
+                    has.setdefault(n, set()).add('on')
+                else:                                               # its warnings don't matter until you turn it on
+                    has[n] = {'off'} | (has.get(n, set()) & {'edited', 'update'})
         try:
             self._cats.read(self.p._org.basePath())
         except OSError:
@@ -289,8 +241,8 @@ class ModsPage:
         for n, ts in mine.items():
             for k in [('cat', t) for t in ts] + [('auto', k) for k in has.get(n, ())]:
                 counts[k] = counts.get(k, 0) + 1
-        self._mfilter &= {('cat', t) for ts in mine.values() for t in ts} | {('auto', k) for k in style}
-        self._fill_tag_list(kinds, counts)
+        self._mfilter &= {('cat', t) for ts in mine.values() for t in ts} | {('auto', k) for k in self.KINDS}
+        self._fill_tag_list(counts)
         self._mod_plugins = {}
         for r in getattr(self, '_load_rows', None) or []:
             self._mod_plugins.setdefault(r['mod'], []).append(r)
@@ -311,15 +263,13 @@ class ModsPage:
                     keys = {('cat', x) for x in mine[n]} | {('auto', k) for k in has.get(n, ())}
                     if not self._mfilter <= keys:
                         continue
-                    tags = [style[k] for k in sorted(has.get(n, ()), key=order.get)] + [(x, *color_of(x), True) for x in mine[n]]
-                    if q and q not in n.lower() and not any(q in x[0].lower() for x in tags):
+                    mine_ = [tags.tag(k) for k in sorted(has.get(n, ()), key=order.get)] + [tags.category(x) for x in mine[n]]
+                    if q and q not in n.lower() and not any(q in x[0].lower() for x in mine_):
                         continue
                     it = QTreeWidgetItem([n, ''])
                     it.setData(0, m.MOD_ROLE, n)
-                    it.setData(1, TAGS_ROLE, tags)
+                    it.setData(1, TAGS_ROLE, mine_)
                     it.setToolTip(0, n)
-                    if tags:
-                        it.setToolTip(1, '\n'.join(x[0] for x in tags))
                     if not on:
                         it.setForeground(0, QBrush(QColor('#8a8a8a')))
                     if not on or n in self._mod_plugins or n in self._mod_configs or n in getattr(self, '_mod_tops', {}):
@@ -358,29 +308,29 @@ class ModsPage:
         self.m_note.setText((tr('{n} of {total} mods', n=shown, total=total) if shown != total else tr('{n} mods', n=total)) + tr(' · {n} on', n=on_)
                             + (tr(' · {n} without a category', n=bare) if bare else '') + (' · <a style="color:#e8a04a" href="help">' + tr('Let MO2 fill them in…') + '</a>' if bare > total // 2 else ''))
 
-    def _fill_tag_list(self, kinds, counts):
+    def _fill_tag_list(self, counts):
         m, t = ui(), self.mtags
         t.blockSignals(True)
         t.clear()
         used = sorted((k[1] for k in counts if k[0] == 'cat'), key=str.lower)
-        rows = [(tr('Standard tags'), [(('auto', k), s, tip) for k, s, tip in kinds]),
-                (tr('MO2 categories'), [(('cat', x), (x, *color_of(x), True), tr('A category from MO2')) for x in used])]
-        for title, tags in rows:
+        rows = [(title, [(('auto', k), tags.tag(k), tags.tip(k)) for k in tags.in_set(s) if k in self.KINDS]) for s, title in tags.SETS]
+        rows.append((tr('MO2 categories'), [(('cat', x), tags.category(x), tr('A category from MO2')) for x in used]))
+        for title, found in rows:
             h = m.header_item(title, cols=2)
             h.setSizeHint(0, QSize(0, 26))
             t.addTopLevelItem(h)
-            if not tags:
+            if not found:
                 x = QTreeWidgetItem([tr('Right-click a mod to give it one')])
                 x.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 x.setForeground(0, QBrush(QColor('#8a8a8a')))
                 t.addTopLevelItem(x)
-            for k, s, tip in tags:
+            for k, s, tip in found:
                 it = QTreeWidgetItem(['', f'{counts.get(k, 0)}  '])
                 it.setData(0, m.KEY_ROLE, k)
                 it.setData(0, TAGS_ROLE, [s])
                 it.setSizeHint(0, QSize(0, 24))
                 it.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                it.setToolTip(0, tip + '\n\n' + tr('Click to show only these mods. Click more to combine them.'))
+                it.setToolTip(0, tip)
                 t.addTopLevelItem(it)
                 it.setSelected(k in self._mfilter)
         t.blockSignals(False)
@@ -389,6 +339,84 @@ class ModsPage:
         k = ui().KEY_ROLE
         self._mfilter = {tuple(it.data(0, k)) for it in self.mtags.selectedItems() if it.data(0, k)}
         QTimer.singleShot(0, self._fill_mods)                       # not from inside the click: it fills this list again too
+
+    # ---------------------------------------------------------------- clicking a tag
+    def _mod_tag(self, mod, k):
+        """A click on a tag goes to where you can do something about it."""
+        if not isinstance(mod, str):
+            return
+        if k in ('on', 'off'):
+            self.mod_switch(mod, k == 'off')
+        elif k in ('todo', 'info', 'unneeded'):
+            self.tabs.setCurrentIndex(self.TAB_FOMODS)
+            self.pick_fomod(mod)
+        elif k in ('master', 'load'):
+            bad = next((r['name'] for r in loadorder.problems(getattr(self, '_load_rows', None) or []) if r['mod'] == mod), None)
+            if bad:
+                self.show_plugin(bad)
+            else:
+                self._show_check(mod)
+        elif k == 'check':
+            self._show_check(mod)
+        elif k in ('replaced', 'edited'):
+            self.show_configs_for(mod)
+        elif k == 'update':
+            self.tabs.setCurrentIndex(self.TAB_UPDATES)
+            for i in range(self.upd.topLevelItemCount()):
+                if self.upd.topLevelItem(i).text(0) == mod:
+                    self.upd.setCurrentItem(self.upd.topLevelItem(i))
+
+    def _mod_tag_tip(self, mod, t):
+        """A tooltip that says it for this mod, where there's more to say than what the tag means."""
+        k = t[4]
+        if k is None:
+            return tr('<p><b>{name}</b><br>A category from MO2.</p><p style="color:#e8a04a">Right-click to change it</p>', name=html.escape(t[0]))
+        n = sum(r['installer'] == mod and r['status'] == {'todo': engine.STATUS_TODO, 'info': engine.STATUS_INFO, 'unneeded': engine.STATUS_UNNEEDED}.get(k) for r in self.p._rows)
+        said = {'todo': tr('{n} patches for mods you have aren\'t installed.', n=n), 'info': tr('The plugin isn\'t sure about {n} options in here.', n=n),
+                'unneeded': tr('{n} patches in here are left over: the mods they were for are gone.', n=n)}.get(k) if n > 1 else ''
+        if k in ('load', 'master'):
+            r = next((r for r in loadorder.problems(getattr(self, '_load_rows', None) or []) if r['mod'] == mod and (r['state'] == 'missing') == (k == 'master')), None)
+            said = f'{r["name"]}: {self._load_short(r)}.' if r else ''
+        return tags.rich(k, said, tags.CLICK.get(k, ''))
+
+    def _show_check(self, mod):
+        m = ui()
+        self.tabs.setCurrentIndex(self.TAB_CHECKS)
+        for it, _path in m._walk_items(self.kmods):
+            if it.data(0, m.MOD_ROLE) == mod:
+                self.kmods.setCurrentItem(it)
+                return
+
+    # NOTE: The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are
+    # named first.
+    # More: docs/how-it-was-made/tags.md#on-and-off
+    def mod_switch(self, mod, on, ask=True):
+        rows = getattr(self, '_load_rows', None) or []
+        if not on and ask:
+            mine = [r['name'] for r in rows if r['mod'] == mod and r['state'] != 'off']
+            need = {}
+            for n in loadorder.needed_by(rows, mine) if mine else ():
+                r = next(r for r in rows if r['name'] == n)
+                if r['mod'] != mod:
+                    need.setdefault(r['mod'], []).append(n)
+            if need:
+                names = '\n'.join(f'  • {x}' for x in list(need)[:12]) + (tr('\n  … and {n} more', n=len(need) - 12) if len(need) > 12 else '')
+                if QMessageBox.warning(self, tr('Turn off'), tr('{mod} is needed by:\n{list}\n\nThey stay on, and the game can crash when it starts. Turn {mod} off anyway?', mod=mod, list=names),
+                                       QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+                    return False
+        try:
+            done = self.p._org.modList().setActive(mod, on)
+        except Exception as e:
+            done, why = False, str(e)
+        else:
+            why = tr('it can\'t be switched')
+        if done is False:
+            QMessageBox.warning(self, tr('Mods'), tr('MO2 didn\'t change {mod}: {e}', mod=mod, e=why))
+            return False
+        self.p._history.add(tr('Turned on {mod}', mod=mod) if on else tr('Turned off {mod}', mod=mod), [mod])
+        self.status.setText(tr('Turned on {mod}. Click again to undo.', mod=mod) if on else tr('Turned off {mod}. Click again to undo.', mod=mod))
+        self._fill_mods()
+        return True
 
     # ---------------------------------------------------------------- [+] and [-]
     def _mod_section(self, it, opened):
@@ -477,48 +505,122 @@ class ModsPage:
         except Exception:                               # one that MO2 has no categories for, like the game's own files
             return []
 
-    def _mods_menu(self, pos):
+    def show_in_mods(self, mod):
         m = ui()
-        at = self.modlist.itemAt(pos)
-        if at is None or not isinstance(at.data(0, m.MOD_ROLE), str):
-            return
-        mods = [n for n in (it.data(0, m.MOD_ROLE) for it in self.modlist.selectedItems()) if isinstance(n, str)] or [at.data(0, m.MOD_ROLE)]
-        have = [set(self._mod_cats.get(n, ())) for n in mods]
+        self.msearch.clear()
+        self._mfilter = set()
+        self.tabs.setCurrentIndex(self.TAB_MODS)
+        self._fill_mods()
+        for it, _path in m._walk_items(self.modlist):
+            if it.data(0, m.MOD_ROLE) == mod:
+                if it.parent() is not None:
+                    it.parent().setExpanded(True)
+                self.modlist.setCurrentItem(it)
+                self.modlist.scrollToItem(it, QAbstractItemView.ScrollHint.PositionAtCenter)
+
+    # NOTE: What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done
+    # isn't in the menu.
+    # More: docs/how-it-was-made/window.md#right-click
+    def _mods_menu(self, pos):
+        m, at = ui(), self.modlist.itemAt(pos)
         menu, acts = QMenu(self), {}
 
-        def add(to, name):
-            a = to.addAction(name.replace('&', '&&'))
+        def add(text, do, to=None):
+            a = (to or menu).addAction(text.replace('&', '&&'))
+            acts[a] = do
+            return a
+
+        def every(on):
+            for i in range(self.modlist.topLevelItemCount()):
+                g = self.modlist.topLevelItem(i)
+                if g.data(0, m.GROUP_ROLE):
+                    g.setExpanded(on)
+        go = at.data(0, GO_ROLE) if at is not None else None
+        mod = at.data(0, m.MOD_ROLE) if at is not None else None
+        if go and go[0] == 'plugin':
+            add(tr('Show in the load order'), lambda: self.show_plugin(go[1]))
+            r = next((r for r in getattr(self, '_load_rows', None) or [] if r['name'] == go[1]), None)
+            if r and not loadorder.fixed(go[1]):
+                off = r['state'] == 'off'
+
+                def switch():
+                    want = self._load_ask_on([go[1]]) if off else self._load_ask_off([go[1]])
+                    if want:
+                        self._load_change(None, **{'on' if off else 'off': want})
+                add(tr('Turn on') if off else tr('Turn off'), switch)
+        elif go:
+            add(tr('Open in the editor'), lambda: self.open_editor(go[3], go[1], go[2], go[4]))
+            add(tr('Show on the Config files page'), lambda: self.open_config(go[1], go[2]))
+            add(tr('Open folder'), lambda: self._open_path(go[3], folder=True))
+        elif isinstance(mod, str):
+            self._mod_actions(menu, add, mod)
+        elif at is not None and at.data(0, m.GROUP_ROLE):
+            add(tr('Close') if at.isExpanded() else tr('Open'), lambda: at.setExpanded(not at.isExpanded()))
+            add(tr('Close all others'), lambda: (every(False), at.setExpanded(True)))
+            menu.addSeparator()
+            add(tr('Open all'), lambda: every(True))
+        else:
+            add(tr('Open all'), lambda: every(True))
+            add(tr('Close all'), lambda: every(False))
+            if self._mfilter:
+                add(tr('Show all mods again'), lambda: self.mtags.clearSelection())
+        if not acts:
+            return
+        got = menu.exec(self.modlist.viewport().mapToGlobal(pos))
+        if got in acts:
+            acts[got]()
+
+    def _mod_actions(self, menu, add, mod):
+        """The menu of a mod, or of all the selected ones"""
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtGui import QDesktopServices
+        m = ui()
+        mods = [n for n in (it.data(0, m.MOD_ROLE) for it in self.modlist.selectedItems()) if isinstance(n, str)]
+        mods = mods if mod in mods else [mod]
+        on = {n: x for _s, ms in self._mod_groups for n, x in ms}
+        if len(mods) == 1:
+            add(tr('Turn off') if on.get(mod) else tr('Turn on'), lambda: self.mod_switch(mod, not on.get(mod)))
+            fomod = mod in (getattr(self.p._scanner, 'fomods', {}) or {})
+            if fomod:
+                add(tr('Show on the FOMODs page'), lambda: (self.tabs.setCurrentIndex(self.TAB_FOMODS), self.pick_fomod(mod)))
+                add(tr('Run its installer again…'), lambda: self.p.reinstall(mod))
+            if mod in self._mod_configs:
+                add(tr('Show its config files'), lambda: self.show_configs_for(mod))
+            add(tr('Open mod folder'), lambda: self._open_path(os.path.join(self.p._org.modsPath(), mod), folder=True))
+            url = self.mod_url(mod)
+            if url:
+                add(tr('Open its Nexus page'), lambda: QDesktopServices.openUrl(QUrl(url)))
+        else:
+            for want, text in ((True, tr('Turn on {n} mods')), (False, tr('Turn off {n} mods'))):
+                some = [n for n in mods if bool(on.get(n)) != want]
+                if some:
+                    add(text.format(n=len(some)), lambda some=some, want=want: [self.mod_switch(n, want) for n in some])
+        menu.addSeparator()
+        cats, have = menu.addMenu(tr('Category')), [set(self._mod_cats.get(n, ())) for n in mods]
+
+        def cat(to, name):
+            has = all(name in h for h in have)
+            a = add(name, lambda: self._cat_set(mods, name, not has), to)
             a.setCheckable(True)
-            a.setChecked(all(name in h for h in have))
-            acts[a] = name
+            a.setChecked(has)
         used = {}
         for ts in self._mod_cats.values():
             for t in ts:
                 used[t] = used.get(t, 0) + 1
-        for name in sorted(sorted(used, key=lambda x: -used[x])[:12], key=str.lower):       # the ones you use most are one click away
-            add(menu, name)
+        for name in sorted(sorted(used, key=lambda x: -used[x])[:12], key=str.lower):       # the ones you use most are close by
+            cat(cats, name)
         if used:
-            menu.addSeparator()
-        every = menu.addMenu(tr('All categories')) if used else menu
+            cats.addSeparator()
+        every = cats.addMenu(tr('All categories')) if used else cats
         for name, under in self._cats.tree():
             if under:
                 sub = every.addMenu(name.replace('&', '&&'))
-                add(sub, name)
+                cat(sub, name)
                 sub.addSeparator()
                 for x in under:
-                    add(sub, x)
+                    cat(sub, x)
             else:
-                add(every, name)
-        menu.addSeparator()
-        a_dir = menu.addAction(tr('Open mod folder')) if len(mods) == 1 else None
-        had = {a: a.isChecked() for a in acts}
-        a = menu.exec(self.modlist.viewport().mapToGlobal(pos))
-        if a is None:
-            return
-        if a is a_dir:
-            self._open_path(os.path.join(self.p._org.modsPath(), mods[0]))
-        elif a in acts:
-            self._cat_set(mods, acts[a], not had[a])
+                cat(every, name)
 
     def _cat_set(self, mods, name, on):
         ml, done, bad = self.p._org.modList(), [], ''

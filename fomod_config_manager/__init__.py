@@ -47,37 +47,25 @@ from . import memorypage
 from . import getting
 from . import fomodpage
 from . import modspage
+from . import unavailpage
+from . import configpage
 from . import ties
 from . import lang
+from . import tags
 from .lang import tr
 
 VERSION = (2, 2, 0)
-# status -> (label, background, text colour, hover explanation)
-# NOTE: Filled in a bright color: look at this. Dark with a colored edge: nothing to do.
-# More: docs/how-it-was-made/fomods-tab.md#the-tags
+# status -> (label, background, text colour, hover explanation). The tags themselves are in tags.py
 STATUS_STYLE = {
-    engine.STATUS_TODO: (tr('Needs patch'), '#d4a017', '#1a1400',
-                         tr('Mods detected, but the patch isn\'t installed. Reinstall and select this option.')),
-    engine.STATUS_WAIT: (tr('Not needed yet'), '#38383b', '#c4c4c8',
-                         tr('The mod this patch is for isn\'t installed or enabled. Nothing to do.')),
-    engine.STATUS_DONE: (tr('Installed'), '#2b3a2e', '#8fdc9b', tr('Patch is installed. Nothing to do.')),
-    engine.STATUS_ALT: (tr('Other option picked'), '#2c343c', '#a9bed2',
-                        tr('Pick-one choice; you selected a different option. Fine as is.')),
-    engine.STATUS_IGNORED: (tr('Skipped'), '#37332f', '#cbbfb1', tr('On your ignore list.')),
-    engine.STATUS_INFO: (tr('Unclear'), '#c2185b', '#ffffff',
-                         tr('Looks like a patch, but it only needs this mod\'s own plugins, or the mod it\'s for '
-                            'can\'t be detected. See Why. Check yourself.')),
-    engine.STATUS_CHOICE: (tr('Preference'), '#2c333a', '#b3c0cd',
-                           tr('A personal choice (outfits, colours), not a patch. Listed for review only.')),
+    engine.STATUS_TODO: tags.style('todo'), engine.STATUS_UNNEEDED: tags.style('unneeded'), engine.STATUS_INFO: tags.style('info'),
+    engine.STATUS_WAIT: tags.style('wait'), engine.STATUS_DONE: tags.style('done'), engine.STATUS_ALT: tags.style('alt'),
+    engine.STATUS_IGNORED: tags.style('ignored'),
+    # these two have no tag of their own: they're choices, not patches
+    engine.STATUS_SETTING: (tr('Your choice'), '#2c333a', '#b3c0cd', tr('Turns a feature of the mod on or off. Your choice, not a patch for another mod.')),
+    engine.STATUS_CHOICE: (tr('Your choice'), '#2c333a', '#b3c0cd', tr('A personal choice (outfits, colours), not a patch. Listed for review only.')),
 }
-STATUS_STYLE[engine.STATUS_UNNEEDED] = (tr('○ Not needed'), '#8e6bbf', '#ffffff',
-                                       tr('Installed, but the mod it patches isn\'t active, so you can untick it '
-                                          '(reinstall).'))
-STATUS_STYLE[engine.STATUS_SETTING] = (tr('Setting'), '#1f3a38', '#7fd6cd',
-                                      tr('Turns a feature of the mod on or off. Your choice, not a patch for another mod.'))
-# only a label: a row that's STATUS_ALT because another pick already brings its patch
-STATUS_STYLE['covered'] = (tr('Covered'), '#323a22', '#c3d47a', tr('Another option you installed already takes care of this patch '
-                              '(see Why). Nothing to do.'))
+# a row that's STATUS_ALT because another pick already brings its patch: the same tag, with its own explanation
+STATUS_STYLE['covered'] = (*STATUS_STYLE[engine.STATUS_ALT][:3], tr('Another option you installed already takes care of this patch (see Why). Nothing to do.'))
 # scan status -> the installer tag it stands for (right-click "This should be…")
 STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STATUS_DONE: 'patch',
               engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
@@ -553,6 +541,8 @@ class PatchWatch(mobase.IPluginTool):
             ('Converted plugins', self.form_log.root, 'write',
              tr('Form 43 converter: the original of every plugin you converted, and a report of what was changed.')),
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
+            (tr('Your separators'), os.path.join(data, f'unavailable - {self._paths()[2]}.json'), tr('read / write'), tr('The separators on the Unavailable page, and what you moved between options and patches')),
+            (tr('Your labels'), os.path.join(data, f'config labels - {self._paths()[2]}.json'), tr('read / write'), tr('Your labels for config files, and the files that have them')),
             (tr('What locked plugins are tied to'), self.ties.path, tr('read / write'), tr('Which plugins change the same things as the ones you locked, so they don\'t have to be read again')),
             (tr('Locked plugins'), self.locks.path, tr('read / write'), tr('The plugins you locked on the Load order page, for each profile')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
@@ -701,7 +691,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'unavailable - {inst}.json', f'config labels - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -1950,18 +1940,18 @@ MOD_ROLE = Qt.ItemDataRole.UserRole + 2
 LOCK_ROLE = Qt.ItemDataRole.UserRole + 79
 PATCH_ORDER = [s for s in STATUS_ORDER if s != engine.STATUS_CHOICE]
 PREF_STYLE = {
-    'active': (tr('Active'), '#3c9a4a', '#ffffff', tr('Your pick is what loads in game.')),
-    'overridden': (tr('Overridden'), '#e07b1a', '#ffffff', tr('Another mod later in your list replaces your pick.')),
-    'notchosen': (tr('Not chosen'), '#6b6b6b', '#ffffff', tr('An optional extra you didn\'t install.')),
-    'unknown': (tr('Can\'t tell'), '#8e5cc4', '#ffffff',
+    'active': (tr('In use'), *tags.quiet('#3c9a4a'), tr('Your pick is what loads in game.')),
+    'overridden': (*tags.style('replaced')[:3], tr('Another mod later in your list replaces your pick. Fine if you meant it.')),
+    'notchosen': (tr('Not chosen'), *tags.quiet('#77777c'), tr('An optional extra you didn\'t install.')),
+    'unknown': (*tags.style('info')[:3],
                 tr('Not worked out yet: the installed files didn\'t settle which option you picked (the contents\n'
                    'check runs in the background). Set my choice tells the plugin yourself.')),
-    'either': (tr('Either (identical)'), '#3a8f8f', '#ffffff',
+    'either': (tr('Either (identical)'), *tags.quiet('#3a8f8f'),
                tr('These options install byte-for-byte identical files, so it makes no difference which one you picked.')),
-    'expected': (tr('Replaced (expected)'), '#6b6b6b', '#ffffff',
+    'expected': (tr('Replaced (expected)'), *tags.quiet('#77777c'),
                  tr('A tool output mod (BodySlide Output, Pandora…) replaces these files - that\'s its job.')),
     'physics': (tr('Physics'), '#c2559a', '#ffffff', tr('A physics preset (CBPC / SMP). Hover for what was picked.')),
-    'physics_over': (tr('Physics · overridden'), '#e07b1a', '#ffffff',
+    'physics_over': (*tags.style('replaced')[:3],
                      tr('A physics preset that another mod later in your list replaces.')),
 }
 USED_BY_STYLE = {
@@ -1972,16 +1962,6 @@ USED_BY_STYLE = {
     'Skeleton': (tr('Skeleton'), '#6d7f3a', '#ffffff', tr('A skeleton (.nif / .hkx) that every animated body loads.')),
     'Animations': (tr('Animations'), '#2f8a7a', '#ffffff', tr('Animation files (.hkx), read through the animation engine.')),
 }
-EDITED_BLUE = QColor(58, 134, 224, 90)       # config files you edited, and the mods they're in
-EDITED_ROLE = Qt.ItemDataRole.UserRole + 78
-COPY_CHIP = {'same': (tr('In use'), '#3c9a4a', '#ffffff', tr('Your version is the one in the mod. The plugin keeps its own copy too.')),
-             'found': (tr('Edited outside'), '#2f6fb0', '#ffffff', tr('This file was edited outside the plugin. A scan found it by '
-                          'comparing it with the mod\'s download.\nNot you? Click "Not my edit" in Current projects.')),
-             'changed': (tr('Replaced'), '#c0392b', '#ffffff', tr('The file isn\'t your version any more (a mod update or another '
-                            'program changed it).\nThe plugin still has your copy: "Put my copy back".')),
-             'missing': (tr('Missing'), '#7a7a7a', '#ffffff', tr('The file is gone from the mod.\nThe plugin still has your copy: '
-                            '"Put my copy back".')),
-             'none': (tr('No copy'), '#7a7a7a', '#ffffff', tr('No copy of your version is kept for this file.'))}
 FORM_CHIP = {
     'convert': (tr('Can be converted'), '#d4a017', '#1a1400', tr('Made for the 2011 Skyrim. Select it to read what converting would change.')),
     'weapons': (tr('Needs repair'), '#d4a017', '#1a1400', tr('It says it\'s for Special Edition, but its weapons or ammo still have the old '
@@ -1995,11 +1975,11 @@ FORM_CHIP = {
     'missing': (tr('File is gone'), '#7a7a7a', '#ffffff', tr('You converted it, but the plugin isn\'t in the mod any more.')),
     'ok': (tr('Fine'), '#7d7d7d', '#ffffff', tr('Made for Special Edition. Nothing to do.'))}
 LOAD_CHIP = {
-    'missing': (tr('Missing a master'), '#c0392b', '#ffffff', tr('It needs a plugin you don\'t have, or that\'s turned off. The game can crash when it starts.')),
-    'early': (tr('Loads too early'), '#c0392b', '#ffffff', tr('It needs a plugin that loads after it. The game can crash when it starts.')),
-    'loot': (tr('Better lower'), '#d4a017', '#1a1400', tr('LOOT\'s list says it should load after a plugin that\'s below it.')),
-    'ok': ('OK', '#3c9a4a', '#ffffff', tr('Everything it needs loads before it.')),
-    'off': (tr('Turned off'), '#6b6b6b', '#ffffff', tr('Not active, so its place doesn\'t matter.'))}
+    'missing': tags.style('master'),
+    'early': (*tags.style('load')[:3], tr('It needs a plugin that loads after it. The game can crash when it starts.')),
+    'loot': (*tags.style('load')[:3], tr('LOOT\'s list says it should load after a plugin that\'s below it.')),
+    'ok': (*tags.style('on')[:3], tr('It\'s on, and everything it needs loads before it.\nClick to turn it off.')),
+    'off': (*tags.style('off')[:3], tr('It isn\'t used in your game, so its place doesn\'t matter.\nClick to turn it on.'))}
 # state -> (what to do, color, what it means)
 UPDATE_DO = {
     'done': (tr('Updated'), '#7ddc8a', tr('You updated this one in the last week.')),
@@ -2008,13 +1988,14 @@ UPDATE_DO = {
     'got': (tr('Ready to install'), '#7db8ff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
     'maybe': (tr('Have a look'), '#c9a3f0', tr('The mod\'s page has a higher version, but your file is still listed as current. Often it\'s for another file on that page.')),
     'other': (tr('Not for your game'), '#a4a7ad', tr('There\'s a newer version, but it\'s not for your game version. Yours is the right one.')),
-    'ok': (tr('Up to date'), '#7ddc8a', tr('Your file is still a current one on Nexus.')),
+    'ok': (tr('Up to Date'), '#7ddc8a', tr('Your file is still a current one on Nexus.')),
     'unchecked': (tr('Not checked yet'), '', tr('Nexus wasn\'t asked about this file yet.')),
     'cant': (tr('Can\'t check'), '', tr('Mod Organizer didn\'t save which file this came from.')),
     'skse': (tr('Leave it'), '', tr('SKSE has to match your game version exactly, so a newer one isn\'t better.')),
     'skipped': (tr('Left as it is'), '', tr('You chose to leave this one. It comes back when something newer is out.'))}
-CHECK_OK = ('OK', '#3c9a4a', '#ffffff', tr('Check passed.'))
-CHECK_BAD = (tr('Problem'), '#c0392b', '#ffffff', tr('Check failed. See "What to do".'))
+CHECK_OK = ('OK', *tags.quiet('#3c9a4a'), tr('Check passed.'))
+CHECK_BAD = (*tags.style('check')[:3], tr('Check failed. See "What to do".'))
+CHECK_MASTER = tags.style('master')
 
 
 class ChipDelegate(QStyledItemDelegate):
@@ -2029,19 +2010,11 @@ class ChipDelegate(QStyledItemDelegate):
         o.text = ''
         style = o.widget.style() if o.widget else QApplication.style()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, o, painter, o.widget)
-        label, bg, fg = chip[0], chip[1], chip[2]
-        r = option.rect.adjusted(3, 1, -3, -1) if chip[1] in look.EDGES else option.rect.adjusted(3, 2, -3, -2)
+        box, font = tags.chip_box(option.rect, option.font, chip)
         painter.save()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        edge = look.EDGES.get(bg)
-        painter.setPen(QColor(edge) if edge else Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(bg))
-        painter.drawRoundedRect(QRectF(r).adjusted(.5, .5, -.5, -.5) if edge else QRectF(r), 3, 3)
-        f = QFont(option.font)
-        f.setBold(True)
-        painter.setFont(f)
-        painter.setPen(QColor(fg))
-        painter.drawText(r, Qt.AlignmentFlag.AlignCenter, label)
+        painter.setClipRect(option.rect)
+        painter.setFont(font)
+        tags.draw(painter, box, *chip[:3], tags.shape_of(chip[1]), o.widget.viewport() if hasattr(o.widget, 'viewport') else None)
         painter.restore()
 
     def sizeHint(self, option, index):
@@ -2058,7 +2031,7 @@ class ChipDelegate(QStyledItemDelegate):
             if w is None:
                 w = self._w[chip[0]] = fm.horizontalAdvance(chip[0]) + 26
             s.setWidth(max(s.width(), w))
-            s.setHeight(max(s.height(), fm.height() + 8))
+            s.setHeight(max(s.height(), fm.height() + 8, 23))
         return s
 
 
@@ -2069,140 +2042,9 @@ class TallRow(QStyledItemDelegate):
         s = super().sizeHint(option, index)
         f = QFont(option.font)
         f.setBold(True)
-        s.setHeight(max(s.height(), QFontMetrics(f).height() + 8))
+        s.setHeight(max(s.height(), QFontMetrics(f).height() + 8, 23))
         return s
 
-
-class FirstColumn(QTreeView):
-    """A table's first column in its own panel: same rows, same selection, and it follows the table up and down.
-    The mouse wheel here goes sideways, to read long names; over the table it goes up and down."""
-
-    def __init__(self, t):
-        super().__init__()
-        self.t = t
-        self.setRootIsDecorated(False)
-        self.setUniformRowHeights(True)
-        self.setSelectionMode(t.selectionMode())
-        self.setModel(t.model())
-        self.setSelectionModel(t.selectionModel())
-        for c in range(t.columnCount()):
-            self.setColumnHidden(c, c != 0)
-        self.header().setStretchLastSection(False)
-        self.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        self.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
-        self.setTextElideMode(Qt.TextElideMode.ElideNone)
-        self.setAutoScroll(False)                       # clicking a long name doesn't shove the list sideways
-        t.setColumnHidden(0, True)
-        self.header().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.header().customContextMenuRequested.connect(
-            lambda pos: column_menu(t, self.header().viewport().mapToGlobal(pos)))
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setItemDelegate(TallRow(self))
-        t.setItemDelegate(TallRow(t))
-        a, b = self.verticalScrollBar(), t.verticalScrollBar()
-        a.valueChanged.connect(b.setValue)
-        b.valueChanged.connect(a.setValue)
-        b.rangeChanged.connect(lambda *_: a.setValue(b.value()))
-        # the sideways bar sits under the panel, with an equal gap under the table, so the rows stay level
-        self.bar, self.gap = QScrollBar(Qt.Orientation.Horizontal), QWidget()
-        self.gap.setFixedHeight(self.bar.sizeHint().height())
-        h = self.horizontalScrollBar()
-        h.valueChanged.connect(self.bar.setValue)
-        self.bar.valueChanged.connect(h.setValue)
-        h.rangeChanged.connect(self._range)
-        for w in (self.bar, self.gap):
-            w.hide()
-        self._fit_timer = QTimer(self)
-        self._fit_timer.setSingleShot(True)
-        self._fit_timer.timeout.connect(self._fit)
-        a.valueChanged.connect(lambda _: self._fit_timer.start(0))
-        for sig in (self.model().rowsInserted, self.model().rowsRemoved, self.model().modelReset, self.model().dataChanged):
-            sig.connect(lambda *_: self._fit_timer.start(0))
-
-    def panels(self):
-        """The two halves to put side by side."""
-        out = []
-        for top, under in ((self, self.bar), (self.t, self.gap)):
-            w = QWidget()
-            l = QVBoxLayout(w)
-            l.setContentsMargins(0, 0, 0, 0)
-            l.setSpacing(0)
-            l.addWidget(top, 1)
-            l.addWidget(under)
-            out.append(w)
-        self.panel, self.want = out[0], 260             # want = the width you gave it with the divider
-        self.panel.setMinimumWidth(80)
-        return out
-
-    def _panel_width(self, longest):
-        """The panel is never wider than its longest name. A shorter list makes it narrower, a longer one gives it back
-        the width you chose."""
-        sp = self.panel.parentWidget()
-        if not isinstance(sp, QSplitter):
-            return
-        if not getattr(self, '_split', False):
-            self._split = True
-            sp.splitterMoved.connect(self._dragged)
-        self.panel.setMaximumWidth(max(80, longest))
-        i, sizes = sp.indexOf(self.panel), sp.sizes()
-        new = min(max(80, longest), self.want)
-        if sizes[i] and sizes[i] != new and i + 1 < len(sizes):
-            sizes[i + 1] += sizes[i] - new
-            sizes[i] = new
-            sp.setSizes(sizes)
-
-    def _dragged(self, *_):
-        w = self.panel.width()
-        if w < self.panel.maximumWidth() or w > self.want:
-            self.want = w
-
-    def updateGeometries(self):
-        super().updateGeometries()                      # Qt still counts the hidden columns: count only this one
-        self.horizontalScrollBar().setRange(0, max(0, self.header().sectionSize(0) - self.viewport().width()))
-
-    def _range(self, lo, hi):
-        self.bar.setRange(lo, hi)
-        self.bar.setPageStep(max(1, self.viewport().width()))
-        self.bar.setSingleStep(20)
-        self.bar.setEnabled(hi > lo)
-
-    def _fit(self):
-        """Sideways, you can go as far as the longest name you can see right now, no further."""
-        f = QFont(self.font())
-        f.setBold(True)
-        fm, m = QFontMetrics(f), self.model()
-        for c in range(1, m.columnCount()):             # refilling the list brings the other columns back
-            if not self.isColumnHidden(c):
-                self.setColumnHidden(c, True)
-
-        def widest(rows):
-            return max((fm.horizontalAdvance(str(m.index(r, 0).data() or '')) for r in rows), default=0) + 20
-        n = m.rowCount()
-        self._panel_width(max(widest(range(n)), fm.horizontalAdvance(tr('File')) + 60) + 2 * self.frameWidth())
-        room = self.viewport().width()
-        # the bar's place is kept while any name in the list is too long, so the rows don't jump as you scroll
-        for w in (self.bar, self.gap):
-            w.setVisible(widest(range(n)) > room)
-        top = self.indexAt(self.viewport().rect().topLeft()).row()
-        end = self.indexAt(self.viewport().rect().bottomLeft()).row()
-        seen = range(max(0, top), (end if end >= 0 else n - 1) + 1)
-        self.header().resizeSection(0, max(widest(seen), room))
-        self.updateGeometries()
-
-    def resizeEvent(self, ev):
-        super().resizeEvent(ev)
-        self._fit_timer.start(0)
-
-    def wheelEvent(self, ev):
-        d = ev.angleDelta()
-        step = d.x() or d.y()
-        h = self.horizontalScrollBar()
-        self._left = getattr(self, '_left', 0) - step * 20 / 120       # small steps: 20 pixels a notch
-        move = int(self._left)
-        self._left -= move                              # touchpads send tiny amounts: keep what's left over
-        h.setValue(h.value() + move)
-        ev.accept()                                     # never on to the page or the table
 
 
 def _item_key(it):
@@ -2276,7 +2118,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'mods': [tr('The mod. [+] shows its plugins and config files'), tr('Square: standard tags. Round: MO2 categories')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('What the tags mean is on the right')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'mods': [tr('The mod. [+] shows its plugins and config files'), tr('ON and OFF switch the mod. Square: standard tags. Round: MO2 categories')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('Hold the mouse over a tag to see what it means')], 'un_mods': [tr('Your FOMOD, or the file that\'s missing (set above)'), tr('Real choices you can\'t pick yet'), tr('Patches for mods you don\'t have')], 'un_opt': [tr('The option in the installer'), tr('What it needs')], 'un_patch': [tr('What the patch is for'), tr('What it needs')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Whether the game uses your pick"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_tree': [tr('The mod, and its config files. [+] shows them'), tr('Square: standard tags. Paper label: your own labels')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2475,7 +2317,7 @@ class _ViewportWatch(QObject):
 
 def column_label(t, c):
     name = t.headerItem().text(c)
-    return {'☆': tr('☆ Favourite'), '⚠': tr('⚠ Overridden'), '': tr('⚠ Conflict mark')}.get(name, name)
+    return {'☆': tr('☆ Favourite'), '⚠': tr('⚠ Replaced'), '': tr('⚠ Conflict mark')}.get(name, name)
 
 
 def show_column(t, c, on):
@@ -2667,6 +2509,8 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None, tree=None
     for i, tip in enumerate(HEADER_TIPS.get(t._pw_name, [])):
         if i < len(headers) and tip:
             t.headerItem().setToolTip(i, tip)
+    if chip_cols:                                       # room for the glow around a tag
+        t.setItemDelegate(TallRow(t))
     for c in chip_cols:
         t.setItemDelegateForColumn(c, ChipDelegate(t))
     return t
@@ -2827,7 +2671,7 @@ def why_text(r):
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
+class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
         TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS = range(14)
 
@@ -2854,61 +2698,20 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
 
         self.tabs.addTab(self._build_fomods(), 'FOMODs')         # in fomodpage.py
 
-        # ---- All patch options ---------------------------------------------------
-        aw = QWidget()
-        al = QVBoxLayout(aw)
-        al.addWidget(self._intro(tr('Every <b>patch option</b> inside every FOMOD you\'ve installed. Pick a group on the '
-                                    'left; select an option for details (page, requirements, files).')))
-        row = QHBoxLayout()
-        row.addWidget(QLabel(tr('Search:')))
-        self.search = self._search(lambda: self._fill_all(), tr('mod or option…'))
-        row.addWidget(self.search, 2)
-        row.addWidget(QLabel(tr('  Show:')))
-        self.filter = QComboBox()
-        self.filter.addItems([tr('All')] + [STATUS_TEXT[k] for k in PATCH_ORDER])
-        self.filter.currentIndexChanged.connect(lambda _: self._fill_all())
-        row.addWidget(self.filter)
-        row.addWidget(QLabel(tr('  Group by:')))
-        self.group_by = toggle_row([tr('Patch for'), tr('Installer')], lambda i: self._fill_all(),
-                                   tips=(tr('Group patch options by the mod they patch.'), tr('Group patch options by the installer (FOMOD) they come from.')))
-        row.addLayout(self.group_by)
-        row.addStretch(1)
-        al.addLayout(row)
-        self.counts = QHBoxLayout()
-        al.addLayout(self.counts)
-        self.agroups = self._left(['☆', tr('Group'), tr('Patches'), tr('Needed')], 'all_left', mins={0: 26, 2: 60, 3: 60})
-        self.all = make_tree([tr('Installer'), tr('Option'), tr('Patch for'), tr('Status'), tr('Why')], chip_cols=(3,), stretch=(0, 1, 2, 4),
-                             name='all_right', mins={3: 150})
-        self.all.setRootIsDecorated(False)
-        self.all.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.all.customContextMenuRequested.connect(lambda pos: self._opt_row_menu(self.all, pos))
-        self.agroups.currentItemChanged.connect(lambda c, p_: self._fill_all_opts())
-        self.all.currentItemChanged.connect(lambda cur, prev: self._details(cur))
-        self.detail = QTextBrowser()
-        al.addWidget(self._pane(self.agroups, self.all, self.detail), 1)
-        self.a_note = QLabel()
-        self.d_reinstall = QPushButton(tr('Reinstall mod'))
-        self.d_reinstall.setToolTip(tr('Open the selected option\'s installer with your previous choices restored.'))
-        self.d_reinstall.clicked.connect(lambda: self._cur_row and self.p.reinstall(self._cur_row['installer']))
-        self.d_skip = QPushButton(tr('Skip option…'))
-        self.d_skip.setToolTip(tr('Stop flagging the selected option(s).'))
-        self.d_skip.clicked.connect(lambda: self._skip_from(self.all))
-        al.addLayout(self._bar(self.a_note, self.d_reinstall, self.d_skip))
-        self._cur_row = None
-        self.tabs.addTab(aw, tr('All patch options'))
+        self.tabs.addTab(self._build_unavailable(), tr('Unavailable'))       # in unavailpage.py
 
         # ---- Preferences -----------------------------------------------------------
         pw = QWidget()
         pl = QVBoxLayout(pw)
         pl.addWidget(self._intro(tr('The choices you made that <b>aren\'t patches</b>: armor replacers, body, texture size, '
                                     'physics presets… Pick a mod on the left; select a choice to see its files below. '
-                                    '<b>Overridden</b> = a mod later in your list replaces your pick.')))
+                                    '<b>Replaced</b> = a mod later in your list replaces your pick.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
         self.psearch = self._search(lambda: self._fill_prefs(), tr('mod, group or option…'))
         row.addWidget(self.psearch, 2)
         row.addWidget(QLabel(tr('  Show:')))
-        self.pshow = toggle_row([tr('All'), tr('Overridden only')], lambda i: self._fill_prefs(),
+        self.pshow = toggle_row([tr('All'), tr('Replaced only')], lambda i: self._fill_prefs(),
                                  tips=(tr('Show every preference choice.'), tr('Show only choices that a mod lower in your list replaces.')))
         row.addLayout(self.pshow)
         row.addWidget(QLabel(tr('  List by:')))
@@ -2917,12 +2720,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         row.addLayout(self.pgroup)
         row.addStretch(1)
         pl.addLayout(row)
-        leg = QHBoxLayout()
-        leg.addWidget(QLabel(tr('Legend:')))
-        for k in ('active', 'overridden', 'expected', 'physics', 'either', 'notchosen', 'unknown'):
-            leg.addWidget(status_chip(None, style=PREF_STYLE[k]))
-        leg.addStretch()
-        pl.addLayout(leg)
         self.pmods = self._left(['☆', tr('Mod'), tr('Choices'), '⚠'], 'pref_left', mins={0: 26, 2: 60, 3: 40})
         self.prefs = make_tree([tr('Page → group'), tr('You picked'), tr('Other options'), tr('Used by'), tr('Status'), tr('Actual file')],
                                chip_cols=(3, 4), stretch=(0, 1, 2, 5), name='pref_right', mins={3: 115, 4: 175})
@@ -2959,6 +2756,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         self.pb_set = QPushButton(tr('Set my choice…'))
         self.pb_set.setToolTip(tr('Tell the plugin which option you picked when it can\'t work it out. '
                                   'Only the saved record changes; no files are touched.'))
+        tags.button(self.prefs, 4, CHIP_ROLE, lambda it: (self.pb_set if (it.data(0, MOD_ROLE) or {}).get('st') == 'unknown' else self.pb_conf).click(),
+                    lambda it: (it.data(0, MOD_ROLE) or {}).get('st') in ('unknown', 'overridden', 'physics_over'))
         self.pb_set.clicked.connect(self._pref_set_choice)
         self.prefs.itemDoubleClicked.connect(lambda it, c: self._pref_conflicts())
         self.pb_change = QPushButton(tr('Change choices'))
@@ -2968,135 +2767,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                                self.pb_body, self.pb_cfg, self.pb_conf, self.pb_set, self.pb_change))
         self.tabs.addTab(pw, tr('Preferences'))
 
-        # ---- Config files (pick a mod on the left, its files on the right)
-        cfw = QWidget()
-        cfl = QVBoxLayout(cfw)
-        cfl.addWidget(self._intro(tr('Pick a mod on the left to see its <b>settings files</b> on the right. Rows in '
-                                     '<span style="color:#3c9a4a"><b>green</b></span> win a conflict (the game uses them), '
-                                     '<span style="color:#e07b1a"><b>orange</b></span> lose (another mod\'s copy replaces '
-                                     'them): the <b>Conflict</b> column names the other half. Double-click a file to edit '
-                                     'it: the original is backed up first and every version is kept. Files you edited are '
-                                     '<span style="color:#5a9ae6"><b>blue</b></span>, at the top, and gathered under <b>Current '
-                                     'projects</b>.')))
-        row = QHBoxLayout()
-        row.addWidget(QLabel(tr('Search:')))
-        self.csearch = QLineEdit()
-        self.csearch.setClearButtonEnabled(True)
-        self.csearch.setPlaceholderText(tr('mod or file name…'))
-        self.csearch.textChanged.connect(lambda _: self._fill_configs())
-        row.addWidget(self.csearch, 2)
-        row.addWidget(QLabel(tr('  List mods by:')))
-        self.cgroup = toggle_row([tr('Source mod'), tr('Affected mod')], lambda i: self._fill_configs(),
-                                  tips=(tr('List by the mod that contains the config file.'), tr('List by the mod or DLL the config file changes.')))
-        row.addLayout(self.cgroup)
-        row.addWidget(QLabel(tr('  Show:')))
-        self.c_set = QCheckBox(tr('Settings'))
-        self.c_dist = QCheckBox(tr('Distributor rules'))
-        self.cother = QCheckBox(tr('Other files'))
-        self.c_set.setChecked(True)
-        self.c_dist.setChecked(True)
-        self.c_set.setToolTip(tr('.ini / .toml / .yaml / .cfg and CBPC physics configs'))
-        self.c_dist.setToolTip(tr('KID / SPID / FLM / _DISTR rule files'))
-        self.cother.setToolTip(tr('Data files most people never edit: translations, JSON/XML data, presets, Nemesis lists'))
-        for c in (self.c_set, self.c_dist, self.cother):
-            c.toggled.connect(lambda _: self._fill_configs())
-            row.addWidget(c)
-        row.addStretch(1)
-        cfl.addLayout(row)
-        trow = QHBoxLayout()
-        trow.addWidget(QLabel(tr('File types:')))
-        self.c_types = {}
-        for ext in ('.ini', '.toml', '.yaml', '.yml', '.cfg', '.json', '.txt', '.xml', '.jslot'):
-            c = QCheckBox(ext)
-            c.setChecked(ext not in UI_STATE.get('cfg_types_off', []))
-            c.setToolTip(tr('Show {ext} files', ext=ext))
-            c.toggled.connect(lambda on, e=ext: self._type_toggled(e, on))
-            trow.addWidget(c)
-            self.c_types[ext] = c
-        b_all = small_button(tr('All'), tr('Tick every file type'))
-        b_all.clicked.connect(lambda: self._set_types(True))
-        b_none = small_button(tr('None'), tr('Untick every file type'))
-        b_none.clicked.connect(lambda: self._set_types(False))
-        trow.addWidget(b_all)
-        trow.addWidget(b_none)
-        trow.addStretch(1)
-        cfl.addLayout(trow)
-        csplit = QSplitter(Qt.Orientation.Horizontal)
-        self.cmods = make_tree(['☆', tr('Mod'), tr('Files'), ''], stretch=(1,), name='cfg_mods2', mins={0: 26, 2: 45, 3: 24})
-        self.cmods.itemClicked.connect(lambda it, col: col == 0 and self._toggle_fav(it))
-        self.cmods.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.cmods.customContextMenuRequested.connect(lambda pos: self._mod_menu(self.cmods, pos))
-        self.cmods.setRootIsDecorated(False)
-        self.cmods.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.cmods.currentItemChanged.connect(lambda cur, prev: self._fill_cfg_files())
-        csplit.addWidget(self.cmods)
-        self.configs = make_tree([tr('File'), tr('Location'), tr('Type'), tr('Conflict'), tr('Affects'), tr('In mod'), tr('Last edited'),
-                                  tr('Your copy')], chip_cols=(7,),
-                                 stretch=(1, 3, 4), name='cfg_files', mins={2: 150, 5: 130, 6: 110, 7: 118})
-        self.configs._pw_fit = (7,)                         # "Edited outside" has to fit, whatever was saved before
-        self.configs.setRootIsDecorated(False)
-        self.configs.itemDoubleClicked.connect(self._cfg_double)
-        self.configs.itemClicked.connect(self._cfg_clicked)
-        self.configs.currentItemChanged.connect(lambda cur, prev: self._cfg_buttons())
-        self.configs.itemSelectionChanged.connect(self._cfg_buttons)
-        self.configs.setMouseTracking(True)
-        self.configs.itemEntered.connect(self._cfg_hover)
-        self.cfiles = FirstColumn(self.configs)             # the File column, in its own panel
-        self.cfiles.doubleClicked.connect(lambda ix: self._cfg_double(self.configs.itemFromIndex(ix), 0))
-        self.cfsplit = QSplitter(Qt.Orientation.Horizontal)  # its own splitter: the mod list keeps its width
-        for w in self.cfiles.panels():
-            self.cfsplit.addWidget(w)
-        self.cfsplit.setStretchFactor(0, 0)
-        self.cfsplit.setStretchFactor(1, 1)
-        self.cfsplit.setSizes([260, 760])
-        csplit.addWidget(self.cfsplit)
-        csplit.setSizes([280, 1020])
-        self.cview = QTabBar()
-        self.cview.setDrawBase(False)
-        self.cview.setExpanding(False)
-        self.cview.addTab(tr('All files'))
-        self.cview.setTabToolTip(0, tr('Every config file, listed by mod'))
-        self.cview.addTab(tr('Current projects'))
-        self.cview.setTabToolTip(1, tr('Only the files you\'ve edited, here or in another program, from every mod together. The last one you worked on '
-                                    'comes first. The search works here; the Show and File types ticks don\'t apply.'))
-        self.cview.currentChanged.connect(self._cfg_view)
-        cfl.addWidget(self.cview)
-        cfl.addWidget(csplit, 1)
-        cb = QHBoxLayout()
-        self.cf_note = QLabel()
-        cb.addWidget(self.cf_note, 1)
-        self.cf_edit = QPushButton(tr('Edit'))
-        self.cf_edit.setToolTip(tr('Open the selected file in the editor (a backup is saved before any change)'))
-        self.cf_edit.clicked.connect(lambda: self._edit_item(self.configs.currentItem()))
-        self.cf_cmp = QPushButton(tr('Compare'))
-        self.cf_cmp.setToolTip(tr('This copy vs the other half of its conflict'))
-        self.cf_cmp.clicked.connect(self._cfg_compare)
-        self.cf_open = QPushButton(tr('Open folder'))
-        self.cf_open.setToolTip(tr('Open the selected file\'s folder in Explorer'))
-        self.cf_open.clicked.connect(lambda: self._cfg_current() and self._open_path(self._cfg_current()['path'],
-                                                                                         folder=True))
-        self.cf_back = QPushButton(tr('Put my copy back'))
-        self.cf_back.setToolTip(tr('Replace the selected file(s) with your own version. The plugin keeps its copy, and '
-                                   'backs up the file it replaces.'))
-        self.cf_back.clicked.connect(self._cfg_put_back)
-        self.cf_mine = QPushButton(tr('Make this my copy'))
-        self.cf_mine.setToolTip(tr('Keep the file as it is now, and make it your copy from here on. Your earlier copy goes '
-                                   'to the file\'s history in the editor.'))
-        self.cf_mine.clicked.connect(self._cfg_take)
-        self.cf_cmpm = QPushButton(tr('Compare with my copy'))
-        self.cf_cmpm.setToolTip(tr('Your copy next to the file as it is now'))
-        self.cf_cmpm.clicked.connect(self._cfg_compare_mine)
-        self.cf_notm = QPushButton(tr('Not my edit'))
-        self.cf_notm.setToolTip(tr('For files marked "Edited outside" that you didn\'t change (some mods rewrite their own '
-                                   'settings).\nTakes the selected file(s) off this list for good. The file in the mod stays as '
-                                   'it is.\nUndo: Memory and Backups → Files that aren\'t your edit.'))
-        self.cf_notm.clicked.connect(self._cfg_not_mine)
-        for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_notm):
-            b.hide()                                        # shown in Current projects
-        for b in (self.cf_notm, self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_edit, self.cf_cmp, self.cf_open):
-            cb.addWidget(b)
-        cfl.addLayout(cb)
-        self.tabs.addTab(cfw, tr('Config files'))
+        self.tabs.addTab(self._build_configs(), tr('Config files'))           # in configpage.py
 
         # ---- Mod checks ---------------------------------------------------------------
         cw = QWidget()
@@ -3118,8 +2789,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         cl.addLayout(row)
         self.kmods = self._left(['☆', tr('Mod'), tr('Problems')], 'chk_left', mins={0: 26, 2: 70})
         self.checks = make_tree([tr('Check'), tr('Result'), tr('Details'), tr('What to do')], chip_cols=(1,), stretch=(2, 3),
-                                name='chk_right', mins={1: 90})
+                                name='chk_right', mins={1: 130})
         self.checks.setRootIsDecorated(False)
+        tags.button(self.checks, 1, CHIP_ROLE, lambda it: self._find_missing(), lambda it: bool((it.data(0, MOD_ROLE) or {}).get('miss')))
         self.kmods.currentItemChanged.connect(lambda c, p_: self._fill_check_rows())
         self.checks.currentItemChanged.connect(lambda c, p_: self._chk_buttons())
         self.checks.itemDoubleClicked.connect(lambda it, c: self._edit_path((it.data(0, MOD_ROLE) or {}).get('data')))
@@ -3277,7 +2949,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         b.clicked.connect(lambda: self.refresh(rescan=True))
         btns.addWidget(b)
         b = QPushButton(tr('Ignore selected…'))
-        b.setToolTip(tr('Skip the selected patch option(s) from now on (FOMODs or All patch options tab).'))
+        b.setToolTip(tr('Ignore the selected patch option(s) from now on (FOMODs or Unavailable page).'))
         b.clicked.connect(self._ignore)
         seldom.append(b)
         b = QPushButton(tr('Report an issue…'))
@@ -3347,6 +3019,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
     def _left(self, headers, name, chip_cols=(), mins=None):
         """Left list: ☆ favourites column + name + counts. Click ☆ to pin a mod."""
         t = make_tree(headers, chip_cols=chip_cols, stretch=(1,), name=name, mins=mins)
+        t.setItemDelegate(TallRow(t))                   # as high as the rows with tags next to it
+        for c in chip_cols:
+            t.setItemDelegateForColumn(c, ChipDelegate(t))
         t.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         t.itemClicked.connect(lambda it, col: col == 0 and self._toggle_fav(it))
         t.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -3543,17 +3218,16 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             r = row(self.forms)
             kind, subject = 'Forms' + (f' ({r[4]})' if r else ''), r[0] if r else ''
         elif k == self.TAB_ALL:
-            r = row(self.all)
-            kind = f'Patch status "{r[3]}"' if r and r[3] else 'Patch list'
-            subject = r[0] if r else ''
+            r = next((x for x in map(row, self.nopts) if x), None)
+            kind, subject = 'Unavailable option' if r else 'Unavailable list', r[0] if r else ''
         elif k == self.TAB_PREFS:
             r, left = row(self.prefs), row(self.pmods)
             kind = f'Installer choice "{r[4]}"' if r and r[4] else 'Installer choices list'
             subject = left[1] if left else ''
         elif k == self.TAB_CONFIGS:
             r = row(self.configs)
-            kind = 'Config file conflict' if r and r[3] not in ('', '—') else 'Config file list'
-            subject = r[0].lstrip('✎ ') if r else ''
+            kind = 'Config file list'
+            subject = r[0] if r else ''
         elif k == self.TAB_CHECKS:
             r, left = row(self.checks), row(self.kmods)
             kind = f'Mod check "{r[0]}" says {r[1]}' if r and r[1] else 'Mod checks list'
@@ -3599,6 +3273,14 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         val = None if a == a_auto else acts[a]
         if val == auto and not mine:
             return
+        self.give_tag(r, val, auto, page)
+
+    def give_tag(self, r, val, auto=None, page=None):
+        """Your tag for an option (None: let the plugin decide again). Remembered, and kept for a report."""
+        from . import community
+        mod, group, option = r['installer'], r['group'], r['option']
+        page = page or community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), mod))['general'])
+        auto = auto or STATUS_TAG.get(r.get('auto_status', r['status']), 'notpatch')
         self.p._store.set_override(mod, group, option, val)
         self.p._store.queue_report({'mod': mod, 'step': r.get('step', ''), 'group': group, 'option': option,
                                     'auto': auto, 'yours': val, 'page': page, 'needs': r.get('deps') or [],
@@ -3618,101 +3300,14 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         self._ignore_keys(keys)
 
     # ================================================================ FOMODs
-    def _show_option(self, r):
-        if not isinstance(r, dict):
-            return
-        self.tabs.setCurrentIndex(self.TAB_ALL)
-        self.search.setText(r['option'])
-
-    # NOTE: The same scan results, turned around: who has a patch for this mod?
-    # More: docs/how-it-was-made/fomods-tab.md#all-patch-options
-    # ================================================================ All patch options
-    def _fill_all(self):
-        q = self.search.text().strip().lower()
-        i = self.filter.currentIndex()
-        want = None if i <= 0 else PATCH_ORDER[i - 1]
-        base = [r for r in self._patch_rows()
-                if not q or q in r['installer'].lower() or q in r['option'].lower()
-                or any(q in x.lower() for x in r['triggers'])]
-        rows = [r for r in base if want is None or shown_status(r) == want]
-        while self.counts.count():
-            w = self.counts.takeAt(0).widget()
-            if w:
-                w.deleteLater()
-        self.counts.addWidget(QLabel(tr('{n} options{what} ·', n=len(base), what=tr(" matching") if q else "")))
-        for k in PATCH_ORDER:
-            n = sum(shown_status(r) == k for r in base)
-            lab, bg, fg, tip = STATUS_STYLE[k]
-            c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + tr('\n\nClick to show only these.')))
-            c.setCursor(Qt.CursorShape.PointingHandCursor)
-            c.clicked.connect(lambda _, k=k: self.filter.setCurrentIndex(
-                0 if self.filter.currentIndex() == PATCH_ORDER.index(k) + 1 else PATCH_ORDER.index(k) + 1))
-            self.counts.addWidget(c)
-        self.counts.addStretch()
-        by_inst = self.group_by.grp.checkedId() == 1
-        groups = {}
-        for r in rows:
-            keys = [r['installer']] if by_inst else (r['triggers'] or [tr('No requirement listed')])
-            for k in keys:
-                groups.setdefault(k, []).append(r)
-        self._all_groups = groups
-        entries = []
-        for k, rs in groups.items():
-            n = sum(r['status'] == engine.STATUS_TODO for r in rs)
-            entries.append({'key': k, 'cols': [k, str(len(rs)), str(n) if n else ''],
-                            'colors': {3: QColor('#d4a017')} if n else {}, 'section': 'need' if n else 'rest'})
-        entries.sort(key=lambda e: (e['key'] == tr('No requirement listed'), e['key'].lower()))
-        self._fill_left(self.agroups, entries, [('need', tr('Has needed patches'), '#40d4a017'), ('rest', tr('Everything else'), None)])
-        self._fill_all_opts()
-
-    def _fill_all_opts(self):
-        k = self._sel(self.agroups)
-        rows = getattr(self, '_all_groups', {}).get(k, []) if k else []
-        rank = lambda r: (PATCH_ORDER.index(shown_status(r)) if shown_status(r) in PATCH_ORDER else 99,
-                          r['installer'].lower(), r['option'].lower())
-        with bulk(self.all):
-            t = self.all
-            t.clear()
-            for r in sorted(rows, key=rank):
-                it = QTreeWidgetItem([r['installer'], r['option'], ', '.join(r['triggers']) or '—', '', why_text(r)])
-                it.setData(0, KEY_ROLE, (r['installer'], r['group'], r['option']))
-                it.setData(0, MOD_ROLE, r)
-                set_chip(it, 3, STATUS_STYLE[shown_status(r)])
-                if r['triggers']:
-                    it.setToolTip(2, tr('Patch for:\n') + '\n'.join(f'• {x}' for x in r['triggers']))
-                it.setToolTip(4, why_text(r))
-                t.addTopLevelItem(it)
-            if t.currentItem() is None and rows:
-                t.setCurrentItem(t.topLevelItem(0))
-        self.a_note.setText(tr('{k}: {n} option{s}', k=k, n=len(rows), s="s" * (len(rows) != 1)) if k else '')
-        self._details(self.all.currentItem())
-
-    def _details(self, item):
-        r = item.data(0, MOD_ROLE) if item is not None else None
-        if not isinstance(r, dict):
-            self._cur_row = None
-            self.detail.setHtml(tr('<i>Select an option to see where it is in the installer, what it needs '
-                                   'and what it installs.</i>'))
-            self.d_reinstall.setEnabled(False)
-            self.d_skip.setEnabled(False)
-            return
-        self._cur_row = r
-        ctx = getattr(self.p._scanner, '_ctx', None)
-        need = ''.join(f'{"✔" if ctx and ctx.is_active(d) else "✘"} {html.escape(d)}'
-                       f'{"" if ctx and ctx.is_active(d) else tr(" (not active)")}<br>' for d in r['deps']) or '—<br>'
-        gt = engine.GROUP_TYPES.get(r.get('gtype', ''), r.get('gtype', '') or '?')
-        files = ', '.join(html.escape(f) for f in r.get('dests', [])[:8]) or '—'
-        lab, bg, fg, tip = STATUS_STYLE[shown_status(r)]
-        desc = html.escape(r.get('desc') or '')
-        self.detail.setHtml(
-            f'<b>{html.escape(r["installer"])}</b> → <b>{html.escape(r["option"])}</b> '
-            f'<span style="background:{bg};color:{fg};"> {lab} </span> {html.escape(why_text(r))}<br>'
-            + tr('Installer page: "{page}" → group "{group}" ({pick})', page=html.escape(r["step"]), group=html.escape(r["group"]), pick=gt) +
-            f'{tr(" — on a page that only shows for certain choices") if r.get("hidden_step") else ""}<br>'
-            + tr('<b>Requires:</b><br>{need}<b>Installs:</b> {files}', need=need, files=files)
-            + (tr('<br><b>Description:</b> {desc}', desc=desc) if desc else ''))
-        self.d_reinstall.setEnabled(True)
-        self.d_skip.setEnabled(r['status'] != engine.STATUS_IGNORED)
+    def mod_url(self, mod):
+        """The mod's page on Nexus, or '' """
+        from . import community
+        try:
+            page = community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), mod))['general'])
+        except (OSError, KeyError, ValueError):
+            page = ''
+        return f'https://www.nexusmods.com/skyrimspecialedition/mods/{page}' if page else ''
 
     # ================================================================ Preferences
     def _pref_status(self, g):
@@ -3761,16 +3356,16 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             n_over = sum(st in OVER for _, _, st in items)
             entries.append({'key': k, 'cols': [k, str(len(items)), str(n_over) if n_over else ''],
                             'colors': {3: QColor('#e07b1a')} if n_over else {},
-                            'tips': {3: tr('{n_over} overridden', n_over=n_over)} if n_over else {},
+                            'tips': {3: tr('{n_over} replaced', n_over=n_over)} if n_over else {},
                             'section': 'over' if n_over else 'rest'})
         entries.sort(key=lambda e: e['key'].lower())
-        self._fill_left(self.pmods, entries, [('over', tr('Has overridden choices'), '#40e07b1a'),
+        self._fill_left(self.pmods, entries, [('over', tr('Has replaced choices'), '#40e07b1a'),
                                               ('rest', tr('Everything else'), None)])
         self._fill_pref_choices()
         n = sum(len(g) for g in prefs.values())
         n_over = sum(1 for gs in prefs.values() for g in gs if g.get('overridden') and g['picked'])
         if not getattr(self, '_ov_running', False):
-            self.tabs.setTabText(self.TAB_PREFS, tr('Preferences ({n})', n=n) + (tr(' · {n_over} overridden', n_over=n_over) if n_over else ''))
+            self.tabs.setTabText(self.TAB_PREFS, tr('Preferences ({n})', n=n) + (tr(' · {n_over} replaced', n_over=n_over) if n_over else ''))
 
     def _pref_mod(self):
         r = self._pref_cur()
@@ -3857,7 +3452,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                 if st.startswith('physics'):
                     tip = (tr('Picked: ') + (', '.join(g['picked']) if g['picked'] else
                                          tr('can\'t tell from the files'))) + '\n\n' + tip
-                set_chip(it, 4, PREF_STYLE[st], tip)
+                set_chip(it, 4, PREF_STYLE[st], tip + {'unknown': tr('\n\nClick the tag to say which one you picked'), 'overridden': tr('\n\nClick the tag to see both versions')}.get(st, ''))
                 if wins:
                     it.setToolTip(5, '\n'.join(tr('{real}: {winner} wins', real=w["real"], winner=w["winner"])
                                                + (tr(' (expected)') if w['expected'] else '') for w in wins[:12])
@@ -4025,7 +3620,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                 it.setToolTip(0, engine.CHECK_INFO[r['kind']][1])
                 it.setToolTip(2, r['detail'])
                 it.setToolTip(3, todo)
-                set_chip(it, 1, CHECK_OK if r['ok'] else CHECK_BAD)
+                set_chip(it, 1, CHECK_OK if r['ok'] else CHECK_MASTER if r['kind'] == 'master' else CHECK_BAD,
+                         tags.rich('master', click=tr('Click to find the mod it needs') if r.get('miss') else '') if not r['ok'] and r['kind'] == 'master' else None)
                 t.addTopLevelItem(it)
             if t.currentItem() is None and rows:
                 t.setCurrentItem(t.topLevelItem(0))
@@ -4808,7 +4404,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         if i == self.TAB_FOMODS:
             self._fill_fomods()
         elif i == self.TAB_ALL:
-            self._fill_all()
+            self._fill_unavailable()
         elif i == self.TAB_PREFS:
             self._fill_prefs(check=not self._overrides_done)
         elif i == self.TAB_CHECKS:
@@ -4848,12 +4444,13 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             look.style(b, 'pill')
         self.ushow.addStretch()
         lay.addLayout(self.ushow)
-        self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], stretch=(0,), name='updates', mins={1: 160, 2: 170})
+        self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], chip_cols=(2,), stretch=(0,), name='updates', mins={1: 160, 2: 170})
         self.upd.setRootIsDecorated(False)
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.upd.setStyleSheet(look.ROWS)
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_go(True))
+        tags.button(self.upd, 2, CHIP_ROLE, lambda it: self._update_go(True), lambda it: (it.data(0, MOD_ROLE) or {}).get('shown') in ('old', 'got'))
         # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
         # plain. Only if the window is too small for all of it, the whole side scrolls.
         self.u_top, self.u_vers_head, self.u_vers, self.u_text = QLabel(), QLabel(), QTextBrowser(), QLabel()
@@ -5017,7 +4614,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                     lab = tr('Downloading…')
                 it = QTreeWidgetItem([r['mod'], self._update_change(r), lab])
                 it.setData(0, MOD_ROLE, r)
-                if color:
+                k = {'old': 'update', 'got': 'update', 'done': 'uptodate', 'ok': 'uptodate'}.get(r['shown'])
+                if k:                                   # these are tags, with the same colors as everywhere
+                    set_chip(it, 2, (lab, *tags.style(k)[1:3]), '')
+                elif color:
                     it.setForeground(2, QBrush(QColor(color)))
                 asked = tr('MO2 says so') if not r['checked'] and r['state'] != 'unchecked' and r['cat'] else self._ago(r['checked'])
                 f, here = self._update_target(r)
@@ -5025,7 +4625,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                                                     tr('Select it to read more on the right')))
                 it.setToolTip(1, (tr('You have {version}, uploaded {day}', version=self._short_ver(r['version']), day=self._day(r['date']))
                                   + (tr('\nThe one to get: {version}, uploaded {day}', version=self._short_ver(f['version']), day=self._day(f['date'])) if f else '')))
-                it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked))
+                it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked) + (tr('\nClick the tag to update it') if r['shown'] in ('old', 'got') else ''))
                 t.addTopLevelItem(it)
                 if r['mod'] == keep:
                     pick = it
@@ -5366,6 +4966,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         self.load._pw_fit = (1,)
         self.load._pw_locked = {0, 1}
         self.load.headerItem().setIcon(1, look.padlock(True, '#c8c8c8'))
+        tags.button(self.load, 4, CHIP_ROLE, self._load_switch, lambda it: self._drag is None and self._load_can(it))
         self.load.itemClicked.connect(self._load_click)
         self.load.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
@@ -5551,7 +5152,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                 for r in rs:
                     short, name = self._load_lock_short(r) if kind == 'lock' else self._load_short(r), r['name']
                     it = QTreeWidgetItem([str(r['at']), '', name, 'Skyrim' if r['mod'] == 'data' else r['mod'], '', short])
-                    set_chip(it, 4, LOAD_CHIP[r['state']])
+                    set_chip(it, 4, LOAD_CHIP[r['state']], tr('One of Skyrim\'s own files. It\'s always on.') if r['state'] == 'ok' and loadorder.fixed(name) else None)
                     if short:
                         it.setToolTip(5, short)
                     if not loadorder.fixed(name):
@@ -5613,6 +5214,18 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             if t['anchor'] and t['below']:
                 out.append(tr('<p><b>Stay below it:</b> {names}</p>', names=some(t['below'])))
         return ''.join(out) + tr('<p style="color:#8a8a8a">You can still drag it yourself.</p>')
+
+    def _load_can(self, it):
+        """Is the tag of this line the ON/OFF button?"""
+        r = it.data(0, MOD_ROLE)
+        return isinstance(r, dict) and r['state'] in ('ok', 'off') and not loadorder.fixed(r['name'])
+
+    def _load_switch(self, it):
+        r = it.data(0, MOD_ROLE)
+        off = r['state'] == 'off'
+        want = self._load_ask_on([r['name']]) if off else self._load_ask_off([r['name']])
+        if want:
+            self._load_change(None, **{'on' if off else 'off': want})
 
     @staticmethod
     def _load_padlock(it, locked):
@@ -6516,152 +6129,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         box.setText(''.join(out) or tr('Nothing needed fixing.'))
         box.exec()
 
-    # ------------------------------------------------------------- Config files
-    def _fill_configs(self, build=False):
-        if build and not getattr(self, '_cfg_built', False) and not getattr(self, '_cfg_running', False):
-            self._cfg_running = True
-            self.cf_note.setText(tr('⏳ Indexing config files in the background…'))
-
-            def done():
-                self._cfg_running = False
-                self._cfg_built = True
-                self._cfg_gen = getattr(self.p, '_gen', 0)
-                self._fill_configs()
-            self.p.build_configs(done)
-        with bulk(self.cmods, keep_current=False):      # the list picks its own row (_cfg_sel)
-            self._fill_cfg_mods()
-        n = len(self._cfg_projects(search=False))
-        self.cview.setTabText(1, tr('Current projects ({n})', n=n))
-        self._fill_cfg_files()
-        if self.cview.currentIndex() == 1 and not getattr(self, '_cfg_running', False):
-            lost = sum(1 for x in self._cfg_state.values() if x in ('changed', 'missing'))
-            self.cf_note.setText(tr('{toplevelitemcount} of {n} files you edited', toplevelitemcount=self.configs.topLevelItemCount(), n=n)
-                                 + (tr(' · <b style="color:#e07b1a">{lost} replaced or missing</b>', lost=lost) if lost else '') if n else
-                                 tr('Nothing here yet: edit a config file and it shows up here.'))
-
-    def _cfg_visible(self):
-        """Config rows passing the Show ticks and search."""
-        want = set()
-        if self.c_set.isChecked():
-            want.add('Settings')
-        if self.c_dist.isChecked():
-            want.add('Distributor rules')
-        if self.cother.isChecked():
-            want.add('Other')
-        q = self.csearch.text().strip().lower()
-        off = {e for e, c in self.c_types.items() if not c.isChecked()}
-        out = []
-        for r in self.p._config_rows:
-            if r.get('section', 'Other') not in want:
-                continue
-            ext = os.path.splitext(r['rel'])[1].lower()
-            if ext in off or (ext not in self.c_types and off):
-                continue
-            if q and q not in r['rel'].lower() and q not in r['mod'].lower() \
-                    and not any(q in a.lower() for a, w in r['affects']) and q not in r.get('type', '').lower():
-                continue
-            out.append(r)
-        return out
-
-    def _cfg_keys(self, r):
-        if self.cgroup.grp.checkedId() == 1:          # by affected mod
-            keys = [a for a, w in r['affects']]
-            c = r.get('conflict')
-            if c and not c['wins']:
-                keys.append(c['to'][0])
-            elif c:
-                keys += [o for o, _ in c['over']]
-            return list(dict.fromkeys(keys))
-        return [r['mod']]
-
-    def _fill_cfg_mods(self):
-        rows = self._cfg_visible()
-        groups = {}
-        for r in rows:
-            for k in self._cfg_keys(r):
-                groups.setdefault(k, []).append(r)
-        t = self.cmods
-        keep = getattr(self, '_cfg_want', None) or getattr(self, '_cfg_sel', None)
-        t.clear()
-        sel = None
-        favs = set(UI_STATE.setdefault('favorites', []))
-        mine = {os.path.normcase(r['path']) for r in self._cfg_projects(search=False)}
-        worked = {k for k, rs in groups.items() if any(os.path.normcase(r['path']) in mine for r in rs)}
-        # favourites first, then mods with files you edited, then the rest
-        for k in sorted(groups, key=lambda x: (x not in favs, x not in worked, x.lower())):
-            rs = groups[k]
-            lose = any(r.get('conflict') and not r['conflict']['wins'] and r['mod'] == k for r in rs)
-            win = any(r.get('conflict') and r['conflict']['wins'] and r['mod'] == k for r in rs)
-            fav = k in favs
-            it = QTreeWidgetItem(['★' if fav else '☆', k, str(len(rs)), '⚠' if lose else ('✓' if win else '')])
-            it.setData(0, MOD_ROLE, k)
-            it.setToolTip(0, tr('Favourite: click to unpin') if fav else tr('Click to make this a favourite (pinned at the top)'))
-            it.setToolTip(1, k)
-            it.setTextAlignment(0, Qt.AlignmentFlag.AlignCenter)
-            if fav:
-                it.setForeground(0, QBrush(QColor('#d4a017')))
-                f = QFont(it.font(1))
-                f.setBold(True)
-                it.setFont(1, f)
-            if k in worked:
-                for col in range(t.columnCount()):
-                    it.setBackground(col, QBrush(EDITED_BLUE))
-                it.setData(0, EDITED_ROLE, True)
-                it.setToolTip(1, tr("{k}\nHas files you edited, so it's kept near the top", k=k))
-            if lose:
-                it.setForeground(3, QBrush(QColor('#e07b1a')))
-                it.setToolTip(3, tr('Has a config file that another mod\'s copy replaces'))
-            elif win:
-                it.setForeground(3, QBrush(QColor('#3c9a4a')))
-                it.setToolTip(3, tr('Has a config file that wins over another mod\'s copy'))
-            t.addTopLevelItem(it)
-            if k == keep:
-                sel = it
-                self._cfg_want = None                   # until the list has been read, keep looking for it
-        self._cfg_groups = groups
-        if sel is None and t.topLevelItemCount():
-            sel = t.topLevelItem(0)
-        if sel is not None:
-            t.setCurrentItem(sel)
-        n_main = sum(1 for r in self.p._config_rows if r.get('section') != 'Other')
-        n_other = len(self.p._config_rows) - n_main
-        self.cother.setText(tr('Other files ({n_other})', n_other=n_other))
-        # file-type counts, within the ticked sections
-        secs = {'Settings': self.c_set.isChecked(), 'Distributor rules': self.c_dist.isChecked(),
-                'Other': self.cother.isChecked()}
-        cnt = {}
-        for r in self.p._config_rows:
-            if secs.get(r.get('section', 'Other')):
-                e = os.path.splitext(r['rel'])[1].lower()
-                cnt[e] = cnt.get(e, 0) + 1
-        for e, c in self.c_types.items():
-            c.setText(f'{e} ({cnt.get(e, 0)})')
-            c.setEnabled(cnt.get(e, 0) > 0 or not c.isChecked())
-        if not getattr(self, '_cfg_running', False):
-            self.cf_note.setText(tr('{n} mods · {n2} files shown', n=len(groups), n2=len(rows)) if self.p._config_rows else
-                                 tr('Open this tab to index config files (runs in the background).'))
-        self.tabs.setTabText(self.TAB_CONFIGS, tr('Config files ({n_main})', n_main=n_main) if self.p._config_rows else tr('Config files'))
-
-    def _type_toggled(self, ext, on):
-        offs = UI_STATE.setdefault('cfg_types_off', [])
-        if not on and ext not in offs:
-            offs.append(ext)
-        elif on and ext in offs:
-            offs.remove(ext)
-        if UI_SAVE[0]:
-            UI_SAVE[0]()
-        if not getattr(self, '_types_bulk', False):
-            self._fill_configs()
-
-    def _set_types(self, on):
-        self._types_bulk = True
-        try:
-            for c in self.c_types.values():
-                c.setChecked(on)
-        finally:
-            self._types_bulk = False
-        self._fill_configs()
-
     # ---- "Current projects": the files you edited
     def _cfg_edits(self):
         """Backup folders that exist, {(mod folder, file folder): path}: one look at the disk instead of one per file."""
@@ -6714,16 +6181,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                             'type': tr('In a mod that\'s off') if os.path.isfile(path) else tr('Deleted from the mod')})
         return out
 
-    def _cfg_picked(self, states):
-        """The selected files whose copy is in one of these states."""
-        got = [it.data(0, MOD_ROLE) for it in self.configs.selectedItems()]
-        st = getattr(self, '_cfg_state', {})
-        return [r for r in got if isinstance(r, dict) and st.get(os.path.normcase(r['path'])) in states]
-
     # NOTE: Puts your version of the file back after a mod update replaced it.
-    # More: docs/how-it-was-made/config-files.md#current-projects
-    def _cfg_put_back(self):
-        rows = self._cfg_picked(('changed', 'missing'))
+    # More: docs/how-it-was-made/config-files.md#the-page
+    def _cfg_put_back(self, rows):
+        rows = [r for r in rows if self._cfg_state.get(os.path.normcase(r['path'])) in ('changed', 'missing')]
         done, bad = [], []
         for r in rows:
             try:
@@ -6738,19 +6199,19 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             QMessageBox.warning(self, tr('Put my copy back'), tr('Couldn\'t replace:\n\n') + '\n'.join(bad)
                                 + tr('\n\nYour copies are still kept.'))
         elif done:
-            self.cf_note.setText(tr('Put back: {done}', done=done[0].split(": ", 1)[1]) + (tr(' and {n} more', n=len(done) - 1) if len(done) > 1
+            self.status.setText(tr('Put back: {done}', done=done[0].split(": ", 1)[1]) + (tr(' and {n} more', n=len(done) - 1) if len(done) > 1
                                                                              else '') + tr('. Your copy is still kept.'))
 
-    def _cfg_take(self):
-        rows = self._cfg_picked(('changed',))
+    def _cfg_take(self, rows):
+        rows = [r for r in rows if self._cfg_state.get(os.path.normcase(r['path'])) == 'changed']
         for r in rows:
             cfg_editor.Backups(self.p._data_dir, r['mod'], r['rel']).set_master(r['path'], r['mod'], r['rel'])
         if rows:
             self.p._history.add(tr('Made the current file your copy'), [f'{r["mod"]}: {r["rel"]}' for r in rows])
         self._fill_configs()
 
-    def _cfg_not_mine(self):
-        rows = self._cfg_picked(('found',))
+    def _cfg_not_mine(self, rows):
+        rows = [r for r in rows if self._cfg_state.get(os.path.normcase(r['path'])) == 'found']
         try:
             if rows:
                 self.p.not_my_edit(rows)
@@ -6764,195 +6225,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
             bk = cfg_editor.Backups(self.p._data_dir, r['mod'], r['rel'])
             self.compare_files(bk.master_path, r['path'], {'real': r['rel'], 'mine': tr('your copy'), 'winner': r['mod'],
                                                            'labels': (tr('Your copy'), tr('File now'))})
-
-    def _cfg_show_all(self):
-        self.cview.blockSignals(True)
-        self.cview.setCurrentIndex(0)
-        self.cview.blockSignals(False)
-        self.cmods.setVisible(True)
-
-    def _cfg_view(self, i):
-        self.cmods.setVisible(i == 0)
-        self._fill_configs()
-
-    def _fill_cfg_files(self):
-        cur = self.cmods.currentItem()
-        mod = cur.data(0, MOD_ROLE) if cur is not None else None
-        self._cfg_sel = mod
-        projects = self.cview.currentIndex() == 1
-        if projects:
-            rows = self._cfg_projects()
-        else:
-            rows = getattr(self, '_cfg_groups', {}).get(mod, []) if mod else []
-        data = self.p._data_dir
-        keep_file = getattr(self, '_cfg_select_file', None)
-        if not keep_file:
-            cr = self._cfg_current()
-            keep_file = cr['path'] if cr else None       # keep the selection when the list refreshes
-        GREEN, ORANGE = QColor(60, 154, 74, 70), QColor(224, 123, 26, 80)
-        with bulk(self.configs):
-            t = self.configs
-            t.clear()
-            pick = None
-            made = self._cfg_edits()
-            edited, state = {}, {}
-            for r in rows:
-                if self._cfg_key(r) not in made:
-                    continue
-                bk = cfg_editor.Backups(data, r['mod'], r['rel'])
-                idx = bk.mine()
-                if not idx and bk.master() is None:
-                    continue
-                try:
-                    if bk.master() is None and os.path.isfile(r['path']):   # edited before the plugin kept copies
-                        bk.set_master(r['path'], r['mod'], r['rel'], when=idx[-1]['time'])
-                    state[id(r)] = bk.master_state(r['path'])
-                    if state[id(r)] == 'same' and (bk.master() or {}).get('found'):
-                        state[id(r)] = 'found'
-                except OSError:
-                    state[id(r)] = 'none'
-                edited[id(r)] = (bk.master() or idx[-1])['time']
-            order = sorted(rows, key=lambda r: (r.get('section') != 'Settings', r['rel'].lower()))
-            mine = sorted((r for r in order if id(r) in edited), key=lambda r: edited[id(r)], reverse=True)
-            order = mine if projects else mine + [r for r in order if id(r) not in edited]      # last edited on top
-            self._cfg_state = {os.path.normcase(r['path']): state[id(r)] for r in rows if id(r) in state}
-            for r in order:
-                when = edited.get(id(r))
-                c = r.get('conflict')
-                if c and c['wins']:
-                    conf = tr('✓ wins over → ') + ', '.join(o for o, _ in c['over'])
-                elif c:
-                    conf = tr('✗ loses to → {to} ↗', to=c["to"][0])
-                else:
-                    conf = '—'
-                aff = ', '.join(a for a, w in r['affects']) or '—'
-                it = QTreeWidgetItem([r.get('name') or r['rel'].split('/')[-1], r.get('location', ''),
-                                      r.get('type', ''), conf, aff, r['mod'], when or '—', '' if when else '—'])
-                it.setData(0, MOD_ROLE, r)
-                it.setToolTip(0, r['path'])
-                it.setToolTip(1, r['path'])
-                tip = '\n'.join(f'• {a}: {w}' for a, w in r['affects']) or tr('No link to another mod found.')
-                if r.get('not_installed'):
-                    tip += tr("\n\nAlso names {n} plugin(s) you don't have, e.g. ", n=len(r["not_installed"])) \
-                           + ', '.join(r['not_installed'][:5])
-                it.setToolTip(4, tip)
-                if c:
-                    it.setToolTip(3, (tr('This copy is the one the game uses. It replaces:\n') +
-                                      '\n'.join(f'• {o}: {p_}' for o, p_ in c['over'])) if c['wins'] else
-                                  tr("Not used: {to}'s copy replaces it:\n{to2}", to=c["to"][0], to2=c["to"][1])
-                                  + tr('\n\nClick to jump to the winning file.'))
-                    for col in range(8):
-                        it.setBackground(col, QBrush(GREEN if c['wins'] else ORANGE))
-                    f = QFont(it.font(3))
-                    f.setUnderline(True)
-                    it.setFont(3, f)
-                    it.setForeground(3, QBrush(QColor('#7cc4ff' if not c['wins'] else '#9be59b')))
-                if when:
-                    set_chip(it, 7, COPY_CHIP[state[id(r)]])
-                    it.setText(0, '✎ ' + it.text(0))
-                    for col in ((0, 6, 7) if c else range(8)):      # a conflict keeps its own colour in between
-                        it.setBackground(col, QBrush(EDITED_BLUE))
-                    f = QFont(it.font(0))
-                    f.setBold(True)
-                    it.setFont(0, f)
-                    note = (tr('This file was edited outside the plugin (last: {when})', when=when) if state[id(r)] == 'found' else
-                            tr('You edited this file (last: {when})', when=when)) + tr(', so it\'s at the top, and in Current projects.')
-                    it.setToolTip(0, f'{note}\n{r["path"]}')
-                    it.setToolTip(6, note)
-                t.addTopLevelItem(it)
-                if keep_file and os.path.normcase(keep_file) in (os.path.normcase(r['rel']), os.path.normcase(r['path'])):
-                    pick = it
-            if pick is not None:
-                self._cfg_select_file = None
-                t.setCurrentItem(pick)
-                t.scrollToItem(pick)
-            elif t.currentItem() is None and t.topLevelItemCount():
-                t.setCurrentItem(t.topLevelItem(0))
-        self._cfg_buttons()
-
-    def _cfg_current(self):
-        it = self.configs.currentItem()
-        r = it.data(0, MOD_ROLE) if it is not None else None
-        return r if isinstance(r, dict) else None
-
-    def _cfg_hover(self, item, col):
-        r = item.data(0, MOD_ROLE) if item is not None else None
-        link = col == 3 and isinstance(r, dict) and r.get('conflict')
-        self.configs.viewport().setCursor(Qt.CursorShape.PointingHandCursor if link else Qt.CursorShape.ArrowCursor)
-
-    def _cfg_mark_other(self, r):
-        """Highlight the mod(s) on the other side of the selected file's conflict in the mod list."""
-        t = self.cmods
-        for it in getattr(self, '_cfg_marked', []):
-            try:
-                was = QBrush(EDITED_BLUE) if it.data(0, EDITED_ROLE) else None
-                for col in range(t.columnCount()):
-                    it.setData(col, Qt.ItemDataRole.BackgroundRole, was)
-                f = QFont(it.font(1))
-                f.setBold(it.data(1, Qt.ItemDataRole.UserRole + 77) or False)
-                it.setFont(1, f)
-                it.setToolTip(1, it.data(0, MOD_ROLE) + (tr('\nHas files you edited, so it\'s kept near the top') if was else ''))
-            except RuntimeError:
-                pass
-        self._cfg_marked = []
-        c = r.get('conflict') if r else None
-        if not c:
-            return
-        others = [o for o, _ in c['over']] if c['wins'] else [c['to'][0]]
-        col_ = QColor(224, 123, 26, 110) if c['wins'] else QColor(60, 154, 74, 120)
-        for i in range(t.topLevelItemCount()):
-            it = t.topLevelItem(i)
-            if it.data(0, MOD_ROLE) in others:
-                it.setData(1, Qt.ItemDataRole.UserRole + 77, it.font(1).bold())
-                for col in range(t.columnCount()):
-                    it.setBackground(col, QBrush(col_))
-                f = QFont(it.font(1))
-                f.setBold(True)
-                it.setFont(1, f)
-                it.setToolTip(1, f'{it.data(0, MOD_ROLE)}\n' + (tr('Its copy of {rel} loses to the selected file', rel=r["rel"])
-                                                               if c['wins'] else
-                                                               tr('Its copy of {rel} wins: the game uses that one', rel=r["rel"])))
-                self._cfg_marked.append(it)
-                if len(self._cfg_marked) == 1:
-                    t.scrollToItem(it)
-
-    def _cfg_buttons(self):
-        r = self._cfg_current()
-        self._cfg_mark_other(r)
-        self.cf_edit.setEnabled(bool(r))
-        self.cf_open.setEnabled(bool(r))
-        self.cf_cmp.setEnabled(bool(r and r.get('conflict')))
-        for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_notm):
-            b.setVisible(self.cview.currentIndex() == 1)
-        st = getattr(self, '_cfg_state', {}).get(os.path.normcase(r['path'])) if r else None
-        self.cf_back.setEnabled(bool(self._cfg_picked(('changed', 'missing'))))
-        self.cf_mine.setEnabled(bool(self._cfg_picked(('changed',))))
-        self.cf_cmpm.setEnabled(st == 'changed')
-        self.cf_notm.setEnabled(bool(self._cfg_picked(('found',))))
-        self.cf_edit.setEnabled(bool(r) and st != 'missing')
-
-    def _cfg_double(self, item, col):
-        if col == 3:
-            return self._cfg_clicked(item, col)
-        self._edit_item(item)
-
-    def _cfg_clicked(self, item, col):
-        """Click the Conflict cell: jump to the other half of the pair."""
-        if col != 3:
-            return
-        r = item.data(0, MOD_ROLE)
-        c = r.get('conflict') if isinstance(r, dict) else None
-        if not c:
-            return
-        other = c['over'][0][0] if c['wins'] else c['to'][0]
-        self.cgroup.grp.button(0).setChecked(True)
-        self.csearch.blockSignals(True)
-        self.csearch.clear()
-        self.csearch.blockSignals(False)
-        self._cfg_show_all()
-        self._cfg_sel = other
-        self._cfg_select_file = r['rel']
-        self._fill_configs()
 
     def _cfg_compare(self):
         r = self._cfg_current()
@@ -6978,24 +6250,20 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
                 break
 
     def show_configs_for(self, mod):
-        self.cgroup.grp.button(0).setChecked(True)
         self.csearch.blockSignals(True)
         self.csearch.clear()
         self.csearch.blockSignals(False)
-        self._cfg_show_all()
-        self._cfg_sel = self._cfg_want = mod
+        self._cpick = set()
+        self._cfg_want = mod
         self.tabs.setCurrentIndex(self.TAB_CONFIGS)
         self._fill_configs(build=True)
 
     def open_edited(self, mod, rel):
-        self._cfg_want = mod
         self._cfg_select_file = rel or None
         self.show_configs_for(mod)
         path = os.path.normpath(os.path.join(self.p._org.modsPath(), mod, *rel.split('/'))) if rel else ''
         if path and os.path.isfile(path):
             QTimer.singleShot(0, lambda: self._edit_path(path))
-        elif rel:                                       # gone from the mod: Current projects can put it back
-            self.cview.setCurrentIndex(1)
 
     def _edit_item(self, item):
         r = item.data(0, MOD_ROLE) if item is not None else None
@@ -7015,6 +6283,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         self.open_editor(path, mod, rel, aff)
 
     def open_editor(self, path, mod, rel, affects=()):
+        if not self._cfg_leave():                       # the small editor has changes that aren't saved
+            return
         dlg = cfg_editor.EditorDialog(self, path, mod, rel, self.p._data_dir, affects, self.p._history)
         dlg.exec()
         self.p.refresh_edited([mod])
@@ -7042,7 +6312,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
 
     def _apply_mark(self):
         m = getattr(self, '_marked', None)
-        for t in (self.fmods, self.agroups, self.pmods, self.kmods, getattr(self, 'cmods', None)):
+        for t in (self.fmods, self.pmods, self.kmods):
             if t is None:
                 continue
             for it, path in _walk_items(t):
@@ -7151,10 +6421,11 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, QDialog):
         if tab == self.TAB_FOMODS:
             self._skip_from(self.fopts)
         elif tab == self.TAB_ALL:
-            self._skip_from(self.all)
+            r = [x.data(0, MOD_ROLE) for t in self.nopts for x in t.selectedItems()]
+            self._ignore_keys({(x['installer'], x['group'], x['option']) for x in r})
         else:
             QMessageBox.information(self, 'Fomod & Config Manager', tr('Select patch options on the FOMODs or '
-                                       'All patch options tab first.'))
+                                       'Unavailable page first.'))
 
     def _ignore_keys(self, keys):
         keys = {k for k in keys if isinstance(k, tuple)}
@@ -7212,7 +6483,7 @@ class ConflictsDialog(QDialog):
         self.b_win = btn(tr('Make mine win'), tr('Move {mod} just after the mod that wins this file, so your copy loads. Shows the move first.', mod=mod), self.make_mine_win)
         self.b_hide = btn(tr('Hide this copy'), tr('Hide the selected copy the way MO2 does (renamed to .mohidden). '
                              'Undo with Unhide.'), self.toggle_hide)
-        self.b_exp = btn(tr('Expected: stop flagging'), tr('This file is meant to be replaced: stop counting it as overridden '
+        self.b_exp = btn(tr('Expected: stop flagging'), tr('This file is meant to be replaced: stop counting it as replaced '
                             '(saved; click again to undo)'), self.toggle_expected)
         self.b_edit_mine = btn(tr('Edit yours'), tr('Edit your copy in the config editor (backed up first). Text files only.'),
                                lambda: self._edit(self._copy_of(self.mod)))

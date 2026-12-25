@@ -9,7 +9,7 @@ import re
 import shutil
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QTextCursor, QTextDocument, QTextFormat
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -272,7 +272,7 @@ class Backups:
             json.dump(m, f, indent=1)
 
     # NOTE: Keeps your version outside the mod, so an update can't take it away.
-    # More: docs/how-it-was-made/config-files.md#current-projects
+    # More: docs/how-it-was-made/config-files.md#the-page
     def set_master(self, path, mod, rel, when=None, external=None, found=None):
         """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
         found: the download it was compared with, when the scan found the edit."""
@@ -466,6 +466,99 @@ class OriginalView(CodeEdit):
         p.end()
 
 
+def original_of(bk, opened):
+    """(text, what it is). The oldest version kept; before the first save, the file as it was opened."""
+    idx = bk.index()
+    up = next((e for e in reversed(idx) if e.get('note', '').startswith(UPDATE)), None)
+    if up:                                          # after an update, the original is the new version's file
+        try:
+            return read_text(os.path.join(bk.dir, up['file']))[0], tr('<b>From the update</b> ({time}), without your changes', time=up['time'][:16])
+        except OSError:
+            pass
+    if idx:
+        try:
+            text = read_text(os.path.join(bk.dir, idx[0]['file']))[0]
+            if idx[0].get('note') == ORIGINAL:
+                return text, tr('<b>Original</b> — from the mod\'s download')
+            first = idx[0].get('note', '').startswith(('original', 'Before opening'))
+            return text, (tr('<b>Original</b> — saved before your first edit ({time})', time=idx[0]["time"][:16]) if first else
+                          tr("<b>Oldest version kept</b> ({time}). The original isn't in the history", time=idx[0]["time"][:16]))
+        except OSError:
+            pass
+    return opened, tr('<b>Original</b> — the file as you opened it')
+
+
+# NOTE: Keeps the version from before, then saves.
+# More: docs/how-it-was-made/config-editor.md#saving-safely
+def save_file(parent, path, mod, rel, bk, opened, new, enc, nl, history=None):
+    """Both editors save through this. False: you changed your mind."""
+    err = validate(path, new)
+    if err and QMessageBox.warning(
+            parent, tr('Config editor'), tr('This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. Save anyway?', err=err), QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+    ) != QMessageBox.StandardButton.Save:
+        return False
+    try:
+        current, _, _ = read_text(path)
+    except Exception:
+        current = opened
+    keep = True
+    if current != opened:
+        yes, keep = backups.question(parent, tr('Config editor'), tr('This file was changed by something else since you opened it.\nSave anyway?'),
+                                     tr('↩ You can undo this. The version that\'s there now is backed up first.'))
+        if not yes:
+            return False
+    first = not bk.index() and bk.master() is None
+    added, removed = diff_counts(current, new)
+    if keep:
+        bk.add(path, 'original (first backup)' if first else 'before your edit', added, removed)
+    write_text(path, new, enc, nl)
+    bk.set_master(path, mod, rel)
+    engine.act('save', path, f'Saved in the config editor (+{added} −{removed} lines)')
+    if history:
+        history.add(tr('Edited config: {mod} · {rel}', mod=mod, rel=rel),
+                    [tr('+{added} −{removed} lines', added=added, removed=removed),
+                     tr('Backup of the previous version: {dir}', dir=bk.dir) if keep else tr('No backup, as you chose')])
+    return True
+
+
+class Colors(QSyntaxHighlighter):
+    """Headings, comments and values each in their own color. Enough for ini, toml, yaml and json."""
+
+    def __init__(self, ed):
+        super().__init__(ed.document())
+        self.ed, self.dark, self.f = ed, None, {}
+
+    def _formats(self):
+        """For a light or a dark theme. Only known once the window has its theme."""
+        dark = self.ed.palette().text().color().lightness() > 128
+        if dark == self.dark:
+            return
+        self.dark = dark
+        for k, c, bold in (('head', '#7db8ff' if dark else '#1a56a8', True), ('note', '#6fae62' if dark else '#3a7a2c', False), ('value', '#e8b85a' if dark else '#8a5a00', False)):
+            f = self.f[k] = QTextCharFormat()
+            f.setForeground(QColor(c))
+            if bold:
+                f.setFontWeight(700)
+
+    def highlightBlock(self, text):
+        t = text.strip()
+        if not t or len(text) > 2000:
+            return
+        self._formats()
+        if t[0] in ';#' or t.startswith('//'):
+            self.setFormat(0, len(text), self.f['note'])
+        elif t[0] == '[' and t.rstrip(',').endswith(']') and '=' not in t:
+            self.setFormat(0, len(text), self.f['head'])
+        else:
+            m = re.search(r'[=:]\s*', text)
+            if m:
+                end = re.search(r'\s[;#].*$', text[m.end():])
+                n = m.end() + end.start() if end else len(text)
+                self.setFormat(m.end(), n - m.end(), self.f['value'])
+                if end:
+                    self.setFormat(n, len(text) - n, self.f['note'])
+
+
 # --------------------------------------------------------------------------- editor window
 class EditorDialog(QDialog):
     def __init__(self, parent, path, mod, rel, data_dir, affects=(), history=None, read_only=False, base=None):
@@ -506,6 +599,7 @@ class EditorDialog(QDialog):
         self.ed_name.hide()                             # only next to the original, so the lines are level
         ll.addWidget(self.ed_name)
         self.ed = CodeEdit()
+        self.colors = Colors(self.ed)
         ll.addWidget(self.ed, 1)
         fr = QHBoxLayout()
         fr.addWidget(QLabel(tr('Find:')))
@@ -626,27 +720,7 @@ class EditorDialog(QDialog):
 
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):
-        """(text, what it is). The oldest version kept; before the first save, the file as it was opened."""
-        if self.base:
-            return self.base
-        idx = self.bk.index()
-        up = next((e for e in reversed(idx) if e.get('note', '').startswith(UPDATE)), None)
-        if up:                                          # after an update, the original is the new version's file
-            try:
-                return read_text(os.path.join(self.bk.dir, up['file']))[0], tr('<b>From the update</b> ({time}), without your changes', time=up['time'][:16])
-            except OSError:
-                pass
-        if idx:
-            try:
-                text = read_text(os.path.join(self.bk.dir, idx[0]['file']))[0]
-                if idx[0].get('note') == ORIGINAL:
-                    return text, tr('<b>Original</b> — from the mod\'s download')
-                first = idx[0].get('note', '').startswith(('original', 'Before opening'))
-                return text, (tr('<b>Original</b> — saved before your first edit ({time})', time=idx[0]["time"][:16]) if first else
-                              tr("<b>Oldest version kept</b> ({time}). The original isn't in the history", time=idx[0]["time"][:16]))
-            except OSError:
-                pass
-        return self.text, tr('<b>Original</b> — the file as you opened it')
+        return self.base or original_of(self.bk, self.text)
 
     def _toggle_original(self, on):
         """The window grows by the pane's width (as far as the screen allows), and shrinks back."""
@@ -810,38 +884,12 @@ class EditorDialog(QDialog):
             self.ed.moveCursor(QTextCursor.MoveOperation.Start if forward else QTextCursor.MoveOperation.End)
             self.ed.find(t, flags)
 
-    # NOTE: Keeps the version from before, then saves.
-    # More: docs/how-it-was-made/config-editor.md#saving-safely
     def save(self):
         if self.read_only or not self.ed.document().isModified():
             return True
         new = self.ed.toPlainText()
-        err = validate(self.path, new)
-        if err and QMessageBox.warning(
-                self, tr('Config editor'), tr('This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. Save anyway?', err=err), QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
-        ) != QMessageBox.StandardButton.Save:
+        if not save_file(self, self.path, self.mod, self.rel, self.bk, self.text, new, self.enc, self.nl, self.history):
             return False
-        try:
-            current, _, _ = read_text(self.path)
-        except Exception:
-            current = self.text
-        keep = True
-        if current != self.text:
-            yes, keep = backups.question(self, tr('Config editor'), tr('This file was changed by something else since you opened it.\nSave anyway?'),
-                                         tr('↩ You can undo this. The version that\'s there now is backed up first.'))
-            if not yes:
-                return False
-        first = not self.bk.index() and self.bk.master() is None
-        added, removed = diff_counts(current, new)
-        if keep:
-            self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
-        write_text(self.path, new, self.enc, self.nl)
-        self.bk.set_master(self.path, self.mod, self.rel)
-        engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
-        if self.history:
-            self.history.add(tr('Edited config: {mod} · {rel}', mod=self.mod, rel=self.rel),
-                             [tr('+{added} −{removed} lines', added=added, removed=removed),
-                              tr('Backup of the previous version: {dir}', dir=self.bk.dir) if keep else tr('No backup, as you chose')])
         self.text = new
         self.ed.document().setModified(False)
         self._fill_history()

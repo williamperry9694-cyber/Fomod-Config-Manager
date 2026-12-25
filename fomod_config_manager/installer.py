@@ -66,7 +66,7 @@ TAGS = {
     'wait': (tr('Not needed yet'), 'plain', tr('A patch for a mod you don\'t have (or haven\'t enabled).')),
     'alt': (tr('Other one picked'), 'plain', tr('A patch for a mod you have, but this group allows only one pick and another '
                'option is picked, so this one isn\'t needed.')),
-    'skip': (tr('Skipped'), 'plain', tr('On your Fomod & Config Manager ignore list.')),
+    'skip': (tr('Ignored'), 'plain', tr('On your Fomod & Config Manager ignore list.')),
     'notpatch': (tr('Not a patch'), 'plain', tr('Not a patch for another mod.')),
 }
 TAG_ORDER = list(TAGS)
@@ -601,6 +601,47 @@ PAGE_STYLE = ''.join(
     'QLabel[pwchange="remove"] { color: #ff7b72; border: 1px solid #ff7b72; border-radius: 3px; padding: 0px 5px; '
     'font-weight: bold; }\n'
     'QLabel[pwchange="none"] { padding: 0px; }\n')
+
+
+# NOTE: Puts all the tags you changed in one report, so ten fixes don't become ten reports.
+# More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
+def report_tags(parent=None):
+    """One GitHub issue with every tag change you haven't reported yet."""
+    import urllib.parse
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    store = getattr(SHARED.get('tool'), '_store', None)
+    items = store.pending_reports() if store else []
+    if not items:
+        return False
+    def cell(x):
+        return str(x).replace('|', '/').replace('\n', ' ')
+    tool = SHARED.get('tool')
+    try:
+        import sys
+        ver = '.'.join(map(str, sys.modules[type(tool).__module__].VERSION))
+    except Exception:
+        ver = ''
+    lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
+             '| Installer | Nexus | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|---|']
+    for r in items:
+        lines.append(f'| {cell(r["mod"])} | {cell(r.get("page") or "—")} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
+                     f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
+                     f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
+    lines += ['', '<details><summary>Option descriptions</summary>', '']
+    lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
+    lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
+    body = '\n'.join(lines)
+    title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
+             else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
+    QApplication.clipboard().setText(f'{title}\n\n{body}')
+    url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
+    if len(url) > 7500:              # too long for a link: the report is on the clipboard
+        short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
+        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
+    QDesktopServices.openUrl(QUrl(url))
+    store.mark_reported(items)
+    return True
 
 
 class InstallerDialog(QDialog):
@@ -1382,46 +1423,10 @@ class InstallerDialog(QDialog):
             ('Plugins it needs that you don\'t have', [f'{d} ({find_mod("label", d) or "mod not known"})' for d in miss])])
         self.note.setText(report.done_text(kind))
 
-    # NOTE: Puts all the tags you changed in one report, so ten fixes don't become ten reports.
-    # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
     def _report_tags(self):
-        """One GitHub issue with every tag change you haven't reported yet."""
-        import urllib.parse
-        from PyQt6.QtCore import QUrl
-        from PyQt6.QtGui import QDesktopServices
-        store = getattr(SHARED.get('tool'), '_store', None)
-        items = store.pending_reports() if store else []
-        if not items:
-            return
-        def cell(x):
-            return str(x).replace('|', '/').replace('\n', ' ')
-        tool = SHARED.get('tool')
-        try:
-            import sys
-            ver = '.'.join(map(str, sys.modules[type(tool).__module__].VERSION))
-        except Exception:
-            ver = ''
-        lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
-                 '| Installer | Nexus | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|---|']
-        for r in items:
-            lines.append(f'| {cell(r["mod"])} | {cell(r.get("page") or "—")} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
-                         f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
-                         f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
-        lines += ['', '<details><summary>Option descriptions</summary>', '']
-        lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
-        lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
-        body = '\n'.join(lines)
-        title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
-                 else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
-        QApplication.clipboard().setText(f'{title}\n\n{body}')
-        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
-        if len(url) > 7500:              # too long for a link: the report is on the clipboard
-            short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
-            url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
-        QDesktopServices.openUrl(QUrl(url))
-        store.mark_reported(items)
-        self._show_summary()
-        self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
+        if report_tags(self):
+            self._show_summary()
+            self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
 
     # NOTE: The tag you see: yours if you set one, otherwise the one the rules picked.
     # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
