@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -91,6 +91,24 @@ Nothing is asked until you press **Check now** or **Check this one**. It goes th
 
 Nexus has a limit per hour. So it asks about up to 80 files each time, the ones that were checked longest ago first, and skips what was checked in the last 12 hours. If Nexus stops answering, it stops too.
 
+## Your own Nexus key
+
+*Not in the public plugin.* Nexus allows a personal key for your own use and for testing, but a plugin for everybody has to be registered with them first. So this setting only shows up if there's a file called `personal_use.txt` in the plugin's folder, and that file isn't in the download.
+
+With a key, one question gets the whole list of files on a mod's page. That settles most of what the tab otherwise has to guess:
+
+- **Which file replaces yours.** Authors can say that when they upload a new one. If they didn't, a newer file with the same name is only a "Maybe".
+- **Which one is for your game.** It reads what the author wrote about each file, and names the newest one that's for your version, with a link straight to it.
+- **Whether a higher version on the page is about your file.** If there's no newer file of the same name, yours is up to date.
+
+How the key is treated:
+
+- It's kept in Windows' Credential Manager, not in a file. It never shows up in the history, the crash log or a report.
+- It's only sent to `api.nexusmods.com`. If Nexus sends the plugin on to another address, it doesn't follow.
+- It's checked when you save it, and only your name is shown. Nothing else of your account is kept.
+- It only reads. It stops when your limit gets low, so there's some left for Mod Organizer.
+- **Remove key** deletes it from the PC. Cancelling the key itself is done on Nexus.
+
 ## What went wrong first
 
 - **The version numbers.** The first idea was to clean up Mod Organizer's list: leave out the ones where "newest" is lower. The user pointed out that the number itself is often wrong, so the rest couldn't be trusted either.
@@ -114,6 +132,10 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
+| [Your own Nexus key](#your-own-nexus-key) | `PatchWatchDialog._save_key` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
+|  | `load` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
+|  | `Lists` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
+|  | `look` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
 
 <!-- /code -->
 
@@ -121,7 +143,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -129,6 +151,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Not for your game: a newer file for another game version isn't called an update | Fuz Ro D'oh 2.5 was called outdated, but 2.6 is for a newer game |
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A list of which version is for which game | Asked while looking at Fuz Ro D'oh |
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A page's version was mixed up with the version of your own file | Seen in the first real check |
+| Dec&nbsp;24,&nbsp;20:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | With your own Nexus key: which file replaces yours, and which one is for your game. For personal use, not in the public plugin | Mod Organizer can't safely give a plugin the list of files |
 
 <!-- /timeline -->
 
@@ -142,7 +165,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `__init__.py` and `updates.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `__init__.py` and `nexuskey.py` and `updates.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
