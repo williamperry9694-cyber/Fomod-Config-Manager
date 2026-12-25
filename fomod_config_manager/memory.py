@@ -54,6 +54,7 @@ MEANS = {
                              'compared again.'),
     'reports': tr('"Waiting" means the next installer\'s summary page offers to report it on GitHub. "Already reported" ones are '
                   'only kept as a record.'),
+    'Last page': tr('The window opens on the page you were on last. Without this it opens on FOMODs.'),
     'Column widths': tr('The widths you gave columns by dragging them, and the ones you hid.'),
     'favourite': tr('You starred this mod, so it\'s at the top of the lists.'),
     'Installer index': tr('What\'s inside each installer you\'ve downloaded: pages, options and files. It saves reading them all '
@@ -295,6 +296,9 @@ def items(tool, ui_state, ui_save):
     if ui_state.get('columns') or ui_state.get('hidden'):
         add('window', 'Column widths', tr('and hidden columns, in {n} tables (seen after a restart)', n=len(set(ui_state["columns"]) | set(ui_state.get("hidden", {})))),
             lambda: forget_ui(lambda: (ui_state['columns'].clear(), ui_state.get('hidden', {}).clear())), tool._ui_path)
+    if ui_state.get('page'):
+        d = getattr(tool, '_dialog', None)
+        add('window', 'Last page', re.sub(r'\s*[(·].*', '', d.tabs.tabText(d.last_page())) if d is not None else '', lambda: forget_ui(lambda: ui_state.pop('page', None)), tool._ui_path)
     for m in sorted(ui_state.get('favorites', []), key=str.lower):
         add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
 

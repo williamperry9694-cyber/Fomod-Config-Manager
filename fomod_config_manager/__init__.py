@@ -440,6 +440,7 @@ class PatchWatch(mobase.IPluginTool):
             self._ui_timer = QTimer()
             self._ui_timer.setSingleShot(True)
             self._ui_timer.timeout.connect(self._write_ui)
+            QApplication.instance().aboutToQuit.connect(lambda: self._ui_timer.isActive() and self._write_ui())      # MO2 closed within that second
         self._ui_timer.start(1000)
 
     def _write_ui(self):
@@ -1864,15 +1865,19 @@ class PatchWatch(mobase.IPluginTool):
         return done
 
     # ------------------------------------------------------------- UI
-    def display(self, start_tab=0, why=None):
-        """why: set when the window opens by itself, and shown at the top."""
+    # NOTE: Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count.
+    # More: docs/how-it-was-made/window.md#the-last-page
+    def display(self, start_tab=None, why=None):
+        """start_tab: None = the page you were on last. why: set when the window opens by itself, and shown at the top."""
         if self._dialog is None:
             self._dialog = PatchWatchDialog(self, self._parentWidget())
         if not self._rows and not self.scanning():
             self._rescan_async()
         self._dialog.show_scanning(self.scanning())
         self._dialog.refresh()
-        self._dialog.tabs.setCurrentIndex(start_tab)
+        self._dialog.by_itself = bool(why)
+        self._dialog.tabs.setCurrentIndex(self._dialog.last_page() if start_tab is None else start_tab)
+        self._dialog.by_itself = False
         self._dialog.show_why(why)
         if self._dialog.isMinimized():
             self._dialog.showNormal()
@@ -4168,7 +4173,23 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         l.setTextFormat(Qt.TextFormat.RichText)
         return l
 
+    by_itself = False                                   # the window is opening a page to tell you something
+
+    @classmethod
+    def last_page(cls):
+        """Saved by name: the numbers change when a page is added"""
+        n = UI_STATE.get('page')
+        return getattr(cls, n) if isinstance(n, str) and n.startswith('TAB_') and hasattr(cls, n) else cls.TAB_FOMODS
+
+    def _keep_page(self, i):
+        n = next((k for k in dir(type(self)) if k.startswith('TAB_') and getattr(type(self), k) == i), None)
+        if n and not self.by_itself and UI_STATE.get('page') != n:
+            UI_STATE['page'] = n
+            if UI_SAVE[0]:
+                UI_SAVE[0]()
+
     def _tab_changed(self, i):
+        self._keep_page(i)
         if i == self.TAB_SETTINGS:
             self._fill_settings()
         elif i == self.TAB_HIST:
