@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 13 · 🔵 Better: 6 · 🟠 Fix: 5
+🟢 New: 14 · 🔵 Better: 6 · 🟠 Fix: 5
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -207,6 +207,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | A menu on the left instead of twelve tabs, in the color of your theme | The row of tabs was full |
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | The page says what to do with each mod, and one button does it | First page of the new look |
+| Dec&nbsp;24,&nbsp;21:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | The F and the pencil can be in the Flags column | They say something about a mod, like Mod Organizer's own flags |
 
 [↑ Navigator](#timeline)
 

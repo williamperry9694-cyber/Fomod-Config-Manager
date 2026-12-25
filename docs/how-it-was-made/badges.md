@@ -5,7 +5,7 @@
 | ← [Form converter (experimental)](../form-converter.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The window: columns, tooltips and settings](window.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The badge and the filter](#the-badge-and-the-filter) · [Clicking a badge](#clicking-a-badge) · [A new face](#a-new-face) · [Being a good guest](#being-a-good-guest) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The badge and the filter](#the-badge-and-the-filter) · [Clicking a badge](#clicking-a-badge) · [In the Flags column](#in-the-flags-column) · [A new face](#a-new-face) · [Being a good guest](#being-a-good-guest) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -105,6 +105,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`register`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/content.py#L117-L133)<br><sub>content.py</sub> | Adds the F and the pencil to MO2's Content column. The filters come with them. |
 | [Clicking a badge](#clicking-a-badge) | [`_badge_span`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py#L95-L126)<br><sub>entry.py</sub> | Finds the badge by its colour, because MO2 doesn't say where it drew it. |
 |  | [`_BadgeClick._plain_cell`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py#L193-L211)<br><sub>entry.py</sub> | Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour. |
+| [In the Flags column](#in-the-flags-column) | [`FomodContent.getAllContents`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/content.py#L97-L99)<br><sub>content.py</sub> | With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. |
+|  | `FlagIcons` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>entry.py</sub> | MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column. One layer for the whole column: asking Python once for every row made the list choppy while mods are being read. |
 | [A new face](#a-new-face) | [`icon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py#L28-L37)<br><sub>entry.py</sub> | Two versions of the icon: the simple one stays readable where the detailed one can't. |
 |  | [`_enlarge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py#L83-L90)<br><sub>entry.py</sub> | A square icon looks small in MO2's wide buttons, so it gets a little extra. |
 | [Being a good guest](#being-a-good-guest) | [`show_button`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py#L46-L78)<br><sub>entry.py</sub> | Puts the F button on MO2's top bar. If the bar isn't found, nothing happens. |
@@ -116,7 +118,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub.
+9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -128,6 +130,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;21:54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/72f6edf?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Badges can be clicked on coloured rows | Mod Organizer colours rows when mods conflict, and the icon could get lost in it |
 | [Dec&nbsp;23,&nbsp;21:59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f2392a?short_path=d421002#diff-d42100219c4c46b7370cd7b64f72c8df1311b71cbb7ebf8186127b1465c2674a) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The top bar button shows the detailed icon, slightly larger | A square icon looked smaller than its neighbours |
 | [Dec&nbsp;23,&nbsp;22:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d40b3c4?short_path=d421002#diff-d42100219c4c46b7370cd7b64f72c8df1311b71cbb7ebf8186127b1465c2674a) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Clicking the top bar button could crash Mod Organizer | Came with the larger button: Python cleaned up the function behind it |
+| Dec&nbsp;24,&nbsp;21:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The F and the pencil can be in the Flags column | They say something about a mod, like Mod Organizer's own flags |
 
 <!-- /timeline -->
 
@@ -147,7 +150,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>content.py</code> (2 parts)</summary>
+<details><summary><code>content.py</code> (3 parts)</summary>
 
 **`FomodContent._mod_of`**: MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file list. [Lines 81 to 94](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/content.py#L81-L94)
 
@@ -166,6 +169,14 @@ def _mod_of(self, tree):
     except Exception:
         return None
     return self._sig.get(top)
+```
+
+**`FomodContent.getAllContents`**: With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. [Lines 97 to 99](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/content.py#L97-L99)
+
+```python
+def getAllContents(self):
+    return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, False),
+            mobase.ModDataContent.Content(EDITED_ID, 'File Edited', EDITED_ICON, False)]
 ```
 
 **`register`**: Adds the F and the pencil to MO2's Content column. The filters come with them. [Lines 117 to 133](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/content.py#L117-L133)
@@ -362,6 +373,8 @@ def eventFilter(self, obj, ev):
         crashlog.log('Clicking the F badge stopped working (switched off until the next start)', repr(e))
     return False
 ```
+
+Not out yet: `FlagIcons`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/entry.py)
 
