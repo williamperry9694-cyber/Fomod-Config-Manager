@@ -2,7 +2,7 @@
 
 <!-- navigator -->
 
-| ← [Storage: nothing hidden](how-it-was-made/storage.md) | [All features](how-it-was-made/README.md) · [Main timeline](how-it-was-made/TIMELINE.md) | [Mods, with your own tags](how-it-was-made/mods-page.md) → |
+| ← [Storage: nothing hidden](how-it-was-made/storage.md) | [All features](how-it-was-made/README.md) · [Main timeline](how-it-was-made/TIMELINE.md) | [Mods: your whole list](how-it-was-made/mods-page.md) → |
 |:---|:---:|---:|
 
 **On this page:** [What a form number is](#what-a-form-number-is) · [What's really different](#whats-really-different) · [What it changes](#what-it-changes) · [What it leaves alone, and why](#what-it-leaves-alone-and-why) · [When it says "Won't convert"](#when-it-says-wont-convert) · [What happens when you press Convert](#what-happens-when-you-press-convert) · [How it was tested](#how-it-was-tested) · [What it can't do](#what-it-cant-do) · [In the code](#in-the-code) · [Timeline](#timeline) · [Check it yourself](#check-it-yourself) · [Sources](#sources)
@@ -12,7 +12,7 @@
 - **Installing mods:** [The installer](how-it-was-made/installer.md) · [Missing a mod? It tells you which one](how-it-was-made/missing-mod.md) · [FOMODs tab and All patch options](how-it-was-made/fomods-tab.md) · [Patch-only changes, with undo](how-it-was-made/patch-only-changes.md) · [Make a FOMOD (experimental)](how-it-was-made/make-a-fomod.md)
 - **Settings and files:** [Preferences](how-it-was-made/preferences.md) · [Config files and Current projects](how-it-was-made/config-files.md) · [Built-in config editor](how-it-was-made/config-editor.md) · [Paths: every folder in one place](how-it-was-made/paths.md)
 - **Checking and fixing:** [Mod checks](how-it-was-made/mod-checks.md) · [Load order](how-it-was-made/load-order.md) · [Updates](how-it-was-made/updates.md) · [Only what changed](how-it-was-made/updating.md) · [Wrong tags and reports](how-it-was-made/wrong-tags.md) · [Storage: nothing hidden](how-it-was-made/storage.md) · **Form converter (experimental)** (you are here)
-- **The window and MO2:** [Mods, with your own tags](how-it-was-made/mods-page.md) · [Badges, filter and the F button](how-it-was-made/badges.md) · [The window: columns, tooltips and settings](how-it-was-made/window.md) · [Doesn't slow MO2 down](how-it-was-made/speed.md)
+- **The window and MO2:** [Mods: your whole list](how-it-was-made/mods-page.md) · [Badges, filter and the F button](how-it-was-made/badges.md) · [The window: columns, tooltips and settings](how-it-was-made/window.md) · [Doesn't slow MO2 down](how-it-was-made/speed.md)
 
 </details>
 
