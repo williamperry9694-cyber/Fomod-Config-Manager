@@ -5,7 +5,7 @@
 | ← [Wrong tags and reports](wrong-tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Form converter (experimental)](../form-converter.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Release space](#release-space) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Total memory](#total-memory) · [Release space](#release-space) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -55,6 +55,10 @@ This was the "What it remembers" tab on the Storage page. It's also where your b
 ![What it remembers, with what you would lose for each kind](../images/storage-remembers.png)
 
 If several Mod Organizer instances share the plugin's folder, clearing something in one leaves the others alone.
+
+## Total memory
+
+The line above the list adds everything up. Over a size you pick (500 MB at first, or never), the number turns red. Its tooltip says what takes the most room, that nothing is broken, and how much Release space can free. A warning without a way out isn't much use.
 
 ## Release space
 

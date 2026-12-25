@@ -4298,8 +4298,25 @@ class PatchWatchDialog(QDialog):
         self.b_release.clicked.connect(self._release)
         row.addWidget(self.b_release)
         l.addLayout(row)
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.m_total = QLabel()
+        row.addWidget(self.m_total)
         self.m_sum = QLabel()
-        l.addWidget(self.m_sum)
+        row.addWidget(self.m_sum, 1)
+        tip = tr('Over this size, the total turns red and its tooltip says what to do. It\'s only a reminder: nothing stops working, and nothing is deleted')
+        t = QLabel(tr('Warn me over'))
+        t.setToolTip(tip)
+        row.addWidget(t)
+        self.m_limit = QComboBox()
+        self.m_limit.setFixedWidth(110)
+        self.m_limit.setToolTip(tip)
+        for n in release.WARN:
+            self.m_limit.addItem(release.limit_text(n), n)
+        self.m_limit.setCurrentIndex(max(0, self.m_limit.findData(UI_STATE.get('warn_at', release.WARN_AT))))
+        self.m_limit.activated.connect(self._mem_limit)
+        row.addWidget(self.m_limit)
+        l.addLayout(row)
         self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size'), tr('Can release')], stretch=(0, 1), name='mem_list',
                              mins={2: 130, 3: 80, 4: 90})
         self._mem_scan = None
@@ -4379,7 +4396,9 @@ class PatchWatchDialog(QDialog):
                     fo.setExpanded(bool(q) or fo.data(0, MOD_ROLE) in opened)
         self.mem.blockSignals(False)
         self._mem_ticked()
-        self._mem_total = sum(x['size'] or 0 for x in got)
+        self._mem_total, self._mem_big = sum(x['size'] or 0 for x in got), {}
+        for x in got:
+            self._mem_big[x['kind']] = self._mem_big.get(x['kind'], 0) + (x['size'] or 0)
         self._mem_can()
         if self._mem_scan is None:                      # how small it could get is measured beside MO2
             self._mem_scan = {}
@@ -4417,11 +4436,39 @@ class PatchWatchDialog(QDialog):
             top.setForeground(4, green)
             free += n
         self.mem.blockSignals(False)
-        t = tr('<b>{size}</b> saved.', size=self._bytes(self._mem_total))
+        self._mem_free = free if self._mem_scan else None
+        self._say_total()
+        t = ''
         if self._mem_scan:
-            t += ' ' + (tr('<span style="color:#7ddc8a">About <b>{size}</b> can be released without losing anything.</span>', size=self._bytes(free)) if free >= 1024 else
+            t = (tr('<span style="color:#7ddc8a">About <b>{size}</b> can be released without losing anything.</span>', size=self._bytes(free)) if free >= 1024 else
                         tr('Everything that can be packed is packed.'))
         self.m_sum.setText(t)
+
+    # NOTE: The total turns red over the size you picked. The tooltip says what takes the room, and what you can do.
+    # More: docs/how-it-was-made/storage.md#total-memory
+    def _say_total(self):
+        from . import memory
+        at, size = UI_STATE.get('warn_at', release.WARN_AT), self._mem_total
+        over = bool(at) and size > at * release.MB
+        self.m_total.setText(tr('Total memory:') + (f' <b style="color:#ff6b6b">⚠ {self._bytes(size)}</b>' if over else f' <b>{self._bytes(size)}</b>'))
+        big = [tr('{what}: {size}', what=memory.KINDS[k][0], size=self._bytes(n)) for k, n in sorted(self._mem_big.items(), key=lambda x: -x[1])[:3] if n]
+        out = [tr('This is more than {limit}, the size you picked.', limit=release.limit_text(at)) + ' ' +
+               tr('Nothing is broken, and your game doesn\'t notice it. But it takes room on your disk, and with very many files this page opens slower.')] if over else [
+               tr('Everything the plugin has saved on your disk.') + (' ' + tr('Over {limit}, this turns red.', limit=release.limit_text(at)) if at else '')]
+        if big:
+            out.append(tr('What takes the most room:') + '\n' + '\n'.join('• ' + x for x in big))
+        if over:
+            free = self._mem_free
+            out.append(tr('What you can do: press Release space. About {size} can go without losing anything.', size=self._bytes(free)) if free and free >= 1024 else
+                       tr('What you can do: everything is packed already, so press Release space and let go of the oldest. Or pick a higher size here on the right.') if free is not None else
+                       tr('What you can do: press Release space.'))
+        self.m_total.setToolTip('\n\n'.join(out))
+
+    def _mem_limit(self):
+        UI_STATE['warn_at'] = self.m_limit.currentData()
+        if UI_SAVE[0]:
+            UI_SAVE[0]()
+        self._say_total()
 
     def _release(self):
         def save():

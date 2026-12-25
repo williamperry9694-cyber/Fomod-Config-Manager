@@ -17,11 +17,16 @@ SAMPLE = 262144         # so much of each file is really packed, to say how smal
 # choice: (what you can pick, what's picked at first)
 PICKS = {'changes': ((7, 14, 30, 60, 90, 180, 365), 30), 'versions': ((1, 3, 5, 10, 20), 5), 'orders': ((3, 5, 10, 20), 10),
          'logs': ((30, 90, 180, 365), 90), 'limit': ((50, 100, 250, 500, 1024, 2048), 100)}
+WARN, WARN_AT = (50, 100, 250, 500, 1024, 2048, 5120, 0), 500       # MB, 0 = never
 OLD = ('undone', 'changes', 'versions', 'orders', 'logs', 'gone')
 
 
 def size_text(n):
     return tr('{n:.1f} MB', n=n / MB) if n >= MB else tr('{n} KB', n=max(1, round(n / 1024))) if n else tr('0 KB')
+
+
+def limit_text(n):
+    return tr('{n} GB', n=n // 1024) if n >= 1024 else tr('{n} MB', n=n) if n else tr('never')
 
 
 def options(ui):
@@ -331,7 +336,7 @@ class ReleaseDialog(QDialog):
         self.auto = QCheckBox(tr('Do this by itself when it\'s more than'))
         self.auto.setToolTip(tr('Checked a little after MO2 starts. It does what\'s ticked here, and writes it in the History.'))
         self.auto.setChecked(self.o['auto'][0])
-        self.limit = self._combo('limit', self.o['auto'], lambda n: tr('{n} GB', n=n // 1024) if n >= 1024 else tr('{n} MB', n=n))
+        self.limit = self._combo('limit', self.o['auto'], limit_text)
         self.auto.toggled.connect(lambda on: (self.o['auto'].__setitem__(0, on), self._save()))
         auto.addWidget(self.auto)
         auto.addWidget(self.limit)
