@@ -423,11 +423,12 @@ def describe(p, mod, name):
     return out
 
 
-def risks():
+def risks(keep=True):
     return [tr('This is experimental. It has been tested on real and made-up plugins, but not in the game with every kind of mod.'),
             tr('It converts the plugin file only. Meshes, textures, animations and scripts made for the 2011 game are not checked or '
                'changed, and they cause more crashes than the form number does.'),
-            tr('If the game or the mod acts differently afterwards, use Put original back.'),
+            tr('If the game or the mod acts differently afterwards, use Put original back.') if keep else
+            tr('If the game or the mod acts differently afterwards, install the mod again to get the original.'),
             tr('If a page for the mod has a Special Edition version, that\'s better than converting.')]
 
 
@@ -472,9 +473,9 @@ class Log:
     # ---- actions
     # NOTE: The real conversion: check, keep the original, write, and check again.
     # More: docs/form-converter.md#what-happens-when-you-press-convert
-    def convert(self, path, mod, expect_md5=None):
+    def convert(self, path, mod, expect_md5=None, keep=True):
         """Back up, convert, check, write. Returns the entry for the list. Raises CantConvert / RuntimeError, and then the
-        plugin is as it was."""
+        plugin is as it was. Without `keep`, the original is deleted once the new file has passed every check."""
         name = os.path.basename(path)
         p = plan(path)
         if p['stop']:
@@ -526,12 +527,15 @@ class Log:
                 'entries': p['entries'], 'size': [len(old), len(new)], 'md5': [p['md5'], hashlib.md5(new).hexdigest()],
                 'folder': os.path.relpath(folder, self.root).replace('\\', '/'), 'did': describe(p, mod, name),
                 'checks': [w for _ok, w in checks], 'back': ''}
+        if not keep:
+            os.remove(backup)
+            item['nobackup'] = True
         with open(os.path.join(folder, 'report.txt'), 'w', encoding='utf-8') as f:
             f.write(self.report(item))
         self.items = [x for x in self.items if not (x['mod'].lower() == mod.lower() and x['name'].lower() == name.lower()
                                                     and x.get('md5', ['', ''])[0] == item['md5'][0])] + [item]
         self.save()
-        engine.act('write', path, f'Converted from form {p["form"]} to {NEW}. Original: {backup}')
+        engine.act('write', path, f'Converted from form {p["form"]} to {NEW}. ' + (f'Original: {backup}' if keep else 'No copy of the original, as you chose'))
         return item
 
     def folder(self, item):
@@ -564,8 +568,8 @@ class Log:
         return (tr('{name}\nMod: {mod}\nConverted: {time}   (experimental converter, Fomod & Config Manager)\nForm {v_from} -> '
                    '{to}, {a:,} -> {b:,} bytes\n\n', name=x["name"], mod=x["mod"], time=x["time"], v_from=x["from"], to=x["to"], a=a, b=b)
                 + as_text([(h, ls) for h, ls in x['did']] + [(tr('Checks after converting (all passed)'), x['checks']),
-                                                              (tr('Good to know'), risks())])
-                + tr('\nOriginal: {original}\nMD5 before: {md5}\nMD5 after:  {md52}\n', original=self.original(x), md5=x["md5"][0], md52=x["md5"][1]))
+                                                              (tr('Good to know'), risks(not x.get('nobackup')))])
+                + tr('\nOriginal: {original}\nMD5 before: {md5}\nMD5 after:  {md52}\n', original=tr('not kept (you chose no backup)') if x.get('nobackup') else self.original(x), md5=x["md5"][0], md52=x["md5"][1]))
 
 
 # --------------------------------------------------------------------------- the list

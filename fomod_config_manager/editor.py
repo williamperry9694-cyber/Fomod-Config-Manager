@@ -13,7 +13,7 @@ from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QS
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import crashcatch, engine
+from . import backups, crashcatch, engine
 from .detect import ORIGINAL, decode
 from .lang import tr
 
@@ -825,19 +825,23 @@ class EditorDialog(QDialog):
             current, _, _ = read_text(self.path)
         except Exception:
             current = self.text
-        if current != self.text and QMessageBox.question(
-                self, tr('Config editor'), tr('This file was changed by something else since you opened it.\n'
-                   'Save anyway? (Its current version is backed up first either way.)')) != QMessageBox.StandardButton.Yes:
-            return False
-        first = not self.bk.index()
+        keep = True
+        if current != self.text:
+            yes, keep = backups.question(self, tr('Config editor'), tr('This file was changed by something else since you opened it.\nSave anyway?'),
+                                         tr('↩ You can undo this. The version that\'s there now is backed up first.'))
+            if not yes:
+                return False
+        first = not self.bk.index() and self.bk.master() is None
         added, removed = diff_counts(current, new)
-        self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
+        if keep:
+            self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
         write_text(self.path, new, self.enc, self.nl)
         self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
         if self.history:
             self.history.add(tr('Edited config: {mod} · {rel}', mod=self.mod, rel=self.rel),
-                             [tr('+{added} −{removed} lines', added=added, removed=removed), tr('Backup of the previous version: {dir}', dir=self.bk.dir)])
+                             [tr('+{added} −{removed} lines', added=added, removed=removed),
+                              tr('Backup of the previous version: {dir}', dir=self.bk.dir) if keep else tr('No backup, as you chose')])
         self.text = new
         self.ed.document().setModified(False)
         self._fill_history()
@@ -918,14 +922,16 @@ class EditorDialog(QDialog):
         item = self.hist.currentItem()
         if item is None:
             return
-        if QMessageBox.question(self, tr('Config editor'), tr('Restore the version from {item}?\n\nThe current file is backed up first, so you can undo this.', item=item.text(0))) \
-                != QMessageBox.StandardButton.Yes:
+        yes, keep = backups.question(self, tr('Config editor'), tr('Restore the version from {item}?', item=item.text(0)),
+                                     tr('↩ You can undo this. The current file is backed up first.'))
+        if not yes:
             return
         p = item.data(0, Qt.ItemDataRole.UserRole)
         old, _, _ = read_text(p)
         current, _, _ = read_text(self.path)
         added, removed = diff_counts(current, old)
-        self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
+        if keep:
+            self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
         write_text(self.path, old, self.enc, self.nl)
         self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')

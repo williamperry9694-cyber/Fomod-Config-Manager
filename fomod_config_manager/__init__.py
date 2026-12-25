@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget, QFileDialog)
 
-from . import crashcatch, crashlog
+from . import backups, crashcatch, crashlog
 from . import detect
 from . import engine
 from . import entry
@@ -147,6 +147,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('popup_on_change', tr('Open the window by itself when a new patch or a problem turns up (it says why at the top)'), True),
             mobase.PluginSetting('check_installs', tr('Check new installs (KID files, masters, DLL version)'), True),
             mobase.PluginSetting('find_edits', tr('Find config files you edited outside this plugin'), True),
+            mobase.PluginSetting('make_backups', tr('Start with "Make a backup" ticked in every question that has it'), True),
             mobase.PluginSetting('language', tr('Language of this plugin: the name of a file in its lang folder, such as ru, or en for English '
                                              '(blank = the same as MO2)'), ''),
             mobase.PluginSetting('game_version', tr('Game version for DLL checks (blank = ask MO2)'), ''),
@@ -277,6 +278,7 @@ class PatchWatch(mobase.IPluginTool):
             moved.append(('error', tr('Config history is still in "{old_folder}": {e}', old_folder=cfg_editor.OLD_FOLDER, e=e)))
         self._data_dir = data
         cfg_editor.INSTANCE[0] = inst
+        backups.STARTS[0] = lambda: self._on(backups.SETTING)
         crashlog.install(data, self._show_error)
         self._crash = None
         if self._on('crash_catcher'):
@@ -1330,15 +1332,14 @@ class PatchWatch(mobase.IPluginTool):
                + (tr('\n\n{n} file{s} removed', n=len(rem), s="s" * (len(rem) != 1)) + (tr(', {n} added or updated', n=len(add)) if add else '')
                   if remove else tr('\n\n{n} file{s} added or updated', n=len(add), s="s" * (len(add) != 1))
                   + (tr(', {n} removed', n=len(rem)) if rem else ''))
-               + tr('. Nothing else in the mod changes; ') + (tr('removed files are') if remove else tr('anything overwritten is'))
-               + tr(' backed up, and Revert change undoes it.'))
+               + tr('. Nothing else in the mod changes.'))
         answer = self._ask_patch(parent, msg, title)
         if answer == 'open':
             first = got[0]
             SHARED['jump_to'] = (first.get('step') or '', first['group'], first['option'])
             self.reinstall(mod)
             return
-        if answer != 'yes':
+        if answer not in ('yes', 'yes, no backup'):
             return
         tmp = {}
 
@@ -1350,7 +1351,7 @@ class PatchWatch(mobase.IPluginTool):
             self.apply_patch_change(mod, add, rem, fetch, rec, new_rec,
                                     (tr('Removed ') if remove else tr('Added ')) + ', '.join(f'"{r["option"]}"' for r in got),
                                     [f'{"➖" if remove else "➕"} "{r["option"]}" ({r["group"]})' for r in got],
-                                    len(old_map))
+                                    len(old_map), keep=answer == 'yes')
         finally:
             if tmp.get('dir'):
                 shutil.rmtree(tmp['dir'], ignore_errors=True)
@@ -1393,7 +1394,7 @@ class PatchWatch(mobase.IPluginTool):
     # install.
     # More: docs/how-it-was-made/patch-only-changes.md#swap-merge-and-rename
     def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, lines=(), parent=None,
-                      archive='', version=''):
+                      archive='', version='', keep=True):
         """Swap: write only files that really differ, delete only what the old version/choices had.
         Merge: write every differing file, delete nothing. Both backed up and revertable."""
         parent = parent or self._dialog or self._parentWidget()
@@ -1418,17 +1419,18 @@ class PatchWatch(mobase.IPluginTool):
             box.setWindowTitle(kind)
             box.setText(tr('You edited these files in the config editor, and the new files are different:\n')
                         + '\n'.join(f'  • {c}' for c in clash[:15])
-                        + tr('\n\nKeep your versions, or take the new ones? (The other copy is backed up either way.)'))
-            keep = box.addButton(tr('Keep mine'), QMessageBox.ButtonRole.AcceptRole)
+                        + tr('\n\nKeep your versions, or take the new ones?')
+                        + (tr(' (What\'s replaced is backed up.)') if keep else '\n\n' + backups.cant()))
+            mine = box.addButton(tr('Keep mine'), QMessageBox.ButtonRole.AcceptRole)
             box.addButton(tr('Take the new ones'), QMessageBox.ButtonRole.DestructiveRole)
             box.exec()
-            if box.clickedButton() is keep:
+            if box.clickedButton() is mine:
                 low = {c.lower() for c in clash}
                 add = {k: v for k, v in add.items() if k not in low}
                 remove = {k: v for k, v in remove.items() if k not in low}
         try:
             change = patcher.apply(mdir, mod, add, remove, lambda srcs: got, self._changes, kind, prev_rec,
-                                   new_rec, lines)
+                                   new_rec, lines, keep)
         except Exception as e:
             self._history.add(tr('{kind} failed: {mod}', kind=kind, mod=mod), [str(e)])
             QMessageBox.warning(parent, kind, tr("Couldn't {kind}:\n{e}", kind=kind.lower(), e=e))
@@ -1450,23 +1452,23 @@ class PatchWatch(mobase.IPluginTool):
         def listing(sign, items):
             return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
         self._history.add(f'{kind}: {mod}' + (f' {version}' if version else ''), list(lines) + [
-            tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left '
-               'alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same)]
+            (tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same) if keep else
+             tr('{n} added, {n2} updated, {n3} removed, {same} unchanged and left alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same))]
             + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
             + ([tr('Plugins switched on: {plugins}', plugins=", ".join(change["plugins"]))] if change['plugins'] else [])
-            + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.')])
+            + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.') if keep else tr('No backup, as you chose')])
         self._after_patch(mod, change.get('plugins', []), on=True)
         return True
 
     @staticmethod
     def _ask_patch(parent, msg, title=tr('Install needed patches')):
-        """Yes / Open in installer / No -> 'yes' | 'open' | 'no'."""
+        """Yes / Open in installer / No -> 'yes' | 'yes, no backup' | 'open' | 'no'."""
         box = QMessageBox(parent)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(title)
-        box.setText(msg)
         yes = box.addButton(QMessageBox.StandardButton.Yes)
-        yes.setToolTip(tr('Change just these files in the mod now (no reinstall)'))
+        keep = backups.ask(box, msg, tr('↩ You can undo this. The old files are backed up, and Revert change puts them back.'),
+                           tr('Change just these files in the mod now (no reinstall).'))
         op = box.addButton(tr('Open in installer'), QMessageBox.ButtonRole.ActionRole)
         op.setToolTip(tr('Open the mod\'s installer on the page with this patch, to look or change more first.\n'
                          'Finish there with Install → Swap to put in just the change.'))
@@ -1475,10 +1477,10 @@ class PatchWatch(mobase.IPluginTool):
         box.setDefaultButton(yes)
         box.exec()
         c = box.clickedButton()
-        return 'yes' if c is yes else 'open' if c is op else 'no'
+        return ('yes' if keep.isChecked() else 'yes, no backup') if c is yes else 'open' if c is op else 'no'
 
     def apply_patch_change(self, mod, add, remove, fetch, prev_rec, new_rec, label, lines=(), old_size=0,
-                           parent=None):
+                           parent=None, keep=True):
         """Copy/remove just these files in the mod folder. Returns False if the user would rather do a
         full reinstall (the change is too big), True when handled."""
         parent = parent or self._dialog or self._parentWidget()
@@ -1494,7 +1496,7 @@ class PatchWatch(mobase.IPluginTool):
                 return False
         mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         try:
-            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, prev_rec, new_rec, lines)
+            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, prev_rec, new_rec, lines, keep)
         except Exception as e:
             self._history.add(tr('Patch-only change failed: {mod}', mod=mod), [str(e)])
             QMessageBox.warning(parent, tr('Apply changes'), tr("Couldn't apply the change:\n{e}", e=e))
@@ -1504,11 +1506,12 @@ class PatchWatch(mobase.IPluginTool):
             return True
         self._save_record(mod, new_rec)
         self._history.add(tr('Patch-only change: {mod}', mod=mod), list(lines) + [
-            tr('{n} added, {n2} replaced (backed up), {n3} removed (backed up). No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]))]
+            (tr('{n} added, {n2} replaced (backed up), {n3} removed (backed up). No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"])) if keep else
+             tr('{n} added, {n2} replaced, {n3} removed. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"])))]
             + [f'➕ {x}' for x in change['added'][:25]] + [f'↺ {x}' for x in change['replaced'][:25]]
             + [f'➖ {x}' for x in change['removed'][:25]]
             + ([tr('Plugins switched on: {plugins}', plugins=", ".join(change["plugins"]))] if change['plugins'] else [])
-            + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.')])
+            + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.') if keep else tr('No backup, as you chose')])
         self._after_patch(mod, change.get('plugins', []), on=True)
         return True
 
@@ -1554,13 +1557,13 @@ class PatchWatch(mobase.IPluginTool):
     # NOTE: Puts an update into the mod: the files that are different, and the new version number. The old number is kept with
     # the backup, so undoing brings it back too.
     # More: docs/how-it-was-made/updating.md#doing-it-and-undoing-it
-    def update_files(self, info, add, remove, fetch, same, archive, parent, label, lines=()):
+    def update_files(self, info, add, remove, fetch, same, archive, parent, label, lines=(), keep=True):
         mod = info['mod']
         mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
         rec = SHARED['records'].get(mod)
         lines = [f'{info["before"] or "?"} → {info["version"] or "?"}'] + list(lines)
         try:
-            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, rec, rec, lines)
+            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, rec, rec, lines, keep)
         except Exception as e:
             self._history.add(tr('{kind} failed: {mod}', kind=label, mod=mod), [str(e)])
             QMessageBox.warning(parent, label, tr("Couldn't {kind}:\n{e}", kind=label.lower(), e=e))
@@ -1575,10 +1578,10 @@ class PatchWatch(mobase.IPluginTool):
         def listing(sign, items):
             return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
         self._history.add(f'{label}: {mod}', lines + [
-            tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left '
-               'alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same)]
+            (tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same) if keep else
+             tr('{n} added, {n2} updated, {n3} removed, {same} unchanged and left alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same))]
             + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
-            + [tr('Undo: Updates page → select the mod → Undo update.')])
+            + [tr('Undo: Updates page → select the mod → Undo update.') if keep else tr('No backup, as you chose')])
         self._after_patch(mod, change['plugins'], on=True)
         return True
 
@@ -1603,7 +1606,7 @@ class PatchWatch(mobase.IPluginTool):
         """The change that Undo update would undo, or None."""
         items = self._changes.list(mod)
         for i in range(len(items) - 1, -1, -1):
-            if items[i].get('kind') == 'full':
+            if items[i].get('kind') == 'full' or items[i].get('nobackup'):
                 return None
             if items[i].get('meta') and not items[i].get('reverted'):
                 return items[i]
@@ -1622,6 +1625,11 @@ class PatchWatch(mobase.IPluginTool):
             QMessageBox.information(parent, tr('Revert change'),
                                     tr('The mod was fully reinstalled after this change, which rewrote its files, '
                                        'so this change can\'t be reverted any more.'))
+            return
+        if change.get('nobackup') or any(c.get('nobackup') for c in later):
+            QMessageBox.information(parent, tr('Revert change'),
+                                    tr('This change was made without a backup, so it can\'t be undone.') if change.get('nobackup') else
+                                    tr('A later change to this mod was made without a backup, so this one can\'t be undone any more.'))
             return
         newer = [c for c in later if c.get('kind') == 'patch' and not c.get('reverted')]
         if newer:
@@ -3743,7 +3751,7 @@ class PatchWatchDialog(QDialog):
                 files = ' · '.join(f'{len(c.get(k) or [])} {k}' for k in ('added', 'replaced', 'removed', 'moved')
                                    if c.get(k)) or tr('no files changed')
                 status = tr('Reverted {reverted}', reverted=c["reverted"]) if c.get('reverted') else \
-                    tr('Fixed: nothing to revert') if c.get('kind') == 'move' else ''
+                    tr('Fixed: nothing to revert') if c.get('kind') == 'move' else tr('No backup: can\'t revert') if c.get('nobackup') else ''
             it = QTreeWidgetItem([c.get('time', ''), c.get('label', ''), files, status])
             it.setData(0, MOD_ROLE, c.get('id'))
             tip = '\n'.join(c.get('lines', [])[:15])
@@ -3783,8 +3791,8 @@ class PatchWatchDialog(QDialog):
             g.setForeground(1, QBrush(QColor(colour)))
             it.addChild(g)
             tip = {'replaced': tr('The file was already in the mod and was overwritten with a different one '
-                                  '(the old copy is backed up)'),
-                   'removed': tr('The file was taken out of the mod (backed up)'),
+                                  '(the old copy is backed up)') if not c.get('nobackup') else tr('The file was already in the mod and was overwritten with a different one'),
+                   'removed': tr('The file was taken out of the mod (backed up)') if not c.get('nobackup') else tr('The file was taken out of the mod'),
                    'added': tr('The file wasn\'t in the mod before')}[key]
             g.setToolTip(1, tip)
             for x in names:
@@ -3816,7 +3824,7 @@ class PatchWatchDialog(QDialog):
         self.f_unpatch.setEnabled(bool(mod) and any(r['installer'] == mod and r['status'] == engine.STATUS_UNNEEDED
                                                     for r in self.p._rows))
         _m, c = self._sel_change()
-        self.f_revert.setEnabled(bool(c) and c.get('kind') == 'patch' and not c.get('reverted'))
+        self.f_revert.setEnabled(bool(c) and c.get('kind') == 'patch' and not c.get('reverted') and not c.get('nobackup'))
         self.f_reinstall.setEnabled(bool(mod))
         self.f_cfg.setEnabled(bool(mod))
         self.f_skip.setEnabled(any(it.data(0, KEY_ROLE) for it in self.fopts.selectedItems()))
@@ -4682,6 +4690,10 @@ class PatchWatchDialog(QDialog):
              tr('For mods without a FOMOD installer. The ones with an installer have Swap for this. When this is off, MO2 asks its own question.'))
         tick(me, 'check_installs', tr('Check every mod after it\'s installed'),
              tr('Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).'))
+        head(tr('Backups'))
+        tick(me, backups.SETTING, tr('Make a backup before changing a mod\'s files'),
+             tr('Every question that changes files has a "Make a backup" box, and this is how the box starts. You can still change it each time. '
+                'Without a backup, a change can\'t be undone.'))
         from . import community
         head(tr('Tags from the community'))
         kinds = (community.ALL, community.MINE, community.NONE)
@@ -6053,10 +6065,10 @@ class PatchWatchDialog(QDialog):
             f'<div style="margin-left:{34 if l.startswith("    ") else 14}px">{"◦" if l.startswith("    ") else "•"} {e(l.strip())}</div>'
             for l in ls) for h, ls in sections)
 
-    def _form_plan_html(self, r):
+    def _form_plan_html(self, r, keep=True):
         """Everything converting would do, in words."""
         return self._form_html(forms.describe(r['plan'], r['mod'], r['name'])
-                               + [(tr('What keeps it safe'), forms.SAFETY), (tr('Good to know'), forms.risks())])
+                               + [(tr('What keeps it safe'), forms.SAFETY if keep else forms.SAFETY[1:2]), (tr('Good to know'), forms.risks(keep))])
 
     def _form_details(self):
         r = self._form_cur()
@@ -6077,7 +6089,7 @@ class PatchWatchDialog(QDialog):
                                        + [(h.replace('What changes', tr('What was changed')).replace('What stays', tr('What stayed')), ls)
                                           for h, ls in x['did']]
                                        + [(tr('Checked after converting (all passed)'), x['checks']),
-                                          (tr('The original'), [self.p.form_log.original(x)])]))
+                                          (tr('The original'), [tr('Not kept: you chose no backup.') if x.get('nobackup') else self.p.form_log.original(x)])]))
         elif x and x.get('back'):
             out.append(tr('<p>You converted it on {time}, and put the original back on {back}.</p>', time=e(x["time"]), back=e(x["back"])))
         elif x and k == 'back':
@@ -6104,7 +6116,7 @@ class PatchWatchDialog(QDialog):
         x = r['item'] if r else None
         self.o_send.setEnabled(bool(r and r['needed'] and r['stop'] and not busy))
         self.o_conv.setEnabled(bool(r and r['needed'] and not r['stop'] and not busy))
-        self.o_back.setEnabled(bool(x and r['state'] in ('converted', 'changed') and not busy))
+        self.o_back.setEnabled(bool(x and r['state'] in ('converted', 'changed') and not x.get('nobackup') and not busy))
         self.o_rep.setEnabled(bool(x and os.path.isfile(os.path.join(self.p.form_log.folder(x), 'report.txt'))))
         self.o_dir.setEnabled(bool(r and os.path.isfile(r['path'])))
 
@@ -6142,29 +6154,43 @@ class PatchWatchDialog(QDialog):
         lay.addWidget(self._intro(tr('<b><span style="color:#e07b1a">EXPERIMENTAL</span> · Convert {name} ({mod})?</b><br>Close Skyrim, xEdit '
                                      'and the Creation Kit first. This is everything it does:', name=html.escape(r["name"]), mod=html.escape(r["mod"]))))
         text = QTextBrowser()
-        text.setHtml(self._form_plan_html(r) + self._form_html([(tr('The original goes to'), [os.path.join(self.p.form_log.root,
-                                                                                                        r['mod'])])]))
         lay.addWidget(text, 1)
+        keep, undo = backups.box(), QLabel()
+        undo.setWordWrap(True)
+
+        def say(on):
+            at = text.verticalScrollBar().value()
+            text.setHtml(self._form_plan_html(r, on) + self._form_html([(tr('The original goes to') if on else tr('The original'),
+                                                                         [os.path.join(self.p.form_log.root, r['mod']) if on else tr('Not kept: you chose no backup.')])]))
+            text.verticalScrollBar().setValue(at)
+            go.setToolTip(tr('Save the original, convert, check the result, and write it to the mod') if on else
+                          tr('Convert, check the result, and write it to the mod. The original isn\'t kept'))
+            undo.setText(tr('↩ You can undo this. "Put original back" restores the exact file you have now.') if on else
+                         f'<span style="color:{look.WARN}">' + html.escape(backups.cant() + ' ' + tr('The original is deleted once the new file has passed its checks.')) + '</span>')
+        keep.toggled.connect(say)
+        lay.addWidget(keep)
+        lay.addWidget(undo)
         tick = QCheckBox(tr('I\'ve read what will change'))
         tick.setToolTip(tr('Convert works once this is ticked'))
         lay.addWidget(tick)
         go, no = QPushButton(tr('Convert')), QPushButton(tr('Cancel'))
         go.setEnabled(False)
-        go.setToolTip(tr('Save the original, convert, check the result, and write it to the mod'))
+        say(keep.isChecked())
         no.setToolTip(tr('Close without changing anything'))
         no.setDefault(True)
         tick.toggled.connect(go.setEnabled)
         go.clicked.connect(d.accept)
         no.clicked.connect(d.reject)
         lay.addLayout(self._bar(QLabel(), go, no))
-        return d.exec() == QDialog.DialogCode.Accepted
+        return ('yes' if keep.isChecked() else 'yes, no backup') if d.exec() == QDialog.DialogCode.Accepted else ''
 
     def _form_convert(self):
         r = self._form_cur()
-        if not r or not r['needed'] or r['stop'] or not self._form_ask(r):
+        yes = self._form_ask(r) if r and r['needed'] and not r['stop'] else ''
+        if not yes:
             return
         try:
-            x = self.p.form_log.convert(r['path'], r['mod'], r['plan']['md5'])
+            x = self.p.form_log.convert(r['path'], r['mod'], r['plan']['md5'], yes != 'yes, no backup')
         except Exception as e:
             if not isinstance(e, (forms.CantConvert, OSError, RuntimeError)):
                 crashlog.log('Error converting a plugin', traceback.format_exc())
@@ -6173,7 +6199,7 @@ class PatchWatchDialog(QDialog):
             return self._forms_scan()
         lines = [tr('{mod}: form {v_from} → {to}', mod=r["mod"], v_from=x["from"], to=x["to"])]
         lines += [l.strip() for h, ls in x['did'] if h == 'What changes' for l in ls]
-        lines += [tr('Checks passed: {n}', n=len(x["checks"])), tr('Original: {original}', original=self.p.form_log.original(x))]
+        lines += [tr('Checks passed: {n}', n=len(x["checks"])), tr('No backup, as you chose') if x.get('nobackup') else tr('Original: {original}', original=self.p.form_log.original(x))]
         self.p._history.add(tr('Converted a plugin (experimental): {name}', name=r["name"]), lines)
         self._form_changed(tr('✓ Converted {name}. Everything that was done is written above. Try the mod in the game before you save.', name=r["name"]))
 

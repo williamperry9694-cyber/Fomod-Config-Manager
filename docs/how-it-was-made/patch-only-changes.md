@@ -70,6 +70,16 @@ For Swap to know what the old version installed, its file list is remembered, ev
 
 Each change gets a folder with every file it replaced or removed, and a list of what it added. **Revert change** puts them back, and removes what was added. Your earlier choices are restored with it. If something else changed one of those files in the meantime, you're told first.
 
+## Without a backup
+
+Every question that makes a backup has a **Make a backup** box: updating a mod, Swap and Merge, adding or taking out patches, the form converter, and two questions in the config editor.
+
+- It's ticked each time the question opens. Unticking it counts for that one time.
+- **Settings → Backups** has the lasting switch. It decides how the boxes start.
+- The buttons' descriptions and tooltips follow the box: "The old files are backed up first." or "The old files aren't kept."
+- The old files are still held until the change is in, and only then deleted.
+- Undoing goes from the newest change back. So after a change without a backup, the earlier changes to that mod can't be undone either. You're told if you try.
+
 ## What went wrong first
 
 - **"Permission denied".** Some files in downloads are marked read-only, and Windows then refuses to replace them. 7-Zip also lists folders as if they were files. Both are handled now. darkphoenixff4 reported it.

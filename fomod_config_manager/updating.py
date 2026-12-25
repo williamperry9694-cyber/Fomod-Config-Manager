@@ -16,7 +16,7 @@ from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar, QPushButton, QSplitter, QStackedWidget, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from . import crashcatch, crashlog, editor, engine, look, merging, updates
+from . import backups, crashcatch, crashlog, editor, engine, look, merging, updates
 from .lang import tr
 
 DATA = {'meshes', 'textures', 'scripts', 'source', 'sound', 'music', 'interface', 'skse', 'seq', 'strings', 'video', 'shaders', 'shadersfx',
@@ -410,11 +410,11 @@ class UpdateDialog(QDialog):
         self._game = game
         row, self.num = QHBoxLayout(), {}
         for k, text, tip in (
-                ('changed', tr('changed'), tr('Files you already have that are different in the new version. They get replaced, and your old ones are backed up first.')),
+                ('changed', tr('changed'), tr('Files you already have that are different in the new version. They get replaced.')),
                 ('added', tr('new'), tr('Files you don\'t have yet. The new version adds them.')),
-                ('gone', tr('not used now'), tr('Files the old version had, but the new one doesn\'t. They\'re taken out, so nothing old is left behind. They\'re backed up first.')),
+                ('gone', tr('not used now'), tr('Files the old version had, but the new one doesn\'t. They\'re taken out, so nothing old is left behind.')),
                 ('same', tr('the same'), tr('Files that are exactly the same in both versions, checked by their contents. They aren\'t touched, which is why an update is quick.'))):
-            b_ = _Tile(text, tip + '\n' + tr('Click to see which ones.'))
+            b_ = _Tile(text, tip)
             b_.clicked.connect(lambda _=False, k=k: self._jump(k))
             self.num[k] = b_
             row.addWidget(b_, 1)
@@ -431,15 +431,17 @@ class UpdateDialog(QDialog):
         grid.setColumnStretch(1, 1)
         grid.setHorizontalSpacing(14)
         grid.setVerticalSpacing(10)
-        self.btn, self.txt = {}, {}
+        self.btn, self.txt, self._told, self._tips = {}, {}, {}, {}
+        self.keep, self.can_undo = backups.box(), QLabel()
+        self.keep.toggled.connect(self._say_backup)
         for i, (code, label, tip) in enumerate((
                 (self.MERGE, tr('Update + my changes'), tr('You can check the result in the editor right after')),
-                (self.UPDATE, tr('Update'), tr('Only touches the files that are different. They\'re backed up first')),
-                (self.FRESH, tr('Replace everything'), tr('Takes out everything in the mod and puts in the new version. The old files are backed up first')),
+                (self.UPDATE, tr('Update'), tr('Only touches the files that are different')),
+                (self.FRESH, tr('Replace everything'), tr('Takes out everything in the mod and puts in the new version')),
                 (self.BOTH, tr('Keep both'), tr('Leaves the mod alone, and installs this one as a new mod')))):
             b_ = look.style(QPushButton(label), 'main' if code == self.UPDATE else 'quiet')
             b_.setMinimumWidth(190)
-            b_.setToolTip(tip)
+            self._tips[b_] = tip, code != self.BOTH
             b_.setEnabled(code == self.BOTH)
             b_.clicked.connect(lambda _=False, c=code: self.done(c))
             t = QLabel()
@@ -449,14 +451,13 @@ class UpdateDialog(QDialog):
             grid.addWidget(t, i, 1)
             self.btn[code], self.txt[code] = b_, t
         self.btn[self.UPDATE].setDefault(True)
-        self.txt[self.UPDATE].setText(tr('Puts in the new version.'))
-        self.txt[self.MERGE].setText(
-            tr('Puts in the new version, and your changes back into it. You can check them in the editor after.') + '<br><span style="color:#a4a7ad">'
-            + tr('Works for settings files (ini, json, toml, yaml, xml, txt). Not for textures, meshes or DLLs: there your own file stays. If the update '
+        self._tell(self.UPDATE, tr('Puts in the new version.'))
+        self._tell(self.MERGE, tr('Puts in the new version, and your changes back into it. You can check them in the editor after.'), small='<br><span style="color:#a4a7ad">'
+                   + tr('Works for settings files (ini, json, toml, yaml, xml, txt). Not for textures, meshes or DLLs: there your own file stays. If the update '
                  'changed the same setting, yours is used. A setting that no longer exists is left out.') + '</span>')
-        self.txt[self.FRESH].setText(tr('Clears the mod and installs all files again. Nothing of yours is kept.'))
+        self._tell(self.FRESH, tr('Clears the mod and installs all files again. Nothing of yours is kept.'))
         self.both = f'{mod} {b}'
-        self.txt[self.BOTH].setText(tr('Makes a new mod: "{name}". The old one stays as it is.', name=e(self.both)))
+        self._tell(self.BOTH, tr('Makes a new mod: "{name}". The old one stays as it is.', name=e(self.both)), False)
         lay.addLayout(grid)
         self.peek, self._texts, self._peeker, self.mdir, self.names = peek, None, None, mdir, names
         self.panel = QWidget()
@@ -494,15 +495,21 @@ class UpdateDialog(QDialog):
         self.panel.hide()
         lay.addWidget(self.panel, 1)
         foot = QHBoxLayout()
-        self.can_undo = QLabel(tr('↩ <b>You can undo this.</b> Your old files are backed up first. "Undo update" on the Updates page puts them back.'))
+        for k, b_ in self.num.items():
+            self._tips[b_] = self.num[k].toolTip(), k in ('changed', 'gone')
+        self._say_backup()
         self.can_undo.setWordWrap(True)
         self.can_undo.setToolTip(tr('For Update + my changes, Update and Replace everything. Keep both doesn\'t touch the old mod, so there you just remove the new one.\n'
                                     'MO2\'s own question makes no backup, so that one can\'t be undone.'))
-        foot.addWidget(self.can_undo, 1)
+        left = QVBoxLayout()
+        left.setSpacing(4)
+        left.addWidget(self.keep)
+        left.addWidget(self.can_undo)
+        foot.addLayout(left, 1)
         self.mo2 = look.style(QPushButton(tr('Use MO2\'s own question')), 'quiet')
         self.mo2.setToolTip(tr('Merge, Replace or Rename, as MO2 does it. Nothing is backed up then'))
         self.mo2.clicked.connect(lambda _=False: self.done(self.MO2))
-        foot.addWidget(self.mo2)
+        foot.addWidget(self.mo2, 0, Qt.AlignmentFlag.AlignBottom)
         lay.addLayout(foot)
         self.setMinimumWidth(740)
         self.adjustSize()
@@ -522,10 +529,26 @@ class UpdateDialog(QDialog):
         from .installer import wrap_tips
         wrap_tips(self)
 
+    def _say_backup(self, _on=None):
+        """Descriptions, tooltips and the line at the bottom, for the box as it is now."""
+        on = self.keep.isChecked()
+        for code, (text, changes, small) in self._told.items():
+            self.txt[code].setText(text + (' ' + backups.tail(on) if changes else '') + small)
+        for b, (tip, changes) in self._tips.items():
+            more = [backups.tail(on, False)] if changes else []
+            b.setToolTip('\n'.join([tip.rstrip('.') + '.'] + more + ([tr('Click to see which ones.')] if b in self.num.values() else [])))
+        self.can_undo.setText(tr('↩ <b>You can undo this.</b> "Undo update" on the Updates page puts your old files back.') if on else
+                              f'<span style="color:{look.WARN}">{html.escape(backups.cant())}</span>')
+
     def _off(self, code, why):
         """This choice doesn't apply: it stays where it is, in grey, and says why."""
         self.btn[code].setEnabled(False)
-        self.txt[code].setText(f'<span style="color:#8a8a8a">{html.escape(why)}</span>')
+        self._tell(code, f'<span style="color:#8a8a8a">{html.escape(why)}</span>', False)
+
+    def _tell(self, code, text, changes=True, small=''):
+        """A button's description. If it changes files, it ends with what happens to the old ones: that depends on the box."""
+        self._told[code] = text, changes, small
+        self._say_backup()
 
     def _poll(self):
         if self._t.is_alive():
@@ -536,7 +559,7 @@ class UpdateDialog(QDialog):
         self._timer.stop()
         self.bar.hide()
         if 'err' in self._box:
-            self.txt[self.UPDATE].setText(tr('Couldn\'t compare the files: {e}', e=html.escape(self._box['err'])))
+            self._tell(self.UPDATE, tr('Couldn\'t compare the files: {e}', e=html.escape(self._box['err'])), False)
             return
         self.res, fit, known = self._box['res']
         r = self.res
@@ -583,12 +606,12 @@ class UpdateDialog(QDialog):
         elif not able:
             self._off(self.MERGE, tr('The files you changed aren\'t settings files, so your changes can\'t be put into the new ones.'))
         if not (r['changed'] or r['added'] or r['gone'] or y):
-            self.txt[self.UPDATE].setText(tr('Nothing to change: the files are the same. Only the version number is updated.'))
+            self._tell(self.UPDATE, tr('Nothing to change: the files are the same. Only the version number is updated.'), False)
         elif y:
-            self.txt[self.UPDATE].setText(tr('Puts in the new version. The files you changed stay as they are, so they can miss new settings.') if able else
+            self._tell(self.UPDATE, tr('Puts in the new version. The files you changed stay as they are, so they can miss new settings.') if able else
                                           tr('Puts in the new version. The files you changed stay as they are.'))
         if r['extra']:
-            self.txt[self.FRESH].setText(tr('Clears the mod and installs all files again. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
+            self._tell(self.FRESH, tr('Clears the mod and installs all files again. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
                                             s='s' * (len(r['extra']) != 1), are=tr('are') if len(r['extra']) != 1 else tr('is')))
 
     def _jump(self, k):
@@ -654,7 +677,7 @@ class UpdateDialog(QDialog):
         self.name.setText(f'<b>{html.escape(p)}</b>')
         k = p.lower()
         if not k.endswith(SHOWN):
-            return say({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'), 'added': tr('A new file.'),
+            return say({'gone': tr('The new version doesn\'t have this file. It\'s taken out.'), 'same': tr('Exactly the same in the new version.'), 'added': tr('A new file.'),
                         'kept': tr('The update doesn\'t change this file. It stays as you have it.'), 'extra': tr('This file didn\'t come with the mod. Only "Replace everything" takes it out.')}.get(
                             kind, tr('This file is different in the new version. It isn\'t a text file, so it can\'t be shown.')))
         if kind == 'same':
@@ -764,6 +787,7 @@ class CheckDialog(QDialog):
         self.b_undo = look.style(QPushButton(tr('Undo update')), 'quiet')
         self.b_undo.setToolTip(tr('Puts back the files and the version from before the update'))
         self.b_undo.clicked.connect(self._undo)
+        self.b_undo.setVisible(tool.last_update(mod) is not None)
         b_ok = look.style(QPushButton(tr('Done')), 'quiet')
         b_ok.setToolTip(tr('Close this. The files stay as they are now'))
         b_ok.clicked.connect(self.accept)
@@ -903,9 +927,9 @@ def ask(plugin, info, files, archive, parent, tool):
     try:
         put += list(ready)
         ok = tool.update_files(info, {k: (new[k][0], new[k][1]) for k in put}, {p.lower(): p for p in out}, fetch, len(new) - len(put), archive, parent,
-                               {UpdateDialog.MERGE: tr('Update + my changes'), UpdateDialog.UPDATE: tr('Update'), UpdateDialog.FRESH: tr('Update (everything)')}[pick], lines)
+                               {UpdateDialog.MERGE: tr('Update + my changes'), UpdateDialog.UPDATE: tr('Update'), UpdateDialog.FRESH: tr('Update (everything)')}[pick], lines, dlg.keep.isChecked())
         if ok and back:
-            remember(tool, info, mdir, back)
+            remember(tool, info, mdir, back, dlg.keep.isChecked())
     finally:
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -914,7 +938,7 @@ def ask(plugin, info, files, archive, parent, tool):
     return 'done' if ok else 'cancel'
 
 
-def remember(tool, info, mdir, back):
+def remember(tool, info, mdir, back, keep=True):
     """The editor's history gets your version from before, and the one from the update. So you can compare with both later."""
     for x in back.values():
         if 'file' not in x:
@@ -925,7 +949,8 @@ def remember(tool, info, mdir, back):
             f = x['file'] + '.before'
             with open(f, 'wb') as h:
                 h.write(x['before'])
-            bk.add(f, f'yours, before the update to {info["version"]}')
+            if keep:
+                bk.add(f, f'yours, before the update to {info["version"]}')
             editor.write_text(f, x['theirs'], 'utf-8', '\n')
             bk.add(f, f'{editor.UPDATE} ({info["version"]}), without your changes')
             bk.set_master(path, info['mod'], x['rel'])

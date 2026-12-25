@@ -241,10 +241,10 @@ def _delete(path):
 # --------------------------------------------------------------------------- apply / revert
 # NOTE: Changes the mod's files, and first keeps a copy of everything it replaces or removes.
 # More: docs/how-it-was-made/patch-only-changes.md#undo
-def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=()):
+def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=(), keep=True):
     """Copy `add` into the mod folder and delete `remove`, backing up whatever gets overwritten or
     deleted. fetch([source paths]) -> {source: local file}. Returns the saved change (or None if
-    nothing needed doing)."""
+    nothing needed doing). Without `keep` the old files are only held until everything is in, then deleted: no undo."""
     cid = _stamp()
     bdir = os.path.join(changes.dir(mod), cid)
     got = fetch([src for src, _ in add.values()]) if add else {}
@@ -285,12 +285,15 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     if not (change['added'] or change['replaced'] or change['removed']):
         shutil.rmtree(bdir, ignore_errors=True)
         return None
+    if not keep:
+        shutil.rmtree(bdir, ignore_errors=True)
+        change['nobackup'] = True
     changes.add(mod, change)
     for t in change['added'] + change['replaced']:
         engine.io_seen('write', os.path.join(mod_dir, t))
     engine.act('write', mod_dir, f'Patch-only change "{label}": +{len(change["added"])} added, '
                                  f'{len(change["replaced"])} replaced, −{len(change["removed"])} removed '
-                                 f'(backups in {bdir})')
+                                 + (f'(backups in {bdir})' if keep else '(no backup, as you chose)'))
     return change
 
 

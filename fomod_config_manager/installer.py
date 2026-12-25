@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QChe
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
-from . import crashcatch, crashlog, engine
+from . import backups, crashcatch, crashlog, engine
 from . import filekinds
 from . import fomod as fm
 from . import lang
@@ -297,7 +297,9 @@ class ExistsDialog(QDialog):
             t.setMinimumWidth(470)
             t.setMinimumHeight(t.heightForWidth(470))
             grid.addWidget(t, r, 1)
+            rows.append((b, tip, t, text))
             return b
+        rows = []
         rem = (tr('removes {n_remove} file{s} only the old version or your old choices had', n_remove=n_remove, s="s" * (n_remove != 1))
                if can_remove else tr('can\'t tell what you had before, so it only adds and updates'))
         self.b_swap = row(0, tr('Swap'), tr('Change only what\'s different; leave everything else in the mod alone'),
@@ -323,9 +325,22 @@ class ExistsDialog(QDialog):
         grid.addWidget(rb, 2, 0)
         grid.addWidget(w, 2, 1)
         lay.addLayout(grid)
-        note = QLabel(tr('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
-                         '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>'))
+        note = QLabel()
         note.setWordWrap(True)
+        note.setMinimumHeight(note.fontMetrics().height() * 2 + 4)
+        self.keep = backups.box()
+
+        def say(on):
+            for b, tip, t, text in rows:                # each button says what happens to the old files
+                b.setToolTip(tip + '.\n' + backups.tail(on, False))
+                t.setText(text + ' ' + backups.tail(on))
+                t.setMinimumHeight(t.heightForWidth(470))
+            note.setText('<i>' + (tr('↩ You can undo Swap and Merge with <b>Revert change</b> in the FOMODs tab.') if on else
+                                  f'<span style="color:#f0c04a">{backups.cant()}</span>') + ' ' + tr('Close this window (X) to cancel.') + '</i>')
+            self.adjustSize()
+        self.keep.toggled.connect(say)
+        say(self.keep.isChecked())
+        lay.addWidget(self.keep)
         lay.addWidget(note)
         self.b_swap.setDefault(True)
         self.setFixedWidth(640)
@@ -2221,7 +2236,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                          for st, g, p, s in getattr(dlg, '_summary_changes', [])]
                 ok = tool.swap_or_merge(target, new_map, remove if swap else {}, fetch, prev_rec, new_rec,
                                         tr('Swap') if swap else tr('Merge'), lines, parent=parent,
-                                        archive=self._archive, version=getattr(self, '_version', ''))
+                                        archive=self._archive, version=getattr(self, '_version', ''), keep=ex.keep.isChecked())
                 if ok:
                     SHARED['applied'] = target
                     mark_download_installed(self._archive)
