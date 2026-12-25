@@ -39,6 +39,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 |---|---|---|---|
 | [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
 | [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 | [1 change](load-order.md#timeline) |
+| [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 18:15 | [1 change](updates.md#timeline) |
 | [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 23, 13:24 | [3 changes](wrong-tags.md#timeline) |
 | [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 23, 22:17 | [7 changes](storage.md#timeline) |
 | [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version | Dec 23, 19:10 → Dec 23, 19:33 | [3 changes](../form-converter.md#timeline) |

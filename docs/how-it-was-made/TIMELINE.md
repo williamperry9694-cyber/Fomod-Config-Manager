@@ -6,7 +6,7 @@ Every build of Fomod & Config Manager, from the first script to now. Times are P
 
 **Navigator:** [Before the plugin: a script](#before-the-plugin-a-script) · [1.0: Patch Watch](#10-patch-watch) · [1.1: more than patches](#11-more-than-patches) · [2.0: its own installer](#20-its-own-installer) · [2.1: getting the tags right](#21-getting-the-tags-right) · [2.2: your edits, and Mod Organizer's own window](#22-your-edits-and-mod-organizers-own-window) · [Next version](#next-version)
 
-**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
+**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Updates](updates.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
 
 ## How to read this
 
@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 7 · 🔵 Better: 2 · 🟠 Fix: 3
+🟢 New: 8 · 🔵 Better: 2 · 🟠 Fix: 3
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -195,6 +195,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | [Dec&nbsp;23,&nbsp;23:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e888112?short_path=8e1c6a5#diff-8e1c6a54b6d785425ef775838e9290d560c5b1e39d8e8468c303506cdcdbc4f5) | 🟠&nbsp;Fix | [Missing a mod? It tells you which one](missing-mod.md) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
 | [Dec&nbsp;23,&nbsp;23:09](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0a512bc?short_path=a0df75d#diff-a0df75d31c63a8e5d55fc9dd325a064b032b60ced588a0be1bd57f797593ffaf) | 🟢&nbsp;New | [The installer](installer.md) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
 | [Dec&nbsp;24,&nbsp;16:07](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d2b2ad2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
+| Dec&nbsp;24,&nbsp;18:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | The Updates tab: finds outdated files by the file itself, not by the version number | Mod Organizer's "newest version" often isn't the newest |
 
 [↑ Navigator](#timeline)
 

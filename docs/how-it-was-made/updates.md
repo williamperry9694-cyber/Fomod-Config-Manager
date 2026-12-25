@@ -1,5 +1,23 @@
 # How it was made: Updates
 
+<!-- navigator -->
+
+| ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
+|:---|:---:|---:|
+
+**On this page:** [Going by the file](#going-by-the-file) · [The four questions](#the-four-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · **Updates** (you are here) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
+<!-- /navigator -->
+
 > **Coming with the next update.**
 
 **In short:** it tells you which mods are outdated by looking at the file you installed, not at the version number on the page.
@@ -49,8 +67,46 @@ Nexus has a limit per hour. So it asks about up to 80 files each time, the ones 
 - **The page's date.** 59 pages had changed more than two days after the file was uploaded, but 51 of those files were still current. Authors also change a page to fix a typo.
 - **The list of files.** Mod Organizer can give a plugin all files of a mod, which would show exactly what replaces yours. But its code for that hands out memory that's already been freed, which can crash it. Asking about one file at a time doesn't use that code.
 
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Going by the file](#going-by-the-file) | `read` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. |
+| [The four questions](#the-four-questions) | `judge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. |
+| [Does it fit your game?](#does-it-fit-your-game) | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
+| [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
+|  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
+
+<!-- /code -->
+
+<!-- timeline -->
+
+## Timeline
+
+One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;24,&nbsp;18:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Updates tab: finds outdated files by the file itself, not by the version number | Mod Organizer's "newest version" often isn't the newest |
+
+<!-- /timeline -->
+
 ## What isn't certain
 
 - It can say that your file is outdated, but not always which file replaces it. You see that on the page.
 - An author who leaves the old file under Main files makes it look current. The "Maybe" is there for that.
 - It doesn't download or install anything.
+
+---
+
+<!-- code parts -->
+
+**Code:** the parts in `__init__.py` and `updates.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
+
+[← All features](README.md) · [Main page](../../README.md)
