@@ -5,7 +5,7 @@
 | ← [Updates](updates.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Is it an update?](#is-it-an-update) · [Comparing three things](#comparing-three-things) · [Seeing what's changing](#seeing-whats-changing) · [Putting your changes back](#putting-your-changes-back) · [Doing it, and undoing it](#doing-it-and-undoing-it) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Is it an update?](#is-it-an-update) · [Comparing three things](#comparing-three-things) · [Seeing what's changing](#seeing-whats-changing) · [Putting your changes back](#putting-your-changes-back) · [Doing it, and undoing it](#doing-it-and-undoing-it) · [Mod Organizer's own notes](#mod-organizers-own-notes) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -132,6 +132,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Putting your changes back](#putting-your-changes-back) | `merge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>merging.py</sub> | Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. |
 |  | `CheckDialog` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updating.py</sub> | Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. |
 | [Doing it, and undoing it](#doing-it-and-undoing-it) | `PatchWatch.update_files` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. |
+| [Mod Organizer's own notes](#mod-organizers-own-notes) | `PatchWatch.fix_notes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The mod has the new version, but MO2's note still names the old download. Then the note is set right. |
+|  | `_write` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modnotes.py</sub> | MO2 keeps these notes in memory, and writes all of them when one changes. So it saves first, then the file is changed, and the refresh right after makes MO2 read it again. |
 
 <!-- /code -->
 
@@ -139,7 +141,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -148,6 +150,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A simpler question, with a button to see what is changing | It had too many ifs and ands |
 | Dec&nbsp;24,&nbsp;23:47 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | See what is changing: your copy and the update side by side, in red and blue | You could only see which files, not what is different in them |
 | Dec&nbsp;25,&nbsp;00:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A mod you updated stays in the list for a week, with Undo update. The question says that you can undo it | The undo button left the list together with the mod |
+| Dec&nbsp;25,&nbsp;00:36 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | An updated mod still said "Ready to install". Mod Organizer's note named the old download | Found with the first real update |
 
 <!-- /timeline -->
 
@@ -160,7 +163,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `__init__.py` and `installer.py` and `merging.py` and `updating.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `__init__.py` and `installer.py` and `merging.py` and `modnotes.py` and `updating.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
