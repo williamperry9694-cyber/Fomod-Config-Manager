@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 14 · 🔵 Better: 6 · 🟠 Fix: 7
+🟢 New: 15 · 🔵 Better: 6 · 🟠 Fix: 7
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -210,6 +210,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;21:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Badges, filter and the F button](badges.md) | The F and the pencil can be in the Flags column | They say something about a mod, like Mod Organizer's own flags |
 | Dec&nbsp;24,&nbsp;22:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Badges, filter and the F button](badges.md) | Folded separators show the icons of the mods inside | In a folded list there was nothing to see |
 | Dec&nbsp;24,&nbsp;22:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Updates](updates.md) | Check now with a key doesn't crash Mod Organizer any more | Python threw away functions that were still waiting for an answer |
+| Dec&nbsp;24,&nbsp;22:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Wrong tags and reports](wrong-tags.md) | Tags from the community, with a choice after an update: all, keep yours, or none | A corrected tag only helped the person who corrected it |
 
 [↑ Navigator](#timeline)
 

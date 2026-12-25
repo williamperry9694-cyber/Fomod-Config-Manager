@@ -5,7 +5,7 @@
 | ← [Only what changed](updating.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Storage: nothing hidden](storage.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [Tags from the community](#tags-from-the-community) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -85,6 +85,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`InstallerDialog._report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1341-L1378)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
 | [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
 |  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
+| [Tags from the community](#tags-from-the-community) | `PatchWatch._ask_tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Once after each update of the plugin, and only if something changed for the mods you have. |
+|  | `Tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>community.py</sub> | What you chose, and the list you use now. Your own tags stay in their own file: this only says which one counts. |
 
 <!-- /code -->
 
@@ -92,13 +94,14 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-3 changes, oldest first. A time with a link opens the code of that build on GitHub.
+4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;22,&nbsp;22:21](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/fcc7db2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Right-click to say whether something is a patch, and report it on GitHub | Rules will always get some installers wrong |
 | [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | You can pick any tag, and report all your changes at once from the summary page | One report for ten tags is better than ten reports |
 | [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
+| Dec&nbsp;24,&nbsp;22:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Tags from the community, with a choice after an update: all, keep yours, or none | A corrected tag only helped the person who corrected it |
 
 <!-- /timeline -->
 
@@ -329,6 +332,8 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py)
 
 </details>
+
+The parts in `__init__.py` and `community.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
