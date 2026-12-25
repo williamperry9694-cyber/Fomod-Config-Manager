@@ -5167,6 +5167,7 @@ class PatchWatchDialog(QDialog):
         row.addWidget(title, 1)
         self.usearch = self._search(lambda: self._fill_updates(), tr('Search mods'))
         self.usearch.setFixedWidth(230)
+        self.usearch.setToolTip(tr('Only shows mods with this in their name'))
         row.addWidget(self.usearch)
         self.u_check = look.style(QPushButton(tr('Check now')), 'main')
         self.u_check.clicked.connect(lambda: self._ask_nexus())
@@ -5207,6 +5208,11 @@ class PatchWatchDialog(QDialog):
             sl.addWidget(x)
         sl.addStretch(1)
         side = self.u_side = look.Side(page)
+        self.u_vers_head.setToolTip(tr('Every version that\'s known, newest first, and the Skyrim version its author made it for'))
+        for x in (self.u_vers, self.u_vers.viewport()):
+            x.setToolTip(tr('✓ is for your game version, ✗ is for another one.\n"Not written down": its author doesn\'t say. Read the page on Nexus first.\n'
+                            '"Yours" is the one you have now.'))
+        self.u_text.setToolTip(tr('What the author wrote about it, when the files were uploaded, and links to them. A link opens in your browser'))
         self.u_timer = QTimer(self)                     # so that going through the list quickly doesn't ask about every mod
         self.u_timer.setSingleShot(True)
         self.u_timer.setInterval(600)
@@ -5223,6 +5229,7 @@ class PatchWatchDialog(QDialog):
         lay.addWidget(sp, 1)
         self.u_note = QLabel()
         self.u_note.setWordWrap(True)
+        self.u_note.setToolTip(tr('What was checked, and what\'s happening now. An answer from Nexus counts for 12 hours'))
         self.u_one = look.style(QPushButton(tr('Check again')), 'quiet')
         self.u_one.setToolTip(tr('Ask Nexus about the selected mod now'))
         self.u_one.clicked.connect(lambda: self._ask_nexus(one=True))
@@ -5333,7 +5340,11 @@ class PatchWatchDialog(QDialog):
                 if color:
                     it.setForeground(2, QBrush(QColor(color)))
                 asked = tr('MO2 says so') if not r['checked'] and r['state'] != 'unchecked' and r['cat'] else self._ago(r['checked'])
-                it.setToolTip(1, tr('Yours was uploaded {day}', day=self._day(r['date'])))
+                f, here = self._update_target(r)
+                it.setToolTip(0, r['mod'] + '\n' + (tr('Double-click to install the file from your downloads') if here else tr('Double-click to update it') if f else
+                                                    tr('Select it to read more on the right')))
+                it.setToolTip(1, (tr('You have {version}, uploaded {day}', version=self._short_ver(r['version']), day=self._day(r['date']))
+                                  + (tr('\nThe one to get: {version}, uploaded {day}', version=self._short_ver(f['version']), day=self._day(f['date'])) if f else '')))
                 it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked))
                 t.addTopLevelItem(it)
                 if r['mod'] == keep:
@@ -5409,7 +5420,10 @@ class PatchWatchDialog(QDialog):
         out = [f'<p><span style="font-size:x-large"><b>{e(r["mod"])}</b></span></p><p>{e(tip)}</p>']
         self._update_main(r)
         self.u_vers.show()
-        self.u_top.setText(out[0] + self._update_game(r))
+        game = self._update_game(r)
+        self.u_top.setText(out[0] + game)
+        self.u_top.setToolTip(tr('Mods with a DLL only work with the game version they\'re made for.\n✓ fits your game, ✗ doesn\'t. The plugin looks inside the file you have, '
+                                 'and reads what the author wrote about the new one.') if game else tip)
         self.u_vers_head.setText(tr('<b>Which version is for which game</b>'))
         a, todo = getattr(self, '_asker', None), self._to_ask(r)
         busy = todo or (isinstance(a, nexuskey.Lists) and a.running() and not self.p.answers.files(r))
