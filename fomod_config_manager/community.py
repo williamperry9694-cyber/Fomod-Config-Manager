@@ -178,7 +178,7 @@ class Question(QDialog):
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setHeaderLabels([tr('Mod'), tr('Option'), tr('Before') if again else tr('Now'), tr('Community')])
-        self.list.setStyleSheet('QTreeView::item { padding: 5px 4px; }')
+        self.list.setStyleSheet(look.ROWS)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.list.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         for x in news:

@@ -125,6 +125,16 @@ It takes the newest file that's for your game version, which isn't always the ne
 
 Mod Organizer also doesn't say which download is done, only that one is. The number of the file is in the note it saves next to every download, so the plugin looks there. That's also how the list notices files you downloaded yourself.
 
+## False alarms on a real list
+
+The first full check of a real list showed 17 mods to look at. Only 8 of them were news. What was wrong with the rest:
+
+- **"1.7.99+" for game 1.6.1170.** If a mod works with several game versions, the plugin was careful: a version that isn't named may still work. But if every version it names is newer than yours, it can't. That's a clear no now. "Previous versions still work" is a yes.
+- **The 4K and the 1K edition.** Files are compared by name, without the version in it, and "4K" was taken for a version. The size counts now.
+- **A "newer" file with the same or a lower version.** Authors upload the same version in several editions, one after the other. As long as your file is current on Nexus, only a higher version is news, or a file that the author says replaces yours.
+
+If it isn't known whether a new version fits your game, the Update button isn't the colored one, and it asks first.
+
 ## The crash on Check now
 
 With a key, **Check now** asks about hundreds of mods, three at a time. The first time it was used that way, Mod Organizer crashed as soon as the first answers came in. Selecting one mod had always worked.

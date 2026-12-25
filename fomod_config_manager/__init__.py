@@ -5182,7 +5182,7 @@ class PatchWatchDialog(QDialog):
         self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], stretch=(0,), name='updates', mins={1: 160, 2: 170})
         self.upd.setRootIsDecorated(False)
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.upd.setStyleSheet('QTreeView::item { padding: 5px 4px; }')
+        self.upd.setStyleSheet(look.ROWS)
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_go(True))
         # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
@@ -5544,6 +5544,8 @@ class PatchWatchDialog(QDialog):
             busy, v = f['fid'] in self.p.getter.wanted, self._short_ver(f['version'])
             self.u_update.setText(tr('Downloading…') if busy else tr('Update to {version}', version=v))
             self.u_update.setEnabled(not busy)
+            safe = f.get('fits') != '' if here else f.get('fit') == 'yes'
+            look.switch(self.u_update, 'main' if safe or not r['dll'] else 'quiet')     # not known if it fits your game: not the button that asks to be pressed
             self.u_update.setToolTip(tr('It\'s in your downloads already. You\'re asked how to install it') if here else
                                      tr('MO2 downloads it, and then you\'re asked how to install it. Nexus only allows this for Premium members'))
         look_at = f and not here
@@ -5567,8 +5569,8 @@ class PatchWatchDialog(QDialog):
             return self.updates_scan()
         if f['fid'] in self.p.getter.wanted:
             return
-        fits = {'yes': True, 'no': False}.get(f.get('fit'))
-        if ask or fits is not True:
+        fits = {'yes': True, 'no': False}.get(f.get('fit')) if r['dll'] or f.get('fit') else ''        # '': no DLL, so it doesn't matter
+        if ask or fits not in (True, ''):
             q = getting.Prompt(self, r['mod'], self._short_ver(r['version']), self._short_ver(f['version']), f['name'], self._day(f['date']), fits, self._my_game())
             got = q.exec()
             if got == q.PAGE:

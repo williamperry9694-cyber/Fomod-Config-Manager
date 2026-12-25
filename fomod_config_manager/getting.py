@@ -130,7 +130,7 @@ class Prompt(QDialog):
     GO, PAGE = 10, 11
 
     def __init__(self, parent, mod, mine, new, file, day, fits, game):
-        """fits: True, False or None (not known) for your game version"""
+        """fits: True, False or None (not known) for your game version. '': it has no DLL, so it doesn't matter"""
         from . import entry, look
         super().__init__(parent)
         e = html.escape
@@ -142,9 +142,9 @@ class Prompt(QDialog):
         lay.setSpacing(12)
         color, line = {True: ('#7ddc8a', tr('✓ It\'s for your game version ({game}).', game=game)),
                        False: ('#ff7b72', tr('✗ It isn\'t for your game version ({game}).', game=game)),
-                       None: ('#f0c04a', tr('⚠ It isn\'t known if it\'s for your game version ({game}). Read its page first.', game=game))}[fits]
+                       None: ('#f0c04a', tr('⚠ It isn\'t known if it\'s for your game version ({game}). Read its page first.', game=game)), '': ('', '')}[fits]
         t = QLabel(tr('<p style="font-size:15pt"><b>Update {mod}?</b></p>', mod=e(mod)) + f'<p><b>{e(mine)} → {e(new)}</b><br>'
-                   + tr('{file}, uploaded {day}', file=e(file), day=day) + f'</p><p style="color:{color}">{e(line)}</p><p>'
+                   + tr('{file}, uploaded {day}', file=e(file), day=day) + '</p>' + (f'<p style="color:{color}">{e(line)}</p>' if line else '') + '<p>'
                    + tr('MO2 downloads it first. Then you\'re asked how to install it.') + '</p>')
         t.setTextFormat(Qt.TextFormat.RichText)
         t.setWordWrap(True)

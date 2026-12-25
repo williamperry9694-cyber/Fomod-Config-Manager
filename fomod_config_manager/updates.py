@@ -66,8 +66,19 @@ def iso(text):
 def key(name):
     """The name of a file without its version, to see if two files are the same thing: 'Lux (main) 7.1' -> 'lux main'."""
     s = re.sub(r'\.(zip|7z|rar)$', '', name or '', flags=re.I)
+    # the size of the textures isn't a version: the 4K and the 1K one are two different things
+    size = sorted({x.lower() for x in re.findall(r'(?i)(?<![\d.])(?:\d{1,2}k|256|512|1024|2048|4096|8192)(?![\w.]\d|\w)', s)})
     s = re.sub(r'(?i)\bv(?:er(?:sion)?)?[ ._]?(?=\d)|\d+(?:[._]\d+)*[a-z]?\b', ' ', s)
-    return ' '.join(re.findall(r'[^\W\d_]+', s.lower()))
+    return ' '.join(re.findall(r'[^\W\d_]+', s.lower()) + size)
+
+
+def not_higher(a, b):
+    """Is version a the same as b, or lower? '1' = 'v1.0' = '1.0.0'. Only if both can be read."""
+    def parts(v):
+        m = re.fullmatch(r'v?(\d+(?:\.\d+)*)[ ._-]?([a-z]*)', (v or '').strip().lower())
+        return (re.sub(r'(?:\.0)+$', '', m[1]), m[2]) if m else None
+    x, y = parts(a), parts(b)
+    return bool(x and y and (x == y or newer(y[0], x[0])))
 
 
 def newer(a, b):
@@ -104,6 +115,18 @@ def game_lines(text):
         if GAME.search(line) and line[:240] not in out:
             out.append(line[:240])
     return out[:12]
+
+
+STILL = re.compile(r'\b(?:previous|older|earlier|all|other)\b[^.;]{0,40}\bstill\b[^.;]{0,20}\b(?:compatible|supported|works?)\b', re.I)
+
+
+def too_new(text, game_version):
+    """Every game version it names is newer than yours, like "1.7.99+" for 1.6.1170"""
+    mine, lows = re.match(r'1\.(\d+)\.(\d+)', str(game_version or '')), []
+    for m in GAME.finditer(text or ''):
+        n = re.match(r'1\.(\d+)\.(\d+)?', m[1])
+        lows.append((int(n[1]), int(n[2] or 0)))
+    return bool(mine and lows and min(lows) > (int(mine[1]), int(mine[2])) and not ADDED.search(text))
 
 
 # NOTE: What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence
@@ -154,7 +177,7 @@ def by_game(r, lines):
             continue
         v, text = _plain(f['version']), ' '.join(f['says'])
         fits = engine.fits_version(text, r['game_version']) if text else None
-        row = (', '.join(names(text)), True if fits else None if not text or ADDED.search(text) or not r['builds'] else False,
+        row = (', '.join(names(text)), True if fits or (STILL.search(text) and r['fits'] == 'ok') else False if too_new(text, r['game_version']) else None if not text or ADDED.search(text) or not r['builds'] else False,
                'file' if f['fid'] in here else 'list')
         if row not in listed.setdefault(v, []):
             listed[v].append(row)
@@ -308,6 +331,9 @@ def look(r, got):
     mine = key(files[r['fid']]['name'] if r['fid'] in files else r['name'])
     r['family'] = [f for f in got['files'] if f['fid'] in line or key(f['name']) == mine]
     later = [dict(f) for f in r['family'] if f['fid'] > r['fid'] and f['cat'] not in (REMOVED, ARCHIVED)]
+    if r['listed']['cat'] not in (OLD, REMOVED, ARCHIVED):      # yours is current: only a higher version is news, unless the author said it replaces yours
+        said = {f['fid'] for f in chain}
+        later = [f for f in later if f['fid'] in said or not not_higher(f['version'], r['listed'].get('version') or r['version'])]
     current = [f for f in later if f['cat'] != OLD]
     r['next'] = max(current or later, key=lambda f: f['fid'], default=None)
     r['sure'] = bool(r['next'] and r['next']['fid'] in {f['fid'] for f in chain})
@@ -322,9 +348,9 @@ def file_fit(f, r):
     text = '. '.join(f['says'])
     if not text or not r['game_version']:
         return ''
-    if engine.fits_version(text, r['game_version']):
+    if engine.fits_version(text, r['game_version']) or (STILL.search(text) and r['fits'] == 'ok'):
         return 'yes'
-    return 'no' if (r['builds'] or re.search(r'\bonly\b', text, re.I)) and not ADDED.search(text) else ''
+    return 'no' if too_new(text, r['game_version']) or (r['builds'] or re.search(r'\bonly\b', text, re.I)) and not ADDED.search(text) else ''
 
 
 # NOTE: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof.

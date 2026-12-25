@@ -6,10 +6,12 @@ import os
 import re
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
 FALLBACK = '#cc6600'
 WARN = '#f0c04a'
+ROWS = 'QTreeView::item, QTreeView::item:selected, QTreeView::item:hover { padding: 5px 4px; border: none; margin: 0px; }'       # airy lists
 
 
 # NOTE: The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu.
@@ -78,7 +80,20 @@ QLabel[title="true"] {{ font-size: 17pt; font-weight: bold; }}
 def style(widget, kind):
     """kind: 'main' (one per page), 'quiet', 'pill' or 'title'"""
     widget.setProperty(kind, True)
+    if kind == 'pill':                                  # it gets bold when it's picked: make room for that now
+        f = widget.font()
+        f.setBold(True)
+        widget.setMinimumWidth(QFontMetrics(f).horizontalAdvance(widget.text()) + 40)
     return widget
+
+
+def switch(button, kind):
+    """From 'main' to 'quiet' or back"""
+    if not button.property(kind):
+        button.setProperty('main', kind == 'main')
+        button.setProperty('quiet', kind == 'quiet')
+        button.style().unpolish(button)
+        button.style().polish(button)
 
 
 class Tabs(QTabWidget):
