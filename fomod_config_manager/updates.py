@@ -133,8 +133,9 @@ def _plain(v):
 # about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely.
 # More: docs/how-it-was-made/updates.md#which-version-is-for-which-game
 def by_game(r, lines):
-    """[(version, 'which game versions', fits: True / False / None, where: 'page' / 'list' / 'file' / 'dll')], highest version first."""
-    out = {}
+    """Every version that's known of: [(version, 'which game versions', fits: True / False / None, where)], highest first.
+    where: 'page' / 'list' / 'file' (in your downloads) / 'mine'. An empty text = nobody wrote it down."""
+    out, here, mine = {}, {f['fid'] for f in r['files']}, _plain(r['version'])
     for line in lines or ():
         m = re.match(r'\W*(?:version\s*)?v?(\d+(?:\.\d+)+)\b(?!\.\w)(.*)', line, re.I)
         if not m or len(line) > 160 or not re.search(r'\b(?:runtime|support|compatib|for|game|skyrim)', m[2], re.I):
@@ -142,19 +143,29 @@ def by_game(r, lines):
         named = names(m[2])
         if named and _plain(m[1]) not in out:
             fits = engine.fits_version(m[2], r['game_version'])
-            out[_plain(m[1])] = (', '.join(named), True if fits else None if ADDED.search(m[2]) else False, 'page')
-    here = {f['fid'] for f in r['files']}
-    for f in [f for f in reversed(r.get('family') or []) if f['cat'] not in (REMOVED, ARCHIVED) and f['fid'] not in here] + r['files']:
-        text = ' '.join(f['says'])
-        if text and f['version']:
-            fits = engine.fits_version(text, r['game_version'])
-            out[_plain(f['version'])] = (', '.join(names(text)), True if fits else None if ADDED.search(text) or not r['builds'] else False, 'file' if f['fid'] in here else 'list')
-    if r['builds']:
-        out[_plain(r['version'])] = (', '.join(r['builds']), r['fits'] == 'ok', 'dll')
+            out[_plain(m[1])] = [(', '.join(named), True if fits else None if ADDED.search(m[2]) else False, 'page')]
+    listed = {}                                         # what's written about the file itself counts before the page
+    for f in [f for f in r.get('family') or [] if f['cat'] not in (REMOVED, ARCHIVED) and f['fid'] not in here] + r['files']:
+        if not f['version']:
+            continue
+        v, text = _plain(f['version']), ' '.join(f['says'])
+        fits = engine.fits_version(text, r['game_version']) if text else None
+        row = (', '.join(names(text)), True if fits else None if not text or ADDED.search(text) or not r['builds'] else False,
+               'file' if f['fid'] in here else 'list')
+        if row not in listed.setdefault(v, []):
+            listed[v].append(row)
+    for v, rows in listed.items():                      # a file nobody wrote anything about says nothing new
+        out[v] = [x for x in rows if x[0]] or out.get(v) or rows[:1]
+    if mine:
+        own = (', '.join(r['builds']), r['fits'] == 'ok', 'mine') if r['builds'] else None
+        out[mine] = [own] if own else [x[:2] + ('mine',) for x in out.get(mine) or [('', None, '')]]
+    page = _plain(r.get('page'))
+    if page and page not in out and newer(page, r['version']):
+        out[page] = [('', None, 'page')]
 
     def high(v):
         return [int(n) for n in re.findall(r'\d+', v)]
-    return [(v,) + out[v] for v in sorted(out, key=high, reverse=True)]
+    return [(v,) + row for v in sorted(out, key=high, reverse=True) for row in out[v]]
 
 
 def own_dlls(folder, game_version):
