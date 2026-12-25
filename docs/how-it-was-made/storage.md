@@ -120,9 +120,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `whole` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
 | [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
 |  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
-| [Total memory](#total-memory) | `PatchWatchDialog._say_total` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The total turns red over the size you picked. The tooltip says why, and what takes the most space. |
-| [Release space](#release-space) | [`PatchWatchDialog._build_memory`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4072-L4101)<br><sub>\_\_init\_\_.py</sub> | Everything the plugin has saved, and how much of it could be packed. |
-|  | `pack` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
+| [Two panels](#two-panels) | `MemoryPage` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>memorypage.py</sub> | Two lists, two jobs. What's on the right can be used right here, with the same undo as on the other pages. |
+| [Total memory](#total-memory) | `MemoryPage._say_total` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>memorypage.py</sub> | The total turns red over the size you picked. The tooltip says why, and what takes the most space. |
+| [Release space](#release-space) | `pack` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
 |  | `scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>release.py</sub> | What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. |
 |  | `by_itself` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>release.py</sub> | Only if you ticked it: when everything together is over your limit, your last choices are done once more. |
 | [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
@@ -139,7 +139,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-11 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -154,6 +154,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;01:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The history has every file now, and long lists open with a click | It stopped after 25 files with "… and 2 more" |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Release space: packs backups, and lets go of the oldest | Clearing everything was the only way to make it smaller |
 | Dec&nbsp;25,&nbsp;01:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Total memory: turns red over a size you pick, and says what to do | So you see it before it gets too big |
+| Dec&nbsp;25,&nbsp;01:50 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Memory and Backups are two panels, and a backup can be used right there | All you could do with a backup was clear it |
 
 <!-- /timeline -->
 
@@ -173,42 +174,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>__init__.py</code> (2 parts)</summary>
-
-**`PatchWatchDialog._build_memory`**: Everything the plugin has saved, and how much of it could be packed. [Lines 4072 to 4101](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4072-L4101)
-
-```python
-def _build_memory(self):
-    w = QWidget()
-    l = QVBoxLayout(w)
-    l.setContentsMargins(0, 0, 0, 0)
-    l.addWidget(self._intro(
-        tr('<b>This is everything the plugin has saved. You can clear any of it.</b><br>'
-           '<b>1.</b> Tick a line, or tick a group to pick everything in it. Ticking only marks it: nothing is cleared yet.<br>'
-           '<b>2.</b> Press <b>Clear ticked…</b>. You see what you\'d lose, and it asks before it does anything.<br>'
-           '<b>Safe to know:</b> your mods and downloads are never deleted. Cleared files go to the recycle bin, so you can get '
-           'them back. Single entries (choices, tags, ignored options, favourites) are removed for good.')))
-    self.msearch = self._search(self._fill_memory, tr('mod, file or option…'))
-    l.addWidget(self.msearch)
-    self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size')], stretch=(0, 1), name='mem_list',
-                         mins={2: 130, 3: 80})
-    self.mem.itemChanged.connect(lambda it, c: self._mem_ticked())
-    l.addWidget(self.mem, 1)
-    self.m_effect = QLabel()
-    self.m_effect.setWordWrap(True)
-    self.m_effect.setStyleSheet('QLabel { background: #5a3a10; color: #ffd9a0; padding: 6px; border-radius: 3px; }')
-    self.m_effect.hide()
-    l.addWidget(self.m_effect)
-    self.m_note = QLabel()
-    b1 = QPushButton(tr('Open folder'))
-    b1.setToolTip(tr('Open the folder where the selected line is kept'))
-    b1.clicked.connect(self._mem_open)
-    self.b_forget = QPushButton(tr('Clear ticked…'))
-    self.b_forget.setToolTip(tr('Clear what you ticked. It shows what you\'d lose and asks first.'))
-    self.b_forget.clicked.connect(self._mem_forget)
-    l.addLayout(self._bar(self.m_note, b1, self.b_forget))
-    return w
-```
+<details><summary><code>__init__.py</code> (1 part)</summary>
 
 **`PatchWatchDialog._fill_history`**: Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. [Lines 4314 to 4349](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)
 
@@ -250,8 +216,6 @@ def _fill_history(self):
     self.h_note.setText(f'{total} {"match" if total == 1 else "matches"}' if words else
                         tr('{n} entr{y}', n=total, y='y' if total == 1 else 'ies'))
 ```
-
-Not out yet: `PatchWatchDialog._say_total`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
@@ -711,7 +675,7 @@ def items(tool, ui_state, ui_save):
 
 </details>
 
-The parts in `histview.py` and `patcher.py` and `release.py` aren't out yet. They show up here with the next update.
+The parts in `histview.py` and `memorypage.py` and `patcher.py` and `release.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

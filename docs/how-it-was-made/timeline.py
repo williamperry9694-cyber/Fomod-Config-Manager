@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -189,6 +189,7 @@ BUILDS = [
  ('storage', '25 01:20', 'New', 'Release space: packs backups, and lets go of the oldest', 'Clearing everything was the only way to make it smaller', 'a7f43d8'),
  ('speed', '25 01:20', 'Better', 'The installer index stays packed. Ticking a big group is quick', 'Found by filling a test copy with 1 GB', 'a7f43d8'),
  ('storage', '25 01:24', 'New', 'Total memory: turns red over a size you pick, and says what to do', 'So you see it before it gets too big', '43c74b8'),
+ ('storage', '25 01:50', 'Better', 'Memory and Backups are two panels, and a backup can be used right there', 'All you could do with a backup was clear it', '908d091'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
