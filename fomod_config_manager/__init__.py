@@ -2689,6 +2689,9 @@ def why_text(r):
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]
 
 
+FIXED_TIP = tr('One of the game\'s own files. The game always loads it here, so it can\'t be unlocked.')
+
+
 class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
         TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS = range(16)
@@ -4945,7 +4948,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                     set_chip(it, 4, LOAD_CHIP[r['state']], tr('One of Skyrim\'s own files. It\'s always on.') if r['state'] == 'ok' and loadorder.fixed(name) else None)
                     if short:
                         it.setToolTip(5, short)
-                    if not loadorder.fixed(name):
+                    if loadorder.fixed(name):                   # always locked, by the game: a grey one
+                        it.setIcon(1, look.padlock(True, '#9a9aa0'))
+                        it.setToolTip(1, FIXED_TIP)
+                    else:
                         self._load_padlock(it, name.lower() in locked)
                     if kind == 'lock':                              # only a copy to find them by: the plugin itself is further down
                         it.setFlags(Qt.ItemFlag.ItemIsEnabled)      # can't be selected or dragged
@@ -5029,7 +5035,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         name = ref or (r and r['name'])
         if not name or self._drag is not None:
             return
-        if col == 1 and not loadorder.fixed(name):
+        if col == 1 and loadorder.fixed(name):
+            self.status.setText(FIXED_TIP)
+        elif col == 1:
             self._load_lock([name], name.lower() not in {n.lower() for n in self.p.locks.of(self.p.profile_name())})
         elif ref:
             for k in range(self.load.topLevelItemCount()):

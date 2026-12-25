@@ -567,6 +567,7 @@
    "no reason given": "",
    "The installer doesn't say which mod this is for": "",
    "A look you can pick (uses another mod), not a patch: see Preferences": "",
+   "One of the game's own files. The game always loads it here, so it can't be unlocked.": "",
    "Unavailable": "",
    "Preferences": "",
    "Config files": "",
