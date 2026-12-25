@@ -30,11 +30,14 @@ Mods with a FOMOD installer already had **Swap** for this. This does the same fo
 
 | Button | What it does |
 |---|---|
-| **Only what changed** | Puts in the files that are different or new, and takes out the ones the old version had and the new one doesn't. Nothing else is touched |
-| **Replace everything** | Clears the mod and installs all files |
+| **Update** | Puts in the files that are different or new, and takes out the ones the old version had and the new one doesn't. Files you changed stay as they are |
+| **Update + my changes** | The same, and your changes go into the new version of those files. Only there if the update changes a file that you changed too |
+| **Start fresh** | Clears the mod and installs all files. Nothing of yours is kept |
 | **Keep both** | Leaves the mod alone and installs the new one as a separate mod |
 
-There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
+The first version of this window had four big numbers, three buttons, a tick and a list. A design with even more in it was turned down, because it had too many ifs and ands. Now it only shows what you need: if you haven't changed anything, there are two buttons.
+
+**See what's changing** lists every file, by what happens to it. For a settings file, it also shows the lines that are different. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
 ## Is it an update?
 
@@ -52,15 +55,35 @@ It compares the version you had, the new one, and what's in the mod now. Archive
 | As it came | has another one | replaced |
 | As it came | doesn't have it | taken out |
 | Changed by you | doesn't change it | stays as you have it |
-| Changed by you | changes it too | you choose. Yours is kept unless you untick it |
+| Changed by you | changes it too | depends on the button |
 | Deleted by you | doesn't change it | stays deleted |
 | Never came with the mod | | not touched |
 
 If the old download is gone, it can't tell what you changed yourself. It says so, takes nothing out, and still keeps the files you edited in the config editor.
 
+## Putting your changes back
+
+If you keep your old settings file, you miss the settings that the update added. If you take the new one, your settings are gone. **Update + my changes** does neither:
+
+1. It reads three files: the one the old version came with, yours, and the new one. What differs between the first two is what you changed.
+2. Where the update left that part alone, your lines go in as they are.
+3. Where it didn't, the setting is looked up by its name and its section, and only your value is taken.
+
+After that, a list shows each file and how much went in. **Check in the editor** opens the file with the one from the update next to it, and your changes marked.
+
+What it can't do, and says so:
+
+- Textures, meshes and DLLs can't be combined. Your own file stays.
+- If you and the update changed the same setting, yours is used, and it's listed.
+- A setting that doesn't exist any more is left out, and it's listed.
+- If the result wouldn't be a working JSON, TOML or XML file, your own file stays.
+- Without the old download, it can't tell what you changed.
+
+It was tested with 3,000 made-up settings files, shuffled at random. The first try got one of them wrong: "k1=1" was in two sections, and the change went to the wrong one. That's why the section has to be the same too.
+
 ## Doing it, and undoing it
 
-Everything that's replaced or taken out is backed up first, also with **Replace everything**. **Undo update** in the Updates tab puts the files and the old version number back.
+Everything that's replaced or taken out is backed up first, also with **Start fresh**. **Undo update** in the Updates tab puts the files and the old version number back.
 
 ## What went wrong first
 
@@ -97,7 +120,7 @@ One change so far. A time with a link opens the code of that build on GitHub. Bu
 ## What isn't certain
 
 - If an author renames the file a lot, it isn't seen as an update, and Mod Organizer asks its own question.
-- With **Replace everything**, files that a tool made in the mod's folder are taken out too. The window says how many.
+- With **Start fresh**, files that a tool made in the mod's folder are taken out too. The window says how many.
 
 ---
 

@@ -1582,6 +1582,14 @@ class PatchWatch(mobase.IPluginTool):
         self._after_patch(mod, change['plugins'], on=True)
         return True
 
+    def check_changes(self, mod, version, results):
+        """After "Update + my changes": what went in, with the editor one click away."""
+        from . import updating
+        parent = self._dialog if self._dialog is not None and self._dialog.isVisible() else entry._state['window'] or self._parentWidget()
+        self._check_window = updating.CheckDialog(parent, self, mod, version, results)
+        self._check_window.show()
+        self.refresh_edited([mod])
+
     def _set_meta(self, mod, version, archive):
         m = self._org.modList().getMod(mod)
         for fn, val in (('setVersion', version), ('setInstallationFile', archive)):
@@ -1650,6 +1658,10 @@ class PatchWatch(mobase.IPluginTool):
             if c.get('meta'):
                 old = os.path.join(self._org.downloadsPath(), c['meta']['file'])
                 self._set_meta(mod, c['meta']['version'], old if os.path.exists(old) else c['meta']['file'])
+            for t in [rel for _t, rel in next(iter(self.edited_files(mod).values()), [])] if c.get('meta') else []:
+                bk = cfg_editor.Backups(self._data_dir, mod, t)
+                if any(e.get('note', '').startswith(cfg_editor.UPDATE) for e in bk.index()):
+                    bk.undone(os.path.join(mdir, *t.split('/')), mod, t)
         self._save_record(mod, rec)
         self._history.add(tr('Reverted: {mod}', mod=mod), [tr('↩ {time}: {label} (removed {n} added file(s), restored {n2} from backup)', time=c["time"], label=c["label"], n=len(c.get("added", [])), n2=len(c.get("replaced", [])) + len(c.get("removed", []))) for c in todo]
                           + [tr('Your choices from before the change were restored.')])
@@ -5237,7 +5249,7 @@ class PatchWatchDialog(QDialog):
         self.u_skip.setToolTip(tr('Takes it off this list until something newer is out. Click again to undo'))
         self.u_skip.clicked.connect(self._update_skip)
         self.u_undo = look.style(QPushButton(tr('Undo update')), 'quiet')
-        self.u_undo.setToolTip(tr('Puts back the files and the version from before the last "Only what changed" or "Replace everything"'))
+        self.u_undo.setToolTip(tr('Puts back the files and the version from before the last update'))
         self.u_undo.clicked.connect(self._update_undo)
         self.u_undo.hide()
         self.u_update = look.style(QPushButton(), 'main')       # downloads it if needed, and then asks how to install it

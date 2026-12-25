@@ -97,6 +97,9 @@ def saved_note(note):
     """Why a version was saved, in your language. In the files it's always English."""
     if note.startswith('before restoring '):
         return tr('before restoring {time}', time=note[17:])
+    m = re.match(r'(yours, before|from) the update(?: to)? \(?([^()]*)\)?', note)
+    if m:
+        return tr('yours, before the update to {version}', version=m[2]) if m[1] != 'from' else tr('from the update ({version}), without your changes', version=m[2])
     return tr(note)
 
 
@@ -150,6 +153,9 @@ def _merge_history(src, dst):
 
 # NOTE: The history of one file: ordinary files with a date as their name. The folder is the history.
 # More: docs/how-it-was-made/config-editor.md#every-version-is-an-ordinary-file
+UPDATE = 'from the update'                              # how the note of such a version starts
+
+
 class Backups:
     """Versions of one file, kept in <data>/Config Changes/<mod>/<path with __>/. The files in that folder are the
     history; index.json only adds what each one is."""
@@ -251,6 +257,15 @@ class Backups:
         names = os.listdir(folder)
         b.ext = next((os.path.splitext(n)[1] for n in names if n not in ('index.json',) and not n.endswith('.info')), '.txt')
         return b
+
+    def undone(self, path, mod, rel):
+        """The update this file came from was undone: what's there now is your copy again."""
+        idx = self.index()
+        for e in idx:
+            if e.get('note', '').startswith(UPDATE):
+                e['note'] = 'from an update that was undone'
+        self._save_index(idx)
+        self.set_master(path, mod, rel)
 
     def _save_info(self, m):
         with open(self._master_info, 'w', encoding='utf-8') as f:
@@ -453,8 +468,10 @@ class OriginalView(CodeEdit):
 
 # --------------------------------------------------------------------------- editor window
 class EditorDialog(QDialog):
-    def __init__(self, parent, path, mod, rel, data_dir, affects=(), history=None, read_only=False):
+    def __init__(self, parent, path, mod, rel, data_dir, affects=(), history=None, read_only=False, base=None):
+        """base: (text, what it is) to compare with, instead of the oldest version kept"""
         super().__init__(parent)
+        self.base = base
         self.path, self.mod, self.rel = path, mod, rel
         self.read_only = read_only
         self.history = history
@@ -596,6 +613,8 @@ class EditorDialog(QDialog):
         self.ed.textChanged.connect(lambda: self._live.start())
         self.ed.cursorPositionChanged.connect(self._cursor)
         self._load()
+        if base:
+            QTimer.singleShot(0, lambda: self.b_orig.setChecked(True))     # side by side from the start
         if read_only:
             self.setWindowTitle(tr('View (read-only) — {rel}  (mod: {mod})', rel=rel, mod=mod))
             self.ed.setReadOnly(True)
@@ -608,7 +627,15 @@ class EditorDialog(QDialog):
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):
         """(text, what it is). The oldest version kept; before the first save, the file as it was opened."""
+        if self.base:
+            return self.base
         idx = self.bk.index()
+        up = next((e for e in reversed(idx) if e.get('note', '').startswith(UPDATE)), None)
+        if up:                                          # after an update, the original is the new version's file
+            try:
+                return read_text(os.path.join(self.bk.dir, up['file']))[0], tr('<b>From the update</b> ({time}), without your changes', time=up['time'][:16])
+            except OSError:
+                pass
         if idx:
             try:
                 text = read_text(os.path.join(self.bk.dir, idx[0]['file']))[0]

@@ -5,16 +5,18 @@ For mods without a FOMOD installer. The ones with an installer have Swap for thi
 import html
 import os
 import re
+import shutil
+import tempfile
 import threading
 import zipfile
 import zlib
 
 import mobase
 from PyQt6.QtCore import Qt, QTimer
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QTreeWidget,
-                             QTreeWidgetItem, QVBoxLayout)
+from PyQt6.QtGui import QBrush, QColor
+from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from . import crashcatch, crashlog, engine, updates
+from . import crashcatch, crashlog, editor, engine, look, merging, updates
 from .lang import tr
 
 DATA = {'meshes', 'textures', 'scripts', 'source', 'sound', 'music', 'interface', 'skse', 'seq', 'strings', 'video', 'shaders', 'shadersfx',
@@ -168,97 +170,108 @@ def compare(mdir, new, old, step=lambda done, total: None, edited=()):
 
 
 # ------------------------------------------------------------------- the question
-class UpdateDialog(QDialog):
-    CHANGED, ALL, BOTH, MO2 = 21, 22, 23, 24
+SUMS = (tr('<b>{n}</b> changed'), tr('<b>{n}</b> new'), tr('<b>{n}</b> not used any more'), tr('<b>{n}</b> the same'))
 
-    def __init__(self, parent, info, work, game):
-        """work(step) -> (what compare() says, does it fit: 'ok' / 'bad' / ''). It runs in the background."""
+
+class UpdateDialog(QDialog):
+    MERGE, UPDATE, FRESH, BOTH, MO2 = 20, 21, 22, 23, 24
+
+    def __init__(self, parent, info, work, game, peek=None):
+        """peek(paths) -> {path, lower case: (the text now, the new text)}, for settings files. Slow too.
+        work(step) -> (what compare() says, does it fit: 'ok' / 'bad' / '', is the old download known). It runs in the background."""
         super().__init__(parent)
         self.res, self._box, self._step = None, {}, (0, 0)
         e, short = html.escape, lambda v: re.sub(r'(?<=\d\.\d)(?:\.0)+$', '', v or '') or '?'
         mod, a, b = info['mod'], short(info['before']), short(info['version'])
         self.setWindowTitle(tr('Update {mod}', mod=mod))
+        self.setStyleSheet(look.sheet(look.accent()))
         lay = QVBoxLayout(self)
-        lay.setSpacing(8)
-        head = QLabel(f'<span style="font-size:large"><b>{e(mod)}: {e(a)} → {e(b)}</b></span>')
+        lay.setContentsMargins(20, 16, 20, 14)
+        lay.setSpacing(12)
+        head = QLabel(f'<span style="font-size:15pt"><b>{e(mod)}: {e(a)} → {e(b)}</b></span>')
         head.setWordWrap(True)
-        lay.addWidget(head)
+        top = QHBoxLayout()
+        top.addWidget(head, 1)
+        self.see = look.style(QPushButton(tr('See what\'s changing')), 'quiet')
+        self.see.setToolTip(tr('Lists every file, by what happens to it. For a settings file, it also shows which lines are different'))
+        self.see.setCheckable(True)
+        self.see.setEnabled(False)
+        self.see.toggled.connect(self._show)
+        top.addWidget(self.see, 0, Qt.AlignmentFlag.AlignTop)
+        lay.addLayout(top)
         self.fit = QLabel(tr('Going back to an older version.') if info['older'] else '')
         self.fit.setWordWrap(True)
         self.fit.setVisible(info['older'])
         lay.addWidget(self.fit)
         self._game = game
-        row = QHBoxLayout()
-        self.num = {}
-        for k, text, tip in (('changed', tr('changed'), tr('Files that are different in the new version')), ('added', tr('new'), tr('Files the new version adds')),
-                             ('gone', tr('not used now'), tr('Files the old version had and the new one doesn\'t')),
-                             ('same', tr('the same'), tr('Files that are exactly the same: they aren\'t touched'))):
-            f = QFrame()
-            f.setObjectName('tile')
-            f.setStyleSheet('#tile { border: 1px solid #6a6a6a; border-radius: 4px; }')
-            f.setToolTip(tip)
-            fl = QVBoxLayout(f)
-            fl.setContentsMargins(10, 6, 10, 6)
-            n = QLabel('…')
-            n.setStyleSheet('font-size: 16pt; font-weight: bold; border: none')
-            fl.addWidget(n)
-            t = QLabel(text)
-            t.setStyleSheet('border: none')
-            fl.addWidget(t)
-            self.num[k] = n
-            row.addWidget(f, 1)
-        lay.addLayout(row)
         self.bar = QProgressBar()
         self.bar.setFormat(tr('Comparing files…'))
         lay.addWidget(self.bar)
-        self.keep = QCheckBox()
-        self.keep.setChecked(True)
-        self.keep.hide()
-        lay.addWidget(self.keep)
-        lay.addWidget(QLabel(tr('<b>Do you only want what changed?</b>')))
+        self.said = QLabel()                            # what you changed
+        self.said.setWordWrap(True)
+        self.said.hide()
+        self.said.linkActivated.connect(lambda _l: self.see.setChecked(True))
+        lay.addWidget(self.said)
         grid = QGridLayout()
         grid.setColumnStretch(1, 1)
-        grid.setHorizontalSpacing(12)
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(10)
         self.btn, self.txt = {}, {}
-        for i, (code, label) in enumerate(((self.CHANGED, tr('Only what changed')), (self.ALL, tr('Replace everything')), (self.BOTH, tr('Keep both')))):
-            b_ = QPushButton(label)
-            b_.setMinimumWidth(150)
+        for i, (code, label, tip) in enumerate((
+                (self.MERGE, tr('Update + my changes'), tr('You can check the result in the editor right after')),
+                (self.UPDATE, tr('Update'), tr('Only touches the files that are different. They\'re backed up first')),
+                (self.FRESH, tr('Start fresh'), tr('Takes out everything in the mod and puts in the new version. The old files are backed up first')),
+                (self.BOTH, tr('Keep both'), tr('Leaves the mod alone, and installs this one as a new mod')))):
+            b_ = look.style(QPushButton(label), 'main' if code == self.UPDATE else 'quiet')
+            b_.setMinimumWidth(190)
+            b_.setToolTip(tip)
             b_.setEnabled(code == self.BOTH)
             b_.clicked.connect(lambda _=False, c=code: self.done(c))
             t = QLabel()
             t.setWordWrap(True)
-            t.setMinimumWidth(400)
-            grid.addWidget(b_, i, 0)
+            t.setMinimumWidth(420)
+            grid.addWidget(b_, i, 0, Qt.AlignmentFlag.AlignTop)
             grid.addWidget(t, i, 1)
             self.btn[code], self.txt[code] = b_, t
-        self.btn[self.CHANGED].setDefault(True)
-        self.btn[self.CHANGED].setToolTip(tr('Change only the files that are different. They\'re backed up first'))
-        self.btn[self.ALL].setToolTip(tr('Take out everything in the mod and put in the new version. The old files are backed up first'))
-        self.btn[self.BOTH].setToolTip(tr('Leave the mod alone, and install this one as a new mod'))
-        self.txt[self.CHANGED].setText(tr('Comparing files…'))
-        self.txt[self.ALL].setText(tr('Clears the mod and installs all files again.'))
+        self.btn[self.UPDATE].setDefault(True)
+        self.txt[self.UPDATE].setText(tr('Puts in the new version.'))
+        self.txt[self.MERGE].setText(
+            tr('Puts in the new version, and your changes back into it. You can check them in the editor after.') + '<br><span style="color:#a4a7ad">'
+            + tr('Works for settings files (ini, json, toml, yaml, xml, txt). Not for textures, meshes or DLLs: there your own file stays. If the update '
+                 'changed the same setting, yours is used. A setting that no longer exists is left out.') + '</span>')
+        self.txt[self.FRESH].setText(tr('Puts in the new version. Nothing of yours is kept.'))
         self.both = f'{mod} {b}'
         self.txt[self.BOTH].setText(tr('Installs it as a separate mod: "{name}".', name=e(self.both)))
+        self._visible(self.MERGE, False)
+        self._visible(self.FRESH, False)
         lay.addLayout(grid)
+        self.peek, self._texts, self._peeker = peek, None, None
+        self.panel = QWidget()
+        pl = QVBoxLayout(self.panel)
+        pl.setContentsMargins(0, 0, 0, 0)
+        self.sums = QLabel()
+        pl.addWidget(self.sums)
+        two = QSplitter()
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
-        self.tree.setMinimumHeight(190)
-        self.tree.hide()
-        lay.addWidget(self.tree, 1)
+        self.tree.currentItemChanged.connect(lambda _a, _b: self._lines())
+        two.addWidget(self.tree)
+        self.diff = QTextBrowser()
+        two.addWidget(self.diff)
+        two.setSizes([430, 430])
+        two.setChildrenCollapsible(False)
+        pl.addWidget(two, 1)
+        self.panel.setMinimumHeight(260)
+        self.panel.hide()
+        lay.addWidget(self.panel, 1)
         foot = QHBoxLayout()
-        self.show_files = QPushButton(tr('Show the files'))
-        self.show_files.setToolTip(tr('Lists every file, by what happens to it'))
-        self.show_files.setCheckable(True)
-        self.show_files.setEnabled(False)
-        self.show_files.toggled.connect(self._show)
-        foot.addWidget(self.show_files)
         foot.addStretch()
-        mo2 = QPushButton(tr('Use MO2\'s own question'))
-        mo2.setToolTip(tr('Merge, Replace or Rename, as MO2 does it. Nothing is backed up then'))
-        mo2.clicked.connect(lambda: self.done(self.MO2))
-        foot.addWidget(mo2)
+        self.mo2 = look.style(QPushButton(tr('Use MO2\'s own question')), 'quiet')
+        self.mo2.setToolTip(tr('Merge, Replace or Rename, as MO2 does it. Nothing is backed up then'))
+        self.mo2.clicked.connect(lambda _=False: self.done(self.MO2))
+        foot.addWidget(self.mo2)
         lay.addLayout(foot)
-        self.setMinimumWidth(620)
+        self.setMinimumWidth(740)
         self.adjustSize()
 
         def run():
@@ -276,6 +289,10 @@ class UpdateDialog(QDialog):
         from .installer import wrap_tips
         wrap_tips(self)
 
+    def _visible(self, code, on):
+        self.btn[code].setVisible(on)
+        self.txt[code].setVisible(on)
+
     def _poll(self):
         if self._t.is_alive():
             d, t = self._step
@@ -285,58 +302,267 @@ class UpdateDialog(QDialog):
         self._timer.stop()
         self.bar.hide()
         if 'err' in self._box:
-            self.txt[self.CHANGED].setText(tr('Couldn\'t compare the files: {e}', e=html.escape(self._box['err'])))
+            self.txt[self.UPDATE].setText(tr('Couldn\'t compare the files: {e}', e=html.escape(self._box['err'])))
             return
         self.res, fit, known = self._box['res']
         r = self.res
-        for k, x in self.num.items():
-            x.setText(str(len(r[k]) + (len(r['yours']) if k == 'changed' else len(r['kept']) if k == 'same' else 0)))
-        if not known:
-            self.num['gone'].setText('?')
         if fit:
             self.fit.show()
             self.fit.setText('<br>'.join(x for x in (self.fit.text(), tr('<span style="color:#7ddc8a">✓</span> Fits your game version ({game})', game=self._game) if fit == 'ok' else
                              tr('<span style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Better not install this one.</span>', game=self._game)) if x))
         self._known = known
-        total = sum(len(r[k]) for k in ('same', 'changed', 'yours', 'added')) + len(r['kept'])
-        self.txt[self.ALL].setText(tr('Clears the mod and installs all {n} files again.', n=total)
-                                   + (' ' + tr('Also takes out {n} file{s} the mod didn\'t come with (yours, or made by a tool).', n=len(r['extra']), s='s' * (len(r['extra']) != 1)) if r['extra'] else '')
-                                   + ' ' + tr('Can be undone.'))
-        if r['yours']:
-            self.keep.setText(tr('Keep my version of {n} file{s} I changed myself (the update changes them too)', n=len(r['yours']), s='s' * (len(r['yours']) != 1)))
-            self.keep.setToolTip('\n'.join(r['yours'][:20]))
-            self.keep.show()
-        self.keep.toggled.connect(self._say)
         self._say()
         for b in self.btn.values():
             b.setEnabled(True)
-        self.btn[self.CHANGED].setFocus()
-        self.show_files.setEnabled(True)
-        for k, text in (('changed', tr('Changed')), ('yours', tr('You changed these, and so does the update')), ('added', tr('New')), ('gone', tr('Not used now')),
-                        ('kept', tr('You changed or deleted these. The update doesn\'t, so they stay as you have them')), ('extra', tr('Not from this mod\'s download: stay')), ('same', tr('The same'))):
+        if not known:
+            self.btn[self.MERGE].setEnabled(False)
+        first = self.MERGE if not self.btn[self.MERGE].isHidden() and known else self.UPDATE
+        for code in (self.MERGE, self.UPDATE):
+            look.switch(self.btn[code], 'main' if code == first else 'quiet')
+        self.btn[first].setDefault(True)
+        self.btn[first].setFocus()
+        self.see.setEnabled(True)
+        self.sums.setText(' &nbsp;·&nbsp; '.join(t.replace('{n}', str(k)) for t, k in ((SUMS[0], len(r['changed']) + len(r['yours'])), (SUMS[1], len(r['added'])), (SUMS[2], len(r['gone'])), (SUMS[3], len(r['same']) + len(r['kept'])))))
+        for k, text in (('yours', tr('You changed these, and so does the update')), ('kept', tr('You changed or deleted these. The update doesn\'t')),
+                        ('changed', tr('Changed by the update')), ('added', tr('New')), ('gone', tr('Not used any more')),
+                        ('extra', tr('Didn\'t come with this mod (yours, or made by a tool)')), ('same', tr('The same'))):
             if r[k]:
                 top = QTreeWidgetItem([f'{text} ({len(r[k])})'])
+                top.setData(0, Qt.ItemDataRole.UserRole, k)
                 top.addChildren([QTreeWidgetItem([p]) for p in sorted(r[k], key=str.lower)])
                 self.tree.addTopLevelItem(top)
+                top.setExpanded(k in ('yours', 'kept') or k in ('changed', 'added') and len(r[k]) <= 100)
         self.adjustSize()
 
-    def _say(self, _on=None):
-        """What "Only what changed" will do, in words."""
-        r = self.res
-        n, g = len(r['changed']) + len(r['added']) + (0 if self.keep.isChecked() else len(r['yours'])), len(r['gone'])
-        if n or g:
-            t = (tr('Puts in {n} file{s}', n=n, s='s' * (n != 1)) + (tr(' and takes out {n} old one{s}', n=g, s='s' * (g != 1)) if g else '')
-                 + tr('. The rest isn\'t touched. Can be undone.'))
+    def _say(self):
+        """What you changed yourself, and what each button does with it."""
+        r, y, n = self.res, len(self.res['yours']), len(self.res['yours']) + len(self.res['kept'])
+        link = ' <a style="color:#6cb6ff" href="x">' + tr('Show them') + '</a>'
+        if n:
+            t = tr('<b>You changed {n} file{s}.</b>', n=n, s='s' * (n != 1)) + ' ' + (
+                tr('The update changes {n} of them too.', n=y) if y and n > 1 else tr('The update changes it too.') if y else
+                tr('The update doesn\'t change them, so they stay as you have them.') if n > 1 else tr('The update doesn\'t change it, so it stays as you have it.')) + link
+        elif self._known:
+            t = tr('You haven\'t changed any files in this mod.')
         else:
-            t = tr('Nothing to change: the files are the same. Only the version number is updated.')
-        if not self._known:
-            t += ' ' + tr('The old download is gone, so it can\'t tell which files you changed yourself, and files that aren\'t used any more stay.')
-        self.txt[self.CHANGED].setText(t)
+            t = tr('The old download is gone, so it can\'t tell which files you changed yourself. Files that aren\'t used any more stay.')
+        self.said.setText(t)
+        self.said.show()
+        able = [p for p in r['yours'] if merging.can(p)]
+        self._visible(self.MERGE, bool(able))
+        if able and not self._known:
+            self.txt[self.MERGE].setText(tr('Needs the old download, to see what you changed. It isn\'t in your downloads folder any more.'))
+        if not (r['changed'] or r['added'] or r['gone'] or y):
+            self.txt[self.UPDATE].setText(tr('Nothing to change: the files are the same. Only the version number is updated.'))
+        elif y:
+            self.txt[self.UPDATE].setText(tr('Puts in the new version. The files you changed stay as they are, so they can miss new settings.') if able else
+                                          tr('Puts in the new version. The files you changed stay as they are.'))
+        self._visible(self.FRESH, bool(n or r['extra'] or not self._known))
+        if r['extra']:
+            self.txt[self.FRESH].setText(tr('Puts in the new version. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
+                                            s='s' * (len(r['extra']) != 1), are=tr('are') if len(r['extra']) != 1 else tr('is')))
 
     def _show(self, on):
-        self.tree.setVisible(on)
-        self.show_files.setText(tr('Hide the files') if on else tr('Show the files'))
-        self.adjustSize()
+        """The files, and the lines that are different in the selected one."""
+        self.panel.setVisible(on)
+        self.see.setText(tr('Hide what\'s changing') if on else tr('See what\'s changing'))
+        if on and self._peeker is None and self.peek is not None:
+            rels = [p for p in self.res['yours'] + self.res['changed'] + self.res['added'] if merging.can(p)]
+            self._peeker = threading.Thread(target=self._read, args=(rels,), daemon=True)
+            self._peeker.start()
+            self._wait = QTimer(self)
+            self._wait.timeout.connect(self._read_yet)
+            self._wait.start(150)
+        self._lines()
+        if on:
+            self.resize(max(self.width(), 980), self.sizeHint().height() + 120)
+        else:
+            self.adjustSize()
+
+    def _read(self, rels):
+        try:
+            self._box['texts'] = self.peek(rels) if rels else {}
+        except Exception as x:
+            crashlog.log('Error reading the settings files of an update', repr(x))
+            self._box['texts'] = {}
+
+    def _read_yet(self):
+        if self._peeker.is_alive():
+            return
+        self._wait.stop()
+        self._texts = self._box.get('texts', {})
+        self._lines()
+
+    def _lines(self):
+        it = self.tree.currentItem()
+        p = it.text(0) if it is not None and it.parent() is not None else None
+        grey = lambda t: f'<p style="color:#a4a7ad">{t}</p>'
+        if p is None:
+            return self.diff.setHtml(grey(tr('Select a file. For a settings file, the lines that are different are shown here.')))
+        kind = it.parent().data(0, Qt.ItemDataRole.UserRole)
+        if kind not in ('changed', 'yours', 'added'):
+            return self.diff.setHtml(grey({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'),
+                                           'kept': tr('The update doesn\'t change this file. It stays as you have it.')}.get(kind, tr('This file didn\'t come with the mod. Only "Start fresh" takes it out.'))))
+        if not merging.can(p):
+            return self.diff.setHtml(grey(tr('A new file.') if kind == 'added' else tr('This file is different in the new version. It isn\'t a text file, so there are no lines to show.')))
+        if self._texts is None:
+            return self.diff.setHtml(grey(tr('⏳ Reading the settings files…')))
+        got = self._texts.get(p.lower())
+        if got is None:
+            return self.diff.setHtml(grey(tr('This file couldn\'t be read.')))
+        self.diff.setHtml(editor.diff_html(got[0], got[1], tr('now'), tr('the new version')))
+
+
+# ------------------------------------------------------------------- putting your changes back
+def put_back(rels, mdir, new, old, archive, oldp, tools):
+    """Your changes in these files, put into the new version of each. -> (temp folder, {path, lower case: result}).
+    result: what merge() says + 'file' (the finished one), 'theirs' (the new version's text) and 'before' (yours until now), or
+    {'why': …} if your file stays as it is."""
+    tmp, folders = tempfile.mkdtemp(prefix='pw_merge_'), []
+    todo = [p for p in rels if merging.can(p) and p.lower() in new and p.lower() in old]
+    out = {p.lower(): {'rel': p, 'why': tr('not a settings file')} for p in rels if p not in todo}
+    try:
+        ta, a = engine.extract_members(oldp, [old[p.lower()][0] for p in todo], tools, 'to see what you changed') if todo else (None, {})
+        tb, b = engine.extract_members(archive, [new[p.lower()][0] for p in todo], tools, 'to put your changes into it') if todo else (None, {})
+        folders = [x for x in (ta, tb) if x]
+        for p in todo:
+            k = p.lower()
+            try:
+                full = os.path.join(mdir, *p.split('/'))
+                before, mine = open_bytes(full), editor.read_text(full)[0]
+                was, (theirs, enc, nl) = editor.read_text(a[old[k][0]])[0], editor.read_text(b[new[k][0]])
+                got = merging.merge(p, was, mine, theirs)
+                if got is None:
+                    out[k] = {'rel': p, 'why': tr('the result wouldn\'t be a working file')}
+                    continue
+                f = os.path.join(tmp, f'{len(out)}{os.path.splitext(p)[1]}')
+                try:
+                    editor.write_text(f, got['text'], enc, nl)
+                except UnicodeError:                    # yours has letters that the new file's encoding doesn't know
+                    editor.write_text(f, got['text'], 'utf-8', nl)
+                out[k] = dict(got, rel=p, file=f, theirs=theirs, before=before)
+            except Exception as e:
+                crashlog.log('Error putting changes back into a file', repr(e))
+                out[k] = {'rel': p, 'why': tr('it couldn\'t be read')}
+    finally:
+        for x in folders:
+            shutil.rmtree(x, ignore_errors=True)
+    return tmp, out
+
+
+def open_bytes(path):
+    with open(path, 'rb') as f:
+        return f.read()
+
+
+# NOTE: Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the
+# update brought it.
+# More: docs/how-it-was-made/updating.md#putting-your-changes-back
+class CheckDialog(QDialog):
+    def __init__(self, parent, tool, mod, version, results):
+        super().__init__(parent)
+        self.tool, self.mod, self.version, self.results = tool, mod, version, results
+        self.setWindowTitle(tr('Check your changes: {mod}', mod=mod))
+        self.setStyleSheet(look.sheet(look.accent()))
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 16, 20, 14)
+        lay.setSpacing(12)
+        good = [r for r in results if 'file' in r]
+        look_at = any(r.get('both') or r.get('left') or 'why' in r for r in results)
+        head = QLabel('<span style="font-size:15pt"><b>' + (tr('Updated. Your changes are back in.') if good else tr('Updated. Your files stayed as they are.')) + '</b></span>')
+        lay.addWidget(head)
+        t = QLabel(tr('Some of it needs a look.') if look_at else tr('Everything went in. You can still check it in the editor.'))
+        t.setWordWrap(True)
+        lay.addWidget(t)
+        self.list = QTreeWidget()
+        self.list.setRootIsDecorated(False)
+        self.list.setHeaderLabels([tr('File'), tr('What happened')])
+        self.list.setStyleSheet(look.ROWS)
+        self.list.setMinimumHeight(170)
+        for r in results:
+            text, ok, tip = self._line(r)
+            it = QTreeWidgetItem([r['rel'], text])
+            it.setData(0, Qt.ItemDataRole.UserRole, r)
+            it.setForeground(1, QBrush(QColor('#7ddc8a' if ok else look.WARN)))
+            it.setToolTip(0, r['rel'])
+            it.setToolTip(1, tip or text)
+            self.list.addTopLevelItem(it)
+        self.list.setColumnWidth(0, 300)
+        self.list.header().setStretchLastSection(True)
+        self.list.itemDoubleClicked.connect(lambda _i, _c: self.edit())
+        self.list.currentItemChanged.connect(lambda _a, _b: self._details())
+        lay.addWidget(self.list, 1)
+        self.text = QLabel()
+        self.text.setWordWrap(True)
+        self.text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(self.text)
+        row = QHBoxLayout()
+        self.b_edit = look.style(QPushButton(tr('Check in the editor')), 'main')
+        self.b_edit.setToolTip(tr('Opens the selected file, next to the one from the update. What\'s different is marked. A double-click does the same'))
+        self.b_edit.clicked.connect(lambda: self.edit())
+        self.b_undo = look.style(QPushButton(tr('Undo update')), 'quiet')
+        self.b_undo.setToolTip(tr('Puts back the files and the version from before the update'))
+        self.b_undo.clicked.connect(self._undo)
+        b_ok = look.style(QPushButton(tr('Done')), 'quiet')
+        b_ok.setToolTip(tr('Close this. The files stay as they are now'))
+        b_ok.clicked.connect(self.accept)
+        row.addWidget(self.b_edit)
+        row.addStretch()
+        row.addWidget(self.b_undo)
+        row.addWidget(b_ok)
+        lay.addLayout(row)
+        self.resize(780, 440)
+        if results:
+            bad = [i for i, r in enumerate(results) if not self._line(r)[1]]
+            self.list.setCurrentItem(self.list.topLevelItem(bad[0] if bad else 0))
+        crashcatch.watch(self, tr('the list of your changes'))
+        from .installer import wrap_tips
+        wrap_tips(self)
+
+    @staticmethod
+    def _line(r):
+        """(text, is it all fine, tooltip)"""
+        if 'why' in r:
+            return tr('Your own file stayed: {why}', why=r['why']), False, ''
+        parts = [tr('{put} of {n} change{s} put back', put=r['put'], n=r['n'], s='s' * (r['n'] != 1))]
+        if r['both']:
+            parts.append(tr('{n} also changed by the update', n=len(r['both'])))
+        if r['left']:
+            parts.append(tr('{n} left out', n=len(r['left'])))
+        return ', '.join(parts), not (r['both'] or r['left']), ''
+
+    def _cur(self):
+        it = self.list.currentItem()
+        return it.data(0, Qt.ItemDataRole.UserRole) if it is not None else None
+
+    def _details(self):
+        r, e = self._cur(), html.escape
+        out = []
+        for k, head in (('both', tr('The update changed these too. Yours is used (theirs is in brackets):')), ('left', tr('Left out, because the new file doesn\'t have it, or has it somewhere else:'))):
+            if r and r.get(k):
+                out.append(f'<b>{e(head)}</b><br>' + '<br>'.join(e(x) for x in r[k][:6]) + (tr('<br>… and {n} more', n=len(r[k]) - 6) if len(r[k]) > 6 else ''))
+        self.text.setText('<br>'.join(out))
+        self.text.setVisible(bool(out))
+        self.b_edit.setEnabled(bool(r) and merging.can(r['rel']))
+
+    def edit(self):
+        r = self._cur()
+        if not r or not merging.can(r['rel']):
+            return
+        path = os.path.join(self.tool._org.modsPath(), self.mod, *r['rel'].split('/'))
+        if not os.path.isfile(path):
+            return
+        dlg = editor.EditorDialog(self, path, self.mod, r['rel'], self.tool._data_dir, (), self.tool._history,
+                                  base=(r['theirs'], tr('<b>From the update</b> ({version}), without your changes', version=html.escape(self.version or '?'))) if 'theirs' in r else None)
+        dlg.exec()
+        self.tool.refresh_edited([self.mod])
+
+    def _undo(self):
+        c = self.tool.last_update(self.mod)
+        if c:
+            self.tool.revert_change(self.mod, c)
+            if self.tool.last_update(self.mod) is None:
+                self.accept()
 
 
 # ------------------------------------------------------------------- doing it
@@ -350,15 +576,27 @@ def ask(plugin, info, files, archive, parent, tool):
     new = under(new, pre)
     mdir = os.path.join(tool._org.modsPath(), info['mod'])
     oldp = os.path.join(os.path.dirname(archive), info['old'])
-    gv = tool._game_version()
+    gv, was = tool._game_version(), {}
 
     def work(step):
         old = listing(oldp, tools) if os.path.isfile(oldp) else None
         opre = root(old) if old else None
         old = under(old, opre) if opre is not None else None
+        was.update(old or {})
         res = compare(mdir, new, old, step, tool._edited_files(info['mod']))
         return res, updates.fits(archive, gv), old is not None
-    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)))
+    def peek(rels):
+        tmp, got = engine.extract_members(archive, [new[p.lower()][0] for p in rels], tools, 'to show what an update changes')
+        out = {}
+        try:
+            for p in rels:
+                full, f = os.path.join(mdir, *p.split('/')), got.get(new[p.lower()][0])
+                if f and os.path.getsize(f) < 2_000_000:
+                    out[p.lower()] = (editor.read_text(full)[0] if os.path.isfile(full) else '', editor.read_text(f)[0])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        return out
+    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)), peek)
     dlg.setWindowModality(Qt.WindowModality.ApplicationModal)
     QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
     pick = dlg.exec()
@@ -367,22 +605,56 @@ def ask(plugin, info, files, archive, parent, tool):
         return 'mo2'
     if pick == UpdateDialog.BOTH:
         return 'both', dlg.both, {v[1]: v[0] for v in new.values()}
-    if pick not in (UpdateDialog.CHANGED, UpdateDialog.ALL) or dlg.res is None:
+    if pick not in (UpdateDialog.MERGE, UpdateDialog.UPDATE, UpdateDialog.FRESH) or dlg.res is None:
         return 'cancel'
     r = dlg.res
-    if pick == UpdateDialog.ALL:
+    if pick == UpdateDialog.FRESH:
         put = [k for k in new if k not in {p.lower() for p in r['same']}]
         out = r['gone'] + r['extra'] + [p for p in r['kept'] if p.lower() not in new]
     else:
-        put = [p.lower() for p in r['changed'] + r['added'] + ([] if dlg.keep.isChecked() else r['yours'])]
+        put = [p.lower() for p in r['changed'] + r['added']]
         out = r['gone']
     real = {n.lower(): x for n, x in files.items()}
+    tmp, back = put_back(r['yours'], mdir, new, was, archive, oldp, tools) if pick == UpdateDialog.MERGE else (None, {})
+    ready = {k: x['file'] for k, x in back.items() if 'file' in x}
 
     def fetch(srcs):
-        have = [s for s in srcs if s.lower() in real]
+        mine = {new[k][0]: f for k, f in ready.items()}
+        have = [s for s in srcs if s.lower() in real and s not in mine]
         got = plugin._manager().extractFiles([real[s.lower()] for s in have], True) if have else []
-        return dict(zip(have, got))
-    ok = tool.update_files(info, {k: (new[k][0], new[k][1]) for k in put}, {p.lower(): p for p in out}, fetch, len(new) - len(put), archive, parent,
-                           tr('Update') if pick == UpdateDialog.CHANGED else tr('Update (everything)'),
-                           [tr('Kept your version: {files}', files=', '.join(r['yours'][:10]))] if r['yours'] and pick == UpdateDialog.CHANGED and dlg.keep.isChecked() else [])
+        return dict(dict(zip(have, got)), **{s: f for s, f in mine.items() if s in srcs})
+    stay = [p for p in r['yours'] if p.lower() not in ready]
+    lines = [tr('Put your changes back: {file} ({put} of {n})', file=x['rel'], put=x['put'], n=x['n']) + (tr('. Left out: {lines}', lines=' / '.join(x['left'][:5])) if x['left'] else '')
+             for x in back.values() if 'file' in x]
+    lines += [tr('Kept your version: {files}', files=', '.join(stay[:10]))] if stay and pick != UpdateDialog.FRESH else []
+    try:
+        put += list(ready)
+        ok = tool.update_files(info, {k: (new[k][0], new[k][1]) for k in put}, {p.lower(): p for p in out}, fetch, len(new) - len(put), archive, parent,
+                               {UpdateDialog.MERGE: tr('Update + my changes'), UpdateDialog.UPDATE: tr('Update'), UpdateDialog.FRESH: tr('Update (start fresh)')}[pick], lines)
+        if ok and back:
+            remember(tool, info, mdir, back)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if ok and back:
+        QTimer.singleShot(400, lambda: tool.check_changes(info['mod'], info['version'], list(back.values())))
     return 'done' if ok else 'cancel'
+
+
+def remember(tool, info, mdir, back):
+    """The editor's history gets your version from before, and the one from the update. So you can compare with both later."""
+    for x in back.values():
+        if 'file' not in x:
+            continue
+        try:
+            path = os.path.join(mdir, *x['rel'].split('/'))
+            bk = editor.Backups(tool._data_dir, info['mod'], x['rel'])
+            f = x['file'] + '.before'
+            with open(f, 'wb') as h:
+                h.write(x['before'])
+            bk.add(f, f'yours, before the update to {info["version"]}')
+            editor.write_text(f, x['theirs'], 'utf-8', '\n')
+            bk.add(f, f'{editor.UPDATE} ({info["version"]}), without your changes')
+            bk.set_master(path, info['mod'], x['rel'])
+        except Exception as e:
+            crashlog.log('Error keeping your version from before an update', repr(e))
