@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 24 · 🔵 Better: 12 · 🟠 Fix: 10
+🟢 New: 24 · 🔵 Better: 13 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -229,6 +229,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;02:08 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | Problems and turned off plugins on top, and you can turn them on from here | They were at the very bottom of 295 lines |
 | Dec&nbsp;25,&nbsp;02:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | Drag plugins to move them, or to turn them on or off. The list moves while you drag | It tells you what a move would cause before you let go |
 | Dec&nbsp;25,&nbsp;02:35 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | A padlock for each plugin: LOOT can't move the locked ones | Sometimes you know better than LOOT |
+| Dec&nbsp;25,&nbsp;03:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | A locked plugin stays behind the plugin that matters to it, not at a number | A number says nothing when everything around it moves |
 
 [↑ Navigator](#timeline)
 
