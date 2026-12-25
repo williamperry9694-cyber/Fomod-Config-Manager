@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = set()
+NOT_ONLINE = {'0de5bbc'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -30,6 +30,7 @@ FEATURES = [  # key, name, group, what it's about
     ('paths', 'Paths: every folder in one place', 'Settings and files', 'asking instead of guessing'),
     ('mod-checks', 'Mod checks', 'Checking and fixing', 'four things the files can prove'),
     ('load-order', 'Load order', 'Checking and fixing', 'watching it, and letting LOOT sort with a way back. Planned for the next version'),
+    ('updates', 'Updates', 'Checking and fixing', 'is the file you have still the current one? Planned for the next version'),
     ('wrong-tags', 'Wrong tags and reports', 'Checking and fixing', 'your tag wins, and reports with nothing hidden'),
     ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
@@ -158,6 +159,7 @@ BUILDS = [
  ('missing-mod', '23 23:01', 'Fix', 'Names in LOOT\'s list with a # in them, or on several lines, are read right', 'Found while comparing the small reader with a full one', 'e888112'),
  ('installer', '23 23:09', 'New', 'An Effect line: what the files of an option do, and if they only do something in a tool', 'A file name like ".patch" says nothing by itself', '0a512bc'),
  ('window', '24 16:07', 'New', 'The plugin can be shown in other languages: a translation is one text file', 'subirs, who translates Mod Organizer tools into Russian, offered to translate it', 'd2b2ad2'),
+ ('updates', '24 18:15', 'New', 'The Updates tab: finds outdated files by the file itself, not by the version number', 'Mod Organizer\'s "newest version" often isn\'t the newest', '0de5bbc'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
