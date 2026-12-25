@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [Right-click](#right-click) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -67,6 +67,16 @@ A right-click on a tag is only about that tag. On **Needs patch** you can instal
 
 Preferences, Mod checks and Updates have buttons for the selected line. A right-click there shows the same ones, so there's nothing extra to learn.
 
+## Shift and drag
+
+Hold Shift and drag over a list, and every line you pass is selected. It works in all the lists of the plugin's own windows. Go back, and the last ones are let go again. With Ctrl too, it's added to what was already selected.
+
+**While Shift is held, a click only selects.** Nothing opens, no tag works as a button, and no plugin is moved in the load order. Without that, selecting ten plugins could turn one off by accident.
+
+Headings are skipped, and so are lines of another kind. If a mod is open and shows its files, dragging over it selects mods, not the files in between. The page hears about the new selection when you let go, so nothing is loaded for every line you pass.
+
+A right-click on the selected lines then works for all of them: turn mods on or off, ignore options or give them a tag, lock plugins, label files, leave updates as they are, or add mods to your favourites.
+
 ## The Settings tab
 
 Mod Organizer has a place for plugin settings, but it only shows names and values. The Settings tab has the same switches, with a sentence about what each one does.
@@ -89,6 +99,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
 | [Right-click](#right-click) | `FomodsPage._opt_row_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
 |  | `ModsPage._mods_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. |
+| [Shift and drag](#shift-and-drag) | `Sweep` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. |
 | [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
 |  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
 
@@ -98,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+13 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -114,6 +125,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A menu on the left instead of twelve tabs, in the color of your theme | The row of tabs was full |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Right-click menus that fit what you clicked | One long menu for everything |
 | Dec&nbsp;25,&nbsp;07:57 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A right-click on a tag shows only what fits that tag. The list of all tags is a step further | It opened a list of 17 tags every time |
+| Dec&nbsp;25,&nbsp;08:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Hold Shift and drag to select every line you pass. While Shift is held, nothing opens. Right-click works for several lines | Selecting many lines took many clicks, and one could open or switch something by accident |
 
 <!-- /timeline -->
 
@@ -388,7 +400,7 @@ class _TipWrap(QObject):
 
 </details>
 
-The parts in `fomodpage.py` and `look.py` and `modspage.py` aren't out yet. They show up here with the next update.
+The parts in `fomodpage.py` and `look.py` and `modspage.py` and `sweep.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
