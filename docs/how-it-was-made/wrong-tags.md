@@ -5,7 +5,7 @@
 | ← [Only what changed](updating.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Storage: nothing hidden](storage.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [Tags from the community](#tags-from-the-community) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Your tag wins](#your-tag-wins) · [One report for all of them](#one-report-for-all-of-them) · [Asking for it](#asking-for-it) · [How reports are sent](#how-reports-are-sent) · [What a report turns into](#what-a-report-turns-into) · [Tags from the community](#tags-from-the-community) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -37,6 +37,12 @@ In the plugin's own window, a right-click on a tag starts with what the tag asks
 ## One report for all of them
 
 Each change is noted with what the rule said, what you said, and what the option needs. Before you install, the summary page offers to send them together. If you change your mind about a tag, only the last one counts, and tags you already reported aren't sent twice.
+
+## Asking for it
+
+Few people report a wrong tag, because changing it already solves it for them. So the page **Tags you set** says what a report does: your tag fixes it for you, a report can fix it for everyone. The button next to it takes all the tags you haven't reported yet.
+
+Options you ignore and labels on config files aren't part of it. Those are about your own setup, not about the rules.
 
 ## How reports are sent
 
@@ -85,6 +91,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1382-L1389)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
 | [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L385-L398)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
 |  | `report_tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
+| [Asking for it](#asking-for-it) | `YourTagsPage._y_asks` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>yourtags.py</sub> | Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there. |
 | [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
 |  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
 | [Tags from the community](#tags-from-the-community) | `PatchWatch._ask_tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Once after each update of the plugin, and only if something changed for the mods you have. |
@@ -96,7 +103,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -104,6 +111,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;22:38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/2ef7960?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | You can pick any tag, and report all your changes at once from the summary page | One report for ten tags is better than ten reports |
 | [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
 | Dec&nbsp;24,&nbsp;22:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Tags from the community, with a choice after an update: all, keep yours, or none | A corrected tag only helped the person who corrected it |
+| Dec&nbsp;25,&nbsp;14:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Report your set tags: a button on the page with your tags, and what a report does for others | Few people report a wrong tag, because changing it already solves it for them |
 
 <!-- /timeline -->
 
@@ -294,7 +302,7 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
 
 </details>
 
-The parts in `__init__.py` and `community.py` aren't out yet. They show up here with the next update.
+The parts in `__init__.py` and `community.py` and `yourtags.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
