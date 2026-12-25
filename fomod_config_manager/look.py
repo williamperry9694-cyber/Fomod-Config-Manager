@@ -59,6 +59,7 @@ def sheet(color):
     big = max(QApplication.font().pointSizeF(), 9) + 1.5         # the pages you work in, a bit bigger than the rest
     return f'''
 QFrame#menu {{ background: rgba(0, 0, 0, 70); border: none; }}
+QFrame#menu QFrame#line {{ background: rgba(128, 128, 128, 130); border: none; }}
 QFrame#menu QLabel {{ background: transparent; border: none; }}
 QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 40px; }}
 QFrame#menu QPushButton[big="true"] {{ font-size: {big:g}pt; font-weight: bold; }}
@@ -128,6 +129,13 @@ class Menu(QFrame):
         head.addWidget(pic)
         head.addWidget(QLabel('<b>Fomod &amp;<br>Config Manager</b>'), 1)
         lay.addLayout(head)
+        line = QFrame()
+        line.setObjectName('line')
+        line.setFixedHeight(1)
+        inset = QHBoxLayout()
+        inset.setContentsMargins(12, 0, 12, 8)
+        inset.addWidget(line)
+        lay.addLayout(inset)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         for i in often:
