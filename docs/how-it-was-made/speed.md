@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -110,6 +110,50 @@ What locked plugins are tied to is saved too. A new mod means reading one plugin
 
 These are times from a test machine, with copies of real plugins under other names. Other pages were tested with 500 mods, not with thousands.
 
+## Benchmarks
+
+Every number here has one of these next to it:
+
+- **Measured (PC):** it ran on the PC this was made on: i9-9900K, 32 GB of RAM, NVMe drive, Windows 11, with 247 mods, 295 plugins and 146,915 files.
+- **Measured (test):** it ran on a test machine, with copies of real data.
+- **Projected:** it never ran like that. It was worked out from the measured times, or from what a drive or processor like that usually does. Take it as a rough idea.
+
+![Load order times before and after, and projected times for three kinds of drives](../images/making/speed-benchmarks.png)
+
+**How long things take**
+
+| What | Usually | Slowest | |
+|---|---|---|---|
+| Scan of all mods and installers | 0.6 s | 2.0 s | Measured (PC), 33 runs |
+| Going through all files for config files | 0.8 s | 2.0 s | Measured (PC), 34 runs |
+| Updates page | 0.2 s | 0.8 s | Measured (PC), 28 runs |
+| First check of 24 locked plugins | 5.6 s | | Measured (PC), outside Mod Organizer |
+| One step while dragging, 3,001 plugins | about 25 ms | 31 ms | Measured (test) |
+
+**What it uses**
+
+| What | How much | Of the maximum | |
+|---|---|---|---|
+| Processor, during a scan | 1 of 16 threads | about 6% | **Projected** |
+| Processor, the rest of the time | next to nothing | about 0% | **Projected** |
+| Memory, what it remembers | 9 MB | 0.03% of 32 GB | Measured (PC), without its window |
+| Memory, while checking 24 locked plugins | 12 MB more | 0.04% | Measured (PC), outside Mod Organizer |
+| The same with the three biggest plugins locked | 100 MB more | 0.3% | Measured (PC), outside Mod Organizer |
+| Drive, with backups | 51 MB | 0.005% of 954 GB | Measured (PC) |
+| Frames per second in the game | none | 0% | The game never loads it |
+
+**Other drives and longer lists**
+
+| What | Time | |
+|---|---|---|
+| Reading 290 MB of plugins, hard drive (150 MB/s) | about 1.9 s | **Projected** |
+| Reading 290 MB of plugins, SATA SSD (500 MB/s) | about 0.6 s | **Projected** |
+| Reading 290 MB of plugins, NVMe SSD (3,000 MB/s) | about 0.1 s | **Projected** |
+| All three scans together, 247 mods | 1.6 s | Measured (PC) |
+| All three scans together, twice as many mods | about 3 s | **Projected** |
+
+The drive times are only the reading. The plugin's own work comes on top. A scan on a hard drive can take a lot longer than on an SSD, because it opens many small files. That wasn't measured, and there's no good way to work it out.
+
 ## What went wrong first
 
 - **A shortcut too many.** Mod checks used the file list from the last scan. After fixing a KID file, that list was old, so the check went wrong. The tests caught it, and checks look at the real folder again.
@@ -156,7 +200,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## What isn't certain
 
-- There are no measured times on this page. How fast a scan is depends on your drive, your mods and your downloads.
+- The measured times are from one PC and one test machine. How fast it is for you depends on your drive, your mods and your downloads.
+- Everything marked **Projected** was worked out, not tested.
 - The first scan reads everything, so it's slower than the ones after it.
 
 **What it's meant to do:** Never make Mod Organizer wait for this plugin.
