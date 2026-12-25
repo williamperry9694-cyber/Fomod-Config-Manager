@@ -283,8 +283,13 @@ def look(r, got):
         now = after[now]
         if now in files:
             chain.append(files[now])
+    line, grew = {r['fid']} | {f['fid'] for f in chain}, True
+    while grew:                                         # and everything that came before, also under another name
+        more = {a for a, b in got['after'] if b in line} - line
+        line |= more
+        grew = bool(more)
     mine = key(files[r['fid']]['name'] if r['fid'] in files else r['name'])
-    r['family'] = [f for f in got['files'] if f in chain or f['fid'] == r['fid'] or key(f['name']) == mine]
+    r['family'] = [f for f in got['files'] if f['fid'] in line or key(f['name']) == mine]
     later = [dict(f) for f in r['family'] if f['fid'] > r['fid'] and f['cat'] not in (REMOVED, ARCHIVED)]
     current = [f for f in later if f['cat'] != OLD]
     r['next'] = max(current or later, key=lambda f: f['fid'], default=None)

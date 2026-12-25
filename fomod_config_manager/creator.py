@@ -227,6 +227,8 @@ class CreatorDialog(QDialog):
         self._build()
         self._fill_all()
         crashcatch.watch(self, tr('Make a FOMOD'))
+        from .installer import wrap_tips
+        wrap_tips(self)
 
     # ---- data
     def _scan_files(self):

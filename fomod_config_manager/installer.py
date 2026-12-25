@@ -13,7 +13,7 @@ import threading
 import mobase
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QPixmap
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
+from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
@@ -330,6 +330,7 @@ class ExistsDialog(QDialog):
         self.b_swap.setDefault(True)
         self.setFixedWidth(640)
         self.adjustSize()
+        wrap_tips(self)
 
     def _free(self, name):
         base, n = name, 2
@@ -370,21 +371,35 @@ def wrap_tip(text, width=80):
     return '\n'.join(out)
 
 
-OUR_WINDOWS = {'PatchWatchDialog', 'InstallerDialog', 'ExistsDialog', 'CreatorDialog', 'ConflictsDialog',
-               'EditorDialog'}
 
-
-# NOTE: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows.
+# NOTE: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to
+# what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a
+# window, and has to wait its turn while mods are read in the background.
 # More: docs/how-it-was-made/window.md#tooltips
 class _TipWrap(QObject):
-    """Shows the plugin's own tooltips wrapped to a readable width (only in the plugin's windows)."""
+    """Shows the plugin's own tooltips wrapped to a readable width."""
+
+    def attach(self, widget):
+        for w in widget.findChildren(QWidget):
+            if not w.isWindow():
+                w.installEventFilter(self)              # a second time does nothing
 
     def eventFilter(self, obj, ev):
-        if ev.type() != QEvent.Type.ToolTip:
+        t = ev.type()
+        if t == QEvent.Type.ChildPolished:              # something new in the window
+            try:
+                w = ev.child()
+                if isinstance(w, QWidget) and not w.isWindow():
+                    w.installEventFilter(self)
+                    self.attach(w)
+            except Exception:
+                pass
+            return False
+        if t != QEvent.Type.ToolTip:
             return False
         try:
-            from PyQt6.QtWidgets import QAbstractItemView, QToolTip, QWidget
-            if not isinstance(obj, QWidget) or type(obj.window()).__name__ not in OUR_WINDOWS:
+            from PyQt6.QtWidgets import QToolTip
+            if not isinstance(obj, QWidget):
                 return False
             view = obj.parent() if isinstance(obj.parent(), QAbstractItemView) else None
             if view is not None and obj is view.viewport():
@@ -403,12 +418,12 @@ class _TipWrap(QObject):
 _TIP_FILTER = []
 
 
-def install_tip_wrap():
+def wrap_tips(window):
+    """Call this when a window has been built."""
     from PyQt6.QtWidgets import QApplication
-    app = QApplication.instance()
-    if app is not None and not _TIP_FILTER:
-        _TIP_FILTER.append(_TipWrap(app))
-        app.installEventFilter(_TIP_FILTER[0])
+    if not _TIP_FILTER:
+        _TIP_FILTER.append(_TipWrap(QApplication.instance()))
+    _TIP_FILTER[0].attach(window)
 
 
 PREV_COLOR = '#8e44ad'   # purple: what you picked last time
@@ -800,6 +815,7 @@ class InstallerDialog(QDialog):
         else:
             self._show_step()
         crashcatch.watch(self, tr('the installer'))
+        wrap_tips(self)
 
     # ---------------------------------------------------------------- pictures
     def _set_pix(self, label, path, h):
@@ -1833,10 +1849,6 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
     def init(self, organizer):
         self._org = organizer
-        try:
-            install_tip_wrap()
-        except Exception:
-            pass
         return True
 
     def name(self):

@@ -29,7 +29,7 @@ from . import crashcatch, crashlog
 from . import detect
 from . import engine
 from . import entry
-from .installer import SHARED, PatchWatchInstaller
+from .installer import SHARED, PatchWatchInstaller, wrap_tips
 from . import editor as cfg_editor
 from . import fomod as fm
 from . import forms
@@ -260,11 +260,6 @@ class PatchWatch(mobase.IPluginTool):
 
     def init(self, organizer):
         self._org = organizer
-        try:
-            from .installer import install_tip_wrap
-            install_tip_wrap()
-        except Exception:
-            pass
         data, hist, inst = self._paths()
         project = os.path.dirname(hist)
         try:
@@ -3185,6 +3180,7 @@ class PatchWatchDialog(QDialog):
         lay.addLayout(btns)
         engine.fill_missing_tips(self)
         crashcatch.watch(self, tr('the main window'))
+        wrap_tips(self)
         self.tabs.tabBarClicked.connect(lambda i: crashcatch.step(f'Clicked the {self.tabs.tabText(i)} tab'))
 
 
@@ -4953,7 +4949,8 @@ class PatchWatchDialog(QDialog):
         lay = QVBoxLayout(w)
         lay.addWidget(self._intro(
             tr('<b>Is the file you have still the current one?</b> This goes by the file, not by the version number: that one is '
-               'typed by hand on Nexus, and often wrong. Nexus is only asked when you press <b>Check now</b>, and nothing is downloaded or installed.')))
+               'typed by hand on Nexus, and often wrong. Nexus is only asked when you press <b>Check now</b>, and nothing is downloaded or installed.')
+            + (tr(' With your own key, a mod is also checked when you select it.') if nexuskey.offered() else '')))
         row = QHBoxLayout()
         self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
                                 tips=(tr('Files that are outdated or gone, the ones that might be, and newer ones that aren\'t for your game version.'), tr('Every mod that came from Nexus.')))
@@ -4971,27 +4968,40 @@ class PatchWatchDialog(QDialog):
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_page())
-        # The list of versions has its own box, always in the same place and eight lines high. It scrolls if there are more.
-        self.u_top, self.u_vers, self.u_text = QTextBrowser(), QTextBrowser(), QTextBrowser()
-        self.u_vers_head = QLabel(tr('<b>Which version is for which game</b>'))
-        side, sl = QFrame(), QVBoxLayout()
-        side.setObjectName('u_side')
-        side.setLayout(sl)
-        sl.setContentsMargins(0, 0, 0, 0)
-        sl.setSpacing(0)
-        line = self.u_text.fontMetrics().lineSpacing()
-        for x in (self.u_top, self.u_vers, self.u_text):
-            x.setOpenLinks(False)
-            x.anchorClicked.connect(QDesktopServices.openUrl)
-            x.setFrameShape(QFrame.Shape.NoFrame)
-            x.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.u_top.setFixedHeight(15 * line + 12)
-        self.u_vers.setFixedHeight(8 * (line + 6) + 12)
-        self.u_text.setMinimumHeight(4 * line)
-        self.u_vers_head.setContentsMargins(5, 2, 0, 2)
-        for x in (self.u_top, self.u_vers_head, self.u_vers):
+        # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
+        # plain. Only if the window is too small for all of it, the whole side scrolls.
+        self.u_top, self.u_vers_head, self.u_vers, self.u_text = QLabel(), QLabel(), QTextBrowser(), QLabel()
+        page, sl = QWidget(), QVBoxLayout()
+        page.setLayout(sl)
+        sl.setContentsMargins(8, 2, 6, 2)
+        sl.setSpacing(4)
+        line = self.u_vers.fontMetrics().lineSpacing()
+        for x in (self.u_top, self.u_text):
+            x.setWordWrap(True)
+            x.setTextFormat(Qt.TextFormat.RichText)
+            x.setAlignment(Qt.AlignmentFlag.AlignTop)
+            x.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+            x.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
+        self.u_top.setMinimumHeight(11 * line)
+        self.u_vers.setOpenLinks(False)
+        self.u_vers.setFixedHeight(8 * (line + 6) + 14)
+        self.u_vers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.u_vers.setStyleSheet('QTextBrowser { border: 1px solid #6a6a6a; border-radius: 4px; }')
+        for x in (self.u_top, self.u_vers_head, self.u_vers, self.u_text):
             sl.addWidget(x)
-        sl.addWidget(self.u_text, 1)
+        sl.addStretch(1)
+        side = QScrollArea()
+        side.setWidgetResizable(True)
+        side.setFrameShape(QFrame.Shape.NoFrame)
+        side.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        side.setWidget(page)
+        for x in (page, side.viewport()):
+            x.setAutoFillBackground(False)
+        self.u_timer = QTimer(self)                     # so that going through the list quickly doesn't ask about every mod
+        self.u_timer.setSingleShot(True)
+        self.u_timer.setInterval(600)
+        self.u_timer.timeout.connect(self._ask_selected)
+        self._asked_by_itself = set()
         sp = QSplitter()
         sp.addWidget(self.upd)
         sp.addWidget(side)
@@ -5099,7 +5109,7 @@ class PatchWatchDialog(QDialog):
 
     def _update_note(self, end=''):
         a, rows = getattr(self, '_asker', None), getattr(self, '_upd_rows', None) or []
-        busy = a is not None and a.running()
+        busy = a is not None and a.running() and not getattr(self, '_by_itself', False)
         key = self._has_key()
         left = len(updates.due(rows, lists=self.p.answers if key else None))
         self.u_check.setText(tr('Stop') if busy else tr('Check now'))
@@ -5126,10 +5136,10 @@ class PatchWatchDialog(QDialog):
         self.u_skip.setEnabled(bool(r and r['state'] in updates.TO_LOOK_AT))
         self.u_skip.setText(tr('Show it again') if r and r['shown'] == 'skipped' else tr('Leave it as it is'))
         if not r:
-            for x in (self.u_vers, self.u_text):
-                x.clear()
-            self.u_vers_head.setText('')
-            self.u_top.setHtml('' if self.usearch.text().strip() or not getattr(self, '_upd_rows', None) else
+            self.u_vers.hide()
+            self.u_text.clear()
+            self.u_vers_head.clear()
+            self.u_top.setText('' if self.usearch.text().strip() or not getattr(self, '_upd_rows', None) else
                                 tr('<p><b>Nothing to look at.</b></p><p>As far as Nexus was asked, every file you have is still current.</p>'))
             return
         lab, bg, fg, tip = UPDATE_CHIP[r['shown']]
@@ -5138,9 +5148,15 @@ class PatchWatchDialog(QDialog):
         elif r['shown'] == 'other' and r['best'] is None and r['next']:
             tip = tr('There\'s a newer file, but it\'s not for your game version. Yours is the right one.')
         out = [f'<p><b>{e(r["mod"])}</b><br><span style="background:{bg};color:{fg}">&nbsp;{e(lab)}&nbsp;</span></p><p>{e(tip)}</p>']
-        self.u_top.setHtml(out[0] + self._update_game(r))
+        self.u_vers.show()
+        self.u_top.setText(out[0] + self._update_game(r))
         self.u_vers_head.setText(tr('<b>Which version is for which game</b>'))
-        self.u_vers.setHtml(self._update_versions(r))
+        a, todo = getattr(self, '_asker', None), self._to_ask(r)
+        busy = todo or (isinstance(a, nexuskey.Lists) and a.running() and not self.p.answers.files(r))
+        self.u_vers.setHtml(self._update_versions(r) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
+                                                        '' if self.p.answers.files(r) else tr('<p style="color:#8a8a8a">There may be more: these are the ones known on this PC.</p>')))
+        if todo:
+            self.u_timer.start()
         out = [self._update_so(r)]
         if r['got'] and r['state'] == 'got':
             g = r['got']
@@ -5149,24 +5165,32 @@ class PatchWatchDialog(QDialog):
                         'bad': tr('<p style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Don\'t install this one.</p>', game=e(self._my_game()))}.get(g['fits'], '')
                        + (tr('<p>To install it, double-click it in MO2\'s Downloads list. Your installer choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
         elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no':
-            out.append(tr('<p><b>Careful:</b> this mod has a DLL. The newer file may be for a newer game than yours ({game}). Read its files page '
-                          'first: some authors keep the one you need under Old files on purpose.</p>', game=e(self._my_game())))
-        if r['state'] in ('old', 'maybe', 'other') and r['next']:
+            out.append(tr('<p><b>Careful:</b> the new one may be for a newer game than yours ({game}). Read its page first.</p>', game=e(self._my_game())))
+        if r['state'] in ('old', 'maybe') and r['next']:
             for f, what in ((r['best'], tr('The newest one for your game version')), (r['next'], tr('The newest one') if r['best'] else tr('The newer file'))):
                 if f and not (what == tr('The newest one') and f is r['best']):
-                    out.append(tr('<p><b>{what}:</b><br><a style="color:#6cb6ff" href="{link}">{file}</a><br>{version}, uploaded {day}</p>', what=what, link=html.escape(updates.link(r, f)),
+                    out.append(tr('<p><b>{what}:</b> {version}, uploaded {day}<br><a style="color:#6cb6ff" href="{link}">{file}</a></p>', what=what, link=html.escape(updates.link(r, f)),
                                   file=e(f['name']), version=e(self._short_ver(f['version'])), day=self._day(f['date'])))
             if not r['sure'] and r['state'] != 'other':
                 out.append(tr('<p>It has the same name as yours, but its author didn\'t say that it replaces it. Have a look before you take it.</p>'))
-        out.append(tr('<p><b>What you have</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(r['name']), version=e(r['version'] or '—'), day=self._day(r['date'])))
-        page = tr('<p><b>What its page says</b><br>Version {version}', version=e(self._short_ver(r['page'])))
-        if r['page_date']:
-            page += '<br>' + tr('Last changed {day}, as far as MO2 knows', day=self._day(r['page_date']))
-        out.append(page + '<br>' + tr('<a style="color:#6cb6ff" href="{link}">Open its files on Nexus</a>', link=updates.link(r)) + '</p>')
-        out.append('<p style="color:#8a8a8a">' + (tr('Nexus was asked {ago} by this plugin.', ago=self._ago(r['checked'])) if r['by'] == 'us' else
-                                                  tr('Nexus was asked {ago} by MO2.', ago=self._ago(r['checked'])) if r['checked'] else
-                                                  tr('MO2 already knew this. It didn\'t save when it asked.') if r['cat'] else tr('Nexus wasn\'t asked yet.')) + '</p>')
-        self.u_text.setHtml(''.join(out))
+        page = tr('<p><b>Yours:</b> {version}, uploaded {day}', version=e(self._short_ver(r['version'])), day=self._day(r['date']))
+        page += '<br>' + (tr('<b>Its page:</b> {version}, changed {day}', version=e(self._short_ver(r['page'])), day=self._day(r['page_date'])) if r['page_date'] else
+                          tr('<b>Its page:</b> {version}', version=e(self._short_ver(r['page']))))
+        out.append(page + ('' if r['state'] == 'other' else '<br>' + tr('<a style="color:#6cb6ff" href="{link}">Open its files on Nexus</a>', link=updates.link(r))) + '</p>')
+        self.u_text.setText(''.join(out))
+
+    # NOTE: With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours.
+    # More: docs/how-it-was-made/updates.md#your-own-nexus-key
+    def _to_ask(self, r):
+        if not r or not r['fid'] or r['id'] == updates.SKSE or (r['game'], r['id']) in self._asked_by_itself or not self._has_key():
+            return False
+        return time.time() - (self.p.answers.files(r) or {}).get('time', 0) > updates.FRESH
+
+    def _ask_selected(self):
+        r, a = self._update_cur(), getattr(self, '_asker', None)
+        if self.tabs.currentIndex() == self.TAB_UPDATES and self.isVisible() and self._to_ask(r) and not (a is not None and a.running()):
+            self._asked_by_itself.add((r['game'], r['id']))
+            self._ask_nexus(one=True, by_itself=True)
 
     def _my_game(self):
         return re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(self.p._game_version()))
@@ -5194,9 +5218,6 @@ class PatchWatchDialog(QDialog):
             return ''
         out = tr('<p><b>Game version</b></p>') + '<table cellpadding="2">' + ''.join(
             f'<tr><td>{a}:&nbsp;</td><td>{b}</td></tr>' for a, b in [(tr('Your game'), e(mine))] + rows) + '</table>'
-        if higher and r['new_says']:
-            out += (tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
-                    tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         return out
 
     @staticmethod
@@ -5216,14 +5237,17 @@ class PatchWatchDialog(QDialog):
         """What the list of versions comes down to."""
         e, out = html.escape, ''
         higher, mine = r['state'] in ('old', 'maybe', 'other', 'got'), updates._plain(r['version'])
+        if higher and r['new_says']:
+            out += (tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
+                    tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         best = next((k for k, x in enumerate(r['by_game']) if x[2]), None)
         # "you have the newest one" only if it's known that every higher one is for another game version
         if best is not None and r['by_game'][best][0] != mine:
             out += tr('<p>{version} is the newest one known to be for your game.</p>', version=e(r['by_game'][best][0]))
-        elif best and all(x[2] is False for x in r['by_game'][:best]):
+        elif r['state'] != 'other' and best and all(x[2] is False for x in r['by_game'][:best]):
             out += tr('<p>{version} is the newest one known to be for your game. You have it.</p>', version=e(mine))
         if r['state'] == 'other':
-            out += tr('<p>You don\'t have to do anything. If you update your game later, or want it anyway: <a style="color:#6cb6ff" href="{link}">get it on Nexus</a>.</p>', link=updates.link(r))
+            out += tr('<p>You don\'t have to do anything. Want it anyway? <a style="color:#6cb6ff" href="{link}">Get it on Nexus</a></p>', link=updates.link(r, r['next']))
         elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no' and not r['builds']:
             out += tr('<p>Yours works with several game versions, so the new one may too. Read its page first.</p>')
         return out
@@ -5241,10 +5265,15 @@ class PatchWatchDialog(QDialog):
 
     # NOTE: The only place that contacts Nexus for this tab, and only after a click.
     # More: docs/how-it-was-made/updates.md#asking-nexus
-    def _ask_nexus(self, one=False):
+    def _ask_nexus(self, one=False, by_itself=False):
         a = getattr(self, '_asker', None)
         if a is not None and a.running():
-            return a.stop() if not one else None
+            if one:
+                return
+            a.stop()
+            if not getattr(self, '_by_itself', False):
+                return
+        self._by_itself = by_itself
         rows = getattr(self, '_upd_rows', None) or []
         cur = self._update_cur()
         key = nexuskey.load() if nexuskey.offered() else ''
@@ -5265,8 +5294,12 @@ class PatchWatchDialog(QDialog):
     def _asked(self):
         a = self._asker
         self._fill_updates()
+        if getattr(self, '_by_itself', False) and not a.stopped:
+            return
         with_key = isinstance(a, nexuskey.Lists)
         left = len(updates.due(self._upd_rows or [], lists=self.p.answers if with_key else None))
+        if not a.stopped and not a.done:
+            a.stopped = 'quiet'
         if a.stopped == 'key':
             end = tr('⚠ Nexus doesn\'t accept your key any more. Paste a new one in the Settings tab, or remove it.')
         elif a.stopped == 'limit':
@@ -6605,6 +6638,7 @@ class ConflictsDialog(QDialog):
         self.mods_path = self.p._org.modsPath()
         self.setWindowTitle(tr('Conflicts — {mod}: {group}', mod=mod, group=g["group"]))
         self.resize(1050, 620)
+        QTimer.singleShot(0, lambda: wrap_tips(self))
         l = QVBoxLayout(self)
         picked = ', '.join(g['picked']) or '?'
         self.head = QLabel()

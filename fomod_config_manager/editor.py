@@ -602,6 +602,8 @@ class EditorDialog(QDialog):
             for b in (self.b_save, self.b_revert, self.b_restore):
                 b.setVisible(False)
         crashcatch.watch(self, tr('the config editor'))
+        from .installer import wrap_tips
+        wrap_tips(self)
 
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):
