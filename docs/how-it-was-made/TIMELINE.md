@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 21 · 🔵 Better: 11 · 🟠 Fix: 10
+🟢 New: 21 · 🔵 Better: 12 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -225,6 +225,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
 | Dec&nbsp;25,&nbsp;01:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | Total memory: turns red over a size you pick, and says what to do | So you see it before it gets too big |
 | Dec&nbsp;25,&nbsp;01:50 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | Memory and Backups are two panels, and a backup can be used right there | All you could do with a backup was clear it |
+| Dec&nbsp;25,&nbsp;01:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | Says so when a mod has only one main file | A list of every old version looks like a choice |
 
 [↑ Navigator](#timeline)
 

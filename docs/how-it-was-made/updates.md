@@ -177,6 +177,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `page_fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
 |  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
 | [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
+| [One main file](#one-main-file) | `one_main` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
 | [Your own Nexus key](#your-own-nexus-key) | `PatchWatchDialog._save_key` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
@@ -194,7 +195,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-11 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -209,6 +210,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;22:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Check now with a key doesn't crash Mod Organizer any more | Python threw away functions that were still waiting for an answer |
 | Dec&nbsp;24,&nbsp;23:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update a mod from here: a button, or double-click it | Going to Nexus and back for every mod was a detour |
 | Dec&nbsp;24,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | No more false alarms for other editions of the same version, and versions made for a newer game are recognized | On a real list, 9 of the 17 weren't news |
+| Dec&nbsp;25,&nbsp;01:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Says so when a mod has only one main file | A list of every old version looks like a choice |
 
 <!-- /timeline -->
 
