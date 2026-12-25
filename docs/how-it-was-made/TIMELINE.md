@@ -6,7 +6,7 @@ Every build of Fomod & Config Manager, from the first script to now. Times are P
 
 **Navigator:** [Before the plugin: a script](#before-the-plugin-a-script) · [1.0: Patch Watch](#10-patch-watch) · [1.1: more than patches](#11-more-than-patches) · [2.0: its own installer](#20-its-own-installer) · [2.1: getting the tags right](#21-getting-the-tags-right) · [2.2: your edits, and Mod Organizer's own window](#22-your-edits-and-mod-organizers-own-window) · [Next version](#next-version)
 
-**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Updates](updates.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
+**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs tab and All patch options](fomods-tab.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files and Current projects](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Updates](updates.md#timeline) · [Only what changed](updating.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
 
 ## How to read this
 
@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 11 · 🔵 Better: 4 · 🟠 Fix: 5
+🟢 New: 12 · 🔵 Better: 4 · 🟠 Fix: 5
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -203,6 +203,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;20:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | Which version is for which game: every known version, in a box that stays in place and scrolls | The user liked the list and wanted it the same for every mod |
 | Dec&nbsp;24,&nbsp;21:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | With a key, the versions of the mod you select are asked for by themselves | It wasn't clear that Check now was needed first |
 | Dec&nbsp;24,&nbsp;21:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Moving a window was choppy while mods were read in the background | Reported by the user |
+| Dec&nbsp;24,&nbsp;22:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Only what changed](updating.md) | Asks if you only want what changed when you install a newer version of a mod | Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same |
 
 [↑ Navigator](#timeline)
 

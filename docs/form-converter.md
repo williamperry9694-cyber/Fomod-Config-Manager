@@ -11,7 +11,7 @@
 
 - **Installing mods:** [The installer](how-it-was-made/installer.md) · [Missing a mod? It tells you which one](how-it-was-made/missing-mod.md) · [FOMODs tab and All patch options](how-it-was-made/fomods-tab.md) · [Patch-only changes, with undo](how-it-was-made/patch-only-changes.md) · [Make a FOMOD (experimental)](how-it-was-made/make-a-fomod.md)
 - **Settings and files:** [Preferences](how-it-was-made/preferences.md) · [Config files and Current projects](how-it-was-made/config-files.md) · [Built-in config editor](how-it-was-made/config-editor.md) · [Paths: every folder in one place](how-it-was-made/paths.md)
-- **Checking and fixing:** [Mod checks](how-it-was-made/mod-checks.md) · [Load order](how-it-was-made/load-order.md) · [Updates](how-it-was-made/updates.md) · [Wrong tags and reports](how-it-was-made/wrong-tags.md) · [Storage: nothing hidden](how-it-was-made/storage.md) · **Form converter (experimental)** (you are here)
+- **Checking and fixing:** [Mod checks](how-it-was-made/mod-checks.md) · [Load order](how-it-was-made/load-order.md) · [Updates](how-it-was-made/updates.md) · [Only what changed](how-it-was-made/updating.md) · [Wrong tags and reports](how-it-was-made/wrong-tags.md) · [Storage: nothing hidden](how-it-was-made/storage.md) · **Form converter (experimental)** (you are here)
 - **The window and MO2:** [Badges, filter and the F button](how-it-was-made/badges.md) · [The window: columns, tooltips and settings](how-it-was-made/window.md) · [Doesn't slow MO2 down](how-it-was-made/speed.md)
 
 </details>
