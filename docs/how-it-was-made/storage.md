@@ -40,6 +40,8 @@ Some things happen thousands of times in a scan, like reading file lists. Those 
 
 The same idea, in words for people: installs, choices you changed, patches that were found. It's a text file with the newest entry first, so you can read it without the plugin too.
 
+A long list of files is one line, such as "27 files added", and a click opens it. A search opens the lists that have the word in them. At first the log stopped after 25 files and said "… and 2 more", with no way to see which two. A log has to have everything, so now it's all written down. Older entries that were cut off get their full list from the saved change.
+
 ![The History tab, one day per page](../images/history.png)
 
 ## Memory and Backups

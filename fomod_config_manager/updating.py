@@ -921,9 +921,9 @@ def ask(plugin, info, files, archive, parent, tool):
         got = plugin._manager().extractFiles([real[s.lower()] for s in have], True) if have else []
         return dict(dict(zip(have, got)), **{s: f for s, f in mine.items() if s in srcs})
     stay = [p for p in r['yours'] if p.lower() not in ready]
-    lines = [tr('Put your changes back: {file} ({put} of {n})', file=x['rel'], put=x['put'], n=x['n']) + (tr('. Left out: {lines}', lines=' / '.join(x['left'][:5])) if x['left'] else '')
+    lines = [tr('Put your changes back: {file} ({put} of {n})', file=x['rel'], put=x['put'], n=x['n']) + (tr('. Left out: {lines}', lines=' / '.join(x['left'])) if x['left'] else '')
              for x in back.values() if 'file' in x]
-    lines += [tr('Kept your version: {files}', files=', '.join(stay[:10]))] if stay and pick != UpdateDialog.FRESH else []
+    lines += [tr('Kept your version: {files}', files=', '.join(stay))] if stay and pick != UpdateDialog.FRESH else []
     try:
         put += list(ready)
         ok = tool.update_files(info, {k: (new[k][0], new[k][1]) for k in put}, {p.lower(): p for p in out}, fetch, len(new) - len(put), archive, parent,

@@ -17,7 +17,7 @@ import mobase
 import html
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer, QUrl
-from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter
+from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QTextCharFormat, QTextCursor
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                              QMenu, QMessageBox, QPushButton, QRadioButton, QScrollArea, QScrollBar, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
@@ -39,6 +39,7 @@ from . import updates
 from . import nexuskey
 from . import look
 from . import modnotes
+from . import histview
 from . import getting
 from . import lang
 from .lang import tr
@@ -1035,7 +1036,7 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add(tr('Not listed as edited: too many files differ from the download'),
                               [tr('{m}: {n} files', m=m, n=n) for m, n in res['many']])
         if res['errors']:
-            self._history.add(tr('Couldn\'t compare config files with the download'), res['errors'][:20])
+            self._history.add(tr('Couldn\'t compare config files with the download'), res['errors'])
         d = self._dialog
         if d is not None and d.isVisible() and d.tabs.currentIndex() == d.TAB_CONFIGS:
             d._fill_configs()
@@ -1446,7 +1447,7 @@ class PatchWatch(mobase.IPluginTool):
             return True
 
         def listing(sign, items):
-            return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
+            return [f'{sign} {x}' for x in items]
         self._history.add(f'{kind}: {mod}' + (f' {version}' if version else ''), list(lines) + [
             (tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same) if keep else
              tr('{n} added, {n2} updated, {n3} removed, {same} unchanged and left alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same))]
@@ -1504,8 +1505,7 @@ class PatchWatch(mobase.IPluginTool):
         self._history.add(tr('Patch-only change: {mod}', mod=mod), list(lines) + [
             (tr('{n} added, {n2} replaced (backed up), {n3} removed (backed up). No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"])) if keep else
              tr('{n} added, {n2} replaced, {n3} removed. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"])))]
-            + [f'➕ {x}' for x in change['added'][:25]] + [f'↺ {x}' for x in change['replaced'][:25]]
-            + [f'➖ {x}' for x in change['removed'][:25]]
+            + [f'➕ {x}' for x in change['added']] + [f'↺ {x}' for x in change['replaced']] + [f'➖ {x}' for x in change['removed']]
             + ([tr('Plugins switched on: {plugins}', plugins=", ".join(change["plugins"]))] if change['plugins'] else [])
             + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.') if keep else tr('No backup, as you chose')])
         self._after_patch(mod, change.get('plugins', []), on=True)
@@ -1572,7 +1572,7 @@ class PatchWatch(mobase.IPluginTool):
         change = change or {'added': [], 'replaced': [], 'removed': [], 'plugins': []}
 
         def listing(sign, items):
-            return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
+            return [f'{sign} {x}' for x in items]
         self._history.add(f'{label}: {mod}', lines + [
             (tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same) if keep else
              tr('{n} added, {n2} updated, {n3} removed, {same} unchanged and left alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same))]
@@ -3282,7 +3282,9 @@ class PatchWatchDialog(QDialog):
         row.addWidget(self.h_note)
         hl.addLayout(row)
         self.hist = QTextBrowser()
-        self.hist.setOpenExternalLinks(True)
+        self.hist.setOpenLinks(False)
+        self.hist.anchorClicked.connect(self._hist_click)
+        self._hist_open = {}                            # {list: opened or closed by you}
         hl.addWidget(self.hist, 1)
         self.tabs.addTab(hw, tr('History'))
 
@@ -4510,7 +4512,18 @@ class PatchWatchDialog(QDialog):
         self._hist_q = q
         self._fill_history()
 
-    def _fill_history(self):
+    def _hist_click(self, url):
+        t = url.toString()
+        if not t.startswith(histview.FOLD):
+            QDesktopServices.openUrl(url)
+            return
+        k = t[len(histview.FOLD):]
+        self._hist_open[k] = not self._hist_now.get(k, False)
+        self._fill_history(keep=True)
+
+    # NOTE: Every file is in the history. A long list is one line, and a click opens it.
+    # More: docs/how-it-was-made/storage.md#history
+    def _fill_history(self, *_, keep=False):
         words = self.hsearch.text().lower().split()
         days = [(d, [e for e in es if all(w in f'{d} {e[0]} {e[1]}'.lower() for w in words)])
                 for d, es in engine.history_days(self.p._history.read())]
@@ -4519,12 +4532,18 @@ class PatchWatchDialog(QDialog):
         day = self.hday.day()
         show = [(d, es) for d, es in days if es and day in ('all', d)]
         total, out, left = sum(len(es) for _d, es in show), [], 400
+        self._hist_now = {}
+
+        def is_open(k, found):                          # found = it has a word you search for
+            self._hist_now[k] = self._hist_open.get(k, found)
+            return self._hist_now[k]
         for d, es in show:
             if left <= 0:
                 break
             out.append(f'# {engine.day_name(d)}\n')
             for t, body in es[:left]:
                 # a heading that ends in a folder ("...Distributor\\") would otherwise swallow its closing **
+                body = histview.entry(d, t, body, is_open, words, self.p._changes)
                 out.append(f'### {t}\n' + re.sub(r'\\(\*\*)$', r'\\\\\1', body, flags=re.M) + '\n')
             left -= len(es)
         if left < 0:
@@ -4532,7 +4551,21 @@ class PatchWatchDialog(QDialog):
         text = '\n'.join(out) or (tr('*Nothing found.*') if words else tr('*No history yet.*'))
         if text != getattr(self, '_hist_text', None):
             self._hist_text = text
+            bar = self.hist.verticalScrollBar()
+            at = bar.value()
             self.hist.setMarkdown(text)
+            b = self.hist.document().begin()            # Qt's own link color is dark blue, also on a dark theme
+            while b.isValid():
+                if '](' in text and b.text()[:1] in ('▸', '▾'):
+                    c = QTextCursor(b)
+                    c.select(QTextCursor.SelectionType.BlockUnderCursor)
+                    f = QTextCharFormat()
+                    f.setForeground(QColor('#6cb6ff'))
+                    f.setFontUnderline(False)
+                    c.mergeCharFormat(f)
+                b = b.next()
+            if keep:
+                bar.setValue(at)
         marks = []
         for w in words:
             c = self.hist.document().find(w)
@@ -5935,7 +5968,7 @@ class PatchWatchDialog(QDialog):
         k = len(rows)
         self.l_head.setText(tr('<b>LOOT moved {k} of {n} plugins.</b> The others only shifted along. Your order from before is saved.', k=k, n=len(new))
                             + (f'<br><span style="color:#e0a030">{html.escape(wrong)}</span>' if wrong else ''))
-        self.p._history.add(tr('Sorted with LOOT: {k} plugin{s} moved', k=k, s="s" * (k != 1)), [f'{n}: {a} → {b} ({y})' for n, a, b, y in rows[:60]])
+        self.p._history.add(tr('Sorted with LOOT: {k} plugin{s} moved', k=k, s="s" * (k != 1)), [f'{n}: {a} → {b} ({y})' for n, a, b, y in rows])
         self.l_stack.setCurrentIndex(1)
         self.tabs.setCurrentIndex(self.TAB_LOAD)
         self.l_keep.setFocus()
