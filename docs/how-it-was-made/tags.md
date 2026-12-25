@@ -41,7 +41,7 @@ The color says what kind of tag it is:
 
 Two tags were removed. **Setting** wasn't needed next to Edited, and the padlock already says that a plugin is locked.
 
-There's no box with a legend any more. Point at a tag, and it says what it means and what a click does.
+There's no box with a legend any more. Point at a tag, and a small note says what it means. If the mouse turns into a hand, you can click it.
 
 ## Glow and pulse
 

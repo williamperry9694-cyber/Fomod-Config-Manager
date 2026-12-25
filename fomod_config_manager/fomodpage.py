@@ -1,10 +1,11 @@
 """The FOMODs page: your mods on the left, the patches of the selected one in the middle, and what they mean on the right."""
 import html
+import os
 import sys
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem,
+from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
 from . import engine, look, tags
@@ -15,8 +16,8 @@ GROUPS = (engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_INFO, engine
           engine.STATUS_WAIT, engine.STATUS_IGNORED)
 TINT = {engine.STATUS_TODO: '#60e02b20', engine.STATUS_UNNEEDED: '#508e63c0', engine.STATUS_INFO: '#5aab49a6', engine.STATUS_DONE: '#305fd47a',
         engine.STATUS_ALT: '#308e63c0', engine.STATUS_SETTING: '#408a8a8a', engine.STATUS_WAIT: '#508a8a8a', engine.STATUS_IGNORED: '#408a8a8a'}
-TIPS = {engine.STATUS_TODO: tags.rich('todo', click=tr('Click to install it')), engine.STATUS_INFO: tags.rich('info', click=tr('Click to tell it')),
-        engine.STATUS_UNNEEDED: tags.rich('unneeded', click=tr('Click to take it out')), engine.STATUS_DONE: tags.rich('done'), engine.STATUS_WAIT: tags.rich('wait'),
+TIPS = {engine.STATUS_TODO: tags.rich('todo'), engine.STATUS_INFO: tags.rich('info'),
+        engine.STATUS_UNNEEDED: tags.rich('unneeded'), engine.STATUS_DONE: tags.rich('done'), engine.STATUS_WAIT: tags.rich('wait'),
         engine.STATUS_IGNORED: tags.rich('ignored')}
 MAX_FILES = 200
 
@@ -255,17 +256,112 @@ class FomodsPage:
 
     def _fom_click(self, it):
         """A click on a tag: "Please Define" asks right there, the others do what they say."""
-        m = ui()
-        r = it.data(0, m.MOD_ROLE)
+        r = it.data(0, ui().MOD_ROLE)
         if r['status'] != engine.STATUS_INFO:
             return self._fom_do(r['installer'])
-        menu = QMenu(self)
-        head = menu.addAction(tr('Do you need this one?'))
-        head.setEnabled(False)
-        acts = {menu.addAction(x): v for v, x in self.DEFINE}
-        got = menu.exec(self.fopts.viewport().mapToGlobal(self.fopts.visualItemRect(it).bottomLeft() + QPoint(self.fopts.columnViewportPosition(2), 0)))
-        if got in acts:
-            self.define(r, acts[got])
+        menu = tags.Menu(self)
+        self._define_part(menu, r)
+        menu.show_at(self.fopts, self.fopts.visualItemRect(it).bottomLeft() + QPoint(self.fopts.columnViewportPosition(2), 0))
+
+    def _define_part(self, menu, r):
+        menu.addAction(tr('Do you need this one?')).setEnabled(False)
+        for v, x in self.DEFINE:
+            menu.add(x, lambda v=v: self.define(r, v))
+
+    # NOTE: A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top.
+    # The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option.
+    # More: docs/how-it-was-made/window.md#right-click
+    WRONG = {engine.STATUS_TODO: (('patch', tr('I already have it')), ('setting', tr('It\'s not a patch'))),
+             engine.STATUS_UNNEEDED: (('patch', tr('I still need it')), ('setting', tr('It\'s not a patch'))),
+             engine.STATUS_WAIT: (('need', tr('I have this mod')), ('setting', tr('It\'s not a patch'))),
+             engine.STATUS_DONE: (('unneeded', tr('I don\'t need it any more')), ('setting', tr('It\'s not a patch')))}
+
+    def _opt_row_menu(self, tree, pos, item=None):
+        """item: only its "The tag is wrong" part, for the link in the panel"""
+        from . import installer as ins
+        m = ui()
+        it = item or tree.itemAt(pos)
+        r = it.data(0, m.MOD_ROLE) if it is not None else None
+        if not isinstance(r, dict):
+            return
+        menu, mod, st = tags.Menu(self), r['installer'], r['status']
+        if item is not None:
+            self._wrong_part(menu, menu, r)
+            return menu.show_at(tree, pos)
+        on_tag = tags.chip_at(tree, pos, 2, m.CHIP_ROLE) is not None
+        if st == engine.STATUS_INFO and on_tag:
+            self._define_part(menu, r)
+        self._do_part(menu, mod, st)
+        if st == engine.STATUS_WAIT:
+            menu.acts.update({a: (lambda p=p: ins.open_find(p)) for a, p in ins.add_find_actions(menu, r.get('missing') or []).items()})
+        if st == engine.STATUS_IGNORED:
+            menu.add(tr('Stop ignoring it'), lambda: self._unignore(r))
+        elif st == engine.STATUS_TODO or st == engine.STATUS_INFO and not on_tag:
+            menu.add(tr('Ignore it'), lambda: self._ignore_keys({it.data(0, m.KEY_ROLE)}))
+        if not menu.isEmpty():
+            menu.addSeparator()
+        if on_tag or not it.data(2, m.CHIP_ROLE):
+            sub = menu.addMenu(tr('All tags') if st == engine.STATUS_INFO else tr('The tag is wrong') if on_tag else tr('Give it a tag'))
+            self._wrong_part(menu, sub, r)
+        if on_tag:
+            menu.add(tr('How tags are picked'), lambda: QDesktopServices.openUrl(QUrl(HOW)))
+        else:
+            menu.add(tr('Run its installer again…'), lambda: self.p.reinstall(mod))
+            url = self.mod_url(mod)
+            if url:
+                menu.add(tr('Open its Nexus page'), lambda: QDesktopServices.openUrl(QUrl(url)))
+        menu.show_at(tree, pos)
+
+    def _do_part(self, menu, mod, st):
+        """What the tag asks for: put the patches in, or take them out"""
+        n = sum(r['installer'] == mod and r['status'] == st for r in self.p._rows)
+        if st == engine.STATUS_TODO:
+            menu.add(tr('Install the needed patch') if n == 1 else tr('Install {n} needed patches', n=n), lambda: self.p.install_needed(mod))
+        elif st == engine.STATUS_UNNEEDED:
+            menu.add(tr('Remove the unneeded patch') if n == 1 else tr('Remove {n} unneeded patches', n=n), lambda: self.p.remove_unneeded(mod))
+
+    def _wrong_part(self, menu, to, r):
+        """What it should be instead: the likely answers, all the tags, and back to the plugin's own pick"""
+        from . import community, installer as ins
+        m, key, st = ui(), (r['installer'], r['group'], r['option']), r['status']
+        page = community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), key[0]))['general'])
+        got, by = self.p._store.community.get(*key, page)
+        mine = got if by == 'you' else None
+        first = r.get('auto_status', st)
+        auto = self.p._store.community.community(page, *key[1:]) or ('covered' if first == engine.STATUS_ALT and r.get('covered_by') else m.STATUS_TAG.get(first, 'notpatch'))
+        cur = got or auto
+        if cur == 'patch' and st == engine.STATUS_TODO:
+            cur = 'need'
+
+        def give(v):
+            if v != cur and (mine or v != auto):
+                self.give_tag(r, v, auto, page)
+        likely = self.WRONG.get(st, ())
+        for v, x in likely:
+            menu.add(x, lambda v=v: give(v), to)
+        every = to
+        if likely:
+            to.addSeparator()
+            every = to.addMenu(tr('All tags'))
+        menu.acts.update({a: (lambda v=v: give(v)) for a, v in ins.fill_tag_menu(every, cur, auto, bool(mine)).items()})
+        if mine:
+            to.addSeparator()
+            menu.add(tr('Let the plugin decide again'), lambda: self.give_tag(r, None, auto, page), to)
+
+    def _unignore(self, r):
+        if self.p._store.remove_ignore(r['installer'], r['option']):
+            self.p._history.add(tr('Not ignored any more'), [f'{r["installer"]} · "{r["option"]}"'])
+            self.refresh(rescan=True)
+        else:                                                   # ignored with a tag, not with the list
+            self.give_tag(r, None)
+
+    def _fom_mod_menu(self, mod, pos):
+        """Right-click on "1 needed" next to a mod"""
+        menu, have = tags.Menu(self), {r['status'] for r in self.p._rows if r['installer'] == mod}
+        for st in (engine.STATUS_TODO, engine.STATUS_UNNEEDED):
+            if st in have:
+                self._do_part(menu, mod, st)
+        menu.show_at(self.fmods, pos)
 
     # NOTE: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin
     # gets it right for everyone.

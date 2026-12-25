@@ -495,6 +495,18 @@ class Store:
                 r['reported'] = True
         self._save_reports(allr)
 
+    def remove_ignore(self, installer, option):
+        """Take an option off the ignore list. False: it isn't on it by name."""
+        with open(self.ignore_path, encoding='utf-8') as f:
+            lines = f.readlines()
+        keep = [x for x in lines if x.startswith('#') or [y.strip().lower() for y in x.split('|')][:2] != [installer.strip().lower(), option.strip().lower()]]
+        if len(keep) == len(lines):
+            return False
+        with open(self.ignore_path, 'w', encoding='utf-8') as f:
+            f.writelines(keep)
+        act('write', self.ignore_path, f'Removed: {installer} | {option}')
+        return True
+
     def add_ignore(self, installer, option, reason):
         with open(self.ignore_path, 'a', encoding='utf-8') as f:
             f.write(f'{installer} | {option} | {reason}\n')

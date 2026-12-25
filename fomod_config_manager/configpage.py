@@ -134,7 +134,7 @@ class LabelDialog(QDialog):
     def _show(self):
         name = self.text()
         other = self.labels.get(name)
-        taken = (other is not None and other is not self.old) or name.lower() in {tags.name(k).lower() for k in tags.CLICK} | {tags.name(k).lower() for k in tags.in_set('configs') + tags.in_set('info')}
+        taken = (other is not None and other is not self.old) or name.lower() in {tags.name(k).lower() for k in tags._T}
         self.said.setText(tr('There\'s already a tag with this name.') if name and taken else '')
         self.box.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(name) and not taken)
         for b, c in self.dots:
@@ -604,20 +604,19 @@ class ConfigPage:
             self.open_editor(r['path'], r['mod'], r['rel'], r['affects'])
         else:                                                       # show only the files with this tag, or everything again
             key = ('label', k[6:]) if k.startswith('label:') else ('auto', k)
-            self._cpick = set() if self._cpick == {key} else {key}
-            self._fill_configs()
+            self._cfg_only(key)
 
     def _cfg_tag_tip(self, r, t):
-        k, only = t[4], tr('Click to show only these files')
+        k = t[4]
         if k.startswith('label:'):
-            return f'<p><b>{html.escape(t[0])}</b><br>{tr("Your own label.")}</p><p style="color:#e8a04a">{only}</p>'
+            return tags.small(tr('Your own label.'))
         if not isinstance(r, dict):
-            return tags.rich(k, click=only)
+            return tags.rich(k)
         said = ''
         if k == 'replaced':
             c = r.get('conflict')
             said = tr('The game uses the copy from {mod} instead.', mod=c['to'][0]) if c and not c['wins'] else tr('Your version was replaced, but the plugin still has it.')
-        return tags.rich(k, said, {'replaced': tags.CLICK['replaced'], 'edited': tags.CLICK['edited']}.get(k, only))
+        return tags.rich(k, said)
 
     # ---------------------------------------------------------------- labels
     def _labels_done(self):
@@ -645,6 +644,43 @@ class ConfigPage:
         menu.addSeparator()
         acts[menu.addAction(tr('New label…'))] = lambda: self._label_new(rows)
 
+    def _label_edit(self, x):
+        L = self._labels()
+        d = LabelDialog(self, L, x)
+        if d.exec() == QDialog.DialogCode.Accepted:
+            L.change(x['name'], d.text(), d.color)
+            self._labels_done()
+
+    def _cfg_tag_menu(self, r, t, pos):
+        """Right-click on a tag of a file: only what that tag is about"""
+        menu, k, L, c = tags.Menu(self), t[4], self._labels(), r.get('conflict')
+        only = ('label', k[6:]) if k.startswith('label:') else ('auto', k)
+        st = self._cfg_state.get(os.path.normcase(r['path']))
+        if only[0] == 'label':
+            menu.add(tr('Take the label off'), lambda: (L.put([r], only[1], False), self._labels_done()))
+            menu.add(tr('Name and color…'), lambda: self._label_edit(L.get(only[1])))
+        elif k == 'replaced' and c and not c['wins']:
+            menu.add(tr('Go to the copy that\'s used'), lambda: self._cfg_jump(r))
+            menu.add(tr('Compare the two'), self._cfg_compare)
+        elif k in ('edited', 'replaced'):
+            if st in ('changed', 'missing'):
+                menu.add(tr('Put my copy back'), lambda: self._cfg_put_back([r]))
+            if st == 'changed':
+                menu.add(tr('Keep it like this'), lambda: self._cfg_take([r]))
+                menu.add(tr('Compare with my copy'), self._cfg_compare_mine)
+            if st == 'found':
+                menu.add(tr('Not my edit'), lambda: self._cfg_not_mine([r]))
+            if k == 'edited' and os.path.isfile(r['path']):
+                menu.add(tr('See the older versions'), lambda: self._edit_item(self.configs.currentItem()))
+        if not menu.isEmpty():
+            menu.addSeparator()
+        menu.add(tr('Show all files again') if self._cpick == {only} else tr('Show only files with this tag'), lambda: self._cfg_only(only))
+        menu.show_at(self.configs, pos)
+
+    def _cfg_only(self, key):
+        self._cpick = set() if self._cpick == {key} else {key}
+        self._fill_configs()
+
     def _cfg_label_menu(self, pos):
         it = self.ctags.itemAt(pos)
         k = it.data(0, ui().KEY_ROLE) if it is not None else None
@@ -652,19 +688,13 @@ class ConfigPage:
         if k and k[0] == 'label':
             x = L.get(k[1])
 
-            def change():
-                d = LabelDialog(self, L, x)
-                if d.exec() == QDialog.DialogCode.Accepted:
-                    L.change(x['name'], d.text(), d.color)
-                    self._labels_done()
-
             def remove():
                 n = sum(x['name'] in v for v in L.files.values())
                 if not n or QMessageBox.question(self, tr('Labels'), tr('{n} files have the label "{name}". Remove it from them, and from the list?\n\nThe files themselves don\'t change.', n=n, name=x['name'])) \
                         == QMessageBox.StandardButton.Yes:
                     L.remove(x['name'])
                     self._labels_done()
-            acts[menu.addAction(tr('Name and color…'))] = change
+            acts[menu.addAction(tr('Name and color…'))] = lambda: self._label_edit(x)
             menu.addSeparator()
             acts[menu.addAction(tr('Remove label'))] = remove
         else:
@@ -676,6 +706,10 @@ class ConfigPage:
     # ---------------------------------------------------------------- right-click
     def _cfg_menu(self, pos):
         m, it = ui(), self.configs.itemAt(pos)
+        line, t = tags.tag_at(self.configs, pos)
+        if t is not None and isinstance(line.data(0, m.MOD_ROLE), dict) and len(self.configs.selectedItems()) < 2:
+            self.configs.setCurrentItem(line)
+            return self._cfg_tag_menu(line.data(0, m.MOD_ROLE), t, pos)
         menu, acts = QMenu(self), {}
 
         def add(text, do):

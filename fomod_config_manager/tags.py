@@ -4,7 +4,7 @@ import time
 
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
-from PyQt6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QToolTip
+from PyQt6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QMenu, QStyleOptionViewItem, QToolTip
 
 from . import look
 from .lang import tr
@@ -44,7 +44,7 @@ _T = {
     'uptodate': ('important', tr('Up to Date'), quiet(NEW), tr('You have the newest version.'), ''),
     'load': ('caution', tr('Load order'), bright(YELLOW), tr('It loads in the wrong spot.'), tr('Move it, or sort.')),
     'replaced': ('caution', tr('Replaced'), bright('#f0dc01'), tr('Another mod\'s version is used instead of this one.'), tr('Fine if you meant it.')),
-    'check': ('caution', tr('Mod check'), bright('#f0dc02'), tr('Something in this mod won\'t work as it is.'), tr('Click to see what.')),
+    'check': ('caution', tr('Mod check'), bright('#f0dc02'), tr('Something in this mod won\'t work as it is.'), ''),
     'info': ('info', tr('Please Define'), bright('#ab49a6'), tr('The plugin isn\'t sure about this one.'), tr('Tell it what\'s right, and report it to help everyone.')),
     'unneeded': ('info', tr('Not needed'), quiet(PURPLE, .27), tr('Left over: the mod it was for is gone.'), tr('Safe to remove.')),
     'wait': ('info', tr('Not needed yet'), quiet(PURPLE), tr('For a mod you don\'t have. It\'ll tell you if you ever need it.'), ''),
@@ -54,8 +54,8 @@ _T = {
     'edited': ('configs', tr('Edited'), quiet(GOLD), tr('You changed a file or a choice here.'), tr('The original is backed up.')),
     'rules': ('configs', tr('Rules'), quiet(GOLD), tr('Tells a tool like SPID or KID what to do.'), ''),
     'other': ('configs', tr('Other files'), quiet(GOLD), tr('Probably not a settings file.'), ''),
-    'on': ('state', tr('ON'), ('#23382f', '#d9f5ea'), tr('It\'s used in your game.'), tr('Click to turn it off.')),
-    'off': ('state', tr('OFF'), ('#3a3a3e', '#b5b5b9'), tr('It isn\'t used in your game.'), tr('Click to turn it on.')),
+    'on': ('state', tr('ON'), ('#23382f', '#d9f5ea'), tr('It\'s used in your game.'), ''),
+    'off': ('state', tr('OFF'), ('#3a3a3e', '#b5b5b9'), tr('It isn\'t used in your game.'), ''),
 }
 # NOTE: Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right.
 # More: docs/how-it-was-made/tags.md#glow-and-pulse
@@ -68,20 +68,16 @@ def tip(k):
     return what + ('\n' + do if do else '')
 
 
-# what a click on the tag does, on the pages where it's a button
-CLICK = {'todo': tr('Click to see the patch and install it'), 'master': tr('Click to see what\'s missing'), 'update': tr('Click to see it on the Updates page'),
-         'load': tr('Click to see it in the load order'), 'replaced': tr('Click to see which mod\'s version is used'), 'check': tr('Click to see what\'s wrong'),
-         'info': tr('Click to tell it'), 'unneeded': tr('Click to see it and take it out'), 'edited': tr('Click to see what you changed')}
+def rich(k, text=''):
+    """The tooltip of one tag: only what it means, small. The name is on the tag, and the mouse turns into a hand if it's a button."""
+    return small(' '.join(x for x in (text or _T[k][3], _T[k][4]) if x))
 
 
-def rich(k, text='', click=''):
-    """The tooltip of one tag: its name, what it means, and what a click does"""
+def small(text):
+    """A small tooltip. The lines are broken here, because Qt leaves an empty strip below small text it wraps itself."""
     import html
-    e = html.escape
-    _set, name_, _c, what, do = _T[k]
-    first = what if not text else text
-    return (f'<p style="white-space:pre-wrap"><b>{e(name_)}</b><br>{e(first)}' + (' ' + e(do) if do and k not in ('on', 'off') else '') + '</p>'
-            + (f'<p style="color:#e8a04a">{e(click or do)}</p>' if click or k in ('on', 'off') else ''))
+    import textwrap
+    return '<p style="white-space:nowrap; font-size:small; margin:0">' + '<br>'.join(html.escape(x) for x in textwrap.wrap(text, 52)) + '</p>'
 
 
 def style(k):
@@ -305,7 +301,7 @@ class TagDelegate(QStyledItemDelegate):
                 box, t = found
                 k = t[4]
                 text = self.say(index.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole + 2), t) if self.say is not None else None
-                QToolTip.showText(ev.globalPos(), text or (rich(k, click=CLICK.get(k, '') if self.clicked else '') if k in _T else ''), view, box.toRect())
+                QToolTip.showText(ev.globalPos(), text or (rich(k) if k in _T else ''), view, box.toRect())
             return True
         return super().helpEvent(ev, view, option, index)
 
@@ -352,6 +348,61 @@ def hit(tree, item, col, role):
     """Was the tag itself clicked, and not just its cell? tree: one with a Hand, which knows where the click was."""
     chip, at = item.data(col, role), tree._hand.at
     return bool(chip and at is not None) and chip_box(tree.visualRect(tree.indexFromItem(item, col)), tree.font(), chip)[0].contains(at)
+
+
+def chip_at(tree, pos, col, role):
+    """The line whose tag is at this spot, or None"""
+    ix = tree.indexAt(pos)
+    it = tree.itemFromIndex(ix) if ix.isValid() and ix.column() == col else None
+    chip = it.data(col, role) if it is not None else None
+    return it if chip and chip_box(tree.visualRect(ix), tree.font(), chip)[0].contains(QPointF(pos)) else None
+
+
+def tag_at(tree, pos):
+    """(line, tag) at this spot, in a list with several tags in a cell, or (None, None)"""
+    ix = tree.indexAt(pos)
+    d = tree.itemDelegateForIndex(ix) if ix.isValid() else None
+    if not isinstance(d, TagDelegate):
+        return None, None
+    op = QStyleOptionViewItem()
+    op.initFrom(tree)
+    op.rect, op.font = tree.visualRect(ix), tree.font()
+    got = d.over(op, ix, pos)
+    return (tree.itemFromIndex(ix), got[1]) if got else (None, None)
+
+
+class Menu(QMenu):
+    """A right-click menu: add(text, what it does), then show(where)"""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.acts = {}
+
+    def add(self, text, do, to=None):
+        a = (to or self).addAction(text.replace('&', '&&'))
+        self.acts[a] = do
+        return a
+
+    def show_at(self, tree, pos):
+        got = self.exec(tree.viewport().mapToGlobal(pos)) if self.acts else None
+        if got in self.acts:
+            self.acts[got]()
+
+
+def button_menu(tree, buttons):
+    """Right-click a line: the buttons next to the list that work for it"""
+    def show(pos):
+        it = tree.itemAt(pos)
+        if it is None or not it.flags() & Qt.ItemFlag.ItemIsSelectable:
+            return
+        tree.setCurrentItem(it)
+        m = Menu(tree)
+        for b in buttons:
+            if not b.isHidden() and b.isEnabled() and b.text():
+                m.add(b.text().replace('&&', '&'), b.click)
+        m.show_at(tree, pos)
+    tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+    tree.customContextMenuRequested.connect(show)
 
 
 def button(tree, col, role, do, can=lambda it: True):

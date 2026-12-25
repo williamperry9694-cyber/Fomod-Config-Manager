@@ -1978,8 +1978,8 @@ LOAD_CHIP = {
     'missing': tags.style('master'),
     'early': (*tags.style('load')[:3], tr('It needs a plugin that loads after it. The game can crash when it starts.')),
     'loot': (*tags.style('load')[:3], tr('LOOT\'s list says it should load after a plugin that\'s below it.')),
-    'ok': (*tags.style('on')[:3], tr('It\'s on, and everything it needs loads before it.\nClick to turn it off.')),
-    'off': (*tags.style('off')[:3], tr('It isn\'t used in your game, so its place doesn\'t matter.\nClick to turn it on.'))}
+    'ok': (*tags.style('on')[:3], tr('It\'s on, and everything it needs loads before it.')),
+    'off': (*tags.style('off')[:3], tr('It isn\'t used in your game, so its place doesn\'t matter.'))}
 # state -> (what to do, color, what it means)
 UPDATE_DO = {
     'done': (tr('Updated'), '#7ddc8a', tr('You updated this one in the last week.')),
@@ -2763,6 +2763,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.pb_change = QPushButton(tr('Change choices'))
         self.pb_change.setToolTip(tr('Reopen this mod\'s installer with your choices restored'))
         self.pb_change.clicked.connect(lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True))
+        tags.button_menu(self.prefs, (self.pb_conf, self.pb_set, self.pb_change, self.pb_cmp, self.pb_view, self.pb_edit, self.pb_body, self.pb_cfg, self.pb_folder))
         pl.addLayout(self._bar(self.p_note, self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder,
                                self.pb_body, self.pb_cfg, self.pb_conf, self.pb_set, self.pb_change))
         self.tabs.addTab(pw, tr('Preferences'))
@@ -2809,6 +2810,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.k_edit = QPushButton(tr('Edit file'))
         self.k_edit.setToolTip(tr('Open the file behind the selected check in the editor'))
         self.k_edit.clicked.connect(lambda: self._kr() and self._edit_path(self._kr().get('data')))
+        tags.button_menu(self.checks, (self.k_find, self.k_fix, self.k_edit))
         self.b_checkall = QPushButton(tr('Check all mods now'))
         self.b_checkall.setToolTip(tr('Run every check on every mod (in the background)'))
         self.b_checkall.clicked.connect(self._check_all)
@@ -3135,6 +3137,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         mod = it.data(0, MOD_ROLE) if it is not None else None
         if not isinstance(mod, str):
             return
+        if tree is self.fmods and tags.chip_at(tree, pos, 2, CHIP_ROLE) is not None:
+            return self._fom_mod_menu(mod, pos)
         m = look.NoteMenu(self)
         fav = mod in UI_STATE.get('favorites', [])
         a_fav = m.addAction(tr('Remove from favourites') if fav else tr('Add to favourites'))
@@ -3234,46 +3238,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             subject = left[1] if left else ''
         kind = report.open_issue(self.p._org, tab, kind, subject, [('Selected', sel or '(nothing)')])
         self.status.setText(report.done_text(kind))
-
-    def _opt_row_menu(self, tree, pos, item=None):
-        """Right-click a patch option row: pick the tag it should have. Remembered, and listed on the next
-        installer summary page so all your tag changes can be reported on GitHub in one issue."""
-        from . import installer as ins
-        it = item or tree.itemAt(pos)
-        key = it.data(0, KEY_ROLE) if it is not None else None
-        if not key:
-            return
-        mod, group, option = key
-        r = next((x for x in self.p._rows if (x['installer'], x['group'], x['option']) == key), None)
-        if r is None:
-            return
-        from . import community
-        page = community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), mod))['general'])
-        got, by = self.p._store.community.get(mod, group, option, page)
-        mine = got if by == 'you' else None
-        auto = STATUS_TAG.get(r.get('auto_status', r['status']), 'notpatch')
-        if r.get('auto_status', r['status']) == engine.STATUS_ALT and r.get('covered_by'):
-            auto = 'covered'
-        auto = self.p._store.community.community(page, group, option) or auto
-        cur = got if got else auto
-        if cur == 'patch' and r['status'] == engine.STATUS_TODO:
-            cur = 'need'
-        m = QMenu(self)
-        finds = ins.add_find_actions(m, r.get('missing') or [])
-        acts = ins.fill_tag_menu(m, cur, auto, bool(mine))
-        m.addSeparator()
-        a_auto = m.addAction(tr('Let the plugin decide again'))
-        a_auto.setEnabled(bool(mine))
-        a = m.exec(tree.viewport().mapToGlobal(pos))
-        if a in finds:
-            ins.open_find(finds[a])
-            return
-        if a is None or (a in acts and acts[a] == cur):
-            return
-        val = None if a == a_auto else acts[a]
-        if val == auto and not mine:
-            return
-        self.give_tag(r, val, auto, page)
 
     def give_tag(self, r, val, auto=None, page=None):
         """Your tag for an option (None: let the plugin decide again). Remembered, and kept for a report."""
@@ -3452,7 +3416,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 if st.startswith('physics'):
                     tip = (tr('Picked: ') + (', '.join(g['picked']) if g['picked'] else
                                          tr('can\'t tell from the files'))) + '\n\n' + tip
-                set_chip(it, 4, PREF_STYLE[st], tip + {'unknown': tr('\n\nClick the tag to say which one you picked'), 'overridden': tr('\n\nClick the tag to see both versions')}.get(st, ''))
+                set_chip(it, 4, PREF_STYLE[st], tip)
                 if wins:
                     it.setToolTip(5, '\n'.join(tr('{real}: {winner} wins', real=w["real"], winner=w["winner"])
                                                + (tr(' (expected)') if w['expected'] else '') for w in wins[:12])
@@ -3621,7 +3585,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 it.setToolTip(2, r['detail'])
                 it.setToolTip(3, todo)
                 set_chip(it, 1, CHECK_OK if r['ok'] else CHECK_MASTER if r['kind'] == 'master' else CHECK_BAD,
-                         tags.rich('master', click=tr('Click to find the mod it needs') if r.get('miss') else '') if not r['ok'] and r['kind'] == 'master' else None)
+                         tags.rich('master') if not r['ok'] and r['kind'] == 'master' else None)
                 t.addTopLevelItem(it)
             if t.currentItem() is None and rows:
                 t.setCurrentItem(t.topLevelItem(0))
@@ -4511,6 +4475,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         rl.addWidget(self.u_update)
         self.u_page = look.style(QPushButton(), 'quiet')
         self.u_page.clicked.connect(self._update_page)
+        tags.button_menu(self.upd, (self.u_update, self.u_page, self.u_one, self.u_skip, self.u_undo))
         rl.addWidget(self.u_page)
         two = QHBoxLayout()
         for b in (self.u_one, self.u_skip, self.u_undo):
@@ -4625,7 +4590,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                                                     tr('Select it to read more on the right')))
                 it.setToolTip(1, (tr('You have {version}, uploaded {day}', version=self._short_ver(r['version']), day=self._day(r['date']))
                                   + (tr('\nThe one to get: {version}, uploaded {day}', version=self._short_ver(f['version']), day=self._day(f['date'])) if f else '')))
-                it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked) + (tr('\nClick the tag to update it') if r['shown'] in ('old', 'got') else ''))
+                it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked))
                 t.addTopLevelItem(it)
                 if r['mod'] == keep:
                     pick = it
@@ -5278,6 +5243,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if self._drag is not None:
             return
         n, on = len(self._load_off()), self._load_on()
+        it = tags.chip_at(self.load, pos, 4, CHIP_ROLE)
+        if it is not None and len(self.load.selectedItems()) < 2:
+            return self._load_tag_menu(it, pos)
         m = QMenu(self)
         a = m.addAction(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on')) if n else None
         b = m.addAction(tr('Turn off {n} plugins', n=len(on)) if len(on) > 1 else tr('Turn off')) if on else None
@@ -5295,6 +5263,20 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             off = self._load_ask_off(on)
             if off:
                 self._load_change(None, off=off)
+
+    def _load_tag_menu(self, it, pos):
+        """Right-click on the tag of a plugin: only what that tag is about"""
+        from . import installer as ins
+        r, m = it.data(0, MOD_ROLE), tags.Menu(self)
+        if not isinstance(r, dict) or loadorder.fixed(r['name']):
+            return
+        if r['state'] == 'missing':
+            m.acts.update({a: (lambda p=p: ins.open_find(p)) for a, p in ins.add_find_actions(m, r['other']).items()})
+        elif r['state'] in ('early', 'loot'):
+            m.add(tr('Sort with LOOT…'), self._load_sort)
+            m.addSeparator()
+        m.add(tr('Turn on') if r['state'] == 'off' else tr('Turn off'), lambda: self._load_switch(it))
+        m.show_at(self.load, pos)
 
     def _load_on(self):
         """The selected plugins that are on and can be turned off."""

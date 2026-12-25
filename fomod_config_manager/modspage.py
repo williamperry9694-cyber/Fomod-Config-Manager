@@ -124,8 +124,8 @@ class ModsPage:
         self.mtags.setIndentation(0)
         self.mtags.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)     # a click picks one, another click lets it go
         self.mtags.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.mtags.setItemDelegateForColumn(0, TagDelegate(self.mtags, say=lambda _k, t: tags.rich(t[4], click=tr('Click to show only these mods. Click more to combine them.')) if t[4] else
-                                                      tr('<p><b>{name}</b><br>A category from MO2.</p><p style="color:#e8a04a">Click to show only these mods</p>', name=html.escape(t[0]))))
+        self.mtags.setItemDelegateForColumn(0, TagDelegate(self.mtags, say=lambda _k, t: tags.rich(t[4]) if t[4] else
+                                                      tags.small(tr('A category from MO2.'))))
         self.mtags.header().setStretchLastSection(False)
         self.mtags.header().setSectionResizeMode(0, m.QHeaderView.ResizeMode.Stretch)
         self.mtags.header().setSectionResizeMode(1, m.QHeaderView.ResizeMode.ResizeToContents)
@@ -370,14 +370,14 @@ class ModsPage:
         """A tooltip that says it for this mod, where there's more to say than what the tag means."""
         k = t[4]
         if k is None:
-            return tr('<p><b>{name}</b><br>A category from MO2.</p><p style="color:#e8a04a">Right-click to change it</p>', name=html.escape(t[0]))
+            return tags.small(tr('A category from MO2.'))
         n = sum(r['installer'] == mod and r['status'] == {'todo': engine.STATUS_TODO, 'info': engine.STATUS_INFO, 'unneeded': engine.STATUS_UNNEEDED}.get(k) for r in self.p._rows)
         said = {'todo': tr('{n} patches for mods you have aren\'t installed.', n=n), 'info': tr('The plugin isn\'t sure about {n} options in here.', n=n),
                 'unneeded': tr('{n} patches in here are left over: the mods they were for are gone.', n=n)}.get(k) if n > 1 else ''
         if k in ('load', 'master'):
             r = next((r for r in loadorder.problems(getattr(self, '_load_rows', None) or []) if r['mod'] == mod and (r['state'] == 'missing') == (k == 'master')), None)
             said = f'{r["name"]}: {self._load_short(r)}.' if r else ''
-        return tags.rich(k, said, tags.CLICK.get(k, ''))
+        return tags.rich(k, said)
 
     def _show_check(self, mod):
         m = ui()
@@ -523,6 +523,9 @@ class ModsPage:
     # More: docs/how-it-was-made/window.md#right-click
     def _mods_menu(self, pos):
         m, at = ui(), self.modlist.itemAt(pos)
+        line, t = tags.tag_at(self.modlist, pos)
+        if t is not None and isinstance(line.data(0, m.MOD_ROLE), str) and len(self.modlist.selectedItems()) < 2:
+            return self._mod_tag_menu(line.data(0, m.MOD_ROLE), t, pos)
         menu, acts = QMenu(self), {}
 
         def add(text, do, to=None):
@@ -570,6 +573,29 @@ class ModsPage:
         if got in acts:
             acts[got]()
 
+    def _mod_tag_menu(self, mod, t, pos):
+        """Right-click on a tag: only what that tag is about"""
+        menu, k = tags.Menu(self), t[4]
+        if k is None:                                           # one of MO2's categories
+            menu.add(tr('Remove from {name}', name=t[0]), lambda: self._cat_set([mod], t[0], False))
+            self._cat_menu(menu.addMenu(tr('Category')), menu.add, [mod])
+        elif k in ('on', 'off'):
+            menu.add(tr('Turn off') if k == 'on' else tr('Turn on'), lambda: self.mod_switch(mod, k == 'off'))
+        else:
+            if k in ('todo', 'unneeded'):
+                self._do_part(menu, mod, engine.STATUS_TODO if k == 'todo' else engine.STATUS_UNNEEDED)
+            elif k == 'load':
+                menu.add(tr('Sort with LOOT…'), self._load_sort)
+            menu.add({'todo': tr('Show on the FOMODs page'), 'unneeded': tr('Show on the FOMODs page'), 'info': tr('Show on the FOMODs page'), 'update': tr('Show on the Updates page'),
+                      'edited': tr('Show its config files'), 'replaced': tr('Show its config files'), 'load': tr('Show in the load order'), 'master': tr('Show in the load order')}.get(k, tr('Show on the Mod checks page')),
+                     lambda: self._mod_tag(mod, k))
+            url = self.mod_url(mod) if k == 'update' else ''
+            if url:
+                from PyQt6.QtCore import QUrl
+                from PyQt6.QtGui import QDesktopServices
+                menu.add(tr('Open its Nexus page'), lambda: QDesktopServices.openUrl(QUrl(url)))
+        menu.show_at(self.modlist, pos)
+
     def _mod_actions(self, menu, add, mod):
         """The menu of a mod, or of all the selected ones"""
         from PyQt6.QtCore import QUrl
@@ -596,7 +622,10 @@ class ModsPage:
                 if some:
                     add(text.format(n=len(some)), lambda some=some, want=want: [self.mod_switch(n, want) for n in some])
         menu.addSeparator()
-        cats, have = menu.addMenu(tr('Category')), [set(self._mod_cats.get(n, ())) for n in mods]
+        self._cat_menu(menu.addMenu(tr('Category')), add, mods)
+
+    def _cat_menu(self, cats, add, mods):
+        have = [set(self._mod_cats.get(n, ())) for n in mods]
 
         def cat(to, name):
             has = all(name in h for h in have)
