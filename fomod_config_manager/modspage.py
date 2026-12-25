@@ -14,6 +14,13 @@ from .tags import TAGS_ROLE, TagDelegate
 GO_ROLE = Qt.ItemDataRole.UserRole + 81                 # where a double-click on a plugin or config file goes
 
 
+# number of the category on Nexus (Skyrim Special Edition) -> name in MO2's own list. Only the numbers that were checked with real mods.
+FROM_NEXUS = {'24': 'Gameplay', '26': 'Body, Face, & Hair', '28': 'Miscellaneous', '29': 'Models & Textures', '33': 'NPCs', '35': 'Quests', '39': 'Utilities',
+              '42': 'UI', '51': 'Animations', '53': 'Cities', '54': 'Armour', '55': 'Weapons', '60': 'Clothing', '62': 'Visuals', '74': 'Environment', '77': 'Combat',
+              '78': 'Immersion', '79': 'Overhauls', '82': 'Modders resources', '84': 'Patches', '88': 'Locations', '89': 'Locations', '95': 'Bugfixes',
+              '96': 'Companions', '110': 'Audio'}
+
+
 def ui():
     """The main module, with the parts all pages share. (It imports this one, so it's asked for when it's needed.)"""
     return sys.modules[__package__]
@@ -152,7 +159,7 @@ class ModsPage:
         sp.setSizes([210, 900])
         lay.addWidget(sp, 1)
         self.m_note = QLabel()
-        self.m_note.linkActivated.connect(lambda _u: self._cat_help())
+        self.m_note.linkActivated.connect(self._cat_link)
         lay.addWidget(self.m_note)
         self._mfilter, self._mfill, self._cats = set(), False, Categories()
         return w
@@ -309,7 +316,8 @@ class ModsPage:
         bare = sum(not x for x in mine.values())
         self.tabs.setTabText(self.TAB_MODS, tr('Mods ({n})', n=total))
         self.m_note.setText((tr('{n} of {total} mods', n=shown, total=total) if shown != total else tr('{n} mods', n=total)) + tr(' · {n} on', n=on_)
-                            + (tr(' · {n} without a category', n=bare) if bare else '') + (' · <a style="color:#e8a04a" href="help">' + tr('Let MO2 fill them in…') + '</a>' if bare > total // 2 else ''))
+                            + (tr(' · {n} without a category', n=bare) if bare else '') + (' · <a style="color:#e8a04a" href="fill">' + tr('Fill them in…') + '</a>' if bare else '')
+                            + (' · <a style="color:#e8a04a" href="undo">' + tr('Undo') + '</a>' if self._cat_given else ''))
 
     def _fill_tag_list(self, counts):
         m, t = ui(), self.mtags
@@ -690,10 +698,56 @@ class ModsPage:
             QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
         self._fill_mods()
 
-    def _cat_help(self):
-        QMessageBox.information(self, tr('Let MO2 fill in the categories'), tr(
-            'Nexus has a category for every mod, and MO2 can use those. You only have to do this once:\n\n'
-            '1. In MO2, open the filters next to your mod list and press "Edit..." there.\n'
-            '2. Press "Refresh from Nexus", then "Import Nexus Cats", and choose to merge. Press OK.\n'
-            '3. Press the button with the arrow above your mod list, and choose "Auto assign categories".\n\n'
-            'MO2 warns you that it replaces the categories a mod already has. When it\'s done, open this page again.'))
+    # NOTE: MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can
+    # end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online.
+    # More: docs/how-it-was-made/mods-page.md#filling-in-categories
+    def _cat_guess(self):
+        """({category: [mods]}, [mods it can't tell]) for the mods without a category"""
+        have, got, no = {n for _i, n, _up in self._cats.list}, {}, []
+        for mod in [n for n, x in self._mod_cats.items() if not x]:
+            g = updates.ini(os.path.join(self.p._org.modsPath(), mod, 'meta.ini')).get('general', {})
+            name = FROM_NEXUS.get(g.get('nexuscategory')) if (g.get('gamename') or '').lower() in ('skyrimse', 'enderalse', 'skyrimvr') else None
+            if name in have:
+                got.setdefault(name, []).append(mod)
+            else:
+                no.append(mod)
+        return got, no
+
+    def _cat_link(self, what):
+        if what == 'undo':
+            return self._cat_give(self._cat_given, False)
+        got, no = self._cat_guess()
+        n = sum(map(len, got.values()))
+        if not n:
+            return QMessageBox.information(self, tr('Fill in the categories'), tr('MO2 doesn\'t know the Nexus category of these mods. You can give them one with a right-click.'))
+        text = tr('{n} mods get the category they have on Nexus:', n=n) + '\n\n' + ', '.join(f'{k} ({len(v)})' for k, v in sorted(got.items(), key=lambda x: -len(x[1])))
+        if no:
+            text += '\n\n' + tr('{n} others don\'t have one that MO2 knows. You can give them one with a right-click.', n=len(no))
+        text += '\n\n' + tr('Mods that already have a category stay as they are. You can undo this until you close MO2.')
+        yes = QMessageBox.StandardButton.Yes
+        if QMessageBox.question(self, tr('Fill in the categories'), text, yes | QMessageBox.StandardButton.No, yes) == yes:
+            self._cat_give(got, True)
+
+    _cat_given = {}
+
+    def _cat_give(self, by, on):
+        """All of them at once, in one entry of the history"""
+        ml, done, bad = self.p._org.modList(), {}, ''
+        for name, mods in by.items():
+            for n in mods:
+                if (name in self._cats_of(n)) == on:
+                    continue
+                try:
+                    mod = ml.getMod(n)
+                    mod.addCategory(name) if on else mod.removeCategory(name)
+                    done.setdefault(name, []).append(n)
+                except Exception as e:
+                    bad = str(e)
+        if done:
+            n = sum(map(len, done.values()))
+            self.p._history.add(tr('Filled in the category of {n} mods', n=n) if on else tr('Took the filled in categories away again, from {n} mods', n=n),
+                                [f'{k}: {", ".join(v)}' for k, v in sorted(done.items())])
+        if bad:
+            QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
+        self._cat_given = done if on else {}            # what Undo takes away again
+        self._fill_mods()

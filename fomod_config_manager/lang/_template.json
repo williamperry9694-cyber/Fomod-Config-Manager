@@ -1809,7 +1809,7 @@
    "{n} mods": "",
    " · {n} on": "",
    " · {n} without a category": "",
-   "Let MO2 fill them in…": "",
+   "Fill them in…": "",
    "MO2 categories": "",
    "A category from MO2": "",
    "Right-click a mod to give it one": "",
@@ -1848,8 +1848,13 @@
    "Gave {n} mod{s} the category {name}": "",
    "Took the category {name} from {n} mod{s}": "",
    "Categories": "",
-   "Let MO2 fill in the categories": "",
-   "Nexus has a category for every mod, and MO2 can use those. You only have to do this once:\n\n1. In MO2, open the filters next to your mod list and press \"Edit...\" there.\n2. Press \"Refresh from Nexus\", then \"Import Nexus Cats\", and choose to merge. Press OK.\n3. Press the button with the arrow above your mod list, and choose \"Auto assign categories\".\n\nMO2 warns you that it replaces the categories a mod already has. When it's done, open this page again.": ""
+   "Fill in the categories": "",
+   "MO2 doesn't know the Nexus category of these mods. You can give them one with a right-click.": "",
+   "{n} mods get the category they have on Nexus:": "",
+   "{n} others don't have one that MO2 knows. You can give them one with a right-click.": "",
+   "Mods that already have a category stay as they are. You can undo this until you close MO2.": "",
+   "Filled in the category of {n} mods": "",
+   "Took the filled in categories away again, from {n} mods": ""
   },
   "Updates tab": {
    "Compatibility check failed": "",
