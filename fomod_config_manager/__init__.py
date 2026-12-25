@@ -3195,8 +3195,9 @@ class PatchWatchDialog(QDialog):
         # ---- Settings
         self.tabs.addTab(self._build_settings(), tr('Settings'))
         self.tabs.currentChanged.connect(self._tab_changed)
-        self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_UPDATES),
-                              (self.TAB_ALL, self.TAB_CHECKS, self.TAB_FORMS, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
+        self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
+                                          self.TAB_UPDATES, self.TAB_FORMS),
+                              (self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
                               (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon())
         self._middle.insertWidget(0, self.menu)
         self.setStyleSheet(look.sheet(look.accent()))
