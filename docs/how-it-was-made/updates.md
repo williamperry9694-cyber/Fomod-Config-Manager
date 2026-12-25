@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [Only the version that works](#only-the-version-that-works) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [If one of them is wrong](#if-one-of-them-is-wrong) · [Only the version that works](#only-the-version-that-works) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -100,6 +100,14 @@ Often nobody wrote it down. The box used to say "not written down", and that was
 **Set and report** also opens a filled-in page on GitHub. Reported versions are checked by hand and go into a list that comes with the plugin, so the next person with that mod doesn't have to look it up. That list is still empty.
 
 The plugin can't check your answer. If you say a file is for your game and it isn't, a mod with a DLL can stop the game from starting. With backups turned on, you can undo the update.
+
+## If one of them is wrong
+
+Authors make mistakes, and the plugin can read a line the wrong way. So **Report an issue** is always there, under the list, for every mod. You pick the version that's wrong, tick what it should be, and choose **Set** or **Set and report**.
+
+What was read from the file itself can only be reported, not changed. The file knows it better than anyone's answer. "Something else on this page" is for everything that isn't about a version: then you write what's wrong, and the report also gets the list as you saw it.
+
+"The new one: ✗ 1.5.97" stood next to a green Update button, because the newest file wasn't the one you'd get. Now it's "The newest one: ✗", with the version you do get under it.
 
 ## Only the version that works
 
@@ -206,6 +214,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
 | [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
 | [Fill it in yourself](#fill-it-in-yourself) | `told` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. |
+| [If one of them is wrong](#if-one-of-them-is-wrong) | `WrongVersion` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sayversion.py</sub> | The window of "Report an issue": any version in the list can be wrong, also when it has an answer already. |
 | [Only the version that works](#only-the-version-that-works) | `PatchWatchDialog._after_failed` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. |
 | [One main file](#one-main-file) | `one_main` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
@@ -225,7 +234,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-17 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+18 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -246,6 +255,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Send report, when a file says it is not for your game | The next person can then see it before downloading |
 | Dec&nbsp;25,&nbsp;15:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
 | Dec&nbsp;25,&nbsp;15:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It says that the compatibility check failed, and goes on with the version that works | You have to know why you get another version than the newest |
+| Dec&nbsp;25,&nbsp;15:22 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Report an issue, for any version in the list | An author or the plugin can be wrong about a version that has an answer too |
 
 <!-- /timeline -->
 
@@ -259,7 +269,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `__init__.py` and `getting.py` and `nexuskey.py` and `updates.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `__init__.py` and `getting.py` and `nexuskey.py` and `sayversion.py` and `updates.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
