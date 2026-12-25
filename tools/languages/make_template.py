@@ -42,7 +42,7 @@ def from_variables():
     return {'Forms tab': [x for k in sorted(set(kinds.values())) for x in (f'1 {k}', scope['many'](k))]
             + ['What changes', 'What was changed', 'What stays the same', 'What stayed the same'],
             'Preferences tab': [c.elts[0].value for c in cats.elts] + ['Other', 'BodySlide', 'CBPC physics', 'SMP physics', 'Skeleton', 'Animations'],
-            'Load order tab': ['First start of the day', 'Before sorting', 'Before going back'],
+            'Load order tab': ['First start of the day', 'Before sorting', 'Before going back', 'Before moving plugins', 'Turned on {name}', 'Turned on {n} plugins', 'Turned on {n} plugin{s}', 'Turned off {name}', 'Turned off {n} plugins', 'Turned off {n} plugin{s}', 'Moved {name}', 'Moved {n} plugins', 'Moved {n} plugin{s} in the load order'],
             'Storage tab': ['Column widths', 'Installer index', 'Edited files check', 'Last scan results', 'History', 'Activity log', 'Crash log',
                             'favourite', 'write', 'What Nexus said'],
             'Config editor': ['original (first backup)', "original (from the mod's download)", 'before your edit', 'before putting your copy back', 'your copy until now',

@@ -5,7 +5,7 @@
 | ← [Mod checks](mod-checks.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Updates](updates.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Dragging](#dragging) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -78,6 +78,18 @@ The list has the plugins that are turned off on top, then the problems, then the
 A plugin that's off can be turned on from here, or several at once. It stays where it is. If it needs something that's off too, you can turn on all of it together. If it needs something you don't have, there's a warning first, and you can still go on.
 
 What a plugin turns on is only turned on in Mod Organizer's memory. It took reading Mod Organizer's own code to see that. The same small nudge as for the order makes it save. Patches that are switched on after installing had the same gap.
+
+## Dragging
+
+You can drag plugins up and down, into **Turned off**, and out of it again. The list moves while you drag, so you see the new order and the new numbers before you let go. MO2 only gets it when you let go, and Esc puts it back.
+
+**Where it stops.** A plugin has to load below everything it needs, and above everything that needs it. The game's own files come first, and `.esm` and `.esl` files come before the `.esp` files. If you drag past one of those limits, the plugin stays at the last place that works, and the panel on the right says why. MO2 has the same limits, but it doesn't tell you about them.
+
+**What it causes.** Going against LOOT's list is allowed, because the game still starts. So is turning off something that others need. The panel tells you what would go wrong and how to fix it, before you let go. After that it stays there until you select another plugin.
+
+**Undo.** Every change here has an Undo at the bottom, also turning plugins on and off. The order from before your first move of the day is under Saved orders too.
+
+The first plan was the drag and drop that comes with Qt, but that one only draws a line where the plugin will land. Following the mouse ourselves lets the rows move for real.
 
 ## Going back
 

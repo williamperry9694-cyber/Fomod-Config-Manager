@@ -33,6 +33,7 @@ from .installer import SHARED, PatchWatchInstaller, wrap_tips
 from . import editor as cfg_editor
 from . import fomod as fm
 from . import forms
+from . import loaddrag
 from . import loadorder
 from . import patcher
 from . import updates
@@ -2624,8 +2625,8 @@ def set_chip(item, col, style, tip=None):
     item.setToolTip(col, tip if tip is not None else style[3])
 
 
-def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None):
-    t = QTreeWidget()
+def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None, tree=None):
+    t = tree or QTreeWidget()
     t.setColumnCount(len(headers))
     t.setHeaderLabels(headers)
     t.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -5585,7 +5586,7 @@ class PatchWatchDialog(QDialog):
         al.setContentsMargins(0, 0, 0, 0)
         al.addWidget(self._intro(
             tr('<b>Is anything loading in the wrong place?</b> Checked again whenever you install a mod, or turn on or move a plugin. '
-               'It only looks: nothing moves until you press <b>Sort with LOOT</b>. To move a plugin yourself, drag it in MO2\'s list.')))
+               '<b>Drag</b> plugins to move them, or into <b>Turned off</b> and out of it. You can undo everything.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
         self.lsearch = self._search(lambda: self._fill_load(), tr('plugin or mod…'))
@@ -5596,7 +5597,7 @@ class PatchWatchDialog(QDialog):
         row.addWidget(self.l_sort)
         al.addLayout(row)
         self.load = make_tree(['#', tr('Plugin'), tr('Mod'), tr('Status'), tr('In short')], chip_cols=(3,), stretch=(1, 2, 4), name='load',
-                              mins={0: 46, 3: 130})
+                              mins={0: 46, 3: 130}, tree=loaddrag.DragList(self))
         self.load.setRootIsDecorated(False)
         self.load.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
@@ -5622,6 +5623,12 @@ class PatchWatchDialog(QDialog):
         al.addWidget(sp, 1)
         self.l_note = QLabel()
         self.l_note.setWordWrap(True)
+        self.l_note.linkActivated.connect(lambda _u: self._load_undo())
+        self._load_done, self._drag, self._drag_wait, self._load_told = [], None, False, ('', '')
+        self._drag_look = QTimer(self)                  # what a move would cause: looked up when the mouse rests for a moment
+        self._drag_look.setSingleShot(True)
+        self._drag_look.setInterval(60)
+        self._drag_look.timeout.connect(self._drag_tell)
         self.l_pick = QComboBox()
         self.l_pick.setToolTip(tr('Orders that were saved for this profile: before each sort, and the first one of each day it changed'))
         self.l_go = QPushButton(tr('Go back to this one…'))
@@ -5697,6 +5704,9 @@ class PatchWatchDialog(QDialog):
                 'loot': tr("LOOT's list: loads after {o}", o=o)}.get(r['state'], '' if r['known'] or r['state'] == 'off' else tr('Not in LOOT\'s list'))
 
     def _fill_load(self):
+        if self._drag is not None:                      # not while you drag: it's filled again when you let go
+            self._drag_wait = True
+            return
         rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
         bad = loadorder.problems(rows)
         cur = self.load.currentItem()
@@ -5704,35 +5714,40 @@ class PatchWatchDialog(QDialog):
         shown = [r for r in rows if not q or q in r['name'].lower() or q in r['mod'].lower()]
         with bulk(t):
             t.clear()
-            groups = [(None, shown)]                    # only shown on top: the number is still its place in the load order
             wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
-            if wrong or off:
-                rest = [r for r in shown if r['state'] == 'ok']
-                groups = [((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off), ((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong),
-                          ((tr('Load order ({n})', n=len(rest)), '#305fd47a'), rest)]
-            for head, r in ((h if k == 0 else None, r) for h, rs in groups for k, r in enumerate(rs)):
-                if head:
-                    g = header_item(head[0], head[1], cols=t.columnCount())
+            rest = [r for r in shown if r['state'] == 'ok']
+            # only shown on top: the number is still its place in the load order
+            groups = [('off', tr('Turned off ({n})', n=len(off)), '#508a8a8a', off), ('bad', tr('Problems ({n})', n=len(wrong)), '#50c0392b', wrong),
+                      ('ok', tr('Load order ({n})', n=len(rest)), '#305fd47a', rest)]
+            self.l_heads = {}
+            for kind, text, tint, rs in groups:
+                if shown and (rs or kind != 'bad'):     # the other two are always there, to drag plugins into
+                    g = self.l_heads[kind] = header_item(text, tint, cols=t.columnCount())
                     t.addTopLevelItem(g)
                     g.setFirstColumnSpanned(True)
+            for r in off + wrong + rest:
                 it = QTreeWidgetItem([str(r['at']), r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
                 it.setData(0, MOD_ROLE, r)
                 set_chip(it, 3, LOAD_CHIP[r['state']])
                 it.setToolTip(4, self._load_short(r))
-                t.addTopLevelItem(it)
+                k = self.l_heads.get('bad' if r['state'] == 'off' else 'ok') if r['state'] != 'ok' else None
+                k = k or (self.l_heads['ok'] if r['state'] == 'off' else None)
+                t.insertTopLevelItem(t.indexOfTopLevelItem(k), it) if k else t.addTopLevelItem(it)
                 if r['name'] == keep:
                     pick = it
             if shown:
-                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(2)) if x.data(0, MOD_ROLE)))
+                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(4)) if x.data(0, MOD_ROLE)))
         self.tabs.setTabText(self.TAB_LOAD, tr('Load order') + (f' ({len(bad)} ⚠)' if bad else ''))
         on = [r for r in rows if r['state'] != 'off']
         unknown = sum(not r['known'] for r in on)
         self.l_note.setText((tr('{n} active plugins · ', n=len(on)) + (tr('<b>{n} problem{s}</b>', n=len(bad), s="s" * (len(bad) != 1)) if bad else tr('no problems'))
                              + (tr(" · {unknown} aren't in LOOT's list", unknown=unknown) if self.p.load_rules.path else tr(' · LOOT\'s list wasn\'t found')))
                             if rows else '')
-        said, self._load_said = getattr(self, '_load_said', ''), ''
-        if said:
+        said, until = getattr(self, '_load_said', ('', 0))      # a few seconds: MO2 lets us fill this more than once per change
+        if said and time.time() < until:
             self.l_note.setText(said + ' · ' + self.l_note.text())
+        if self._load_done:
+            self.l_note.setText(self.l_note.text() + ' · ' + tr('<a href="undo">Undo: {what}</a>', what=html.escape(self._load_done[-1]['what'])))
         self._fill_orders()
         self._load_details()
 
@@ -5747,20 +5762,36 @@ class PatchWatchDialog(QDialog):
         self.l_on.setText(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on'))
 
     def _load_menu(self, pos):
-        n = len(self._load_off())
-        if not n:
+        if self._drag is not None:
             return
+        n, on = len(self._load_off()), self._load_on()
         m = QMenu(self)
-        a = m.addAction(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on'))
-        if m.exec(self.load.viewport().mapToGlobal(pos)) is a:
+        a = m.addAction(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on')) if n else None
+        b = m.addAction(tr('Turn off {n} plugins', n=len(on)) if len(on) > 1 else tr('Turn off')) if on else None
+        got = m.exec(self.load.viewport().mapToGlobal(pos)) if n or on else None
+        if got is not None and got is a:
             self._load_turn_on()
+        elif got is not None and got is b:
+            off = self._load_ask_off(on)
+            if off:
+                self._load_change(None, off=off)
+
+    def _load_on(self):
+        """The selected plugins that are on and can be turned off."""
+        got = [it.data(0, MOD_ROLE) for it in self.load.selectedItems()]
+        return [r['name'] for r in got if r and r['state'] != 'off' and not loadorder.fixed(r['name'])]
 
     # NOTE: Turns plugins on where they are. If one needs something that's off or missing, you're asked first.
     # More: docs/how-it-was-made/load-order.md#turned-off
     def _load_turn_on(self):
-        want = self._load_off()
+        want = self._load_ask_on(self._load_off())
+        if want:
+            self._load_change(None, on=want)
+
+    def _load_ask_on(self, want):
+        """All the plugins to turn on, or [] if you changed your mind."""
         if not want:
-            return
+            return []
         off, gone = loadorder.needs(self._load_rows, want)
         listed = lambda names: '\n'.join(f'  • {n}' for n in names[:12]) + (tr('\n  … and {n} more', n=len(names) - 12) if len(names) > 12 else '')
         what = want[0] if len(want) == 1 else tr('These {n} plugins', n=len(want))
@@ -5768,7 +5799,7 @@ class PatchWatchDialog(QDialog):
         if gone and QMessageBox.warning(
                 self, tr('Turn on'), tr('{what} need{s} something you don\'t have:\n{list}\n\nThe game can crash when it starts. Turn on anyway?', what=what, s='' if many else 's', list=listed(gone)),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
-            return
+            return []
         if off:
             box = QMessageBox(QMessageBox.Icon.Question, tr('Turn on'), tr('{what} need{s} these, which are turned off too:\n{list}\n\nTurn them on as well?', what=what, s='' if many else 's', list=listed(off)),
                               parent=self)
@@ -5778,23 +5809,222 @@ class PatchWatchDialog(QDialog):
             box.setDefaultButton(both)
             box.exec()
             if box.clickedButton() is both:
-                want += off
+                want = want + off
             elif box.clickedButton() is not only:
-                return
-        try:
-            left = loadorder.turn_on(self.p._org, want)
-        except Exception as e:
-            crashlog.log('Error turning on a plugin', traceback.format_exc())
-            QMessageBox.warning(self, tr('Turn on'), tr('MO2 didn\'t turn it on: {e}', e=e))
+                return []
+        return want
+
+    def _load_ask_off(self, want):
+        """All the plugins to turn off, or [] if you changed your mind."""
+        kids = loadorder.needed_by(self._load_rows, want)
+        if not kids or not want:
+            return want
+        what, many = want[0] if len(want) == 1 else tr('These {n} plugins', n=len(want)), len(want) != 1
+        box = QMessageBox(QMessageBox.Icon.Warning, tr('Turn off'), tr('{what} {end} needed by:\n{list}\n\nThe game can crash when it starts if those stay on. Turn them off as well?', what=what,
+                          end='are' if many else 'is', list='\n'.join(f'  • {n}' for n in kids[:12]) + (tr('\n  … and {n} more', n=len(kids) - 12) if len(kids) > 12 else '')), parent=self)
+        both = box.addButton(tr('Turn off all of them'), QMessageBox.ButtonRole.AcceptRole)
+        only = box.addButton(tr('Only what I picked'), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(both)
+        box.exec()
+        return want + kids if box.clickedButton() is both else want if box.clickedButton() is only else []
+
+    # NOTE: Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone.
+    # More: docs/how-it-was-made/load-order.md#dragging
+    def _load_change(self, order, on=(), off=(), moved=()):
+        p, org = self.p, self.p._org
+        now, on, off = loadorder.names(org), list(on), list(off)
+        if order is not None and ([x.lower() for x in order] == [x.lower() for x in now]):
+            order, moved = None, ()
+        if order is None and not on and not off:
             return
-        done = [n for n in want if n not in left]
-        if done:
-            self.p._history.add(tr('Turned on {n} plugin{s}', n=len(done), s='s' * (len(done) != 1)), done)
-            self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo))      # patches depend on what's on
+        mine = p.orders.of(p.profile_name())
+        if order is not None and not (mine and mine[0]['label'] == 'Before moving plugins' and mine[0]['time'][:10] == f'{datetime.date.today()}'):
+            p.orders.add(now, p.profile_name(), 'Before moving plugins')        # one a day: Undo is for the single moves
+        try:
+            left = loadorder.change(org, order, on, off)
+        except Exception as e:
+            crashlog.log('Error changing the load order', traceback.format_exc())
+            QMessageBox.warning(self, tr('Load order'), tr('MO2 didn\'t change it: {e}', e=e))
+            self.load_scan()
+            return
+        on, off = [n for n in on if n not in left], [n for n in off if n not in left]
+        said = []
+        for names, one, many, log in ((on, 'Turned on {name}', 'Turned on {n} plugins', 'Turned on {n} plugin{s}'), (off, 'Turned off {name}', 'Turned off {n} plugins', 'Turned off {n} plugin{s}'),
+                                      ([n for n in moved if n not in on], 'Moved {name}', 'Moved {n} plugins', 'Moved {n} plugin{s} in the load order')):
+            if names:
+                said.append(tr(one, name=names[0]) if len(names) == 1 else tr(many, n=len(names)))
+                then = {n.lower(): i for i, n in enumerate(loadorder.names(org))}
+                was = {n.lower(): i for i, n in enumerate(now)}
+                p._history.add(tr(log, n=len(names), s='s' * (len(names) != 1)),
+                               [f'{n}: {was[n.lower()]} → {then[n.lower()]}' if order is not None and was[n.lower()] != then[n.lower()] else n for n in names])
+        if said:
+            self._load_done = self._load_done[-29:] + [{'was': now, 'now': loadorder.names(org), 'moved': order is not None, 'on': on, 'off': off, 'what': said[0]}]
+        if on or off:
+            p._rescan_async(lambda todo: setattr(p, '_known_todo', todo))       # patches depend on what's on
         if left:
-            QMessageBox.information(self, tr('Turn on'), tr('MO2 kept these off:\n{list}\n\nThat happens with light plugins (.esl) if the game can\'t load them.', list=listed(left)))
-        self._load_said = tr('✓ Turned on: {names}', names=', '.join(done[:3]) + (' …' if len(done) > 3 else '')) if done else ''
+            QMessageBox.information(self, tr('Load order'), tr('MO2 kept these as they were:\n{list}\n\nThat happens with files the game always loads, and with light plugins (.esl) if the game can\'t load them.',
+                                    list='\n'.join(f'  • {n}' for n in left[:12])))
+        self._load_said = ('✓ ' + ', '.join(html.escape(x) for x in said) if said else '', time.time() + 6)
         self.load_scan()
+
+    def _load_undo(self):
+        if not self._load_done or self._drag is not None:
+            return
+        x, org = self._load_done.pop(), self.p._org
+        if x['moved'] and loadorder.names(org) != x['now']:
+            self._load_done = []
+            QMessageBox.information(self, tr('Load order'), tr('The order was changed somewhere else since then, so this can\'t be undone by itself any more.\n\nYou can still go back to an order under Saved orders.'))
+            self.load_scan()
+            return
+        try:
+            loadorder.change(org, x['was'] if x['moved'] else None, x['off'], x['on'])
+        except Exception as e:
+            crashlog.log('Error undoing a load order change', traceback.format_exc())
+            QMessageBox.warning(self, tr('Load order'), tr('MO2 didn\'t change it: {e}', e=e))
+        self.p._history.add(tr('Undid a change in the load order'), [x['what']])
+        if x['on'] or x['off']:
+            self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo))
+        self._load_said, self._load_told = (tr('✓ Undone'), time.time() + 6), ('', '')
+        self.load_scan()
+
+    # ---- dragging (the list itself is in loaddrag.py)
+    def drag_start(self, items):
+        rows = [it.data(0, MOD_ROLE) for it in items]
+        mine = [(it, r) for it, r in zip(items, rows) if r and not loadorder.fixed(r['name'])]
+        if not mine or getattr(self, '_load_running', False):
+            if not mine and any(rows):
+                self.l_text.setHtml(tr('<p><b>This one can\'t be moved.</b></p><p>It\'s part of the game. The game always loads these files first, in its own order.</p>'))
+            return False
+        mine.sort(key=lambda x: x[1]['at'])
+        states = {r['state'] for _it, r in mine}
+        self._drag = {'items': [it for it, _r in mine], 'names': [r['name'] for _it, r in mine], 'off': [r['name'] for _it, r in mine if r['state'] == 'off'],
+                      'order': None, 'stop': {}, 'after': None, 'zone': states.pop() if states in ({'ok'}, {'off'}) else None}
+        return True
+
+    # NOTE: The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed
+    # there, they stop at the last place that is.
+    # More: docs/how-it-was-made/load-order.md#dragging
+    def drag_over(self, it):
+        d, t = self._drag, self.load
+        if it is not None and it in d['items']:
+            return True
+        lines = [t.topLevelItem(k) for k in range(t.topLevelItemCount())]
+        at = {id(x): k for k, x in enumerate(lines)}
+        k = at[id(it)] if it is not None else len(lines) - 1
+        ok = at[id(self.l_heads['ok'])]
+        bad = at[id(self.l_heads['bad'])] if 'bad' in self.l_heads else ok
+        if k >= ok:
+            mine = {id(x) for x in d['items']}
+            down = d['zone'] == 'ok' and k > min(at[i] for i in mine) or it is None
+            if d['zone'] != 'ok' and not down:                      # coming in: below the row you're on
+                down = True
+            up = k if down else k - 1
+            while up > ok and id(lines[up]) in mine:
+                up -= 1
+            after = lines[up].data(0, MOD_ROLE)['name'] if up > ok else ''
+            if (d['zone'], d['after']) == ('ok', after):
+                return not d['stop']
+            order, stop = loadorder.place(self._load_rows, d['names'], after)
+            same = d['zone'] == 'ok' and order == d['order']
+            d.update(zone='ok', after=after, order=order, stop=stop)
+            if not same:
+                num = {n: i for i, n in enumerate(order)}
+                rest = [x for x in lines[ok + 1:] if id(x) not in mine] + d['items']
+                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['ok']) + 1, sorted(rest, key=lambda x: num[x.data(0, MOD_ROLE)['name']]))
+                self._drag_numbers(num)
+            if not self._drag_look.isActive():                      # not start() again: while the list scrolls it would never get there
+                self._drag_look.start()
+            return not stop
+        if k < bad:
+            if d['zone'] != 'off':
+                d.update(zone='off', after=None, order=None, stop={})
+                mine = {id(x) for x in d['items']}
+                rest = [x for x in lines[1:bad] if id(x) not in mine] + d['items']
+                t.put_rows(d['items'], lambda: 1, sorted(rest, key=lambda x: x.data(0, MOD_ROLE)['at']))
+                self._drag_numbers({r['name']: r['at'] for r in self._load_rows})
+                if not self._drag_look.isActive():
+                    self._drag_look.start()
+            return True
+        return False                                                # Problems isn't a place to put something
+
+    def _drag_numbers(self, num):
+        d, t = self._drag, self.load
+        for k in range(t.topLevelItemCount()):
+            x = t.topLevelItem(k)
+            r = x.data(0, MOD_ROLE)
+            if r and x.text(0) != str(num[r['name']]):
+                x.setText(0, str(num[r['name']]))
+        for x in d['items']:
+            s_ = 'off' if d['zone'] == 'off' else 'ok'
+            set_chip(x, 3, LOAD_CHIP[s_])
+
+    def _drag_html(self, done=False):
+        d, e = self._drag, html.escape
+        turn_on, turn_off = (d['off'], []) if d['zone'] == 'ok' else ([], [n for n in d['names'] if n not in d['off']])
+        order = d['order'] or [r['name'] for r in self._load_rows]
+        new, solved = loadorder.causes(self._load_rows, order, turn_on, turn_off, self.p.load_rules)
+        num, many = {n: i for i, n in enumerate(order)}, len(d['names']) > 1
+        what = tr('{n} plugins', n=len(d['names'])) if many else d['names'][0]
+        n = num[d['names'][0]]
+        out = [f'<p><b>{e(what)}</b><br>' + ((tr('turned off') if done else tr('will be turned off')) if d['zone'] == 'off' else
+               (tr('turned on, at place {n}', n=n) if done else tr('will be turned on, at place {n}', n=n)) if turn_on else
+               tr('is at place {n} now', n=n) if done else tr('goes to place {n}', n=n)) + '</p>']
+        told = []
+        for n, (why, other) in d['stop'].items():
+            if (why, other) in told:
+                continue
+            told.append((why, other))
+            o = f'<b>{e(other)}</b>'
+            out.append('<p><b style="color:#e07b1a">' + tr('It can\'t go further.') + '</b><br>' + {
+                'needs': tr('{name} needs {o}, so it has to load below it. Otherwise the game can crash when it starts.', name=e(n), o=o),
+                'needed': tr('{o} needs {name}, so this has to load above it. Otherwise the game can crash when it starts.', name=e(n), o=o),
+                'game': tr('The game always loads its own files first. {o} is the last one of them.', o=o),
+                'first': tr('{o} is an .esm or .esl file. The game loads those before all .esp files.', o=o),
+                'esp': tr('{name} is an .esm or .esl file. The game loads those before all .esp files, and {o} is the first of them.', name=e(n), o=o)}[why] + '</p>')
+        if new:
+            out.append('<p><b style="color:#e05a4a">' + tr('⚠ This causes {n} problem{s}', n=len(new), s='s' * (len(new) != 1)) + '</b></p>')
+        for r in new[:6]:
+            o = ', '.join(f'<b>{e(x)}</b>' for x in r['other'][:3]) + (tr(' and {n} more', n=len(r['other']) - 3) if len(r['other']) > 3 else '')
+            out.append(f'<p><b>{e(r["name"])}</b><br>' + {
+                'missing': tr('It needs {o}, which won\'t be active. The game can crash when it starts.<br><b>To fix it:</b> turn that on too, or turn this plugin off.', o=o),
+                'early': tr('It would load before {o}, which it needs. The game can crash when it starts.<br><b>To fix it:</b> drag it below.', o=o),
+                'loot': tr('LOOT\'s list says it should load after {o}. The game starts fine, but one of the two may not work as meant.<br><b>To fix it:</b> drag it below, or sort with LOOT.', o=o)}[r['state']] + '</p>')
+        if len(new) > 6:
+            out.append(tr('<p>… and {n} more</p>', n=len(new) - 6))
+        if solved:
+            out.append('<p><b style="color:#5fd47a">' + tr('✓ This solves {n} problem{s}', n=len(solved), s='s' * (len(solved) != 1)) + '</b><br>' + '<br>'.join(e(r['name']) for r in solved[:6]) + '</p>')
+        return ''.join(out), bool(new), bool(new or solved or told)
+
+    def _drag_tell(self):
+        if self._drag is None or not self._drag['zone']:
+            return
+        if self._drag['zone'] == 'off' and len(self._drag['off']) == len(self._drag['names']):
+            return self._load_details()                             # it was off, and is back there
+        text, _bad, more = self._drag_html()
+        self.l_text.setHtml(text + ('' if more else tr('<p>No problems here.</p>')) + tr('<p style="color:#8a8a8a">Let go to keep it. Esc puts it back.</p>'))
+
+    def drag_end(self, ok):
+        self._drag_look.stop()
+        d = self._drag
+        text, bad = '', False
+        if ok and d['zone']:
+            text, bad, _more = self._drag_html(done=True)
+        self._drag, self._drag_wait = None, False
+        on = off = ()
+        if ok and d['zone'] == 'ok' and d['off']:
+            on = self._load_ask_on(d['off'])
+            ok = bool(on)
+        elif ok and d['zone'] == 'off':
+            off = self._load_ask_off([n for n in d['names'] if n not in d['off']])
+            ok = bool(off)
+        before = len(self._load_done)
+        if ok and d['zone']:
+            self._load_told = (d['names'][0], text) if bad else ('', '')
+            self._load_change(d['order'], on=on, off=off, moved=d['names'] if d['zone'] == 'ok' else ())
+        if len(self._load_done) == before:                          # nothing changed: the rows go back
+            self._load_told = ('', '')
+            self._fill_load()
 
     def _fill_orders(self):
         self.l_pick.clear()
@@ -5805,6 +6035,12 @@ class PatchWatchDialog(QDialog):
     def _load_details(self):
         it, e = self.load.currentItem(), html.escape
         r = it.data(0, MOD_ROLE) if it is not None else None
+        if self._load_told[0]:                          # what your last move caused, until you select another plugin
+            if r and r['name'] == self._load_told[0]:
+                self.l_text.setHtml(self._load_told[1])
+                return
+            if r:
+                self._load_told = ('', '')
         if not r:
             rows = getattr(self, '_load_rows', [])
             self.l_text.setHtml('' if not rows or self.lsearch.text().strip() else
@@ -5821,10 +6057,10 @@ class PatchWatchDialog(QDialog):
                         "it:</b> install or turn on what's missing, or turn this plugin off.</p><p>{x}</p>", o=o, x="<br>".join(x for x in links if x)))
         elif r['state'] == 'early':
             t.append(tr('<p>It needs this, but loads before it:<br>{o}</p><p>The game can crash when it starts.</p><p><b>To fix '
-                        'it:</b> sort with LOOT, or drag it below in MO2.</p>', o=o))
+                        'it:</b> sort with LOOT, or drag it below that one.</p>', o=o))
         elif r['state'] == 'loot':
             t.append(tr("<p>LOOT's list says it should load after:<br>{o}</p><p>The game starts fine, but one of the two may not "
-                        'work as meant.</p><p><b>To fix it:</b> sort with LOOT, or drag it below in MO2.</p>', o=o))
+                        'work as meant.</p><p><b>To fix it:</b> sort with LOOT, or drag it below that one.</p>', o=o))
         elif r['state'] == 'off':
             t.append(tr('<p>It\'s turned off, so the game doesn\'t load it. Its place is {at}, and it keeps that when you turn it on.</p>', at=r['at']))
         else:

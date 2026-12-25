@@ -144,14 +144,85 @@ def needs(rows, picked):
     return off, gone
 
 
-def turn_on(org, plugins):
-    """Turns these on, where they are. Returns the ones MO2 kept off."""
+def needed_by(rows, picked):
+    """The plugins that are on and need one of `picked`, also the ones that need those."""
+    gone, out, more = {n.lower() for n in picked}, [], True
+    while more:
+        more = [r['name'] for r in rows if r['state'] != 'off' and r['name'].lower() not in gone and any(m.lower() in gone for m in r['masters'])]
+        out += more
+        gone |= {n.lower() for n in more}
+    return out
+
+
+def change(org, order=None, on=(), off=()):
+    """Gives MO2 this order, and turns plugins on or off. Returns the ones MO2 didn't turn on or off."""
     import mobase
     pl = org.pluginList()
-    for n in plugins:
-        pl.setState(n, mobase.PluginState.ACTIVE)
+    if order:
+        have = {n.lower(): n for n in pl.pluginNames()}
+        pl.setLoadOrder([have[n.lower()] for n in order if n.lower() in have])
+    for ns, state in ((on, mobase.PluginState.ACTIVE), (off, mobase.PluginState.INACTIVE)):
+        for n in ns:
+            pl.setState(n, state)
     save_list(org)
-    return [n for n in plugins if pl.state(n) != mobase.PluginState.ACTIVE]
+    return [n for n in on if pl.state(n) != mobase.PluginState.ACTIVE] + [n for n in off if pl.state(n) == mobase.PluginState.ACTIVE]
+
+
+# ------------------------------------------------------------------- moving by hand
+OFFICIAL = re.compile(r'cc[a-z]{3}sse\d{3}|_resourcepack\.esl$', re.I)
+
+
+def fixed(name):
+    """The game's own files: the game loads them first, in its own order, so they can't be moved or turned off."""
+    return name.lower() in engine.BASE_PLUGINS or bool(OFFICIAL.match(name))
+
+
+# NOTE: Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay
+# below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files.
+# More: docs/how-it-was-made/load-order.md#dragging
+def place(rows, picked, after):
+    """`rows` in load order, `picked` names go right after the plugin `after` ('' = to the top).
+    Returns (all names in the new order, {picked name: (why it stopped, plugin)} for the ones that couldn't go there)."""
+    want = {n.lower() for n in picked}
+    seq = [r for r in rows if r['name'].lower() not in want]
+    at = next((i + 1 for i, r in enumerate(seq) if r['name'].lower() == after.lower()), 0)
+    anchor, stop = seq[at - 1]['name'] if at else '', {}
+    for first in (True, False):
+        block = [r for r in rows if r['name'].lower() in want and bool(r['first']) == first]
+        if not block:
+            continue
+        at = next((i + 1 for i, r in enumerate(seq) if r['name'] == anchor), 0)
+        to, why = at, None
+        start = max([i + 1 for i, r in enumerate(seq) if fixed(r['name'])], default=0)
+        border = max([i + 1 for i, r in enumerate(seq) if r['first']], default=0)      # the last .esm or .esl
+        lo, hi = (start, max(border, start)) if first else (max(border, start), len(seq))
+        if to < lo:
+            to, why = lo, ('game' if first or start >= border else 'first', seq[lo - 1]['name'])
+        elif to > hi:
+            to, why = hi, ('esp', seq[hi]['name'])
+        names, needed = {r['name'].lower() for r in block}, {m.lower() for r in block for m in r['masters']}
+        kid = next((i for i, r in enumerate(seq) if any(m.lower() in names for m in r['masters'])), None)
+        if kid is not None and to > kid:
+            to, why = kid, ('needed', seq[kid]['name'])
+        need = max([i + 1 for i, r in enumerate(seq) if r['name'].lower() in needed], default=0)
+        if to < need:
+            to, why = need, ('needs', seq[need - 1]['name'])
+        seq[to:to] = block
+        if why:
+            stop.update({r['name']: why for r in block})
+    return [r['name'] for r in seq], stop
+
+
+# NOTE: Checks the order you'd get before anything is changed, and keeps only what's new compared to now.
+# More: docs/how-it-was-made/load-order.md#dragging
+def causes(rows, order, on, off, rules):
+    """(problems this would cause, problems it would solve), as rows from check()."""
+    by, on, off = {r['name']: r for r in rows}, set(on), set(off)
+    new = check([dict(by[n], active=n in on or (by[n]['active'] and n not in off)) for n in order], rules)
+    was = {r['name']: r for r in rows}
+    bad = ('missing', 'early', 'loot')
+    return ([r for r in new if r['state'] in bad and (was[r['name']]['state'] != r['state'] or set(r['other']) - set(was[r['name']]['other']))],
+            [was[r['name']] for r in new if r['state'] == 'ok' and was[r['name']]['state'] in bad])
 
 
 def problems(rows):
