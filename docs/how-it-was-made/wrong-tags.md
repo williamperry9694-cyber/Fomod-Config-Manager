@@ -28,6 +28,8 @@ The tags are worked out by rules, and rules get some installers wrong (see [what
 
 Right-click a tag and pick the right one. It's saved for that option in that mod, and it goes before every rule, also in later scans and in the other tabs.
 
+In the plugin's own window, a right-click on a tag starts with what the tag asks for. **The tag is wrong** has the most likely answers for that tag, and **All tags** has the rest. If you change your mind, **Let the plugin decide again** is there too. In the installer, a right-click still opens the whole list.
+
 ![Right-click a tag, pick the right one, and report them all](../images/report-steps.png)
 
 *From wrong tag to report, in the real installer.*

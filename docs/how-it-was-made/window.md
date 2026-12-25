@@ -57,11 +57,15 @@ Right-click a column's name to hide it. The risk is that you forget about it, so
 
 Every column name and button says what it does when you hover over it. Long tooltips used to be one line that ran off the screen, so they wrap now.
 
+**Tags have small ones.** The first version had the tag's name, what it means and what a click does. That covered the text behind it, and the name was already on the tag. Now it's only the meaning, in small text. The mouse turns into a hand if you can click the tag.
+
 ## Right-click
 
 A right-click used to open the same menu everywhere. Now it depends on what's under the mouse: a mod, a plugin, a config file, an option, a label, or an empty spot. It only shows what you can do with that one thing, and for several selected mods, what you can do with all of them.
 
 A right-click on a tag is only about that tag. On **Needs patch** you can install the patch, ignore it, or say that the tag is wrong. That used to open a list of 17 tags every time. The list is still there, but one step further, because most people only need the first two or three answers.
+
+Preferences, Mod checks and Updates have buttons for the selected line. A right-click there shows the same ones, so there's nothing extra to learn.
 
 ## The Settings tab
 

@@ -77,7 +77,7 @@ Now both lists have groups, with what needs you on top. The long ones that need 
 
 For a few hours this page had a box that explained the tags, always in view. Now every tag explains itself when you point at it, so the box is gone and the lists have the space.
 
-A click on a tag does what it says: **Needs patch** installs the patch, **Not needed** takes it out, and **Please Define** asks what the option is. The first two ask before they change anything. More about that is on the [Tags](tags.md) page.
+A click on a tag does what it says: **Needs patch** installs the patch, **Not needed** takes it out, and **Please Define** asks what the option is. The first two ask before they change anything. With a right-click you can also ignore a patch, and stop ignoring it. More about that is on the [Tags](tags.md) page.
 
 The rules get better without reports too. On December 25, the 2,120 options of one real mod list were searched for tags that looked wrong. That found a patch that had been missed, 123 character looks that were counted as patches, and the game's own files listed as a mod. Then every tag was compared before and after the new rules, so that nothing else changed.
 

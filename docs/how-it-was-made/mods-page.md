@@ -38,7 +38,7 @@ Two mods can bring the same plugin. Mod Organizer then lists it once, under the 
 
 ## Categories
 
-Mod Organizer already has categories, but they sit in a column most people never open. So there was no need for new tags: the page shows those. A right-click gives one to a mod, or to many at once. Mod Organizer does the change itself, so both always show the same.
+Mod Organizer already has categories, but they sit in a column most people never open. So there was no need for new tags: the page shows those. A right-click on a mod gives it one, or many mods at once. A right-click on the category itself takes it away, or changes it. Mod Organizer does the change itself, so both always show the same.
 
 They're round, and the plugin's own [tags](tags.md) are square. Those come and go by themselves.
 
