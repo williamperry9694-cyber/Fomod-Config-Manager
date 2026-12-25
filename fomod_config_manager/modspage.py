@@ -7,7 +7,7 @@ from PyQt6.QtCore import QSize, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
 from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import engine, loadorder, tags, updates
+from . import askpage, engine, loadorder, tags, updates
 from .lang import tr
 from .tags import TAGS_ROLE, TagDelegate
 
@@ -145,6 +145,8 @@ class ModsPage:
         sp = QSplitter()
         sp.addWidget(side)
         sp.addWidget(self.modlist)
+        self.asker = askpage.AskPanel(self)
+        sp.addWidget(self.asker)
         sp.setStretchFactor(0, 0)
         sp.setStretchFactor(1, 1)
         sp.setSizes([210, 900])
@@ -303,6 +305,7 @@ class ModsPage:
                 if it.data(0, m.MOD_ROLE) in picked and it.data(0, m.MOD_ROLE):
                     it.setSelected(True)
         self._mfill = False
+        self.asker.fill()
         bare = sum(not x for x in mine.values())
         self.tabs.setTabText(self.TAB_MODS, tr('Mods ({n})', n=total))
         self.m_note.setText((tr('{n} of {total} mods', n=shown, total=total) if shown != total else tr('{n} mods', n=total)) + tr(' · {n} on', n=on_)
@@ -347,7 +350,9 @@ class ModsPage:
             return
         if k in ('on', 'off'):
             self.mod_switch(mod, k == 'off')
-        elif k in ('todo', 'info', 'unneeded'):
+        elif k == 'info':
+            self.ask_about(mod)
+        elif k in ('todo', 'unneeded'):
             self.tabs.setCurrentIndex(self.TAB_FOMODS)
             self.pick_fomod(mod)
         elif k in ('master', 'load'):
@@ -365,6 +370,20 @@ class ModsPage:
             for i in range(self.upd.topLevelItemCount()):
                 if self.upd.topLevelItem(i).text(0) == mod:
                     self.upd.setCurrentItem(self.upd.topLevelItem(i))
+
+    def ask_about(self, mod):
+        """Please Define: asks in a panel next to the list, so you stay on this page"""
+        m = ui()
+        it = next((it for it, _path in m._walk_items(self.modlist) if it.data(0, m.MOD_ROLE) == mod), None)
+        if it is not None:
+            self.modlist.setCurrentItem(it)
+        self.asker.ask(mod)
+        if it is not None:
+            self.modlist.scrollToItem(it)
+
+    def _show_fomod(self, mod):
+        self.tabs.setCurrentIndex(self.TAB_FOMODS)
+        self.pick_fomod(mod)
 
     def _mod_tag_tip(self, mod, t):
         """A tooltip that says it for this mod, where there's more to say than what the tag means."""
@@ -586,9 +605,11 @@ class ModsPage:
                 self._do_part(menu, mod, engine.STATUS_TODO if k == 'todo' else engine.STATUS_UNNEEDED)
             elif k == 'load':
                 menu.add(tr('Sort with LOOT…'), self._load_sort)
+            elif k == 'info':
+                menu.add(tr('Define it here'), lambda: self.ask_about(mod))
             menu.add({'todo': tr('Show on the FOMODs page'), 'unneeded': tr('Show on the FOMODs page'), 'info': tr('Show on the FOMODs page'), 'update': tr('Show on the Updates page'),
                       'edited': tr('Show its config files'), 'replaced': tr('Show its config files'), 'load': tr('Show in the load order'), 'master': tr('Show in the load order')}.get(k, tr('Show on the Mod checks page')),
-                     lambda: self._mod_tag(mod, k))
+                     lambda: self._show_fomod(mod) if k == 'info' else self._mod_tag(mod, k))
             url = self.mod_url(mod) if k == 'update' else ''
             if url:
                 from PyQt6.QtCore import QUrl

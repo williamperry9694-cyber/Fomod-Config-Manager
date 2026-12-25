@@ -1792,6 +1792,14 @@
    "Moved {n} plugin{s} in the load order": ""
   },
   "Mods page": {
+   "The one before": "",
+   "The next one": "",
+   "Close this panel": "",
+   "{n} of {total}": "",
+   "<p><b style=\"color:#6fd083\">✓ Nothing left to define in this mod.</b></p>": "",
+   "<p>{n} mods are still waiting.</p>": "",
+   "Next: {mod}": "",
+   "<p>That was the last one. Thank you!</p>": "",
    "Your whole mod list. Click a tag on the left to show only those mods. <b>Right-click</b> anything for more. <b>[+]</b> shows a mod's plugins and config files.": "",
    "mod, tag or category…": "",
    "A category from MO2.": "",
@@ -1830,6 +1838,7 @@
    "Show on the Config files page": "",
    "Show all mods again": "",
    "Remove from {name}": "",
+   "Define it here": "",
    "Show on the Updates page": "",
    "Show its config files": "",
    "Show on the Mod checks page": "",

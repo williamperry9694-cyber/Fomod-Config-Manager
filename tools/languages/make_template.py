@@ -19,7 +19,7 @@ OUT = os.path.join(PKG, 'lang')
 
 PARTS = {'installer': 'Installer', 'finder': 'Installer: finding a missing mod', 'fomod': 'Installer', 'filekinds': 'Installer: what files do',
          'entry': 'Badges and buttons in MO2', 'editor': 'Config editor', 'detect': 'Config files', 'creator': 'Make a FOMOD',
-         'forms': 'Forms tab', 'fomodpage': 'FOMODs tab', 'modspage': 'Mods page', 'tags': 'Tags', 'unavailpage': 'Unavailable page', 'configpage': 'Config files tab', 'sayversion': 'Updates', 'yourtags': 'Tags', 'makerpage': 'Make a FOMOD', 'sweep': 'Main window', 'prefpage': 'Preferences tab', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
+         'forms': 'Forms tab', 'fomodpage': 'FOMODs tab', 'modspage': 'Mods page', 'askpage': 'Mods page', 'tags': 'Tags', 'unavailpage': 'Unavailable page', 'configpage': 'Config files tab', 'sayversion': 'Updates', 'yourtags': 'Tags', 'makerpage': 'Make a FOMOD', 'sweep': 'Main window', 'prefpage': 'Preferences tab', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
          'crashcatch': 'Messages and reports', 'report': 'Messages and reports', 'engine': 'Patches: reasons and names'}
 MAIN = [(r'update|asked|ask_nexus|_ago', 'Updates tab'), (r'settings|language|set_|_set$|defaults|version', 'Settings tab'), (r'path|tool|edited_data', 'Paths tab'),
         (r'pref|choice|used|physics|contents', 'Preferences tab'), (r'cfg|config|copy|copies|detect|edits?$|external|compare', 'Config files tab'),
