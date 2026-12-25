@@ -89,7 +89,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |---|---|---|
 | [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2065-L2135)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
 |  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2143-L2147)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
-| [History](#history) | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2000-L2028)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
+| [History](#history) | [`PatchWatchDialog._fill_history`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)<br><sub>\_\_init\_\_.py</sub> | Every file is in the history. A long list is one line, and a click opens it. |
+|  | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2000-L2028)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
+|  | `whole` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
 | [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
 |  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
 | [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
@@ -106,7 +108,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -118,6 +120,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;13:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/18145b9) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Tags fold up by mod and group | Long lists were hard to read |
 | [Dec&nbsp;23,&nbsp;22:17](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f5ccd34?short_path=49b5ea9#diff-49b5ea99a994a2367eb8c0f128224f7e4e74be258b338ec678e299b6a9e305c4) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
 | Dec&nbsp;25,&nbsp;00:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | "What it remembers" is its own page now: Memory and Backups | Nobody looks for their backups under Storage |
+| Dec&nbsp;25,&nbsp;01:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The history has every file now, and long lists open with a click | It stopped after 25 files with "… and 2 more" |
 
 <!-- /timeline -->
 
@@ -136,6 +139,53 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 <!-- code parts -->
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (1 part)</summary>
+
+**`PatchWatchDialog._fill_history`**: Every file is in the history. A long list is one line, and a click opens it. [Lines 4314 to 4349](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)
+
+```python
+def _fill_history(self):
+    words = self.hsearch.text().lower().split()
+    days = [(d, [e for e in es if all(w in f'{d} {e[0]} {e[1]}'.lower() for w in words)])
+            for d, es in engine.history_days(self.p._history.read())]
+    self.hday.set_days([(d, len(es)) for d, es in days if es or not words or d == self.hday.day()],
+                       *((lambda n: tr('{n} match{es}', n=n, es='es' * (n != 1)),) if words else ()))
+    day = self.hday.day()
+    show = [(d, es) for d, es in days if es and day in ('all', d)]
+    total, out, left = sum(len(es) for _d, es in show), [], 400
+    for d, es in show:
+        if left <= 0:
+            break
+        out.append(f'# {engine.day_name(d)}\n')
+        for t, body in es[:left]:
+            # a heading that ends in a folder ("...Distributor\\") would otherwise swallow its closing **
+            out.append(f'### {t}\n' + re.sub(r'\\(\*\*)$', r'\\\\\1', body, flags=re.M) + '\n')
+        left -= len(es)
+    if left < 0:
+        out.append(tr('*Showing the newest 400 of {total}. Pick a day or search to see the rest.*', total=total))
+    text = '\n'.join(out) or (tr('*Nothing found.*') if words else tr('*No history yet.*'))
+    if text != getattr(self, '_hist_text', None):
+        self._hist_text = text
+        self.hist.setMarkdown(text)
+    marks = []
+    for w in words:
+        c = self.hist.document().find(w)
+        while not c.isNull() and len(marks) < 500:
+            m = QTextBrowser.ExtraSelection()
+            m.cursor = c
+            m.format.setBackground(QColor('#d4a017'))
+            m.format.setForeground(QColor('#000000'))
+            marks.append(m)
+            c = self.hist.document().find(w, c)
+    self.hist.setExtraSelections(marks)
+    self.h_note.setText(f'{total} {"match" if total == 1 else "matches"}' if words else
+                        tr('{n} entr{y}', n=total, y='y' if total == 1 else 'ies'))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
+
+</details>
 
 <details><summary><code>crashcatch.py</code> (4 parts)</summary>
 
@@ -590,6 +640,8 @@ def items(tool, ui_state, ui_save):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py)
 
 </details>
+
+The parts in `histview.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
