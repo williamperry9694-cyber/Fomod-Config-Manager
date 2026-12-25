@@ -17,7 +17,7 @@ import mobase
 import html
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer, QUrl
-from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QTextCharFormat, QTextCursor
+from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QTextCharFormat, QTextCursor, QTextListFormat
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
                              QMenu, QMessageBox, QPushButton, QRadioButton, QScrollArea, QScrollBar, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
@@ -4512,6 +4512,9 @@ class PatchWatchDialog(QDialog):
         self._hist_q = q
         self._fill_history()
 
+    def _hist_days(self):
+        return [(d, [(t, histview.filled(b, self.p._changes)) for t, b in es]) for d, es in engine.history_days(self.p._history.read())]
+
     def _hist_click(self, url):
         t = url.toString()
         if not t.startswith(histview.FOLD):
@@ -4521,12 +4524,12 @@ class PatchWatchDialog(QDialog):
         self._hist_open[k] = not self._hist_now.get(k, False)
         self._fill_history(keep=True)
 
-    # NOTE: Every file is in the history. A long list is one line, and a click opens it.
+    # NOTE: Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest.
     # More: docs/how-it-was-made/storage.md#history
     def _fill_history(self, *_, keep=False):
         words = self.hsearch.text().lower().split()
         days = [(d, [e for e in es if all(w in f'{d} {e[0]} {e[1]}'.lower() for w in words)])
-                for d, es in engine.history_days(self.p._history.read())]
+                for d, es in self._hist_days()]
         self.hday.set_days([(d, len(es)) for d, es in days if es or not words or d == self.hday.day()],
                            *((lambda n: tr('{n} match{es}', n=n, es='es' * (n != 1)),) if words else ()))
         day = self.hday.day()
@@ -4543,7 +4546,7 @@ class PatchWatchDialog(QDialog):
             out.append(f'# {engine.day_name(d)}\n')
             for t, body in es[:left]:
                 # a heading that ends in a folder ("...Distributor\\") would otherwise swallow its closing **
-                body = histview.entry(d, t, body, is_open, words, self.p._changes)
+                body = histview.entry(d, t, body, is_open, words)
                 out.append(f'### {t}\n' + re.sub(r'\\(\*\*)$', r'\\\\\1', body, flags=re.M) + '\n')
             left -= len(es)
         if left < 0:
@@ -4556,9 +4559,15 @@ class PatchWatchDialog(QDialog):
             self.hist.setMarkdown(text)
             b = self.hist.document().begin()            # Qt's own link color is dark blue, also on a dark theme
             while b.isValid():
-                if '](' in text and b.text()[:1] in ('▸', '▾'):
+                l = b.textList()
+                if l is not None and l.format().style() == QTextListFormat.Style.ListCircle:
+                    f = l.format()                      # a very long list is made of several: all with the same dot
+                    f.setStyle(QTextListFormat.Style.ListDisc)
+                    l.setFormat(f)
+                if '… ' in b.text() and histview.FOLD in text:
                     c = QTextCursor(b)
-                    c.select(QTextCursor.SelectionType.BlockUnderCursor)
+                    c.movePosition(QTextCursor.MoveOperation.Right, QTextCursor.MoveMode.MoveAnchor, b.text().index('… '))
+                    c.movePosition(QTextCursor.MoveOperation.EndOfBlock, QTextCursor.MoveMode.KeepAnchor)
                     f = QTextCharFormat()
                     f.setForeground(QColor('#6cb6ff'))
                     f.setFontUnderline(False)

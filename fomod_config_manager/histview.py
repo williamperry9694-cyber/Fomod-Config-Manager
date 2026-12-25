@@ -1,20 +1,14 @@
-"""How an entry of the history is shown: long lists of files are one line that opens and closes."""
+"""How an entry of the history is shown: a long list stops with "… and 2 more", and a click shows the rest."""
 import re
 import zlib
 
 from .lang import tr
 
 FOLD = 'fold:'
-SHORT = 5               # a list this short is just shown
-PLAIN = 12              # other lines, such as the moves of a sorted load order
+SHOWN = 25              # so many files are shown at first
+PLAIN = 60              # and so many other lines, such as the moves of a sorted load order
 KINDS = {'➕': 'added', '↺': 'replaced', '➖': 'removed'}
 CUT = re.compile(r'^(➕|↺|➖) …')        # "➕ … and 2 more": how long lists were written until this was added
-
-
-def _title(sign, n):
-    s = 's' * (n != 1)
-    return {'➕': tr('{n} file{s} added', n=n, s=s), '↺': tr('{n} file{s} replaced', n=n, s=s), '➖': tr('{n} file{s} removed', n=n, s=s)}.get(
-        sign, tr('{n} line{s}', n=n, s=s))
 
 
 def runs(body):
@@ -49,7 +43,27 @@ def whole(sign, lines, body, changes):
     return None
 
 
-def entry(day, time, body, is_open, words, changes):
+def filled(body, changes, done={}):
+    """The text of an entry, with the lists that were cut off made whole."""
+    if ' … ' not in body and body.count('\n- ') < 25:
+        return body
+    if body not in done:
+        out = []
+        for sign, lines in runs(body):
+            if sign in KINDS and (len(lines) == 25 or CUT.match(lines[-1])):
+                lines = whole(sign, lines, body, changes) or lines
+            out += lines if sign == '#' else [f'- {l}' for l in lines]
+        done[body] = '\n'.join(out)
+    return done[body]
+
+
+def _bullets(lines):
+    """Qt needs seconds for one list of thousands of lines. Another bullet character starts a new list. The
+    window gives them all the same dot."""
+    return [f'{"-*"[i // 500 % 2]} {l}' for i, l in enumerate(lines)]
+
+
+def entry(day, time, body, is_open, words):
     """The markdown of one entry. is_open(key, found) -> show the whole list? found = a word you
     search for is in it."""
     out, seen = [], {}
@@ -57,20 +71,13 @@ def entry(day, time, body, is_open, words, changes):
         if sign == '#':
             out += lines
             continue
-        if sign and (len(lines) == 25 or CUT.match(lines[-1])):
-            lines = whole(sign, lines, body, changes) or lines
-        if len(lines) <= (SHORT if sign else PLAIN):
-            out += [f'- {l}' for l in lines]
+        most, seen[sign] = SHOWN if sign else PLAIN, seen.get(sign, 0) + 1
+        if len(lines) <= most or CUT.match(lines[-1]):
+            out += _bullets(lines)
             continue
-        seen[sign] = seen.get(sign, 0) + 1
         key = f'{zlib.crc32(f"{day} {time} {body}".encode()):08x}-{ord(sign[0]) if sign else 0:x}-{seen[sign]}'
-        cut = CUT.match(lines[-1])
-        more = re.findall(r'\d+', lines[-1]) if cut else []
-        n = len(lines) - 1 + int(more[0]) if more else len(lines)
-        found = bool(words) and any(w in l.lower() for w in words for l in lines) and not all(w in body.split('\n', 1)[0].lower() for w in words)
+        found = any(w in l.lower() for w in words for l in lines[most:]) and not all(w in body.split('\n', 1)[0].lower() for w in words)
         opened = is_open(key, found)
-        out.append(f'- [{"▾" if opened else "▸"} {sign + " " if sign else ""}{_title(sign, n)}]({FOLD}{key})')
-        if opened:
-            # lines in one paragraph: as a list, Qt needs seconds for thousands of files
-            out += ['', '  ' + '  \n  '.join(l[len(sign):].strip() for l in lines), '']
+        out += _bullets(lines if opened else lines[:most])
+        out.append(f'- {sign + " " if sign else ""}[{tr("… show less") if opened else tr("… and {n} more", n=len(lines) - most)}]({FOLD}{key})')
     return '\n'.join(out)

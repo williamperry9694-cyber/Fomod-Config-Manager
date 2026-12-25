@@ -40,7 +40,7 @@ Some things happen thousands of times in a scan, like reading file lists. Those 
 
 The same idea, in words for people: installs, choices you changed, patches that were found. It's a text file with the newest entry first, so you can read it without the plugin too.
 
-A long list of files is one line, such as "27 files added", and a click opens it. A search opens the lists that have the word in them. At first the log stopped after 25 files and said "… and 2 more", with no way to see which two. A log has to have everything, so now it's all written down. Older entries that were cut off get their full list from the saved change.
+A long list stops after 25 files with "… and 2 more", and a click shows the rest. A search opens the lists that have the word in them. At first there was nothing to click, and the other two weren't written down at all. A log has to have everything, so now every file is in it. Older entries that were cut off get their full list from the saved change.
 
 ![The History tab, one day per page](../images/history.png)
 
@@ -89,7 +89,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |---|---|---|
 | [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2065-L2135)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
 |  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2143-L2147)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
-| [History](#history) | [`PatchWatchDialog._fill_history`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)<br><sub>\_\_init\_\_.py</sub> | Every file is in the history. A long list is one line, and a click opens it. |
+| [History](#history) | [`PatchWatchDialog._fill_history`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)<br><sub>\_\_init\_\_.py</sub> | Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. |
 |  | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2000-L2028)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
 |  | `whole` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
 | [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
@@ -142,7 +142,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatchDialog._fill_history`**: Every file is in the history. A long list is one line, and a click opens it. [Lines 4314 to 4349](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)
+**`PatchWatchDialog._fill_history`**: Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. [Lines 4314 to 4349](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4314-L4349)
 
 ```python
 def _fill_history(self):
