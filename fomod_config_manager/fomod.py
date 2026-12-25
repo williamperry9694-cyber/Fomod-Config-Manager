@@ -6,6 +6,8 @@ so it can be tested on its own.
 import re
 import xml.etree.ElementTree as ET
 
+from .lang import tr
+
 GROUP_TYPES = ('SelectAtLeastOne', 'SelectAtMostOne', 'SelectExactlyOne', 'SelectAll', 'SelectAny')
 REQUIRED, RECOMMENDED, OPTIONAL, NOT_USABLE, COULD_BE_USABLE = (
     'Required', 'Recommended', 'Optional', 'NotUsable', 'CouldBeUsable')
@@ -218,7 +220,7 @@ def parse(raw):
     try:
         root = ET.fromstring(x)
     except ET.ParseError as e:
-        raise ValueError(f'ModuleConfig.xml is not valid XML: {e}')
+        raise ValueError(tr('ModuleConfig.xml is not valid XML: {e}', e=e))
     m = Module()
     m.name = (root.findtext('moduleName') or '').strip()
     img = root.find('moduleImage')
@@ -395,7 +397,7 @@ class Session:
             if self.nothing_usable(i, gi, types):
                 continue
             if g.type in ('SelectExactlyOne', 'SelectAtLeastOne') and n == 0 and g.plugins:
-                out.append(f'"{g.name}": pick {"one" if g.type == "SelectExactlyOne" else "at least one"} option')
+                out.append(tr('"{name}": pick {what} option', name=g.name, what=tr("one") if g.type == "SelectExactlyOne" else tr("at least one")))
         return out
 
     def final_flags(self):

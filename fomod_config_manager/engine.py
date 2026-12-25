@@ -15,6 +15,9 @@ import time
 import zipfile
 import xml.etree.ElementTree as ET
 
+from . import lang
+from .lang import tr
+
 PLUGIN_EXTS = ('.esp', '.esm', '.esl')
 BASE_PLUGINS = {'skyrim.esm', 'update.esm', 'dawnguard.esm', 'hearthfires.esm',
                 'dragonborn.esm', '_resourcepack.esl'}
@@ -84,8 +87,8 @@ OLD_NAMES = ('FOMOD Manager', 'Patch Watch')   # earlier names, newest first: re
 RECORD_KEY = KEY.lower() + '\\choices'
 OLD_RECORD_KEYS = tuple(n.lower() + '\\choices' for n in OLD_NAMES)
 OLD_NAME = OLD_NAMES[-1]
-GROUP_TYPES = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none',
-               'SelectAny': 'pick any', 'SelectAtLeastOne': 'pick at least one', 'SelectAll': 'all required'}
+GROUP_TYPES = {'SelectExactlyOne': tr('pick one'), 'SelectAtMostOne': tr('pick one or none'),
+               'SelectAny': tr('pick any'), 'SelectAtLeastOne': tr('pick at least one'), 'SelectAll': tr('all required')}
 SINGLE = ('SelectExactlyOne', 'SelectAtMostOne')
 CATEGORIES = [
     ('Armor & outfits', re.compile(r'armou?r|outfit|cloth|robe|dress|cuirass|gauntlet|boots|helm|shield', re.I)),
@@ -135,8 +138,8 @@ FRAMEWORKS = {
     'Animations': ('skse/plugins/openanimationreplacer.dll', 'nemesis_engine/', 'tools/generatefnis_for_users/',
                    'pandora_engine/', 'pandora behaviour engine+.exe', 'pandora behaviour engine.exe'),
 }
-FRAMEWORK_NEEDS = {'SMP physics': 'an SMP mod (FSMP / HDT-SMP)', 'CBPC physics': 'CBPC',
-                   'BodySlide': 'BodySlide', 'Animations': 'an animation engine (Pandora, Nemesis, FNIS or OAR)'}
+FRAMEWORK_NEEDS = {'SMP physics': tr('an SMP mod (FSMP / HDT-SMP)'), 'CBPC physics': 'CBPC',
+                   'BodySlide': 'BodySlide', 'Animations': tr('an animation engine (Pandora, Nemesis, FNIS or OAR)')}
 
 
 def guess_category(*names):
@@ -162,11 +165,11 @@ def is_always_active(plugin):
 # Tags a user can give an option themselves (installer right-click). Patch-like tags make it a patch you need;
 # every other tag means "not a patch for another mod".
 PATCH_TAGS = ('need', 'patch')
-TAG_NAMES = {'need': 'Needs patch', 'unneeded': 'Not needed', 'conflict': 'Conflicts', 'check': 'Read first',
-             'wrongver': 'Wrong version', 'patch': 'Patch', 'covered': 'Covered', 'required': 'Required',
-             'look': 'Look', 'setting': 'Setting', 'version': 'Version', 'extra': 'Extra', 'language': 'Language',
-             'addon': 'Add-on', 'recommended': 'Recommended', 'nodetect': "Can't detect", 'wait': 'Not needed yet',
-             'alt': 'Other one picked', 'skip': 'Skipped', 'notpatch': 'Not a patch'}
+TAG_NAMES = {'need': tr('Needs patch'), 'unneeded': tr('Not needed'), 'conflict': tr('Conflicts'), 'check': tr('Read first'),
+             'wrongver': tr('Wrong version'), 'patch': tr('Patch'), 'covered': tr('Covered'), 'required': tr('Required'),
+             'look': tr('Look'), 'setting': tr('Setting'), 'version': tr('Version'), 'extra': tr('Extra'), 'language': tr('Language'),
+             'addon': tr('Add-on'), 'recommended': tr('Recommended'), 'nodetect': tr("Can't detect"), 'wait': tr('Not needed yet'),
+             'alt': tr('Other one picked'), 'skip': tr('Skipped'), 'notpatch': tr('Not a patch')}
 CONFLICT = re.compile(r"(?:\bnot\s+compatible|\bincompatible|\bdo\s*n[o']t\s+(?:use|install)\b[^.]*?\bwith|\bconflicts?\s+with"
                       r"|\bdon't\s+use\s+(?:this\s+)?(?:with|alongside)|\bnot\s+(?:to\s+be\s+)?used\s+(?:with|alongside))"
                       r"\s+(?:with\s+)?([^.;\n]{3,80})", re.I)
@@ -258,7 +261,7 @@ def wrong_version(option, game_version='', group=''):
     version is fine, and what the option itself says counts before what its group is called."""
     for text in (option or '', group or ''):
         if re.search(r'\bVR\s+only\b', text, re.I):
-            return 'VR only'
+            return tr('VR only')
         if fits_version(text, game_version):
             return None
         if text == option and VR_ALONE.fullmatch(text):
@@ -489,14 +492,14 @@ def read_moduleconfig_sized(path, extractors):
                     return z.read(n), None, names, sizes
             return None, None, names, sizes
         except Exception as e:
-            return None, f'zip: {e}', [], {}
+            return None, tr('zip: {e}', e=e), [], {}
     errs = []
     for kind, exe in extractors:
         try:
             if kind == 'tar':
                 r = _run([exe, '-tvf', path])
                 if r.returncode != 0:
-                    errs.append('tar: cannot list'); continue
+                    errs.append(tr('tar: cannot list')); continue
                 sizes = _parse_tar_v(r.stdout.decode('utf-8', 'replace'))
                 allnames = list(sizes)
                 if not allnames:
@@ -508,11 +511,11 @@ def read_moduleconfig_sized(path, extractors):
                 r = _run([exe, '-xOf', path, names[0]])
                 if r.returncode == 0 and r.stdout:
                     return r.stdout, None, allnames, sizes
-                errs.append('tar: cannot extract')
+                errs.append(tr('tar: cannot extract'))
             else:
                 r = _run([exe, 'l', '-slt', '-ba', path])
                 if r.returncode != 0:
-                    errs.append('7z: cannot list'); continue
+                    errs.append(tr('7z: cannot list')); continue
                 allnames, sizes, cur, dirs = [], {}, None, set()
                 for l in r.stdout.decode('utf-8', 'replace').splitlines():
                     if l.startswith('Path = '):
@@ -533,10 +536,10 @@ def read_moduleconfig_sized(path, extractors):
                 r = _run([exe, 'e', '-so', path, names[0]])
                 if r.returncode == 0 and r.stdout:
                     return r.stdout, None, allnames, sizes
-                errs.append('7z: cannot extract')
+                errs.append(tr('7z: cannot extract'))
         except Exception as e:
             errs.append(f'{kind}: {e}')
-    return None, '; '.join(errs) or 'no archive tool could read this file (install 7-Zip)', [], {}
+    return None, '; '.join(errs) or tr('no archive tool could read this file (install 7-Zip)'), [], {}
 
 
 def read_moduleconfig(path, extractors):
@@ -706,12 +709,12 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
             break
     x = _decode(raw)
     if x is None:
-        return {'error': 'unreadable installer text'}
+        return {'error': tr('unreadable installer text')}
     x = re.sub(r'\s(xmlns(:\w+)?|\w+:\w+)="[^"]*"', '', x)
     try:
         root = ET.fromstring(x)
     except Exception as e:
-        return {'error': f'xml: {e}'}
+        return {'error': tr('xml: {e}', e=e)}
     module = (root.findtext('moduleName') or '').strip()
     shipped = {n.split('/')[-1] for n in names if n.endswith(PLUGIN_EXTS)}   # plugins in this archive
     options, groups = [], []
@@ -998,7 +1001,7 @@ def covered_by_everything(rows, ch, xml, groups, files, mod_dir, plugin_state):
                 return bool(whole)
         if need and r.get('gtype') not in SINGLE and all(there(d) for d in need):
             r['status'], r['covered_how'] = STATUS_ALT, 'files'
-            r['covered_by'] = whole[0][2] if whole else bring.get(need[0], '') or 'another choice'
+            r['covered_by'] = whole[0][2] if whole else bring.get(need[0], '') or tr('another choice')
         else:
             left.append(r)
     if not left or not whole or not xml:
@@ -1494,9 +1497,9 @@ class Scanner:
         self.prefs = {}           # mod -> list of preference groups
         self._ctx = ctx
         todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
-        self.progress = (0, len(todo_mods), 'Reading mods', '')
+        self.progress = (0, len(todo_mods), tr('Reading mods'), '')
         for k, mod in enumerate(todo_mods):
-            self.progress = (k, len(todo_mods), 'Reading mods', mod)
+            self.progress = (k, len(todo_mods), tr('Reading mods'), mod)
             mdir = os.path.join(ctx.mods_path, mod)
             meta = read_meta(mdir)
             n_meta += 1
@@ -1575,7 +1578,7 @@ class Scanner:
                 look = is_look_choice(o.get('gtype'), o['option'], o.get('dests', []),
                                       g['choices'] if g else [], f"{o.get('step', '')} {o['group']}")
                 row['triggers'] = sorted({ctx.origin.get(d.lower()) or
-                                          ('Base game / Creation Club' if is_always_active(d) or d.lower()
+                                          (tr('Base game / Creation Club') if is_always_active(d) or d.lower()
                                            in ctx.game_data else d)
                                           for d in outside}) if outside else []
                 if igm is not None:
@@ -1599,29 +1602,27 @@ class Scanner:
                     if miss and not look:
                         row['status'] = STATUS_UNNEEDED  # ticked, but the mod it patches is gone or disabled
                         row['missing'] = miss
-                        row['reason'] = (f'Installed, but you don\'t have {", ".join(miss)} active, so you can '
-                                         'untick it (reinstall).')
+                        row['reason'] = (tr("Installed, but you don't have {miss} active, so you can untick it (reinstall).", miss=", ".join(miss)))
                 elif look:
                     row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
                 elif outside and STANDALONE.search(o.get('desc', '')):
                     row['status'] = STATUS_CHOICE        # a standalone variant made for another mod, not a patch
-                    row['reason'] = ('A standalone version made for ' + ', '.join(row['triggers'] or outside)
-                                     + ', not a patch. Tick it if you want it.')
+                    row['reason'] = (tr('A standalone version made for ') + ', '.join(row['triggers'] or outside)
+                                     + tr(', not a patch. Tick it if you want it.'))
                 elif addon_to(o, shipped, depcount, shippers):
                     row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
-                    row['reason'] = (f'An optional add-on to {", ".join(addon_to(o, shipped, depcount, shippers))} (another '
-                                     f'patch from this installer). Tick it only if you want what it describes.')
+                    row['reason'] = (tr('An optional add-on to {addon_to} (another patch from this installer). Tick it only if you want what it '
+                                        'describes.', addon_to=", ".join(addon_to(o, shipped, depcount, shippers))))
                 elif not o['deps'] and is_setting(o['option'], o.get('desc', ''), o.get('dests', [])):
                     row['status'] = STATUS_SETTING
-                    row['reason'] = 'Changes how the mod itself works, not a patch for another mod. Your choice.'
+                    row['reason'] = tr('Changes how the mod itself works, not a patch for another mod. Your choice.')
                 elif not o['deps'] or not outside:
                     row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
                     if o['deps'] and MANUAL.search(o.get('desc', '')):
-                        row['reason'] = ('Can\'t be detected: the mod it\'s for has no plugin. '
-                                         'Tick it yourself if you have that mod.')
+                        row['reason'] = (tr('Can\'t be detected: the mod it\'s for has no plugin. '
+                                            'Tick it yourself if you have that mod.'))
                     elif o['deps']:
-                        row['reason'] = (f'Only needs {mod}\'s own plugins ({", ".join(o["deps"])}): '
-                                         'an optional extra, not a patch for another mod.')
+                        row['reason'] = (tr("Only needs {mod}'s own plugins ({deps}): an optional extra, not a patch for another mod.", mod=mod, deps=", ".join(o["deps"])))
                 elif all(ctx.is_active(d) for d in o['deps']):
                     single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
                     only_base = all(is_always_active(d) for d in outside)
@@ -1631,7 +1632,7 @@ class Scanner:
                         row['status'] = STATUS_CHOICE    # a pick-one style choice, not a patch
                     elif caution(o.get('desc', '')):
                         row['status'] = STATUS_INFO      # the author says it's old / only for some setups
-                        row['reason'] = f'The installer says: "{caution(o.get("desc", ""))}" Tick it only if that fits you.'
+                        row['reason'] = tr('The installer says: "{caution}" Tick it only if that fits you.', caution=caution(o.get("desc", "")))
                     else:
                         row['status'] = STATUS_TODO
                 else:
@@ -1645,13 +1646,13 @@ class Scanner:
                     name = TAG_NAMES.get(ovr, ovr)
                     if ovr in PATCH_TAGS:
                         if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_SETTING, STATUS_ALT):
-                            row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
+                            row['status'], row['reason'] = STATUS_TODO, tr('You marked this as a patch you need.')
                     elif row['status'] not in (STATUS_IGNORED,):
                         if row['status'] == STATUS_DONE and ovr == 'unneeded':
                             row['status'] = STATUS_UNNEEDED
                         elif row['status'] != STATUS_DONE:
                             row['status'] = tag_status(ovr)
-                        row['reason'] = f'You tagged this "{name}".'
+                        row['reason'] = tr('You tagged this "{name}".', name=name)
                 rows.append(row)
                 mine.append(row)
             covered_by(mine)
@@ -1800,7 +1801,7 @@ class Scanner:
                 deps = {d.strip().lower() for c in g['choices'] if c['option'] in g['picked'] for d in c.get('deps', [])}
                 for d in sorted(deps):
                     o = ctx.origin.get(d)
-                    who = o if o and o.lower() != 'data' else ('Base game / Creation Club' if is_always_active(d) else None)
+                    who = o if o and o.lower() != 'data' else (tr('Base game / Creation Club') if is_always_active(d) else None)
                     if who and who not in users:
                         users.append(who)
                 g['used_mods'] = users
@@ -1846,10 +1847,10 @@ class Scanner:
 
 # --------------------------------------------------------------------------- install checks
 CHECK_INFO = {
-    'master': ('Missing masters', 'A plugin needs another plugin you don\'t have → the game crashes on launch.'),
-    'dll': ('SKSE DLL version', 'A DLL built for a different Skyrim version → it silently won\'t load.'),
-    'kid': ('KID file folder', '_KID.ini outside KeywordItemDistributor\\ → KID 5 ignores it.'),
-    'installer': ('Installer read', 'Fomod & Config Manager couldn\'t open the download → its patches can\'t be tracked.'),
+    'master': (tr('Missing masters'), tr('A plugin needs another plugin you don\'t have → the game crashes on launch.')),
+    'dll': (tr('SKSE DLL version'), tr('A DLL built for a different Skyrim version → it silently won\'t load.')),
+    'kid': (tr('KID file folder'), tr('_KID.ini outside KeywordItemDistributor\\ → KID 5 ignores it.')),
+    'installer': (tr('Installer read'), tr('Fomod & Config Manager couldn\'t open the download → its patches can\'t be tracked.')),
 }
 
 
@@ -1888,37 +1889,37 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
     mine = {f.lower() for f in facts['plugins']}
     for full in facts['kid_bad']:
         f = os.path.basename(full)
-        rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=f'{f} is in the wrong folder',
-                         todo='Move it into KeywordItemDistributor\\ (Fix button)'))
+        rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=tr('{f} is in the wrong folder', f=f),
+                         todo=tr('Move it into KeywordItemDistributor\\ (Fix button)')))
     for f, (full, masters) in facts['plugins'].items():
         miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
         if miss:
-            rows.append(dict(mod=mod, kind='master', ok=False, data=full, miss=miss, detail=f'{f} needs {", ".join(miss)}',
-                             todo=f'Install the mod that provides {", ".join(miss)}, or disable {f}'))
+            rows.append(dict(mod=mod, kind='master', ok=False, data=full, miss=miss, detail=tr('{f} needs {miss}', f=f, miss=", ".join(miss)),
+                             todo=tr('Install the mod that provides {miss}, or disable {f}', miss=", ".join(miss), f=f)))
     dll_ok = []
     for f, full, v, any_ver in facts['dll']:
         if v == 'bad':
-            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is built for another game version',
-                             todo=f'Download the file for {ctx.game_version} from the mod page'))
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=tr('{f} is built for another game version', f=f),
+                             todo=tr('Download the file for {game_version} from the mod page', game_version=ctx.game_version)))
         elif v == 'legacy':
-            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is an old-style SKSE plugin',
-                             todo='Look for a newer version of this mod'))
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=tr('{f} is an old-style SKSE plugin', f=f),
+                             todo=tr('Look for a newer version of this mod')))
         else:
-            dll_ok.append(f'{f}: {"any version (Address Library)" if any_ver else ctx.game_version}')
+            dll_ok.append(f'{f}: {tr("any version (Address Library)") if any_ver else ctx.game_version}')
     kinds = {r['kind'] for r in rows}
     n_plug, n_kid = len(facts['plugins']), facts['kid_ok']
     if n_plug and 'master' not in kinds:
         rows.append(dict(mod=mod, kind='master', ok=True, data=None, todo='',
-                         detail=f'{n_plug} plugin{"s" * (n_plug != 1)}, all masters present'))
+                         detail=tr('{n_plug} plugin{s}, all masters present', n_plug=n_plug, s="s" * (n_plug != 1))))
     if dll_ok and 'dll' not in kinds:
         rows.append(dict(mod=mod, kind='dll', ok=True, data=None, todo='', detail='; '.join(dll_ok)))
     if n_kid and 'kid' not in kinds:
         rows.append(dict(mod=mod, kind='kid', ok=True, data=None, todo='',
-                         detail=f'{n_kid} KID file{"s" * (n_kid != 1)} in the right folder'))
+                         detail=tr('{n_kid} KID file{s} in the right folder', n_kid=n_kid, s="s" * (n_kid != 1))))
     for m, arch, err in problems:
         if m == mod:
             rows.append(dict(mod=mod, kind='installer', ok=False, data=None, detail=f'{arch}: {err}',
-                             todo='Install 7-Zip, then Rescan (or download the file again)'))
+                             todo=tr('Install 7-Zip, then Rescan (or download the file again)')))
     return rows
 
 
@@ -1938,19 +1939,19 @@ def check_mod(ctx, mod):
             fl = f.lower()
             full = os.path.join(r, f)
             if fl.endswith('_kid.ini') and 'keyworditemdistributor' not in rel.split('/'):
-                out.append(('kid', f'{f} is outside KeywordItemDistributor\\ - KID 5 will not read it', full))
+                out.append(('kid', tr('{f} is outside KeywordItemDistributor\\ - KID 5 will not read it', f=f), full))
             elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
                 mine = {x.lower() for x in fs if x.lower().endswith(PLUGIN_EXTS)}
                 miss = [m for m in plugin_masters(full)
                         if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
                 if miss:
-                    out.append(('master', f'{f} needs {", ".join(miss)} - not installed (game will crash on launch)', full))
+                    out.append(('master', tr('{f} needs {miss} - not installed (game will crash on launch)', f=f, miss=", ".join(miss)), full))
             elif fl.endswith('.dll') and 'skse/plugins' in rel:
                 v = dll_verdict(skse_plugin_info(full), ctx.game_version)
                 if v == 'bad':
-                    out.append(('dll', f'{f} is built for a different game version (not {ctx.game_version})', full))
+                    out.append(('dll', tr('{f} is built for a different game version (not {game_version})', f=f, game_version=ctx.game_version), full))
                 elif v == 'legacy':
-                    out.append(('dll', f'{f} is an old-style SKSE plugin - SKSE may refuse it on {ctx.game_version}', full))
+                    out.append(('dll', tr('{f} is an old-style SKSE plugin - SKSE may refuse it on {game_version}', f=f, game_version=ctx.game_version), full))
     return out
 
 
@@ -1975,13 +1976,13 @@ def move_kid_file(path):
             same = f1.read() == f2.read()
         if same:
             os.remove(path)
-            note = 'the same file was already there, so the extra copy was removed'
+            note = tr('the same file was already there, so the extra copy was removed')
         else:
             n = 1
             while os.path.exists(f'{target}.old{n}'):
                 n += 1
             os.rename(target, f'{target}.old{n}')
-            note = f'the file already there was kept as {name}.old{n}'
+            note = tr('the file already there was kept as {name}.old{n}', name=name, n=n)
     if os.path.exists(path):
         shutil.move(path, target)
     act('move', path, f'Moved into {dest} (KID 5 only reads that folder)' + (f'; {note}' if note else ''))
@@ -2024,7 +2025,7 @@ class History:
             with open(self.path, encoding='utf-8') as f:
                 return f.read()
         except Exception:
-            return '*No history yet.*'
+            return tr('*No history yet.*')
 
 
 def day_name(day, short=False):
@@ -2033,6 +2034,8 @@ def day_name(day, short=False):
         d = datetime.date(*map(int, day.split('-')))
     except Exception:
         return day
+    if lang.CODE[0] != lang.ENGLISH:
+        return lang.date(d, 'ddd, d MMM yyyy' if short else 'dddd, d MMMM yyyy')
     return f'{d:%a}, {d:%b} {d.day}, {d.year}' if short else f'{d:%A}, {d:%B} {d.day}, {d.year}'
 
 
@@ -2168,39 +2171,39 @@ def config_type(rel, mod_files=()):
     name = r.split('/')[-1]
     m = DISTRIBUTOR.search(name)
     if name.endswith('.ini') and m:
-        kinds = {'_kid': 'KID rules', '_distr': 'SPID rules', '_flm': 'FLM rules', '_swap': 'Base Object Swapper rules',
-                 '_desc': 'Description rules', '_anio': 'Animation rules', '_obody': 'OBody rules', '_bos': 'BOS rules'}
-        return kinds.get((m.group(1) or '').lower(), 'Distributor rules')
+        kinds = {'_kid': tr('KID rules'), '_distr': tr('SPID rules'), '_flm': tr('FLM rules'), '_swap': tr('Base Object Swapper rules'),
+                 '_desc': tr('Description rules'), '_anio': tr('Animation rules'), '_obody': tr('OBody rules'), '_bos': tr('BOS rules')}
+        return kinds.get((m.group(1) or '').lower(), tr('Distributor rules'))
     if CBPC_TXT.match(name):
-        return 'CBPC physics'
+        return tr('CBPC physics')
     if r.startswith('mcm/settings/'):
-        return 'MCM settings'
+        return tr('MCM settings')
     if r.startswith('mcm/config/'):
-        return 'MCM menu layout'
+        return tr('MCM menu layout')
     if r.startswith('shaders/features/'):
-        return 'Community Shaders feature'
+        return tr('Community Shaders feature')
     if r.startswith('skse/plugins/'):
         if name.endswith(('.ini', '.toml', '.yaml', '.yml', '.cfg')):
-            return 'SKSE plugin settings'
+            return tr('SKSE plugin settings')
         if name.endswith('.jslot'):
-            return 'RaceMenu preset'
-        return 'SKSE plugin data'
+            return tr('RaceMenu preset')
+        return tr('SKSE plugin data')
     if r.startswith('interface/translations/'):
-        return 'Translation'
+        return tr('Translation')
     if r.startswith('interface/'):
-        return 'Interface settings'
+        return tr('Interface settings')
     if r.startswith('nemesis_engine/'):
-        return 'Nemesis'
+        return tr('Nemesis')
     if '/' not in r and name.endswith('.ini'):
         stem = name[:-4]
         if any(stem + e in mod_files for e in ('.esp', '.esm', '.esl')):
-            return 'Plugin INI (loads with its .esp)'
-        return 'Mod settings'
+            return tr('Plugin INI (loads with its .esp)')
+        return tr('Mod settings')
     if name.endswith('.json'):
-        return 'Data (JSON)'
+        return tr('Data (JSON)')
     if name.endswith('.xml'):
-        return 'Data (XML)'
-    return 'Settings' if name.endswith(SETTINGS_EXTS) else 'Other'
+        return tr('Data (XML)')
+    return tr('Settings') if name.endswith(SETTINGS_EXTS) else 'Other'
 
 
 def config_section(rel):
@@ -2326,18 +2329,18 @@ class ConfigIndex:
                     key = (parts[2] if len(parts) > 3 else stem).lower()
                     tgt = dll.get(key) or dll.get(stem.lower())
                     if tgt:
-                        aff.append((tgt, f'settings for {tgt}\'s {key}.dll'))
+                        aff.append((tgt, tr("settings for {tgt}'s {key}.dll", tgt=tgt, key=key)))
                 if f.startswith('mcm/settings/'):
                     tgt = mcm.get(stem.lower())
                     if tgt:
-                        aff.append((tgt, f'MCM settings for {tgt}'))
+                        aff.append((tgt, tr('MCM settings for {tgt}', tgt=tgt)))
                 missing = []
                 if DISTRIBUTOR.search(name):
                     full = os.path.join(base, *parts)
                     for pl in self._plugins_in(full):
                         tgt = origin.get(pl.lower())
                         if tgt and tgt not in [a for a, _ in aff]:
-                            aff.append((tgt, f'names {pl}'))
+                            aff.append((tgt, tr('names {pl}', pl=pl)))
                         elif not tgt:
                             missing.append(pl)
                 others = [o for o in owner.get(f, []) if o != m]
@@ -2352,7 +2355,7 @@ class ConfigIndex:
                     conflict = ({'wins': True, 'over': [(o, path_in(o)) for o in others]} if win == m else
                                 {'wins': False, 'to': (win, path_in(win))})
                 folder = '/'.join(parts[:-1])
-                out.append({'mod': m, 'rel': real, 'name': parts[-1], 'location': folder + '/' if folder else '(mod root)',
+                out.append({'mod': m, 'rel': real, 'name': parts[-1], 'location': folder + '/' if folder else tr('(mod root)'),
                             'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
                             'section': config_section(real), 'type': config_type(real, files.get(m, ())),
                             'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
@@ -2370,6 +2373,6 @@ def fill_missing_tips(root):
             continue
         par = b.parent()
         if isinstance(par, QLineEdit):
-            b.setToolTip('Clear')
+            b.setToolTip(tr('Clear'))
         elif isinstance(par, QTabBar):
-            b.setToolTip('Scroll the tabs')
+            b.setToolTip(tr('Scroll the tabs'))

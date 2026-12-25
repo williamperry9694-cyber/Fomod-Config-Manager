@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdi
 
 from . import crashcatch, engine
 from .detect import ORIGINAL, decode
+from .lang import tr
 
 
 # --------------------------------------------------------------------------- text helpers
@@ -90,6 +91,13 @@ def move_old_folder(data_dir):
         except OSError:
             pass
     return (old, new) if moved else None
+
+
+def saved_note(note):
+    """Why a version was saved, in your language. In the files it's always English."""
+    if note.startswith('before restoring '):
+        return tr('before restoring {time}', time=note[17:])
+    return tr(note)
 
 
 def _merge_history(src, dst):
@@ -319,7 +327,7 @@ def diff_html(old, new, old_name, new_name):
             rows.append(f'<div style="color:#8ab4f8">{e}</div>')
         else:
             rows.append(f'<div>{e}</div>')
-    body = ''.join(rows) or '<i>No differences.</i>'
+    body = ''.join(rows) or tr('<i>No differences.</i>')
     return f'<pre style="font-family:Consolas,monospace">{body}</pre>'
 
 
@@ -451,24 +459,24 @@ class EditorDialog(QDialog):
         self.read_only = read_only
         self.history = history
         self.bk = Backups(data_dir, mod, rel)
-        self.setWindowTitle(f'Edit — {rel}  (mod: {mod})')
+        self.setWindowTitle(tr('Edit — {rel}  (mod: {mod})', rel=rel, mod=mod))
         self.resize(1150, 720)
         lay = QVBoxLayout(self)
 
         aff = ', '.join(a for a, w in affects) if affects else ''
         info = QLabel(f'<b>{html.escape(rel)}</b> · in: <b>{html.escape(mod)}</b>'
-                      + (f' · affects: <b>{html.escape(aff)}</b>' if aff else '')
+                      + (tr(' · affects: <b>{aff}</b>', aff=html.escape(aff)) if aff else '')
                       + f'<br><span style="color:gray">{html.escape(path)}</span>')
         info.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         top = QHBoxLayout()
         top.addWidget(info, 1)
-        self.b_orig = QPushButton('Show original')
+        self.b_orig = QPushButton(tr('Show original'))
         self.b_orig.setCheckable(True)
-        self.b_orig.setToolTip('Open the original file next to yours. Every change you make shows up in it as you type.')
+        self.b_orig.setToolTip(tr('Open the original file next to yours. Every change you make shows up in it as you type.'))
         self.b_orig.toggled.connect(self._toggle_original)
         top.addWidget(self.b_orig)
-        b = QPushButton('Open folder')
-        b.setToolTip('Open this file\'s folder in Explorer')
+        b = QPushButton(tr('Open folder'))
+        b.setToolTip(tr('Open this file\'s folder in Explorer'))
         b.clicked.connect(lambda: os.startfile(os.path.dirname(path)) if hasattr(os, 'startfile') else None)
         top.addWidget(b)
         lay.addLayout(top)
@@ -477,22 +485,22 @@ class EditorDialog(QDialog):
         left = QWidget()
         ll = QVBoxLayout(left)
         ll.setContentsMargins(0, 0, 0, 0)
-        self.ed_name = QLabel('<b>Yours</b> — what you\'re editing')
+        self.ed_name = QLabel(tr('<b>Yours</b> — what you\'re editing'))
         self.ed_name.hide()                             # only next to the original, so the lines are level
         ll.addWidget(self.ed_name)
         self.ed = CodeEdit()
         ll.addWidget(self.ed, 1)
         fr = QHBoxLayout()
-        fr.addWidget(QLabel('Find:'))
+        fr.addWidget(QLabel(tr('Find:')))
         self.find = QLineEdit()
         self.find.returnPressed.connect(lambda: self._find(True))
         fr.addWidget(self.find, 1)
-        b = QPushButton('Next')
-        b.setToolTip('Find the next match (Enter)')
+        b = QPushButton(tr('Next'))
+        b.setToolTip(tr('Find the next match (Enter)'))
         b.clicked.connect(lambda: self._find(True))
         fr.addWidget(b)
-        b = QPushButton('Previous')
-        b.setToolTip('Find the previous match')
+        b = QPushButton(tr('Previous'))
+        b.setToolTip(tr('Find the previous match'))
         b.clicked.connect(lambda: self._find(False))
         fr.addWidget(b)
         self.pos = QLabel()
@@ -522,12 +530,12 @@ class EditorDialog(QDialog):
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
-        rl.addWidget(QLabel('<b>History</b> — every saved version'))
+        rl.addWidget(QLabel(tr('<b>History</b> — every saved version')))
         self.hist = QTreeWidget()
-        self.hist.setHeaderLabels(['When', 'What', 'Changes after', ''])
-        for i, tip in enumerate(['When this version was saved', 'Original backup, a save, or a restore',
-                                 'Lines added / removed compared with the version before',
-                                 'Click a trash can to take that version out of the history']):
+        self.hist.setHeaderLabels([tr('When'), tr('What'), tr('Changes after'), ''])
+        for i, tip in enumerate([tr('When this version was saved'), tr('Original backup, a save, or a restore'),
+                                 tr('Lines added / removed compared with the version before'),
+                                 tr('Click a trash can to take that version out of the history')]):
             self.hist.headerItem().setToolTip(i, tip)
         self.hist.setRootIsDecorated(False)
         self.hist.currentItemChanged.connect(lambda c, p: self._show_version(c))
@@ -536,20 +544,20 @@ class EditorDialog(QDialog):
                   activated=lambda: self._delete_version(self.hist.currentItem()))
         rl.addWidget(self.hist, 2)
         hb = QHBoxLayout()
-        self.b_cmp = QPushButton('Compare with current')
-        self.b_cmp.setToolTip('Show what changed between the selected version and what\'s in the editor. It follows along '
-                              'as you type.')
+        self.b_cmp = QPushButton(tr('Compare with current'))
+        self.b_cmp.setToolTip(tr('Show what changed between the selected version and what\'s in the editor. It follows along '
+                                 'as you type.'))
         self.b_cmp.clicked.connect(lambda: self._show_version(self.hist.currentItem()))
-        self.b_restore = QPushButton('Restore this version')
-        self.b_restore.setToolTip('Put the selected backup back (the current file is backed up first)')
+        self.b_restore = QPushButton(tr('Restore this version'))
+        self.b_restore.setToolTip(tr('Put the selected backup back (the current file is backed up first)'))
         self.b_restore.clicked.connect(self._restore)
         hb.addWidget(self.b_cmp)
         hb.addWidget(self.b_restore)
         rl.addLayout(hb)
         self.diff = QTextBrowser()
         rl.addWidget(self.diff, 3)
-        b = QPushButton('Open Config Changes folder')
-        b.setToolTip('Open this file\'s own folder inside "Config Changes". The files in it are the history above.')
+        b = QPushButton(tr('Open Config Changes folder'))
+        b.setToolTip(tr('Open this file\'s own folder inside "Config Changes". The files in it are the history above.'))
         b.clicked.connect(lambda: (os.makedirs(self.bk.dir, exist_ok=True),
                                    os.startfile(self.bk.dir) if hasattr(os, 'startfile') else None))
         rl.addWidget(b)
@@ -560,21 +568,21 @@ class EditorDialog(QDialog):
         bb = QHBoxLayout()
         self.state = QLabel()
         bb.addWidget(self.state, 1)
-        b = QPushButton('Report an issue…')
-        b.setToolTip('Open a GitHub issue about this editor, with the mod and file name filled in (you need a free '
-                     'GitHub account).\nThe file\'s contents are not included, and nothing is sent until you submit '
-                     'it there.')
+        b = QPushButton(tr('Report an issue…'))
+        b.setToolTip(tr('Open a GitHub issue about this editor, with the mod and file name filled in (you need a free '
+                        'GitHub account).\nThe file\'s contents are not included, and nothing is sent until you submit '
+                        'it there.'))
         b.clicked.connect(self._report)
         bb.addWidget(b)
-        self.b_revert = QPushButton('Revert')
-        self.b_revert.setToolTip('Throw away unsaved changes (reload the file).')
+        self.b_revert = QPushButton(tr('Revert'))
+        self.b_revert.setToolTip(tr('Throw away unsaved changes (reload the file).'))
         self.b_revert.clicked.connect(self._revert)
-        self.b_save = QPushButton('Save')
-        self.b_save.setToolTip('Save your changes (Ctrl+S). The old version is backed up first')
+        self.b_save = QPushButton(tr('Save'))
+        self.b_save.setToolTip(tr('Save your changes (Ctrl+S). The old version is backed up first'))
         self.b_save.setDefault(True)
         self.b_save.clicked.connect(self.save)
-        b_close = QPushButton('Close')
-        b_close.setToolTip('Close the editor (asks first if there are unsaved changes)')
+        b_close = QPushButton(tr('Close'))
+        b_close.setToolTip(tr('Close the editor (asks first if there are unsaved changes)'))
         b_close.clicked.connect(self.close)
         for b in (self.b_revert, self.b_save, b_close):
             bb.addWidget(b)
@@ -589,11 +597,11 @@ class EditorDialog(QDialog):
         self.ed.cursorPositionChanged.connect(self._cursor)
         self._load()
         if read_only:
-            self.setWindowTitle(f'View (read-only) — {rel}  (mod: {mod})')
+            self.setWindowTitle(tr('View (read-only) — {rel}  (mod: {mod})', rel=rel, mod=mod))
             self.ed.setReadOnly(True)
             for b in (self.b_save, self.b_revert, self.b_restore):
                 b.setVisible(False)
-        crashcatch.watch(self, 'the config editor')
+        crashcatch.watch(self, tr('the config editor'))
 
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):
@@ -603,17 +611,17 @@ class EditorDialog(QDialog):
             try:
                 text = read_text(os.path.join(self.bk.dir, idx[0]['file']))[0]
                 if idx[0].get('note') == ORIGINAL:
-                    return text, '<b>Original</b> — from the mod\'s download'
+                    return text, tr('<b>Original</b> — from the mod\'s download')
                 first = idx[0].get('note', '').startswith(('original', 'Before opening'))
-                return text, (f'<b>Original</b> — saved before your first edit ({idx[0]["time"][:16]})' if first else
-                              f'<b>Oldest version kept</b> ({idx[0]["time"][:16]}). The original isn\'t in the history')
+                return text, (tr('<b>Original</b> — saved before your first edit ({time})', time=idx[0]["time"][:16]) if first else
+                              tr("<b>Oldest version kept</b> ({time}). The original isn't in the history", time=idx[0]["time"][:16]))
             except OSError:
                 pass
-        return self.text, '<b>Original</b> — the file as you opened it'
+        return self.text, tr('<b>Original</b> — the file as you opened it')
 
     def _toggle_original(self, on):
         """The window grows by the pane's width (as far as the screen allows), and shrinks back."""
-        self.b_orig.setText('Hide original' if on else 'Show original')
+        self.b_orig.setText(tr('Hide original') if on else tr('Show original'))
         sizes = self.split.sizes()
         free = not self.isMaximized() and not self.isFullScreen()
         screen = self.screen().availableGeometry()
@@ -646,7 +654,7 @@ class EditorDialog(QDialog):
         if item is not None:
             self._show_version(item)
         elif self.hist.topLevelItemCount() or self.ed.document().isModified():
-            self._set_diff('<b>What you changed</b>, compared with the original:<br>'
+            self._set_diff(tr('<b>What you changed</b>, compared with the original:<br>')
                            + diff_html(self._original()[0], self.ed.toPlainText(), 'original', 'editor'))
         if self.orig_box.isHidden():
             return
@@ -667,17 +675,17 @@ class EditorDialog(QDialog):
             both = min(i2 - i1, j2 - j1)
             for k in range(both):                       # line by line as far as both have one
                 there[i1 + k] = here[j1 + k] = amber
-                notes[i1 + k] = ('→  ' + (new[j1 + k].strip() or '(empty line)'), t_amber)
+                notes[i1 + k] = ('→  ' + (new[j1 + k].strip() or tr('(empty line)')), t_amber)
             for i in range(i1 + both, i2):
                 there[i] = red
-                notes[i] = ('✕ removed', t_red)
+                notes[i] = (tr('✕ removed'), t_red)
             added = [x.strip() for x in new[j1 + both:j2]]
             for j in range(j1 + both, j2):
                 here[j] = green
             if added:
                 at = max(0, i1 + both - 1)              # shown behind the line it comes after
-                note = '+  ' + next((x for x in added if x), '(empty line)') \
-                    + (f'  (+{len(added) - 1} more)' if len(added) > 1 else '')
+                note = '+  ' + next((x for x in added if x), tr('(empty line)')) \
+                    + (tr('  (+{n} more)', n=len(added) - 1) if len(added) > 1 else '')
                 before = notes.get(at)
                 notes[at] = (before[0] + '   ' + note, before[1]) if before else (note, t_green)
             n_changed, n_added, n_removed = n_changed + both, n_added + len(added), n_removed + (i2 - i1 - both)
@@ -685,9 +693,9 @@ class EditorDialog(QDialog):
         mark_lines(self.orig, there)
         mark_lines(self.ed, here)
         self.orig.viewport().update()
-        got = [f'{n} line{"s" * (n != 1)} {w}' for n, w in ((n_changed, 'changed'), (n_added, 'added'),
+        got = [tr('{n} line{s} {w}', n=n, s="s" * (n != 1), w=w) for n, w in ((n_changed, 'changed'), (n_added, 'added'),
                                                               (n_removed, 'removed')) if n]
-        self.orig_note.setText(' · '.join(got) or 'No changes: yours is the same as the original')
+        self.orig_note.setText(' · '.join(got) or tr('No changes: yours is the same as the original'))
 
     def _set_diff(self, page):
         """Refill the compare pane without losing your place in it."""
@@ -730,15 +738,15 @@ class EditorDialog(QDialog):
         kind = os.path.splitext(self.path)[1][1:].upper() or 'TEXT'
         msg = f'{kind} ' + ('<b style="color:#e06c6c">✘ ' + html.escape(err[:120]) + '</b>' if err else '✓')
         if dirty:
-            msg = '<b style="color:#d4a017">● Unsaved changes</b>   ' + msg
+            msg = tr('<b style="color:#d4a017">● Unsaved changes</b>   ') + msg
         idx = self.bk.index()
         if idx:
-            msg += f'   ·   {len(idx)} saved version{"s" * (len(idx) != 1)}'
+            msg += tr('   ·   {n} saved version{s}', n=len(idx), s="s" * (len(idx) != 1))
         self.state.setText(msg)
 
     def _cursor(self):
         c = self.ed.textCursor()
-        self.pos.setText(f'Line {c.blockNumber() + 1}, col {c.positionInBlock() + 1}')
+        self.pos.setText(tr('Line {blocknumber}, col {positioninblock}', blocknumber=c.blockNumber() + 1, positioninblock=c.positionInBlock() + 1))
 
     def _report(self, _=False):
         """A GitHub issue about the editor: file name only, never its contents."""
@@ -781,8 +789,7 @@ class EditorDialog(QDialog):
         new = self.ed.toPlainText()
         err = validate(self.path, new)
         if err and QMessageBox.warning(
-                self, 'Config editor', f'This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. '
-                'Save anyway?', QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+                self, tr('Config editor'), tr('This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. Save anyway?', err=err), QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
         ) != QMessageBox.StandardButton.Save:
             return False
         try:
@@ -790,8 +797,8 @@ class EditorDialog(QDialog):
         except Exception:
             current = self.text
         if current != self.text and QMessageBox.question(
-                self, 'Config editor', 'This file was changed by something else since you opened it.\n'
-                'Save anyway? (Its current version is backed up first either way.)') != QMessageBox.StandardButton.Yes:
+                self, tr('Config editor'), tr('This file was changed by something else since you opened it.\n'
+                   'Save anyway? (Its current version is backed up first either way.)')) != QMessageBox.StandardButton.Yes:
             return False
         first = not self.bk.index()
         added, removed = diff_counts(current, new)
@@ -800,8 +807,8 @@ class EditorDialog(QDialog):
         self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
         if self.history:
-            self.history.add(f'Edited config: {self.mod} · {self.rel}',
-                             [f'+{added} −{removed} lines', f'Backup of the previous version: {self.bk.dir}'])
+            self.history.add(tr('Edited config: {mod} · {rel}', mod=self.mod, rel=self.rel),
+                             [tr('+{added} −{removed} lines', added=added, removed=removed), tr('Backup of the previous version: {dir}', dir=self.bk.dir)])
         self.text = new
         self.ed.document().setModified(False)
         self._fill_history()
@@ -810,7 +817,7 @@ class EditorDialog(QDialog):
         return True
 
     def _revert(self):
-        if QMessageBox.question(self, 'Config editor', 'Throw away your unsaved changes?') \
+        if QMessageBox.question(self, tr('Config editor'), tr('Throw away your unsaved changes?')) \
                 == QMessageBox.StandardButton.Yes:
             self._load()
 
@@ -820,14 +827,14 @@ class EditorDialog(QDialog):
         idx = self.bk.index()
         bin_ = self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
         for e in reversed(idx):
-            it = QTreeWidgetItem([e.get('time', ''), e.get('note', ''),
+            it = QTreeWidgetItem([e.get('time', ''), saved_note(e.get('note', '')),
                                   f'+{e.get("added", 0)} −{e.get("removed", 0)}'])
             it.setData(0, Qt.ItemDataRole.UserRole, os.path.join(self.bk.dir, e['file']))
             it.setToolTip(0, os.path.join(self.bk.dir, e['file']))
-            it.setToolTip(1, e.get('note', ''))
+            it.setToolTip(1, saved_note(e.get('note', '')))
             if not self.read_only:
                 it.setIcon(3, bin_)
-                it.setToolTip(3, 'Delete this version from the history (it goes to the recycle bin)')
+                it.setToolTip(3, tr('Delete this version from the history (it goes to the recycle bin)'))
             self.hist.addTopLevelItem(it)
         h = self.hist.header()
         h.setStretchLastSection(False)
@@ -839,9 +846,9 @@ class EditorDialog(QDialog):
         has = bool(idx)
         self.b_cmp.setEnabled(has)
         self.b_restore.setEnabled(has)
-        self.diff.setHtml('<i>Pick a version above to see what changed since.</i>' if has else
-                          '<i>No versions yet. The first time you save, the original file is kept here '
-                          'automatically.</i>')
+        self.diff.setHtml(tr('<i>Pick a version above to see what changed since.</i>') if has else
+                          tr('<i>No versions yet. The first time you save, the original file is kept here '
+                             'automatically.</i>'))
 
     def _delete_version(self, item):
         if item is None or self.read_only:
@@ -849,16 +856,16 @@ class EditorDialog(QDialog):
         p, row = item.data(0, Qt.ItemDataRole.UserRole), self.hist.indexOfTopLevelItem(item)
         last = row == self.hist.topLevelItemCount() - 1
         if last and QMessageBox.question(
-                self, 'Config editor', f'This is the oldest version ({item.text(0)}): usually the file as the mod shipped '
-                                       'it.\n\nDelete it from the history?') != QMessageBox.StandardButton.Yes:
+                self, tr('Config editor'), tr('This is the oldest version ({item}): usually the file as the mod shipped it.\n\nDelete it from the '
+                                          'history?', item=item.text(0))) != QMessageBox.StandardButton.Yes:
             return
         try:
             self.bk.remove(os.path.basename(p))
         except OSError as e:
-            QMessageBox.warning(self, 'Config editor', f'Couldn\'t delete it, so it\'s still there:\n{e}')
+            QMessageBox.warning(self, tr('Config editor'), tr("Couldn't delete it, so it's still there:\n{e}", e=e))
             return
         if self.history:
-            self.history.add(f'Deleted a config version: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])
+            self.history.add(tr('Deleted a config version: {mod} · {rel}', mod=self.mod, rel=self.rel), [tr('Version from {item}', item=item.text(0))])
         self.diff.clear()
         self._fill_history()
         n = self.hist.topLevelItemCount()
@@ -874,8 +881,7 @@ class EditorDialog(QDialog):
         except Exception as e:
             self.diff.setPlainText(str(e))
             return
-        self._set_diff(f'<b>{html.escape(item.text(0))}</b> ({html.escape(item.text(1))}) → what\'s in the editor '
-                       f'now:<br>' + diff_html(old, self.ed.toPlainText(), 'then', 'now'))
+        self._set_diff(tr("<b>{item}</b> ({item2}) → what's in the editor now:<br>", item=html.escape(item.text(0)), item2=html.escape(item.text(1))) + diff_html(old, self.ed.toPlainText(), 'then', 'now'))
 
     # NOTE: Going back to an old version is a save too, so you can undo that as well.
     # More: docs/how-it-was-made/config-editor.md#saving-safely
@@ -883,8 +889,7 @@ class EditorDialog(QDialog):
         item = self.hist.currentItem()
         if item is None:
             return
-        if QMessageBox.question(self, 'Config editor', f'Restore the version from {item.text(0)}?\n\n'
-                                'The current file is backed up first, so you can undo this.') \
+        if QMessageBox.question(self, tr('Config editor'), tr('Restore the version from {item}?\n\nThe current file is backed up first, so you can undo this.', item=item.text(0))) \
                 != QMessageBox.StandardButton.Yes:
             return
         p = item.data(0, Qt.ItemDataRole.UserRole)
@@ -896,12 +901,12 @@ class EditorDialog(QDialog):
         self.bk.set_master(self.path, self.mod, self.rel)
         engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')
         if self.history:
-            self.history.add(f'Restored config: {self.mod} · {self.rel}', [f'Version from {item.text(0)}'])
+            self.history.add(tr('Restored config: {mod} · {rel}', mod=self.mod, rel=self.rel), [tr('Version from {item}', item=item.text(0))])
         self._load()
 
     def closeEvent(self, ev):
         if self.ed.document().isModified():
-            r = QMessageBox.question(self, 'Config editor', 'Save your changes before closing?',
+            r = QMessageBox.question(self, tr('Config editor'), tr('Save your changes before closing?'),
                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard
                                      | QMessageBox.StandardButton.Cancel)
             if r == QMessageBox.StandardButton.Cancel or (r == QMessageBox.StandardButton.Save and not self.save()):

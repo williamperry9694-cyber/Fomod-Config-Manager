@@ -14,6 +14,7 @@ import stat
 
 from . import engine
 from . import fomod as fm
+from .lang import tr
 
 TOO_BIG = 0.6        # a change touching more than this share of the mod's files -> use a full reinstall
 TOO_BIG_MIN = 60     # ...but small mods can always be patched
@@ -147,7 +148,7 @@ class Changes:
         self.save(mod, items)
 
     def add_full(self, mod, lines):
-        self.add(mod, {'id': _stamp(), 'time': _now(), 'kind': 'full', 'label': 'Full reinstall',
+        self.add(mod, {'id': _stamp(), 'time': _now(), 'kind': 'full', 'label': tr('Full reinstall'),
                        'lines': list(lines)[:20]})
 
     def add_moved(self, mod, label, moved, lines=()):
@@ -215,9 +216,8 @@ def _unlock(path):
 
 
 def _blocked(path, e):
-    return RuntimeError(f'Windows won\'t let the plugin change this file:\n{os.path.normpath(path)}\n\n'
-                        f'It may be open in the game, xEdit, BodySlide or another tool. Close it and try again. '
-                        f'({e.strerror or e})')
+    return RuntimeError(tr("Windows won't let the plugin change this file:\n{normpath}\n\nIt may be open in the game, xEdit, BodySlide "
+                           'or another tool. Close it and try again. ({strerror})', normpath=os.path.normpath(path), strerror=e.strerror or e))
 
 
 def _put(src, dst):
@@ -250,7 +250,7 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     got = fetch([src for src, _ in add.values()]) if add else {}
     missing = [src for src, _ in add.values() if not got.get(src) or not os.path.exists(got[src])]
     if missing:
-        raise RuntimeError(f'{len(missing)} file(s) could not be read from the download, e.g. {missing[0]}')
+        raise RuntimeError(tr('{n} file(s) could not be read from the download, e.g. {missing}', n=len(missing), missing=missing[0]))
     change = {'id': cid, 'time': _now(), 'kind': 'patch', 'label': label, 'lines': list(lines),
               'added': [], 'replaced': [], 'removed': [], 'after': {}, 'plugins': [],
               'prev_record': prev_rec, 'new_record': new_rec}

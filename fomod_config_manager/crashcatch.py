@@ -18,6 +18,8 @@ from PyQt6.QtCore import QCoreApplication, QObject, Qt
 from PyQt6.QtWidgets import QAbstractButton, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
 
 from . import crashlog
+from . import lang
+from .lang import tr
 
 HERE = os.path.basename(os.path.dirname(os.path.abspath(__file__)))
 SOON = 5                        # seconds: a crash this soon after a click in this plugin is probably from that click
@@ -42,7 +44,7 @@ def _write(line):
 # More: docs/how-it-was-made/storage.md#when-it-crashes-mod-organizer
 def step(text):
     """Remember what was just clicked. Written straight away, so a crash can't lose it."""
-    _write(f'{STEP}{time.time():.1f} {" ".join(str(text).split())[:200]}')
+    _write(f'{STEP}{time.time():.1f} {" ".join(lang.english(str(text)).split())[:200]}')
     try:
         if _state['mine'] and os.fstat(_state['fd']).st_size > BIG:
             faulthandler.disable()                  # something keeps writing to it: enough
@@ -208,16 +210,15 @@ class CrashDialog(QDialog):
         lay.setContentsMargins(16, 14, 16, 14)
         when = datetime.datetime.fromtimestamp(crash['when'])
         e = lambda x: html.escape(crashlog.clean_paths(x))
-        rows = [('Probably from', 'this plugin, Fomod &amp; Config Manager')]
+        rows = [(tr('Probably from'), tr('this plugin, Fomod &amp; Config Manager'))]
         if crash['steps']:
-            rows.append(('Your last click', e(crash['steps'][-1][1].replace('Clicked ', '', 1))))
+            rows.append((tr('Your last click'), e(crash['steps'][-1][1].replace('Clicked ', '', 1))))
         if crash['at']:
-            rows.append(('In the code', e(crash['at'])))
-        t = QLabel(f'<p style="font-size:14px"><b>Mod Organizer crashed last time</b> &nbsp;'
-                   f'<span style="color:#8a8a8a">{when:%b} {when.day}, {when:%H:%M}</span></p>'
-                   '<table cellspacing="0" cellpadding="3">'
-                   + ''.join(f'<tr><td style="color:#8a8a8a">{a}&nbsp;&nbsp;</td><td>{b}</td></tr>' for a, b in rows) + '</table>'
-                   '<p>Reporting it helps to get it fixed. You see the whole report on GitHub before you send it.</p>')
+            rows.append((tr('In the code'), e(crash['at'])))
+        t = QLabel(tr('<p style="font-size:14px"><b>Mod Organizer crashed last time</b> &nbsp;<span '
+                      'style="color:#8a8a8a">{when:%b} {day}, {when:%H:%M}</span></p><table cellspacing="0" cellpadding="3">', when=when, day=when.day)
+                   + ''.join(f'<tr><td style="color:#8a8a8a">{a}&nbsp;&nbsp;</td><td>{b}</td></tr>' for a, b in rows) + tr('</table>'
+                      '<p>Reporting it helps to get it fixed. You see the whole report on GitHub before you send it.</p>'))
         t.setTextFormat(Qt.TextFormat.RichText)
         t.setWordWrap(True)
         t.setMinimumWidth(460)
@@ -229,17 +230,17 @@ class CrashDialog(QDialog):
         self.box.hide()
         lay.addWidget(self.box)
         row = QHBoxLayout()
-        self.b_report = QPushButton('Report it…')
+        self.b_report = QPushButton(tr('Report it…'))
         self.b_report.setDefault(True)
         self.b_report.clicked.connect(self._report)
-        self.b_more = QPushButton('Show details')
+        self.b_more = QPushButton(tr('Show details'))
         self.b_more.clicked.connect(self._more)
-        b_dir = QPushButton('Open crash folder')
-        b_dir.setToolTip('MO2\'s own crash file is in there. It isn\'t sent with the report: it can hold private things.')
+        b_dir = QPushButton(tr('Open crash folder'))
+        b_dir.setToolTip(tr('MO2\'s own crash file is in there. It isn\'t sent with the report: it can hold private things.'))
         b_dir.setVisible(bool(crash['dump']))
         b_dir.clicked.connect(self._folder)
-        b_no = QPushButton('Dismiss')
-        b_no.setToolTip('It stays in the plugin\'s crash log')
+        b_no = QPushButton(tr('Dismiss'))
+        b_no.setToolTip(tr('It stays in the plugin\'s crash log'))
         b_no.clicked.connect(self.close)
         for b in (self.b_report, self.b_more, b_dir):
             row.addWidget(b)
@@ -254,7 +255,7 @@ class CrashDialog(QDialog):
     def _more(self):
         on = self.box.isHidden()
         self.box.setVisible(on)
-        self.b_more.setText('Hide details' if on else 'Show details')
+        self.b_more.setText(tr('Hide details') if on else tr('Show details'))
         self.adjustSize()
 
     def _folder(self):

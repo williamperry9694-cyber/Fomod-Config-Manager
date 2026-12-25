@@ -8,6 +8,8 @@ import re
 
 from . import engine
 from .finder import _name, _unquote, masterlists
+from . import lang
+from .lang import tr
 
 KEEP = 40                       # saved orders per profile
 ITEM = r"'(?:[^']|'')*'|\"[^\"]*\"|[^\s,\]\[{}#][^,\]\n#]*"
@@ -157,12 +159,12 @@ def why(plugin, old, new, masters, rules):
     k = plugin.lower()
     fixed = [m for m in masters if m.lower() in was and was[m.lower()] > was[k] and now[m.lower()] < now[k]]
     if fixed:
-        return f'It needs {fixed[0]}, which loads first now'
+        return tr('It needs {fixed}, which loads first now', fixed=fixed[0])
     for a in rules.of(plugin):
         a_ = a.lower()
         if a_ in was and a_ in now and was[a_] > was[k] and now[a_] < now[k]:
-            return f'LOOT\'s list says it loads after {a}'
-    return 'LOOT\'s own sorting (it doesn\'t say why)'
+            return tr("LOOT's list says it loads after {a}", a=a)
+    return tr('LOOT\'s own sorting (it doesn\'t say why)')
 
 
 # ------------------------------------------------------------------- saved orders
@@ -235,6 +237,8 @@ def names(org):
 
 def day(x):
     t = datetime.datetime.strptime(x['time'], '%Y-%m-%d %H:%M:%S')
+    if lang.CODE[0] != lang.ENGLISH:
+        return f'{lang.date(t, "d MMM")}, {t:%H:%M}'
     return f'{t:%b} {t.day}, {t:%H:%M}'
 
 
@@ -273,7 +277,7 @@ def find_loot(org, picked=''):
         pass
     up = os.path.dirname(os.path.dirname(base))
     spots = [picked, os.path.join(base, 'tools', 'LOOT', 'LOOT.exe'), os.path.join(up, 'tools', 'LOOT', 'LOOT.exe')]
-    for v, *rest in (('LOCALAPPDATA', 'Programs', 'LOOT'), ('ProgramFiles', 'LOOT'), ('ProgramFiles(x86)', 'LOOT')):
+    for v, *rest in (('LOCALAPPDATA', tr('Programs'), 'LOOT'), ('ProgramFiles', 'LOOT'), ('ProgramFiles(x86)', 'LOOT')):
         if os.environ.get(v):
             spots.append(os.path.join(os.environ[v], *rest, 'LOOT.exe'))
     return next((os.path.normpath(p), '') for p in spots if p and os.path.isfile(p)) if any(p and os.path.isfile(p) for p in spots) else ('', '')
@@ -307,8 +311,8 @@ def run_loot(org, exe, args):
     try:
         h = org.startApplication(exe, [args], os.path.dirname(exe))
     except Exception as e:
-        return f'MO2 couldn\'t start LOOT: {e}'
+        return tr("MO2 couldn't start LOOT: {e}", e=e)
     if not h or h == -1 or h == 0xFFFFFFFFFFFFFFFF:
-        return 'MO2 couldn\'t start LOOT.'
+        return tr('MO2 couldn\'t start LOOT.')
     ok, _code = org.waitForApplication(h, True)
-    return '' if ok else 'You unlocked MO2 before LOOT was done, so there is nothing to compare yet. Wait until LOOT has closed.'
+    return '' if ok else tr('You unlocked MO2 before LOOT was done, so there is nothing to compare yet. Wait until LOOT has closed.')

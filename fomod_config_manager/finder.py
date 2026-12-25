@@ -8,6 +8,7 @@ import re
 import urllib.parse
 
 from . import engine
+from .lang import tr
 
 PLUGIN = engine.PLUGIN_EXTS
 # option names that say nothing about the mod
@@ -196,8 +197,8 @@ class Finder:
             if r and r['kind'] in ('loot', 'download', 'named') and r['sure']:
                 have = self.have.get(_key(r['name'])) or (self._sibling(k) or {}).get('name')
                 if have:
-                    r = dict(r, name=have, kind='version', text='you have this mod, but not with this plugin: it\'s in another '
-                                                                'version or option of it')
+                    r = dict(r, name=have, kind='version', text=tr('you have this mod, but not with this plugin: it\'s in another '
+                                                                   'version or option of it'))
             self.memo[k] = r
         return self.memo[k]
 
@@ -208,17 +209,17 @@ class Finder:
             m = self.mine[k][0]
             on = m in self.enabled
             return dict(name=m, url='', kind='off', sure=True,
-                        text='you have it, but ' + ('this plugin is turned off' if on else 'the mod is turned off'))
+                        text=tr('you have it, but ') + (tr('this plugin is turned off') if on else tr('the mod is turned off')))
         cc = re.match(r'cc[a-z]{3}sse\d{3}-', k)
         loot = self.exact.get(k) or next((v for r, v in self.rx if r.match(k)), None)
         named = self._from_names(k)
         if cc:
             return dict(name=named[1] if named and named[0] >= 1.6 else _stem(plugin), url='', kind='cc', sure=bool(named),
-                        text='a Creation Club creation (in-game Creations menu)')
+                        text=tr('a Creation Club creation (in-game Creations menu)'))
         if k in self.archives:
             mod, opt = self.archives[k]
             return dict(name=mod, url='', kind='download', sure=True,
-                        text='already in your downloads' + (f', option "{opt}"' if opt else ''))
+                        text=tr('already in your downloads') + (tr(', option "{opt}"', opt=opt) if opt else ''))
         if loot:
             name = _title(loot[0]) or (named[1] if named and named[0] >= 1.8 else '') or _stem(plugin)
             return dict(name=name, url=loot[1], kind='loot', sure=True, text='')
@@ -226,7 +227,7 @@ class Finder:
         if named and (named[0] >= 1.6 or not sib):
             where = sorted(named[2])
             return dict(name=named[1], url='', kind='named', sure=named[0] >= 1.8,
-                        text=f'that\'s what the {where[0]} installer calls it')
+                        text=tr("that's what the {where} installer calls it", where=where[0]))
         return sib
 
     # NOTE: You may have the mod already, just another version of it. Then "install it" would be bad advice.
@@ -239,7 +240,7 @@ class Finder:
             if len(o) >= 5 and s != o and s.startswith(o) and (len(o) >= 10 or not s[len(o)].isalnum()) \
                     and len(s) - len(o) <= 20 and (best is None or len(o) > len(best[0])):
                 best = (o, mods[0])
-        return best and dict(name=best[1], url='', kind='sibling', sure=False, text='probably another version of a mod you have')
+        return best and dict(name=best[1], url='', kind='sibling', sure=False, text=tr('probably another version of a mod you have'))
 
     def link(self, plugin):
         """The mod's page when it's known, else a web search for the mod's name (or the file name)."""
@@ -255,25 +256,25 @@ class Finder:
         r, e = self.find(plugin), html.escape
         url = e(self.link(plugin), quote=True)
         if r is None:
-            return f'I don\'t know this one. <a style="color:#6fb3ff" href="{url}">Search for it</a>'
+            return tr('I don\'t know this one. <a style="color:#6fb3ff" href="{url}">Search for it</a>', url=url)
         name = f'<b>{e(r["name"])}</b>'
         if r['kind'] == 'off':
             return f'{name}: {e(r["text"])}'
         if r['kind'] == 'cc':
             return f'{name}, {e(r["text"])}'
         if r['kind'] == 'version':
-            return f'{name}: {e(r["text"])}' + (f' · <a style="color:#6fb3ff" href="{url}">Open its page</a>' if r['url'] else '')
+            return f'{name}: {e(r["text"])}' + (tr(' · <a style="color:#6fb3ff" href="{url}">Open its page</a>', url=url) if r['url'] else '')
         if r['kind'] == 'download':
             return f'{name}: {e(r["text"])}'
         if r['kind'] == 'sibling':
-            return f'{name}? It\'s {e(r["text"])}. <a style="color:#6fb3ff" href="{url}">Search for it</a>'
+            return tr('{name}? It\'s {v_text}. <a style="color:#6fb3ff" href="{url}">Search for it</a>', name=name, v_text=e(r["text"]), url=url)
         if r['kind'] == 'loot':
-            return f'{name} · <a style="color:#6fb3ff" href="{url}">Open its page</a>'
-        return ('' if r['sure'] else 'Probably ') + f'{name} · <a style="color:#6fb3ff" href="{url}">Search for it</a>'
+            return tr('{name} · <a style="color:#6fb3ff" href="{url}">Open its page</a>', name=name, url=url)
+        return ('' if r['sure'] else tr('Probably ')) + tr('{name} · <a style="color:#6fb3ff" href="{url}">Search for it</a>', name=name, url=url)
 
     def label(self, plugin):
         """What to call it in "(needs …)": the mod's name when that's fairly certain, else the file name."""
         r = self.find(plugin)
         if r and r['kind'] == 'version':
-            return f'another version of {r["name"]}'
+            return tr('another version of {name}', name=r["name"])
         return r['name'] if r and r['sure'] and r['kind'] != 'off' else plugin

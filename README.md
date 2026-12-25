@@ -382,6 +382,12 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
+## Other languages
+
+Planned for the next version. The plugin follows Mod Organizer's language, or the one you pick in the Settings tab. A translation is one text file, and what isn't translated yet is shown in English. [How to translate it](docs/translating.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
 ## Known limits
 
 - Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.

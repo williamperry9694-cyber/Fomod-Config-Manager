@@ -20,6 +20,8 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, Q
 from . import crashcatch, engine
 from . import filekinds
 from . import fomod as fm
+from . import lang
+from .lang import tr
 
 SHARED = {'tool': None, 'targets': None, 'records': {}, 'last': None}
 
@@ -37,44 +39,44 @@ DOT_COLOURS = {'untick': '#8e6bbf', 'patch': '#d4a017', 'done': '#3c9a4a', 'look
 # key -> (label, dot family, explanation)
 TAGS = {
     # gold: needs you
-    'need': ('! Needs patch', 'patch', 'You have the mod this patch is for, and it isn\'t ticked.'),
-    'unneeded': ('○ Not needed', 'untick', 'Ticked, but the mod it patches isn\'t active, so you can untick it.'),
-    'conflict': ('⚠ Conflicts', 'patch', 'The author says not to use this with a mod you have.'),
-    'check': ('⚠ Read first', 'patch', 'A patch for a mod you have, but the author says it\'s old, replaced, or only '
-              'for some setups. Read the description before ticking it.'),
-    'wrongver': ('⚠ Wrong version', 'patch', 'Made for another version of the game or of the other mod.'),
+    'need': (tr('! Needs patch'), 'patch', tr('You have the mod this patch is for, and it isn\'t ticked.')),
+    'unneeded': (tr('○ Not needed'), 'untick', tr('Ticked, but the mod it patches isn\'t active, so you can untick it.')),
+    'conflict': (tr('⚠ Conflicts'), 'patch', tr('The author says not to use this with a mod you have.')),
+    'check': (tr('⚠ Read first'), 'patch', tr('A patch for a mod you have, but the author says it\'s old, replaced, or only '
+                 'for some setups. Read the description before ticking it.')),
+    'wrongver': (tr('⚠ Wrong version'), 'patch', tr('Made for another version of the game or of the other mod.')),
     # green: patches sorted
-    'patch': ('Patch ✓', 'done', 'A patch for a mod you have, ticked.'),
-    'covered': ('Covered', 'done', 'A merged patch you ticked already covers the same mods (and more), so this one '
-                'isn\'t needed.'),
-    'required': ('Required', 'done', 'The installer always installs this one.'),
+    'patch': (tr('Patch ✓'), 'done', tr('A patch for a mod you have, ticked.')),
+    'covered': (tr('Covered'), 'done', tr('A merged patch you ticked already covers the same mods (and more), so this one '
+                   'isn\'t needed.')),
+    'required': (tr('Required'), 'done', tr('The installer always installs this one.')),
     # blue: looks
-    'look': ('Look', 'look', 'A choice about how things look: textures, outfits, body, colours.'),
+    'look': (tr('Look'), 'look', tr('A choice about how things look: textures, outfits, body, colours.')),
     # teal: your choice
-    'setting': ('Setting', 'option', 'Turns a feature on or off, or changes a value. Your choice.'),
-    'version': ('Version', 'option', 'Picks an edition of the mod itself (lite / full, with or without a plugin…).'),
-    'extra': ('Extra', 'option', 'An optional extra that only uses this mod\'s own files.'),
-    'language': ('Language', 'option', 'A translation.'),
-    'addon': ('Add-on', 'option', 'An optional tweak on top of another patch from this installer. Tick it only if '
-              'you want what it describes.'),
-    'recommended': ('Recommended', 'option', 'The mod author recommends this option.'),
-    'nodetect': ("Can't detect", 'option', 'A patch for a mod with no plugin (textures, animations…), so only you '
-                 'know if you have it. Tick it if you do.'),
+    'setting': (tr('Setting'), 'option', tr('Turns a feature on or off, or changes a value. Your choice.')),
+    'version': (tr('Version'), 'option', tr('Picks an edition of the mod itself (lite / full, with or without a plugin…).')),
+    'extra': (tr('Extra'), 'option', tr('An optional extra that only uses this mod\'s own files.')),
+    'language': (tr('Language'), 'option', 'A translation.'),
+    'addon': (tr('Add-on'), 'option', tr('An optional tweak on top of another patch from this installer. Tick it only if '
+                 'you want what it describes.')),
+    'recommended': (tr('Recommended'), 'option', tr('The mod author recommends this option.')),
+    'nodetect': (tr("Can't detect"), 'option', tr('A patch for a mod with no plugin (textures, animations…), so only you '
+                    'know if you have it. Tick it if you do.')),
     # grey: nothing to do
-    'wait': ('Not needed yet', 'plain', 'A patch for a mod you don\'t have (or haven\'t enabled).'),
-    'alt': ('Other one picked', 'plain', 'A patch for a mod you have, but this group allows only one pick and another '
-            'option is picked, so this one isn\'t needed.'),
-    'skip': ('Skipped', 'plain', 'On your Fomod & Config Manager ignore list.'),
-    'notpatch': ('Not a patch', 'plain', 'Not a patch for another mod.'),
+    'wait': (tr('Not needed yet'), 'plain', tr('A patch for a mod you don\'t have (or haven\'t enabled).')),
+    'alt': (tr('Other one picked'), 'plain', tr('A patch for a mod you have, but this group allows only one pick and another '
+               'option is picked, so this one isn\'t needed.')),
+    'skip': (tr('Skipped'), 'plain', tr('On your Fomod & Config Manager ignore list.')),
+    'notpatch': (tr('Not a patch'), 'plain', tr('Not a patch for another mod.')),
 }
 TAG_ORDER = list(TAGS)
-FAMILY = {'patch': ('needs you', 'Something on this page needs you: a patch to tick, or a warning to read'),
-          'untick': ('not needed', 'A ticked patch whose mod isn\'t active, so you can untick it. A page that also needs '
-                                   'you stays gold, with a purple ring'),
-          'done': ('patches sorted', 'Patches for mods you have are all ticked (or covered / required)'),
-          'look': ('looks', 'Choices about how things look'),
-          'option': ('your choice', 'Settings, versions, extras, add-ons and other choices that are up to you'),
-          'plain': ('nothing to do', 'Nothing on this page needs a decision')}
+FAMILY = {'patch': (tr('needs you'), tr('Something on this page needs you: a patch to tick, or a warning to read')),
+          'untick': (tr('not needed'), tr('A ticked patch whose mod isn\'t active, so you can untick it. A page that also needs '
+                                      'you stays gold, with a purple ring')),
+          'done': (tr('patches sorted'), tr('Patches for mods you have are all ticked (or covered / required)')),
+          'look': (tr('looks'), tr('Choices about how things look')),
+          'option': (tr('your choice'), tr('Settings, versions, extras, add-ons and other choices that are up to you')),
+          'plain': (tr('nothing to do'), tr('Nothing on this page needs a decision'))}
 GOLD = {k for k, v in TAGS.items() if v[1] == 'patch'}
 RED = {k for k, v in TAGS.items() if v[1] == 'untick'}
 # every tag its own colour: shades of its dot's colour, so no two tags look alike (background, dark text?)
@@ -88,10 +90,10 @@ TAG_COLOUR = {'need': ('#d4a017', 1), 'conflict': ('#e8742a', 1), 'check': ('#f2
 CHIPS = {k: (lab, TAG_COLOUR[k][0], '#1a1400' if TAG_COLOUR[k][1] else '#ffffff', tip)
          for k, (lab, fam, tip) in TAGS.items()}
 DOT_LEGEND = [(k, t, tip) for k, (t, tip) in FAMILY.items()]
-TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: 'the installer advises against this',
-             fm.COULD_BE_USABLE: 'may not work'}
-FRIENDLY = {'SelectExactlyOne': 'pick one', 'SelectAtMostOne': 'pick one or none', 'SelectAny': 'pick any',
-            'SelectAtLeastOne': 'pick at least one', 'SelectAll': 'all included'}
+TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: tr('the installer advises against this'),
+             fm.COULD_BE_USABLE: tr('may not work')}
+FRIENDLY = {'SelectExactlyOne': tr('pick one'), 'SelectAtMostOne': tr('pick one or none'), 'SelectAny': tr('pick any'),
+            'SelectAtLeastOne': tr('pick at least one'), 'SelectAll': tr('all included')}
 
 
 def chip_label(key, parent=None):
@@ -211,7 +213,7 @@ def add_find_actions(menu, plugins):
             a.setEnabled(False)
             continue
         if find_mod('link', d):
-            out[menu.addAction(f'Find {r["name"]}…' if r and r['sure'] else f'Search for {d}…')] = d
+            out[menu.addAction(tr('Find {name}…', name=r["name"]) if r and r['sure'] else tr('Search for {d}…', d=d))] = d
     if out or plugins:
         menu.addSeparator()
     return out
@@ -277,11 +279,10 @@ class ExistsDialog(QDialog):
 
     def __init__(self, parent, mod, n_new, n_remove, can_remove, mods_path, options=()):
         super().__init__(parent)
-        self.setWindowTitle(f'{mod} is already installed')
+        self.setWindowTitle(tr('{mod} is already installed', mod=mod))
         self.mods_path = mods_path
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f'<b>{html.escape(mod)}</b> is already installed. What should the installer do with your '
-                             'choices?'))
+        lay.addWidget(QLabel(tr('<b>{mod}</b> is already installed. What should the installer do with your choices?', mod=html.escape(mod))))
         grid = QGridLayout()
         grid.setColumnStretch(1, 1)
 
@@ -297,33 +298,33 @@ class ExistsDialog(QDialog):
             t.setMinimumHeight(t.heightForWidth(470))
             grid.addWidget(t, r, 1)
             return b
-        rem = (f'removes {n_remove} file{"s" * (n_remove != 1)} only the old version or your old choices had'
-               if can_remove else 'can\'t tell what you had before, so it only adds and updates')
-        self.b_swap = row(0, 'Swap', 'Change only what\'s different; leave everything else in the mod alone',
-                          f'Put in only what changed: checks {n_new} file{"s" * (n_new != 1)} and writes just the '
-                          f'ones that differ; {rem}. Everything else stays. <i>(recommended)</i>', self.SWAP)
-        row(1, 'Merge', 'Copy every file from your choices over the mod; delete nothing',
-            'Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.',
+        rem = (tr('removes {n_remove} file{s} only the old version or your old choices had', n_remove=n_remove, s="s" * (n_remove != 1))
+               if can_remove else tr('can\'t tell what you had before, so it only adds and updates'))
+        self.b_swap = row(0, tr('Swap'), tr('Change only what\'s different; leave everything else in the mod alone'),
+                          tr('Put in only what changed: checks {n_new} file{s} and writes just the ones that differ; {rem}. '
+                             'Everything else stays. <i>(recommended)</i>', n_new=n_new, s="s" * (n_new != 1), rem=rem), self.SWAP)
+        row(1, tr('Merge'), tr('Copy every file from your choices over the mod; delete nothing'),
+            tr('Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.'),
             self.MERGE)
         nb = QHBoxLayout()
         free = self._free(f'{mod} (2)')
         opts = [free] + [o for o in options if o.lower() != mod.lower()
                          and not os.path.isdir(os.path.join(mods_path, o))]
-        self.name_box = _name_box(opts, free, 'Name of the new, separate mod. Pick a suggestion or type your own.')
+        self.name_box = _name_box(opts, free, tr('Name of the new, separate mod. Pick a suggestion or type your own.'))
         self.new_name = self.name_box.lineEdit()
-        nb.addWidget(QLabel('Install as a separate mod:'))
+        nb.addWidget(QLabel(tr('Install as a separate mod:')))
         nb.addWidget(self.name_box, 1)
         w = QWidget()
         w.setLayout(nb)
-        rb = QPushButton('Rename')
-        rb.setToolTip('Install as a new, separate mod with the name on the right; the existing mod is not touched')
+        rb = QPushButton(tr('Rename'))
+        rb.setToolTip(tr('Install as a new, separate mod with the name on the right; the existing mod is not touched'))
         rb.setMinimumWidth(90)
         rb.clicked.connect(lambda: self._pick(self.RENAME))
         grid.addWidget(rb, 2, 0)
         grid.addWidget(w, 2, 1)
         lay.addLayout(grid)
-        note = QLabel('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
-                      '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>')
+        note = QLabel(tr('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
+                         '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>'))
         note.setWordWrap(True)
         lay.addWidget(note)
         self.b_swap.setDefault(True)
@@ -341,7 +342,7 @@ class ExistsDialog(QDialog):
         if code == self.RENAME:
             n = self.new_name.text().strip()
             if not n or os.path.exists(os.path.join(self.mods_path, n)):
-                QMessageBox.warning(self, 'Rename', 'That name is empty or already taken. Pick another one.')
+                QMessageBox.warning(self, tr('Rename'), tr('That name is empty or already taken. Pick another one.'))
                 return
         self.done(code)
 
@@ -420,7 +421,7 @@ def fill_tag_menu(m, cur, auto=None, mine=False):
     from PyQt6.QtWidgets import QWidgetAction
     m.setToolTipsVisible(True)
     t = QWidgetAction(m)
-    tl = QLabel('<b>This should be…</b>')
+    tl = QLabel(tr('<b>This should be…</b>'))
     tl.setContentsMargins(8, 4, 8, 2)
     t.setDefaultWidget(tl)
     m.addAction(t)
@@ -439,7 +440,7 @@ def fill_tag_menu(m, cur, auto=None, mine=False):
                 continue
             px = QPixmap(12, 12)
             px.fill(QColor(TAG_COLOUR[k][0]))
-            a = m.addAction(QIcon(px), '   ' + TAGS[k][0] + ('   (the plugin\'s pick)' if k == auto and mine else ''))
+            a = m.addAction(QIcon(px), '   ' + TAGS[k][0] + (tr('   (the plugin\'s pick)') if k == auto and mine else ''))
             a.setCheckable(True)
             a.setChecked(k == cur)
             a.setToolTip(TAGS[k][2])
@@ -589,7 +590,7 @@ class InstallerDialog(QDialog):
         self._pv_timer.timeout.connect(lambda: self._pv_args and self._preview(*self._pv_args))
         self.result_name = ctx['name']
         self._hovers = []
-        self.setWindowTitle(f'Fomod & Config Manager Installer — {module.name or ctx["name"]}')
+        self.setWindowTitle(tr('Fomod & Config Manager Installer — {name}', name=module.name or ctx["name"]))
         from . import entry
         self.setWindowIcon(entry.icon())
         self.resize(1150, 720)
@@ -610,14 +611,14 @@ class InstallerDialog(QDialog):
         tl = QVBoxLayout()
         t = QLabel(f'<b style="font-size:14pt">{html.escape(module.name or ctx["name"])}</b>'
                    + (f'  v{html.escape(info.get("version"))}' if info.get('version') else '')
-                   + (f'  by {html.escape(info.get("author"))}' if info.get('author') else ''))
+                   + (tr('  by {author}', author=html.escape(info.get("author"))) if info.get('author') else ''))
         t.setWordWrap(True)
         t.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         tl.addWidget(t)
         nl = QHBoxLayout()
-        nl.addWidget(QLabel('Install as:'))
+        nl.addWidget(QLabel(tr('Install as:')))
         self.name_box = _name_box(ctx.get('name_options') or [ctx['name']], ctx['name'],
-                                  'The mod\'s name in MO2. Pick a suggestion (like MO2\'s own list) or type your own.')
+                                  tr('The mod\'s name in MO2. Pick a suggestion (like MO2\'s own list) or type your own.'))
         self.name_edit = self.name_box.lineEdit()
         nl.addWidget(self.name_box, 1)
         tl.addLayout(nl)
@@ -647,21 +648,21 @@ class InstallerDialog(QDialog):
         top = QWidget()
         tl_ = FlowLayout(top, 10)
         self.key_btn = QLabel()
-        self.key_btn.setToolTip('Show or hide the tag key')
-        x = QLabel('<span style="color:#9a9a9a">○ hollow dot = not visited yet</span>')
-        x.setToolTip('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
-                     'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.')
+        self.key_btn.setToolTip(tr('Show or hide the tag key'))
+        x = QLabel(tr('<span style="color:#9a9a9a">○ hollow dot = not visited yet</span>'))
+        x.setToolTip(tr('Filled = a page you\'ve been to, hollow = not yet. The big one is this page. '
+                        'Click a dot to go to that page. A dot takes the colour of the tags on its page: gold first.'))
         tl_.addWidget(x)
-        ch = QLabel('<span style="color:#9a9a9a">│ </span><span style="color:#5fd47a"><b>✚ adding</b></span> '
-                    '<span style="color:#ff7b72"><b>− removing</b></span>'
-                    '<span style="color:#9a9a9a"> = what changes when you press Install</span>')
-        ch.setToolTip('✚ adding: ticked, not installed yet. − removing: installed now, but unticked.\n'
-                      'A ticked patch stays "Needs patch" until it is actually installed.')
+        ch = QLabel(tr('<span style="color:#9a9a9a">│ </span><span style="color:#5fd47a"><b>✚ adding</b></span> '
+                       '<span style="color:#ff7b72"><b>− removing</b></span>'
+                       '<span style="color:#9a9a9a"> = what changes when you press Install</span>'))
+        ch.setToolTip(tr('✚ adding: ticked, not installed yet. − removing: installed now, but unticked.\n'
+                         'A ticked patch stays "Needs patch" until it is actually installed.'))
         tl_.addWidget(ch)
         if not ctx.get('preview'):
-            hint = QLabel('<span style="color:#9a9a9a">│ Right-click a tag to change it</span>')
-            hint.setToolTip('Right-click any option or its tag and pick what it should be. Your change is '
-                            'remembered, and the summary page lets you report all your changes on GitHub in one go.')
+            hint = QLabel(tr('<span style="color:#9a9a9a">│ Right-click a tag to change it</span>'))
+            hint.setToolTip(tr('Right-click any option or its tag and pick what it should be. Your change is '
+                               'remembered, and the summary page lets you report all your changes on GitHub in one go.'))
             tl_.addWidget(hint)
         sl.addWidget(top)
         legw = QWidget()
@@ -697,8 +698,7 @@ class InstallerDialog(QDialog):
 
         def show_key(on):
             legw.setVisible(on)
-            self.key_btn.setText(f'<a href="#" style="color:#bbbbbb; text-decoration:none">'
-                                 f'{"▾" if on else "▸"} Tag key</a>')
+            self.key_btn.setText(tr('<a href="#" style="color:#bbbbbb; text-decoration:none">{what} Tag key</a>', what="▾" if on else "▸"))
             try:
                 self._qs.setValue('show_key', on)
             except Exception:
@@ -742,14 +742,14 @@ class InstallerDialog(QDialog):
         lay.addWidget(split, 1)
 
         pb = QHBoxLayout()
-        self.b_need = QPushButton('Select needed patches')
-        self.b_need.setToolTip('Select every gold "Needs patch" option on this page.')
+        self.b_need = QPushButton(tr('Select needed patches'))
+        self.b_need.setToolTip(tr('Select every gold "Needs patch" option on this page.'))
         self.b_need.clicked.connect(self._select_needed)
-        self.b_prev = QPushButton('Restore previous')
-        self.b_prev.setToolTip('Put this page back to what you chose last time (↺).')
+        self.b_prev = QPushButton(tr('Restore previous'))
+        self.b_prev.setToolTip(tr('Put this page back to what you chose last time (↺).'))
         self.b_prev.clicked.connect(lambda: self._reset_page(True))
-        self.b_clear = QPushButton('Installer defaults')
-        self.b_clear.setToolTip('Put this page back to the installer\'s own defaults.')
+        self.b_clear = QPushButton(tr('Installer defaults'))
+        self.b_clear.setToolTip(tr('Put this page back to the installer\'s own defaults.'))
         self.b_clear.clicked.connect(lambda: self._reset_page(False))
         for b in (self.b_need, self.b_prev, self.b_clear):
             pb.addWidget(b)
@@ -759,27 +759,27 @@ class InstallerDialog(QDialog):
         lay.addLayout(pb)
 
         bb = QHBoxLayout()
-        b = QPushButton('Use MO2\'s normal installer')
-        b.setToolTip('Close this and let MO2\'s built-in FOMOD installer handle this mod instead.')
+        b = QPushButton(tr('Use MO2\'s normal installer'))
+        b.setToolTip(tr('Close this and let MO2\'s built-in FOMOD installer handle this mod instead.'))
         b.clicked.connect(lambda: self.done(self.USE_MO2))
         bb.addWidget(b)
         b.setVisible(not ctx.get('preview'))
-        rb = QPushButton('Report an issue…')
-        rb.setToolTip('Open a new issue on GitHub about this installer page (details filled in). For a wrong tag on '
-                      'one option, right-click that option instead.')
+        rb = QPushButton(tr('Report an issue…'))
+        rb.setToolTip(tr('Open a new issue on GitHub about this installer page (details filled in). For a wrong tag on '
+                         'one option, right-click that option instead.'))
         rb.clicked.connect(self._report_page)
         rb.setVisible(not ctx.get('preview'))
         bb.addWidget(rb)
         bb.addStretch()
-        self.b_back = QPushButton('Back')
-        self.b_back.setToolTip('Go back to the previous page')
+        self.b_back = QPushButton(tr('Back'))
+        self.b_back.setToolTip(tr('Go back to the previous page'))
         self.b_back.clicked.connect(self._back)
-        self.b_next = QPushButton('Next')
-        self.b_next.setToolTip('Go to the next page (on the last page: install with these choices)')
+        self.b_next = QPushButton(tr('Next'))
+        self.b_next.setToolTip(tr('Go to the next page (on the last page: install with these choices)'))
         self.b_next.setDefault(True)
         self.b_next.clicked.connect(self._next)
-        b_cancel = QPushButton('Cancel')
-        b_cancel.setToolTip('Close the installer without installing or changing anything')
+        b_cancel = QPushButton(tr('Cancel'))
+        b_cancel.setToolTip(tr('Close the installer without installing or changing anything'))
         b_cancel.clicked.connect(self.reject)
         for b in (self.b_back, self.b_next, b_cancel):
             bb.addWidget(b)
@@ -789,18 +789,17 @@ class InstallerDialog(QDialog):
 
         n_prev = len(session.previous)
         if n_prev:
-            self.prev_note.setText(f'↺ Restored your previous choices ({n_prev} groups, '
-                                   f'{"saved by the installer" if ctx.get("prev_source") == "installer" else "worked out from the installed files"}). '
-                                   f'Last time\'s picks are shown in <b style="color:{PREV_COLOR}">purple</b>.')
+            self.prev_note.setText(tr("↺ Restored your previous choices ({n_prev} groups, {what}). Last time's picks are shown in <b "
+                                      'style="color:{prev_color}">purple</b>.', n_prev=n_prev, what=tr("saved by the installer") if ctx.get("prev_source") == "installer" else tr("worked out from the installed files"), prev_color=PREV_COLOR))
         elif ctx.get('reinstall'):
-            self.prev_note.setText('No previous choices found for this mod: starting from the installer\'s defaults.')
+            self.prev_note.setText(tr('No previous choices found for this mod: starting from the installer\'s defaults.'))
         self.order = session.visible_steps()
         self.pos = 0
         if not self.order:
             self._show_summary()
         else:
             self._show_step()
-        crashcatch.watch(self, 'the installer')
+        crashcatch.watch(self, tr('the installer'))
 
     # ---------------------------------------------------------------- pictures
     def _set_pix(self, label, path, h):
@@ -847,7 +846,7 @@ class InstallerDialog(QDialog):
                 if types[(gi, p.name)] == fm.REQUIRED and p.name not in cur:
                     cur.append(p.name)
             self.s.sel[(i, gi)] = cur
-        self.step_label.setText(f'<b>Step {self.pos + 1} of {len(self.order)}: {html.escape(st.name)}</b>')
+        self.step_label.setText(tr('<b>Step {pos} of {n}: {name}</b>', pos=self.pos + 1, n=len(self.order), name=html.escape(st.name)))
         page = QWidget()
         pl = QVBoxLayout(page)
         self._buttons = {}
@@ -863,8 +862,8 @@ class InstallerDialog(QDialog):
             prev = self.s.prev_for(i, gi)
             prevl = [x.lower() for x in prev] if prev is not None else None
             if g.type == 'SelectAtMostOne' or (single and self.s.nothing_usable(i, gi, types)):
-                none = QRadioButton('None')
-                none.setToolTip('Install nothing from this group.')
+                none = QRadioButton(tr('None'))
+                none.setToolTip(tr('Install nothing from this group.'))
                 none.setChecked(not self.s.sel.get((i, gi)))
                 grp.addButton(none)
                 none.toggled.connect(lambda on, gi=gi: on and self._set(i, gi, None, False, True))
@@ -881,23 +880,23 @@ class InstallerDialog(QDialog):
                     b.setChecked(True)
                 if ty == fm.NOT_USABLE:                  # never locked: it's your call
                     b.setProperty('pwdim', '1')
-                    b.setToolTip(self._risk_note(i, gi, p) + ' You can still pick it.')
+                    b.setToolTip(self._risk_note(i, gi, p) + tr(' You can still pick it.'))
                 if not b.toolTip():
                     d = ' '.join(p.desc.split())
                     b.setToolTip((d[:300] + ('…' if len(d) > 300 else '') + '\n\n' if d else '')
-                                 + 'Hover to see what it needs, installs and conflicts with on the right.')
+                                 + tr('Hover to see what it needs, installs and conflicts with on the right.'))
                 b.toggled.connect(lambda on, gi=gi, name=p.name, single=single: self._set(i, gi, name, on, single))
                 b.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 b.customContextMenuRequested.connect(lambda pos, b=b, gi=gi, p=p: self._opt_menu(b, pos, i, gi, p))
                 if not self.ctx.get('preview'):
-                    b.setToolTip(b.toolTip() + '\n\nRight-click (or right-click its tag) to change the tag.')
+                    b.setToolTip(b.toolTip() + tr('\n\nRight-click (or right-click its tag) to change the tag.'))
                 if ty == fm.REQUIRED:
-                    b.setToolTip('Required by the installer: always picked.')
+                    b.setToolTip(tr('Required by the installer: always picked.'))
                 row.addWidget(b)
                 if ty in (fm.NOT_USABLE, fm.COULD_BE_USABLE):
                     miss = self._missing(i, gi, p) if ty == fm.NOT_USABLE else []
                     who = list(dict.fromkeys(find_mod('label', d) or d for d in miss))
-                    lab = QLabel(f'<i>(needs {html.escape(", ".join(who[:2]))}{"…" if len(who) > 2 else ""})</i>' if miss
+                    lab = QLabel(tr('<i>(needs {who}{what})</i>', who=html.escape(", ".join(who[:2])), what="…" if len(who) > 2 else "") if miss
                                  else f'<i>({TYPE_NOTE[ty]})</i>')
                     lab.setToolTip(b.toolTip() if ty == fm.NOT_USABLE else '')
                     row.addWidget(lab)
@@ -915,10 +914,10 @@ class InstallerDialog(QDialog):
                 self._style_mark(i, gi, p)
                 if prevl is not None and p.name.lower() in prevl:
                     b.setProperty('pwprev', '1')
-                    b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + 'You picked this last time.')
-                    r = QLabel('↺ last time')
+                    b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + tr('You picked this last time.'))
+                    r = QLabel(tr('↺ last time'))
                     r.setProperty('pwprev', '1')
-                    r.setToolTip('You picked this last time.')
+                    r.setToolTip(tr('You picked this last time.'))
                     row.addWidget(r)
                 row.addStretch()
                 bl.addLayout(row)
@@ -933,7 +932,7 @@ class InstallerDialog(QDialog):
         self.scroll.setWidget(page)
         self.stack.setCurrentIndex(0)
         self.b_back.setEnabled(self.pos > 0)
-        self.b_next.setText('Next')
+        self.b_next.setText(tr('Next'))
         for b in (self.b_need, self.b_prev, self.b_clear):
             b.setVisible(True)
         self.b_prev.setEnabled(bool(self.s.previous))
@@ -951,7 +950,7 @@ class InstallerDialog(QDialog):
         if self.s.env.plugin_state(d) == 'Active':
             return ''
         line = find_mod('html', d)
-        return f'<span style="color:#c9b27a">&nbsp;&nbsp;&nbsp;&nbsp;↳ from {line}</span><br>' if line and not line.startswith('I don') \
+        return tr('<span style="color:#c9b27a">&nbsp;&nbsp;&nbsp;&nbsp;↳ from {line}</span><br>', line=line) if line and not line.startswith('I don') \
             else f'<span style="color:#c9b27a">&nbsp;&nbsp;&nbsp;&nbsp;↳ {line}</span><br>' if line else ''
 
     def _missing(self, i, gi, p):
@@ -961,10 +960,10 @@ class InstallerDialog(QDialog):
     def _risk_note(self, i, gi, p):
         miss = self._missing(i, gi, p)
         if not miss:
-            return 'The installer\'s author marked this option as not usable with your mods or your other choices.'
+            return tr('The installer\'s author marked this option as not usable with your mods or your other choices.')
         off = [d for d in miss if self.s.env.plugin_state(d) == 'Inactive']
-        return ('This option is made for ' + ', '.join(miss) + (', which is installed but turned off.' if len(off) == len(miss)
-                else ', which you don\'t have active.'))
+        return (tr('This option is made for ') + ', '.join(miss) + (tr(', which is installed but turned off.') if len(off) == len(miss)
+                else tr(', which you don\'t have active.')))
 
     # NOTE: Options the author marked "not usable" can still be picked. The summary lists them, so you know.
     # More: docs/how-it-was-made/installer.md#what-went-wrong-first
@@ -1063,9 +1062,9 @@ class InstallerDialog(QDialog):
             kind = 'add' if ticked and not was else 'remove' if was and not ticked else 'none'
         elif ticked and ck in ('need', 'unneeded'):
             kind = 'add'
-        mk.setText({'add': '✚ adding', 'remove': '− removing', 'none': ''}[kind])
-        mk.setToolTip({'add': 'You ticked this: it gets installed when you press Install.',
-                       'remove': 'Installed now, but you unticked it: it gets removed when you press Install.',
+        mk.setText({'add': tr('✚ adding'), 'remove': tr('− removing'), 'none': ''}[kind])
+        mk.setToolTip({'add': tr('You ticked this: it gets installed when you press Install.'),
+                       'remove': tr('Installed now, but you unticked it: it gets removed when you press Install.'),
                        'none': ''}[kind])
         mk.setVisible(kind != 'none')
         if mk.property('pwchange') != kind:
@@ -1075,13 +1074,13 @@ class InstallerDialog(QDialog):
 
     def _style_chip(self, c, i, gi, p, ck):
         mine = bool(self._override(i, gi, p))
-        c.setText(CHIPS[ck][0] + (' · you' if mine else ''))
+        c.setText(CHIPS[ck][0] + (tr(' · you') if mine else ''))
         tip = self._chip_tip(i, gi, p, ck)
         if mine:
             auto = self._auto_tag(i, gi, p)
-            tip += f'\n\nYou set this tag (the plugin said "{TAGS[auto][0]}").'
+            tip += tr('\n\nYou set this tag (the plugin said "{tags}").', tags=TAGS[auto][0])
         if not self.ctx.get('preview'):
-            tip += '\n\nRight-click to change this tag.'
+            tip += tr('\n\nRight-click to change this tag.')
         c.setToolTip(tip)
         if c.property('pwchip') != ck:
             c.setProperty('pwchip', ck)
@@ -1093,24 +1092,23 @@ class InstallerDialog(QDialog):
         if ck == 'unneeded':
             miss = [d for d in self._outside_deps(i, gi, p) if self.s.env.plugin_state(d) != 'Active']
             if miss:
-                tip = f'Ticked, but you don\'t have {", ".join(miss)} active, so you can untick it.'
+                tip = tr("Ticked, but you don't have {miss} active, so you can untick it.", miss=", ".join(miss))
         if ck == 'conflict':
             w = engine.conflict_with(p.desc, self._active_names())
             if w:
-                tip = f'The author says not to use this with {w}, which you have.'
+                tip = tr('The author says not to use this with {w}, which you have.', w=w)
         if ck == 'wrongver':
             g = self.m.steps[i].groups[gi]
             w = engine.wrong_version(p.name, self.s.env.game_version, g.name)
             if w:
-                tip = f'Made for another version ("{w}"). Your game is {self.s.env.game_version or "unknown"}.'
+                tip = tr('Made for another version ("{w}"). Your game is {game_version}.', w=w, game_version=self.s.env.game_version or tr("unknown"))
         if ck == 'addon':
-            tip = (f'An optional add-on to {", ".join(self._addon_to(i, gi, p))} (another patch from this '
-                   'installer). Tick it only if you want what it describes.')
+            tip = (tr('An optional add-on to {addon_to} (another patch from this installer). Tick it only if you want what it '
+                      'describes.', addon_to=", ".join(self._addon_to(i, gi, p))))
         if ck == 'check':
-            tip = f'The installer says: "{engine.caution(p.desc)}"\nTick it only if that fits your setup.'
+            tip = tr('The installer says: "{caution}"\nTick it only if that fits your setup.', caution=engine.caution(p.desc))
         if ck == 'covered':
-            tip = f'Covered by "{self._covering(i, gi, p)}", which you ticked: it patches the same mods and more, or has the ' \
-                  'same files.'
+            tip = tr('Covered by "{covering}", which you ticked: it patches the same mods and more, or has the same files.', covering=self._covering(i, gi, p))
         return tip
 
     def _update_chips(self, i):
@@ -1286,7 +1284,7 @@ class InstallerDialog(QDialog):
         finds = add_find_actions(m, self._missing(i, gi, p))
         acts = fill_tag_menu(m, cur, auto, bool(mine))
         m.addSeparator()
-        a_auto = m.addAction('Let the plugin decide again')
+        a_auto = m.addAction(tr('Let the plugin decide again'))
         a_auto.setEnabled(bool(mine))
         a = m.exec(w.mapToGlobal(pos))
         if a in finds:
@@ -1304,13 +1302,13 @@ class InstallerDialog(QDialog):
                             'desc': ' '.join((p.desc or '').split())[:500]})
         tool = SHARED.get('tool')
         if tool is not None:
-            tool._history.add('You changed a tag', [f'{self.ctx["name"]} → {g.name} → {p.name}: '
+            tool._history.add(tr('You changed a tag'), [f'{self.ctx["name"]} → {g.name} → {p.name}: '
                                                     + (f'{TAGS[auto][0]} → {TAGS[val][0]}' if val else
-                                                       'back to the plugin\'s pick')])
+                                                       tr('back to the plugin\'s pick'))])
         self._dep_cache.pop((i, gi, p.name), None)
         self._update_chips(i)
-        self._last_action = ('Tag changed. You can report your tag changes on the summary page before you install.'
-                             if val else 'Back to the plugin\'s own tag.')
+        self._last_action = (tr('Tag changed. You can report your tag changes on the summary page before you install.')
+                             if val else tr('Back to the plugin\'s own tag.'))
         self._update_note()
         self._dot_timer.start(150)
 
@@ -1361,8 +1359,8 @@ class InstallerDialog(QDialog):
                  '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
         for r in items:
             lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
-                         f'{cell(engine.TAG_NAMES.get(r["auto"], r["auto"]))} | '
-                         f'{cell(engine.TAG_NAMES.get(r["yours"], r["yours"]))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
+                         f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
+                         f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
         lines += ['', '<details><summary>Option descriptions</summary>', '']
         lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
         lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
@@ -1506,31 +1504,30 @@ class InstallerDialog(QDialog):
             if g.type != 'SelectAll' and (n >= 2 or (n and g.type not in ('SelectExactlyOne',))):
                 looks += lk
                 choices += ch
-        name = st.name or 'Page'
+        name = st.name or tr('Page')
         self._pi_red = red
         if gold:
             warn = len(gold) - need
-            bits = ([f'{need} patch{"es" * (need != 1)} for mods you have, not installed yet'
-                     + (f' ({nt} ticked: installed when you press Install)' if nt else '')] if need else []) + \
-                   ([f'{warn} warning{"s" * (warn != 1)} to read (' + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
+            bits = ([tr('{need} patch{es} for mods you have, not installed yet', need=need, es="es" * (need != 1))
+                     + (tr(' ({nt} ticked: installed when you press Install)', nt=nt) if nt else '')] if need else []) + \
+                   ([tr('{warn} warning{s} to read (', warn=warn, s="s" * (warn != 1)) + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
                                                                                          for k in gold if k != 'need'})) + ')']
                     if warn else [])
             if red:
-                bits.append(f'{red} ticked patch{"es" * (red != 1)} not needed (purple ring)')
+                bits.append(tr('{red} ticked patch{es} not needed (purple ring)', red=red, es="es" * (red != 1)))
             return 'patch', f'{name}: ' + ' · '.join(bits), len(gold)
         if red:
-            return 'untick', (f'{name}: {red} ticked patch{"es" * (red != 1)} for mods you don\'t have active '
-                              '(you can untick)'), -red
-        done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
+            return 'untick', (tr("{name}: {red} ticked patch{es} for mods you don't have active (you can untick)", name=name, red=red, es="es" * (red != 1))), -red
+        done = tr(' · {patches} patch{es} ticked ✓', patches=patches, es="es" * (patches != 1)) if patches else ''
         if looks and looks >= choices:
-            return 'look', f'{name}: {looks} choice{"s" * (looks != 1)} about how things look' + \
-                (f', {choices} other' if choices else '') + done, 0
+            return 'look', tr('{name}: {looks} choice{s} about how things look', name=name, looks=looks, s="s" * (looks != 1)) + \
+                (tr(', {choices} other', choices=choices) if choices else '') + done, 0
         if choices:
-            return 'option', f'{name}: {choices} choice{"s" * (choices != 1)} up to you (settings, versions…)' + \
-                (f', {looks} about looks' if looks else '') + done, 0
+            return 'option', tr('{name}: {choices} choice{s} up to you (settings, versions…)', name=name, choices=choices, s="s" * (choices != 1)) + \
+                (tr(', {looks} about looks', looks=looks) if looks else '') + done, 0
         if patches:
             return 'done', f'{name}{done}', 0
-        return 'plain', f'{name}: nothing to choose', 0
+        return 'plain', tr('{name}: nothing to choose', name=name), 0
 
     def _refresh_dots(self):
         box = self.dot_box
@@ -1547,7 +1544,7 @@ class InstallerDialog(QDialog):
         for k, i in enumerate(self.order + [None]):
             cur = (k == len(self.order)) if summary else (i is not None and k == self.pos)
             if i is None:
-                kind, tip, need = 'plain', 'Summary: check your choices, then Install', 0
+                kind, tip, need = 'plain', tr('Summary: check your choices, then Install'), 0
             else:
                 self._pi_red = 0
                 kind, tip, need = self._page_info(i)
@@ -1555,7 +1552,7 @@ class InstallerDialog(QDialog):
             seen = i is None and summary or (i in self.s.visited)
             size = 18 if cur else 14
             b = _Dot('' if need < 0 else ('!' if need else ''), size, lambda k=k: self._goto(k))
-            b.setToolTip(f'Step {k + 1}: {tip}' if i is not None else tip)
+            b.setToolTip(tr('Step {k}: {tip}', k=k + 1, tip=tip) if i is not None else tip)
             red = i is not None and getattr(self, '_pi_red', 0) and kind != 'untick'
             ring = DOT_COLOURS['untick'] if red else ('#ffffff' if cur else col)
             b.setStyleSheet(
@@ -1574,7 +1571,7 @@ class InstallerDialog(QDialog):
         i = next((n for n, st in enumerate(self.m.steps) if st.name.lower() == (step or '').lower()
                   and any(g.name.lower() == group.lower() for g in st.groups)), None)
         if i is None or i not in self.s.visible_steps():
-            self.note.setText(f'"{html.escape(option)}" isn\'t on a page you can reach with your current choices.')
+            self.note.setText(tr('"{option}" isn\'t on a page you can reach with your current choices.', option=html.escape(option)))
             return
         self._goto(self.s.visible_steps().index(i))
         if self._cur() != i:
@@ -1587,8 +1584,7 @@ class InstallerDialog(QDialog):
             b.setFocus()
             self._preview(next(p for p in self.m.steps[i].groups[gi].plugins if p.name == b.text()), i, gi,
                           self.s.types(i)[(gi, b.text())])
-            self.note.setText(f'<b>Here: "{html.escape(option)}".</b> Tick it, then finish with '
-                              '<b>Install → Swap</b> to put in just this patch.')
+            self.note.setText(tr('<b>Here: "{option}".</b> Tick it, then finish with <b>Install → Swap</b> to put in just this patch.', option=html.escape(option)))
 
     def _goto(self, k):
         """Jump to page k (k == number of pages: the summary). Going forward fills in each page
@@ -1613,8 +1609,8 @@ class InstallerDialog(QDialog):
             probs = self.s.problems(i)
             if probs:
                 self._show_step()
-                QMessageBox.warning(self, 'Fomod & Config Manager Installer',
-                                    f'Stopped on "{self.m.steps[i].name}":\n' + '\n'.join(probs))
+                QMessageBox.warning(self, tr('Fomod & Config Manager Installer'),
+                                    tr('Stopped on "{name}":\n', name=self.m.steps[i].name) + '\n'.join(probs))
                 return
             self.order = self.s.visible_steps()
             nxt = self.order.index(i) + 1
@@ -1646,10 +1642,10 @@ class InstallerDialog(QDialog):
             unneeded += ck == 'unneeded' and b.isChecked()
         self.b_need.setEnabled(need > 0)
         extra = getattr(self, '_last_action', '')
-        self.note.setText((f'<b style="color:#d4a017">{need} needed patch{"es" * (need != 1)} not selected on this page.</b> '
+        self.note.setText((tr('<b style="color:#d4a017">{need} needed patch{es} not selected on this page.</b> ', need=need, es="es" * (need != 1))
                            if need else '')
-                          + (f'<b style="color:#8e6bbf">○ {unneeded} ticked patch{"es" * (unneeded != 1)} for mods you '
-                             f'don\'t have active (you can untick {"them" if unneeded != 1 else "it"}).</b> ' if unneeded else '')
+                          + (tr('<b style="color:#8e6bbf">○ {unneeded} ticked patch{es} for mods you don\'t have active (you can untick '
+                                '{end}).</b> ', unneeded=unneeded, es="es" * (unneeded != 1), end="them" if unneeded != 1 else "it") if unneeded else '')
                           + extra)
 
     def _select_needed(self):
@@ -1660,25 +1656,25 @@ class InstallerDialog(QDialog):
             needs = [p for p in g.plugins if self._buttons[(gi, p.name)].property('pw_chip') == 'need'
                      and not self._buttons[(gi, p.name)].isChecked()]
             if single and len(needs) > 1:
-                skipped += [f'{p.name} (pick one — choose yourself)' for p in needs]
+                skipped += [tr('{name} (pick one — choose yourself)', name=p.name) for p in needs]
                 continue
             for p in needs:
                 b = self._buttons[(gi, p.name)]
                 if not b.isEnabled():
-                    skipped.append(f'{p.name} (locked)')
+                    skipped.append(tr('{name} (locked)', name=p.name))
                     continue
                 b.setChecked(True)
                 done.append(p.name)
-        self._last_action = (('Selected: ' + ', '.join(done)) if done else '') + \
-                            (('  ·  Not selected: ' + ', '.join(skipped)) if skipped else '')
+        self._last_action = ((tr('Selected: ') + ', '.join(done)) if done else '') + \
+                            ((tr('  ·  Not selected: ') + ', '.join(skipped)) if skipped else '')
         self.ctx['auto'].extend(done)
         self._show_step()
 
     def _reset_page(self, previous):
         i = self._cur()
         self.s.defaults(i, use_previous=previous)
-        self._last_action = 'Restored your previous choices on this page.' if previous else \
-            'Reset this page to the installer\'s defaults.'
+        self._last_action = tr('Restored your previous choices on this page.') if previous else \
+            tr('Reset this page to the installer\'s defaults.')
         self._show_step()
 
     _shown = None            # (page, group, option) on the right-hand side
@@ -1687,10 +1683,10 @@ class InstallerDialog(QDialog):
         self._shown = (i, gi, p)
         has_img = self._set_pix(self.p_img, p.image, 240) if p.image else self._set_pix(self.p_img, self.m.image, 240)
         if not has_img:
-            self.p_img.setText('<i>no image</i>')
+            self.p_img.setText(tr('<i>no image</i>'))
         deps = self._deps(i, gi, p)
         need = ''.join(f'{"✔" if self.s.env.plugin_state(d) == "Active" else "✘"} {html.escape(d)}'
-                       f'{"" if self.s.env.plugin_state(d) == "Active" else " (" + self.s.env.plugin_state(d).lower() + ")"}<br>'
+                       f'{"" if self.s.env.plugin_state(d) == "Active" else " (" + tr(self.s.env.plugin_state(d).lower()) + ")"}<br>'
                        + self._from_mod(d)
                        for d in deps) or '—<br>'
         files = self._expanded.get(id(p))
@@ -1699,30 +1695,29 @@ class InstallerDialog(QDialog):
         shown = [v[1] for v in list(files.values())[:12]]
         conflicts = self.ctx['conflicts']([k for k in list(files)[:25]])
         if conflicts is None:
-            conf = '<i>checking…</i>'
+            conf = tr('<i>checking…</i>')
             self._pv_args = (p, i, gi, ty)
             self._pv_timer.start(500)        # try again once the file lists are read
         else:
-            conf = ('<br>'.join(f'{html.escape(m)}: {n} file{"s" * (n != 1)} '
-                                f'({"yours wins" if win else "it wins"})' for m, n, win in conflicts[:6])
-                    if conflicts else 'none (checked the first 25 files)')
+            conf = ('<br>'.join(tr('{m}: {n} file{s} ({what})', m=html.escape(m), n=n, s="s" * (n != 1), what=tr("yours wins") if win else tr("it wins")) for m, n, win in conflicts[:6])
+                    if conflicts else tr('none (checked the first 25 files)'))
         kinds = filekinds.effects([v[1] for v in files.values()])
         lines = [f'<b>{html.escape(a)}</b>{f" ({c})" if c > 1 else ""}: {html.escape(t)}' for a, c, t, _f in kinds]
         if filekinds.tools_only(kinds):
-            lines.insert(0, '<span style="color:#e0a040"><b>Nothing changes in the game yet.</b> These files are for a tool:</span>')
-        effect = '<br>'.join(lines[:5]) + (f'<br>… and {len(lines) - 5} other kinds' if len(lines) > 5 else '') if lines else 'installs no files'
+            lines.insert(0, tr('<span style="color:#e0a040"><b>Nothing changes in the game yet.</b> These files are for a tool:</span>'))
+        effect = '<br>'.join(lines[:5]) + (tr('<br>… and {n} other kinds', n=len(lines) - 5) if len(lines) > 5 else '') if lines else tr('installs no files')
         desc = html.escape(p.desc).replace('\n', '<br>')
         warn = engine.caution(p.desc)
-        warn = (f'<p style="color:#e0a040"><b>⚠ Read first:</b> {html.escape(warn)}</p>' if warn else '')
+        warn = (tr('<p style="color:#e0a040"><b>⚠ Read first:</b> {warn}</p>', warn=html.escape(warn)) if warn else '')
         self.p_text.setHtml(
             f'<b>{html.escape(p.name)}</b>' + (f' <i>({TYPE_NOTE[ty]})</i>' if ty in TYPE_NOTE else '') + '<br>'
             + warn
             + (f'{desc}<br><br>' if desc else '')
-            + f'<b>Needs:</b><br>{need}'
-            + f'<b>Installs:</b> {len(files)} file{"s" * (len(files) != 1)}'
+            + tr('<b>Needs:</b><br>{need}', need=need)
+            + tr('<b>Installs:</b> {n} file{s}', n=len(files), s="s" * (len(files) != 1))
             + (': ' + ', '.join(html.escape(x) for x in shown) + (' …' if len(files) > 12 else '') if shown else '')
-            + f'<br><b>Effect:</b><br>{effect}<br>'
-            + f'<b>Conflicts:</b> {conf}')
+            + tr('<br><b>Effect:</b><br>{effect}<br>', effect=effect)
+            + tr('<b>Conflicts:</b> {conf}', conf=conf))
 
     # ---------------------------------------------------------------- navigation
     def _back(self):
@@ -1742,7 +1737,7 @@ class InstallerDialog(QDialog):
         i = self._cur()
         probs = self.s.problems(i)
         if probs:
-            QMessageBox.warning(self, 'Fomod & Config Manager Installer', '\n'.join(probs))
+            QMessageBox.warning(self, tr('Fomod & Config Manager Installer'), '\n'.join(probs))
             return
         self.order = self.s.visible_steps()      # later pages may appear/disappear
         self.pos = self.order.index(i) + 1
@@ -1760,11 +1755,11 @@ class InstallerDialog(QDialog):
             b.setVisible(False)
         self.note.setText('')
         self.b_back.setEnabled(bool(self.order))
-        self.b_next.setText('Close preview' if self.ctx.get('preview') else 'Install')
-        self.step_label.setText('<b>Summary</b>' + (' (preview: nothing is installed)' if self.ctx.get('preview') else ''))
+        self.b_next.setText(tr('Close preview') if self.ctx.get('preview') else tr('Install'))
+        self.step_label.setText(tr('<b>Summary</b>') + (tr(' (preview: nothing is installed)') if self.ctx.get('preview') else ''))
         self._refresh_dots()
         self._set_pix(self.p_img, self.m.image, 220)
-        self.p_text.setHtml('<i>Check your choices on the left, then press <b>Install</b>.</i>')
+        self.p_text.setHtml(tr('<i>Check your choices on the left, then press <b>Install</b>.</i>'))
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             plan = self.s.plan()
@@ -1782,13 +1777,13 @@ class InstallerDialog(QDialog):
                 add = [x for x in sel if x.lower() not in pl]
                 rem = [x for x in prev if x.lower() not in sl]
                 if add or rem:
-                    mark = ' <b style="color:#d4a017">changed</b>'
+                    mark = tr(' <b style="color:#d4a017">changed</b>')
                     changes.append((st, g, prev, sel))
             rows.append(f'<tr><td>{html.escape(st)}</td><td>{html.escape(g)}</td>'
-                        f'<td>{html.escape(", ".join(sel)) or "<i>none</i>"}{mark}</td></tr>')
-        ch = ''.join(f'<li>{html.escape(g)}: {html.escape(", ".join(p) or "(none)")} → '
-                     f'<b>{html.escape(", ".join(s) or "(none)")}</b></li>' for st, g, p, s in changes)
-        conf = ''.join(f'<li>{html.escape(m)}: {n} file{"s" * (n != 1)} — {"yours wins" if win else "it wins"}</li>'
+                        f'<td>{html.escape(", ".join(sel)) or tr("<i>none</i>")}{mark}</td></tr>')
+        ch = ''.join(f'<li>{html.escape(g)}: {html.escape(", ".join(p) or tr("(none)"))} → '
+                     f'<b>{html.escape(", ".join(s) or tr("(none)"))}</b></li>' for st, g, p, s in changes)
+        conf = ''.join(tr('<li>{m}: {n} file{s} — {what}</li>', m=html.escape(m), n=n, s="s" * (n != 1), what=tr("yours wins") if win else tr("it wins"))
                        for m, n, win in conflicts[:15])
         auto = self.ctx['auto']
         store = getattr(SHARED.get('tool'), '_store', None)
@@ -1801,28 +1796,26 @@ class InstallerDialog(QDialog):
             li = ''.join(f'<li>{html.escape(r["mod"])} → {html.escape(r["option"])}: '
                          f'{html.escape(engine.TAG_NAMES.get(r["auto"], r["auto"]))} → '
                          f'<b>{html.escape(engine.TAG_NAMES.get(r["yours"], r["yours"]))}</b></li>' for r in pend)
-            rep = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td>'
-                   f'<b>You changed {len(pend)} tag{"s" * (len(pend) != 1)}</b> (not reported yet):<ul>{li}</ul>'
-                   f'<a href="fcm:report-tags" style="color:#ffd166"><b>Report these on GitHub</b></a> — one issue with all of them, '
-                   f'so the rules get better for everyone. Optional: Install works either way.</td></tr></table>')
+            rep = (tr('<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>You changed {n} tag{s}</b> (not '
+                      'reported yet):<ul>{li}</ul><a href="fcm:report-tags" style="color:#ffd166"><b>Report these on '
+                      'GitHub</b></a> — one issue with all of them, so the rules get better for everyone. Optional: Install '
+                      'works either way.</td></tr></table>', n=len(pend), s="s" * (len(pend) != 1), li=li))
         risk = self._own_risk()
         rk = ''
         if risk:
             li = ''.join(f'<li><b>{html.escape(n)}</b>: {html.escape(why)}'
-                         + (f' It adds {html.escape(", ".join(pl))}: leave that turned off until then, or the game may crash '
-                            'on launch.' if pl else '') + '</li>' for n, why, pl in risk)
-            rk = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>⚠ Picked although the installer '
-                  f'advises against it</b><ul>{li}</ul></td></tr></table>')
+                         + (tr(' It adds {pl}: leave that turned off until then, or the game may crash on launch.', pl=html.escape(", ".join(pl))) if pl else '') + '</li>' for n, why, pl in risk)
+            rk = (tr('<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>⚠ Picked although the installer '
+                     'advises against it</b><ul>{li}</ul></td></tr></table>', li=li))
         self.summary.setHtml(
             rk + rep +
-            f'<h3>Ready to install "{html.escape(self.name_edit.text())}"</h3>'
-            f'<p>{len(files)} files will be installed.'
-            + (f' Selected by "Select needed patches": {html.escape(", ".join(auto))}.' if auto else '') + '</p>'
-            + (f'<p><b>Changed since last time:</b><ul>{ch}</ul></p>' if ch else
-               ('<p>Same choices as last time.</p>' if self.s.previous else ''))
-            + (f'<p><b>Files also provided by other mods:</b><ul>{conf}</ul></p>' if conf else
-               '<p>No file conflicts with your other mods.</p>')
-            + '<p><b>Your choices:</b></p><table border=0 cellspacing=4>'
+            tr('<h3>Ready to install "{name_edit}"</h3><p>{n} files will be installed.', name_edit=html.escape(self.name_edit.text()), n=len(files))
+            + (tr(' Selected by "Select needed patches": {auto}.', auto=html.escape(", ".join(auto))) if auto else '') + '</p>'
+            + (tr('<p><b>Changed since last time:</b><ul>{ch}</ul></p>', ch=ch) if ch else
+               (tr('<p>Same choices as last time.</p>') if self.s.previous else ''))
+            + (tr('<p><b>Files also provided by other mods:</b><ul>{conf}</ul></p>', conf=conf) if conf else
+               tr('<p>No file conflicts with your other mods.</p>'))
+            + tr('<p><b>Your choices:</b></p><table border=0 cellspacing=4>')
             + '<tr><th align=left>Page</th><th align=left>Group</th><th align=left>Selected</th></tr>'
             + ''.join(rows) + '</table>')
         self._summary_changes = changes
@@ -1850,19 +1843,19 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         return engine.KEY + ' Installer'
 
     def localizedName(self):
-        return 'Fomod & Config Manager Installer'
+        return tr('Fomod & Config Manager Installer')
 
     def author(self):
         return 'Reiji_Kishigami & Claude'
 
     def description(self):
-        return 'FOMOD installer that remembers your choices and shows which patches you need.'
+        return tr('FOMOD installer that remembers your choices and shows which patches you need.')
 
     def version(self):
         return mobase.VersionInfo(2, 2, 0, mobase.ReleaseType.FINAL)
 
     def settings(self):
-        return [mobase.PluginSetting('enabled', 'Use Fomod & Config Manager for FOMOD installers', True)]
+        return [mobase.PluginSetting('enabled', tr('Use Fomod & Config Manager for FOMOD installers'), True)]
 
     def isActive(self):
         return bool(self._org and self._org.pluginSetting(self.name(), 'enabled'))
@@ -1905,7 +1898,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         except Exception as e:
             tool = SHARED.get('tool')
             if tool:
-                tool._history.add('Fomod & Config Manager Installer: could not save choices', [str(e)])
+                tool._history.add(tr('Fomod & Config Manager Installer: could not save choices'), [str(e)])
         self._pending = None
 
     # ---------------------------------------------------------------- install
@@ -1920,10 +1913,9 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             msg = f'{e}\n\n{traceback.format_exc()[-1500:]}'
             tool = SHARED.get('tool')
             if tool:
-                tool._history.add(f'Fomod & Config Manager Installer error: {name}', [str(e)])
-            r = QMessageBox.question(self._parentWidget(), 'Fomod & Config Manager Installer',
-                                     f'Fomod & Config Manager couldn\'t run this installer:\n{msg}\n\n'
-                                     'Use MO2\'s normal installer instead?')
+                tool._history.add(tr('Fomod & Config Manager Installer error: {name}', name=name), [str(e)])
+            r = QMessageBox.question(self._parentWidget(), tr('Fomod & Config Manager Installer'),
+                                     tr("Fomod & Config Manager couldn't run this installer:\n{msg}\n\nUse MO2's normal installer instead?", msg=msg))
             if r == QMessageBox.StandardButton.Yes:
                 return mobase.InstallResult.NOT_ATTEMPTED
             return mobase.InstallResult.FAILED
@@ -2156,8 +2148,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                     name.update(ex.new_name.text().strip(), mobase.GuessQuality.USER)
                 except Exception:
                     pass
-                tool._history.add(f'Install as a separate mod: {ex.new_name.text().strip()}',
-                                  [f'"{target}" is already installed and was left untouched.'])
+                tool._history.add(tr('Install as a separate mod: {new_name}', new_name=ex.new_name.text().strip()),
+                                  [tr('"{target}" is already installed and was left untouched.', target=target)])
             elif pick in (ExistsDialog.SWAP, ExistsDialog.MERGE):
                 swap = pick == ExistsDialog.SWAP
 
@@ -2166,10 +2158,10 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                     got = self._manager().extractFiles([files[x] for x in have], True) if have else []
                     return dict(zip(have, got))
                 new_rec = session.record(os.path.basename(self._archive or ''))
-                lines = [f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}'
+                lines = [f'🎨 {g}: {", ".join(p) or tr("(none)")} → {", ".join(s) or tr("(none)")}'
                          for st, g, p, s in getattr(dlg, '_summary_changes', [])]
                 ok = tool.swap_or_merge(target, new_map, remove if swap else {}, fetch, prev_rec, new_rec,
-                                        'Swap' if swap else 'Merge', lines, parent=parent,
+                                        tr('Swap') if swap else tr('Merge'), lines, parent=parent,
                                         archive=self._archive, version=getattr(self, '_version', ''))
                 if ok:
                     SHARED['applied'] = target
@@ -2188,11 +2180,11 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             out.copy(e, tgt, mobase.IFileTree.InsertPolicy.REPLACE)
         rec = session.record(os.path.basename(self._archive or ''))
         self._pending = rec
-        lines = [f'{len(mapping)} files from {len(session.chosen())} choice groups']
+        lines = [tr('{n} files from {n2} choice groups', n=len(mapping), n2=len(session.chosen()))]
         if ctx['auto']:
-            lines.append('Selected by "Select needed patches": ' + ', '.join(f'"{a}"' for a in ctx['auto']))
+            lines.append(tr('Selected by "Select needed patches": ') + ', '.join(f'"{a}"' for a in ctx['auto']))
         for st, g, p, s in getattr(dlg, '_summary_changes', []):
-            lines.append(f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}')
+            lines.append(f'🎨 {g}: {", ".join(p) or tr("(none)")} → {", ".join(s) or tr("(none)")}')
         SHARED['last'] = {'mod': new_name or str(name), 'lines': lines, 'record': rec}
         engine.act('write', os.path.join(self._org.modsPath(), new_name or str(name)),
                    f'Installer: MO2 installs {len(mapping)} files from {os.path.basename(self._archive or "")}')

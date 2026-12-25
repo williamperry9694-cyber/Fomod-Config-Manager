@@ -15,6 +15,7 @@ import zlib
 from collections import Counter
 
 from . import engine
+from .lang import tr
 
 MAX_SIZE = 2_000_000
 # NOTE: This many differing files usually means another download, not a lot of editing.
@@ -153,7 +154,7 @@ class _Archive:
         """{file in the archive: its bytes}"""
         if not members:
             return {}
-        tmp, got = engine.extract_members(self.path, members, self.extractors, 'to compare with your config files')
+        tmp, got = engine.extract_members(self.path, members, self.extractors, tr('to compare with your config files'))
         try:
             out = {}
             for m, p in got.items():
@@ -246,7 +247,7 @@ def find(ctx, rows, scanner, changes, state, tracked):
         if need:
             todo.append((mod, arch, need))
     for n, (mod, arch, need) in enumerate(todo):
-        scanner.progress = (n, len(todo), 'Looking for edited config files', mod)
+        scanner.progress = (n, len(todo), tr('Looking for edited config files'), mod)
         try:
             left, seen, edits = [], {}, []
             for r, k, sig in need:
@@ -269,7 +270,7 @@ def find(ctx, rows, scanner, changes, state, tracked):
                     a = _Archive(path, scanner.extractors, scanner.index_archive(path).get('xml'))
                     if a.files is None:
                         if path == arch:
-                            raise OSError(f'{os.path.basename(path)} can\'t be read')
+                            raise OSError(tr("{path} can't be read", path=os.path.basename(path)))
                         continue
                     left = _compare(a, left, closest)
                 if more is None:

@@ -22,6 +22,7 @@ import zlib
 
 from . import engine, patcher
 from .forms_layout import AS_IS, LAYOUT
+from .lang import tr
 
 NEW = 44
 AMMO_WEIGHT = struct.pack('<f', 0.1)
@@ -51,12 +52,15 @@ def kind(sig, n=1):
     """'3 weapons' / 'weapon'"""
     name = NAMES.get(sig)
     if name is None:
-        return f'{n:,} {sig} entr{"y" if n == 1 else "ies"}'
-    if n == 1:
-        return f'1 {name}'
+        return tr('{n:,} {sig} entr{y}', n=n, sig=sig, y='y' if n == 1 else 'ies')
+    return tr(f'1 {name}') if n == 1 else tr(many(name), n=n)
+
+
+def many(name):
+    """'{n:,} weapons': the text for more than one of them. Each kind is a text of its own, so a translation can bend the word."""
     if name in ('ammo', 'armor', 'eyes', 'furniture', 'grass', 'land', 'water', 'weather', 'potion or food'):
-        return f'{n:,} {name} entries'
-    return f'{n:,} {name}es' if name.endswith(('s', 'x', 'sh')) else f'{n:,} {name[:-1]}ies' if name.endswith('ty') else f'{n:,} {name}s'
+        return '{n:,} ' + name + ' entries'
+    return '{n:,} ' + (name + 'es' if name.endswith(('s', 'x', 'sh')) else name[:-1] + 'ies' if name.endswith('ty') else name + 's')
 
 
 # --------------------------------------------------------------------------- reading
@@ -76,9 +80,9 @@ class Rec:
         try:
             out = zlib.decompress(d[4:])
         except zlib.error as e:
-            raise CantConvert(f'{self.sig} {self.id:08X} is damaged (its compressed data can\'t be read: {e})')
+            raise CantConvert(tr("{sig} {id:08X} is damaged (its compressed data can't be read: {e})", sig=self.sig, id=self.id, e=e))
         if len(out) != struct.unpack_from('<I', d)[0]:
-            raise CantConvert(f'{self.sig} {self.id:08X} is damaged (its data has another length than it says)')
+            raise CantConvert(tr('{sig} {id:08X} is damaged (its data has another length than it says)', sig=self.sig, id=self.id))
         return out
 
 
@@ -90,16 +94,16 @@ def walk(buf, start=0, end=None, path=()):
     pos = start
     while pos < end:
         if pos + 24 > end:
-            raise CantConvert(f'the file isn\'t put together the way it should be (at byte {pos:,})')
+            raise CantConvert(tr("the file isn't put together the way it should be (at byte {pos:,})", pos=pos))
         sig, size = bytes(buf[pos:pos + 4]), struct.unpack_from('<I', buf, pos + 4)[0]
         if sig == b'GRUP':
             if size < 24 or pos + size > end:
-                raise CantConvert(f'a group in the file has the wrong size (at byte {pos:,})')
+                raise CantConvert(tr('a group in the file has the wrong size (at byte {pos:,})', pos=pos))
             yield from walk(buf, pos + 24, pos + size, path + (pos,))
             pos += size
         else:
             if not all(48 <= c <= 90 or c == 95 for c in sig) or pos + 24 + size > end:
-                raise CantConvert(f'something in the file can\'t be read (at byte {pos:,})')
+                raise CantConvert(tr("something in the file can't be read (at byte {pos:,})", pos=pos))
             r = Rec(buf, pos)
             r.head = path
             yield r
@@ -111,7 +115,7 @@ def fields(d, what=''):
     out, i, big = [], 0, None
     while i < len(d):
         if i + 6 > len(d):
-            raise CantConvert(f'{what} is damaged (a field is cut off)')
+            raise CantConvert(tr('{what} is damaged (a field is cut off)', what=what))
         sig, size = d[i:i + 4].decode('latin-1'), struct.unpack_from('<H', d, i + 4)[0]
         if sig == 'XXXX':                               # the next field is too big for a 16 bit size
             big = struct.unpack_from('<I', d, i + 6)[0]
@@ -119,7 +123,7 @@ def fields(d, what=''):
             continue
         size, big = (size if big is None else big), None
         if i + 6 + size > len(d):
-            raise CantConvert(f'{what} is damaged (field {sig} is longer than the entry)')
+            raise CantConvert(tr('{what} is damaged (field {sig} is longer than the entry)', what=what, sig=sig))
         out.append((sig, i + 6, size))
         i += 6 + size
     return out
@@ -155,11 +159,11 @@ def fix_weapon(d, what):
         if size == 24:
             return None
         if size != 16:
-            raise CantConvert(f'{what}: its critical hit data has a size nobody uses ({size} bytes)')
+            raise CantConvert(tr('{what}: its critical hit data has a size nobody uses ({size} bytes)', what=what, size=size))
         dmg, u1, mult, flags, effect = struct.unpack_from('<HHfB3xI', d, at)
         new = struct.pack('<HHfB7xI4x', dmg, u1, mult, flags, effect)
-        said = (f'critical damage {dmg}, multiplier {mult:g}, '
-                + (f'effect {effect:08X} kept (the game would have lost it)' if effect else 'no critical effect'))
+        said = (tr('critical damage {dmg}, multiplier {mult:g}, ', dmg=dmg, mult=mult)
+                + (tr('effect {effect:08X} kept (the game would have lost it)', effect=effect) if effect else tr('no critical effect')))
         return d[:at - 2] + struct.pack('<H', 24) + new + d[at + 16:], said
     return None
 
@@ -172,8 +176,8 @@ def fix_ammo(d, what):
             if size == 20:
                 return None
             if size != 16:
-                raise CantConvert(f'{what}: its DATA field has a size nobody uses ({size} bytes)')
-            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + AMMO_WEIGHT + d[at + 16:], 'weight 0.1 added'
+                raise CantConvert(tr('{what}: its DATA field has a size nobody uses ({size} bytes)', what=what, size=size))
+            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + AMMO_WEIGHT + d[at + 16:], tr('weight 0.1 added')
     return None
 
 
@@ -188,11 +192,11 @@ def plan(path):
     it can't be converted, or '')"""
     size = os.path.getsize(path)
     if size > MAX_SIZE:
-        raise CantConvert(f'the file is too big ({size / 1e6:.0f} MB)')
+        raise CantConvert(tr('the file is too big ({size:.0f} MB)', size=size / 1e6))
     with open(path, 'rb') as f:
         buf = f.read()
     if buf[:4] != b'TES4':
-        raise CantConvert('this isn\'t a Skyrim plugin')
+        raise CantConvert(tr('this isn\'t a Skyrim plugin'))
     out = {'path': path, 'size': size, 'md5': hashlib.md5(buf).hexdigest(), 'form': struct.unpack_from('<H', buf, 20)[0],
            'version': header(path)[1], 'kinds': {}, 'old': {}, 'changes': [], 'stop': '', 'entries': 0}
     kinds, old, bad, grows, ofst = collections.Counter(), {}, {}, False, False
@@ -233,12 +237,11 @@ def plan(path):
     if bad and not out['stop']:
         sig, xs = next(iter(bad.items()))
         n = sum(len(v) for v in bad.values())
-        what, it = ('1 entry isn\'t', 'it') if n == 1 else (f'{n:,} entries aren\'t', 'them')
-        out['stop'] = (f'{what} laid out like in Special Edition, so converting could break {it}. '
-                       f'First one: {xs[0][0]} ({xs[0][1]}).')
+        what, it = (tr('1 entry isn\'t'), 'it') if n == 1 else (tr("{n:,} entries aren't", n=n), 'them')
+        out['stop'] = (tr('{what} laid out like in Special Edition, so converting could break {it}. First one: {xs} ({xs2}).', what=what, it=it, xs=xs[0][0], xs2=xs[0][1]))
     if ofst and grows and not out['stop']:
-        out['stop'] = ('The plugin has a world with a position table (OFST), and repairing its weapons would move what the table '
-                       'points at.')
+        out['stop'] = (tr('The plugin has a world with a position table (OFST), and repairing its weapons would move what the table '
+                          'points at.'))
     out['needed'] = out['form'] < NEW or bool(out['changes'])
     return out
 
@@ -253,15 +256,15 @@ def _odd_fields(sig, d, what):
     """'' if each field has a size that form 44 entries of this kind have too, else which one doesn't."""
     known = LAYOUT.get(sig)
     if known is None:
-        return f'there\'s nothing to compare a {sig} entry with'
+        return tr("there's nothing to compare a {sig} entry with", sig=sig)
     for name, _at, size in fields(d, what):
         if name in TEXT:
             continue
         sizes = known.get(name)
         if sizes is None:
-            return f'field {name} isn\'t in any form 44 entry of this kind'
+            return tr("field {name} isn't in any form 44 entry of this kind", name=name)
         if sizes and size != sizes:
-            return f'field {name} is {size} bytes, in form 44 it\'s {sizes}'
+            return tr("field {name} is {size} bytes, in form 44 it's {sizes}", name=name, size=size, sizes=sizes)
     return ''
 
 
@@ -351,11 +354,11 @@ def verify(old, new, changes):
     """Read the converted bytes back and compare them with the original, entry by entry. -> [(ok, what was checked)]"""
     todo = {c['pos']: c for c in changes}
     a, b = list(walk(old)), list(walk(new))
-    checks = [(struct.unpack_from('<H', new, 20)[0] >= NEW, f'The header says form {struct.unpack_from("<H", new, 20)[0]}'),
+    checks = [(struct.unpack_from('<H', new, 20)[0] >= NEW, tr('The header says form {unpack_from}', unpack_from=struct.unpack_from("<H", new, 20)[0])),
               (old[:20] == new[:20] and old[22:24 + a[0].size] == new[22:24 + b[0].size],
-               'The rest of the header (author, masters, flags) is identical'),
+               tr('The rest of the header (author, masters, flags) is identical')),
               (len(a) == len(b) and [(x.sig, x.id, x.flags) for x in a] == [(x.sig, x.id, x.flags) for x in b],
-               f'All {len(a) - 1:,} entries are there, in the same order, with the same IDs')]
+               tr('All {n:,} entries are there, in the same order, with the same IDs', n=len(a) - 1))]
     same = fixed = wrong = 0
     for x, y in zip(a[1:], b[1:]):
         if x.pos in todo:
@@ -365,10 +368,9 @@ def verify(old, new, changes):
             same += 1
         else:
             wrong += 1
-    checks.append((not wrong and same + fixed == len(a) - 1, f'{same:,} entries are byte for byte the same as before'))
+    checks.append((not wrong and same + fixed == len(a) - 1, tr('{same:,} entries are byte for byte the same as before', same=same)))
     if changes:
-        checks.append((fixed == len(changes), f'{fixed:,} repaired entr{"y was" if fixed == 1 else "ies were"} read back, and '
-                                              'the values are the same as before'))
+        checks.append((fixed == len(changes), tr('{fixed:,} repaired entr{end} read back, and the values are the same as before', fixed=fixed, end="y was" if fixed == 1 else "ies were")))
     return checks
 
 
@@ -395,42 +397,43 @@ def describe(p, mod, name):
     n_same = p['entries'] - len(p['changes'])
     ch = []
     if p['form'] < NEW:
-        ch.append(f'The form number in the file\'s header: {p["form"]} → {NEW}. Nothing else in the header.')
-    for sig, word in (('WEAP', 'critical hit data moves to the Special Edition layout (16 → 24 bytes)'),
-                      ('AMMO', 'gets the weight field Special Edition added: 0.1, like nearly all of Bethesda\'s ammo. In normal play '
-                       'ammo weighs nothing either way')):
+        ch.append(tr("The form number in the file's header: {form} → {new}. Nothing else in the header.", form=p["form"], new=NEW))
+    for sig, word in (('WEAP', tr('critical hit data moves to the Special Edition layout (16 → 24 bytes)')),
+                      ('AMMO', tr('gets the weight field Special Edition added: 0.1, like nearly all of Bethesda\'s ammo. In normal play '
+                          'ammo weighs nothing either way'))):
         xs = [c for c in p['changes'] if c['sig'] == sig]
         if xs:
             ch.append(f'{kind(sig, len(xs))}: {word}.')
-            ch += [f'    {c["name"] or "(no name)"} [{c["id"]}]: {c["said"]}' for c in xs]
-    out.append(('What changes', ch or ['Nothing: it doesn\'t need converting.']))
-    st = [f'{n_same:,} of {p["entries"]:,} entries stay byte for byte as they are.' if p['entries'] else 'The file has no entries.']
+            ch += [f'    {c["name"] or tr("(no name)")} [{c["id"]}]: {c["said"]}' for c in xs]
+    out.append(('What changes', ch or [tr('Nothing: it doesn\'t need converting.')]))
+    st = [tr('{n_same:,} of {entries:,} entries stay byte for byte as they are.', n_same=n_same, entries=p["entries"]) if p['entries'] else tr('The file has no entries.')]
     old = p['old']
     if old:
         b = {k: v['n'] for k, v in old.items() if v['why'] == 'bethesda'}
         l_ = {k: v['n'] for k, v in old.items() if v['why'] == 'layout'}
         lst = lambda d: ', '.join(kind(k, n) for k, n in sorted(d.items(), key=lambda x: -x[1]))
         if b:
-            st.append(f'Left in the older format on purpose: {lst(b)}. The game reads old entries like these in Bethesda\'s own files, '
-                      'which still have ' + ', '.join(kind(k, AS_IS[k]) for k in sorted(b, key=lambda x: -b[x])) + ' in an old format.')
+            st.append(tr("Left in the older format on purpose: {lst}. The game reads old entries like these in Bethesda's own "
+                         'files, which still have ', lst=lst(b)) + ', '.join(kind(k, AS_IS[k]) for k in sorted(b, key=lambda x: -b[x])) + tr(' in an old format.'))
         if l_:
-            st.append(f'Also left as they are: {lst(l_)}. Bethesda\'s files have no old ones of this kind to go by, so every field '
-                      'was compared: they all have the size Special Edition uses. That\'s a check of the layout, not a guarantee.')
+            st.append(tr("Also left as they are: {lst}. Bethesda's files have no old ones of this kind to go by, so every field "
+                         "was compared: they all have the size Special Edition uses. That's a check of the layout, not a "
+                         'guarantee.', lst=lst(l_)))
     out.append(('What stays the same', st))
     return out
 
 
 def risks():
-    return ['This is experimental. It has been tested on real and made-up plugins, but not in the game with every kind of mod.',
-            'It converts the plugin file only. Meshes, textures, animations and scripts made for the 2011 game are not checked or '
-            'changed, and they cause more crashes than the form number does.',
-            'If the game or the mod acts differently afterwards, use Put original back.',
-            'If a page for the mod has a Special Edition version, that\'s better than converting.']
+    return [tr('This is experimental. It has been tested on real and made-up plugins, but not in the game with every kind of mod.'),
+            tr('It converts the plugin file only. Meshes, textures, animations and scripts made for the 2011 game are not checked or '
+               'changed, and they cause more crashes than the form number does.'),
+            tr('If the game or the mod acts differently afterwards, use Put original back.'),
+            tr('If a page for the mod has a Special Edition version, that\'s better than converting.')]
 
 
-SAFETY = ['A copy of the original is saved before anything is written.',
-          'The new file is read back and compared with the original, entry by entry. If one check fails, nothing is changed.',
-          'Put original back restores the exact file you have now, any time.']
+SAFETY = [tr('A copy of the original is saved before anything is written.'),
+          tr('The new file is read back and compared with the original, entry by entry. If one check fails, nothing is changed.'),
+          tr('Put original back restores the exact file you have now, any time.')]
 
 
 def as_text(sections):
@@ -477,15 +480,15 @@ class Log:
         if p['stop']:
             raise CantConvert(p['stop'])
         if expect_md5 and p['md5'] != expect_md5:
-            raise CantConvert('The file changed since the check. Look at it again before converting.')
+            raise CantConvert(tr('The file changed since the check. Look at it again before converting.'))
         if not p['needed']:
-            raise CantConvert('It doesn\'t need converting.')
+            raise CantConvert(tr('It doesn\'t need converting.'))
         with open(path, 'rb') as f:
             old = f.read()
         new = build(old, p['changes'])
         checks = verify(old, new, p['changes'])
         if not all(ok for ok, _w in checks):
-            raise CantConvert('The converted file didn\'t pass this check, so nothing was changed: '
+            raise CantConvert(tr('The converted file didn\'t pass this check, so nothing was changed: ')
                               + '; '.join(w for ok, w in checks if not ok))
         now = datetime.datetime.now()
         folder = os.path.join(self.root, patcher._safe(mod), f'{name} {now:%Y-%m-%d %H-%M-%S}')
@@ -498,7 +501,7 @@ class Log:
         patcher._put(path, backup)
         with open(backup, 'rb') as f:
             if hashlib.md5(f.read()).hexdigest() != p['md5']:
-                raise CantConvert('The copy of the original isn\'t identical, so nothing was changed.')
+                raise CantConvert(tr('The copy of the original isn\'t identical, so nothing was changed.'))
         engine.act('backup', backup, f'Original of {mod}: {name}, before converting')
         tmp = os.path.join(folder, name + '.new')
         with open(tmp, 'wb') as f:
@@ -508,7 +511,7 @@ class Log:
             with open(path, 'rb') as f:
                 written = f.read()
             if written != new:
-                raise RuntimeError('The file in the mod isn\'t what was written.')
+                raise RuntimeError(tr('The file in the mod isn\'t what was written.'))
         except Exception:
             patcher._put(backup, path)                  # as it was
             raise
@@ -517,7 +520,7 @@ class Log:
                 os.remove(tmp)
             except OSError:
                 pass
-        checks.append((True, 'The file in the mod was read back after saving, and it\'s what was checked'))
+        checks.append((True, tr('The file in the mod was read back after saving, and it\'s what was checked')))
         item = {'mod': mod, 'name': name, 'time': f'{now:%Y-%m-%d %H:%M:%S}', 'from': p['form'], 'to': max(NEW, p['form']),
                 'weapons': sum(c['sig'] == 'WEAP' for c in p['changes']), 'ammo': sum(c['sig'] == 'AMMO' for c in p['changes']),
                 'entries': p['entries'], 'size': [len(old), len(new)], 'md5': [p['md5'], hashlib.md5(new).hexdigest()],
@@ -546,9 +549,9 @@ class Log:
             with open(src, 'rb') as f:
                 ok = hashlib.md5(f.read()).hexdigest() == item['md5'][0]
         except OSError:
-            raise RuntimeError(f'The copy of the original is gone:\n{src}')
+            raise RuntimeError(tr('The copy of the original is gone:\n{src}', src=src))
         if not ok:
-            raise RuntimeError(f'The copy of the original was changed, so it isn\'t used:\n{src}')
+            raise RuntimeError(tr("The copy of the original was changed, so it isn't used:\n{src}", src=src))
         patcher._put(src, path)
         for x in self.items:                            # the table hands out copies of the entries
             if x['folder'] == item['folder']:
@@ -558,11 +561,11 @@ class Log:
 
     def report(self, x):
         a, b = x['size']
-        return (f'{x["name"]}\nMod: {x["mod"]}\nConverted: {x["time"]}   (experimental converter, Fomod & Config Manager)\n'
-                f'Form {x["from"]} -> {x["to"]}, {a:,} -> {b:,} bytes\n\n'
-                + as_text([(h, ls) for h, ls in x['did']] + [('Checks after converting (all passed)', x['checks']),
-                                                              ('Good to know', risks())])
-                + f'\nOriginal: {self.original(x)}\nMD5 before: {x["md5"][0]}\nMD5 after:  {x["md5"][1]}\n')
+        return (tr('{name}\nMod: {mod}\nConverted: {time}   (experimental converter, Fomod & Config Manager)\nForm {v_from} -> '
+                   '{to}, {a:,} -> {b:,} bytes\n\n', name=x["name"], mod=x["mod"], time=x["time"], v_from=x["from"], to=x["to"], a=a, b=b)
+                + as_text([(h, ls) for h, ls in x['did']] + [(tr('Checks after converting (all passed)'), x['checks']),
+                                                              (tr('Good to know'), risks())])
+                + tr('\nOriginal: {original}\nMD5 before: {md5}\nMD5 after:  {md52}\n', original=self.original(x), md5=x["md5"][0], md52=x["md5"][1]))
 
 
 # --------------------------------------------------------------------------- the list

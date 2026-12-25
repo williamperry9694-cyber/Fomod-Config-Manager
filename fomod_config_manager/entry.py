@@ -10,6 +10,7 @@ from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
 from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
 
 from . import crashcatch, engine
+from .lang import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge in the mod list
@@ -57,8 +58,8 @@ def show_button(tool, on):
         return False
     a = QAction(icon(), 'Fomod && Config Manager', bar)
     a.setObjectName(BUTTON)
-    a.setToolTip('Open Fomod & Config Manager')
-    a.setStatusTip('Open Fomod & Config Manager: patches, installer choices and config files')
+    a.setToolTip(tr('Open Fomod & Config Manager'))
+    a.setStatusTip(tr('Open Fomod & Config Manager: patches, installer choices and config files'))
     a.triggered.connect(lambda _=False: tool.display())
     _state['button'] = a
     # MO2 keeps your programs' buttons right before its last separator: join them there
@@ -179,13 +180,13 @@ class _BadgeClick(QObject):
         if kind == 'edited':
             got = next(iter(self.tool.edited_files(mod).values()), [])
             n = len(got)
-            return (f'File Edited: you edited {n} config file{"s" * (n != 1)} in {mod}'
-                    + (f'\nLast: {got[0][1].split("/")[-1]} ({got[0][0][:16]})' if got else '')
-                    + '\nClick to open it in the editor, at its place in Config files')
+            return (tr('File Edited: you edited {n} config file{s} in {mod}', n=n, s="s" * (n != 1), mod=mod)
+                    + (tr('\nLast: {got} ({got2})', got=got[0][1].split("/")[-1], got2=got[0][0][:16]) if got else '')
+                    + tr('\nClick to open it in the editor, at its place in Config files'))
         n = sum(r['installer'] == mod and r['status'] == engine.STATUS_TODO for r in self.tool._rows)
-        return (f'FOMOD: {mod} was installed with a FOMOD installer'
-                + (f'\n{n} patch{"es" * (n != 1)} needed' if n else '')
-                + '\nClick to see its patches and choices in Fomod & Config Manager')
+        return (tr('FOMOD: {mod} was installed with a FOMOD installer', mod=mod)
+                + (tr('\n{n} patch{es} needed', n=n, es="es" * (n != 1)) if n else '')
+                + tr('\nClick to see its patches and choices in Fomod & Config Manager'))
 
     # NOTE: Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour.
     # More: docs/how-it-was-made/badges.md#clicking-a-badge

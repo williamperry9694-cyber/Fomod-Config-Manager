@@ -21,12 +21,13 @@ from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog,
 
 from . import crashcatch, engine
 from . import fomod as fm
+from .lang import tr
 
-GROUP_TYPES = [('SelectExactlyOne', 'Pick one'), ('SelectAtMostOne', 'Pick one or none'),
-               ('SelectAtLeastOne', 'Pick at least one'), ('SelectAny', 'Pick any'),
-               ('SelectAll', 'All (always installed)')]
+GROUP_TYPES = [('SelectExactlyOne', tr('Pick one')), ('SelectAtMostOne', tr('Pick one or none')),
+               ('SelectAtLeastOne', tr('Pick at least one')), ('SelectAny', tr('Pick any')),
+               ('SelectAll', tr('All (always installed)'))]
 GROUP_LABEL = dict(GROUP_TYPES)
-DEFAULTS = [('Optional', 'Not ticked'), ('Recommended', 'Ticked (recommended)'), ('Required', 'Always ticked')]
+DEFAULTS = [('Optional', tr('Not ticked')), ('Recommended', tr('Ticked (recommended)')), ('Required', tr('Always ticked'))]
 IMG_EXTS = ('.png', '.jpg', '.jpeg', '.bmp', '.gif')
 ROLE = Qt.ItemDataRole.UserRole
 SKIP = ('meta.ini',)
@@ -145,10 +146,10 @@ def problems(proj):
                 pass                                        # fine: the installer ticks the first one
             for o in g['options']:
                 if not o['files'] and g['type'] != 'SelectAll':
-                    out.append(f'"{pg["name"]} → {g["name"]} → {o["name"]}" installs no files')
+                    out.append(tr('"{name} → {name2} → {name3}" installs no files', name=pg["name"], name2=g["name"], name3=o["name"]))
             names = [o['name'].lower() for o in g['options']]
             if len(names) != len(set(names)):
-                out.append(f'"{pg["name"]} → {g["name"]}" has two options with the same name')
+                out.append(tr('"{name} → {name2}" has two options with the same name', name=pg["name"], name2=g["name"]))
     boxes = [proj['required']] + [o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']]
     for box in boxes:
         tops = {}
@@ -156,9 +157,9 @@ def problems(proj):
             tops.setdefault(_dest(f).lower(), []).append(f)
         for k, fs in tops.items():
             if len(fs) > 1 and k.endswith(('.esp', '.esm', '.esl')):
-                out.append(f'{", ".join(fs)} would all install as {_dest(fs[0])} at the top of the mod')
+                out.append(tr('{fs} would all install as {dest} at the top of the mod', fs=", ".join(fs), dest=_dest(fs[0])))
     if not proj['required'] and not any(o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']):
-        out.append('Nothing is installed: add files to "Always installed" or to an option')
+        out.append(tr('Nothing is installed: add files to "Always installed" or to an option'))
     return out
 
 
@@ -221,11 +222,11 @@ class CreatorDialog(QDialog):
         self.page = 0
         self.dirty = False
         self._failed = None         # (kind, message) of the last thing that failed here, for a report
-        self.setWindowTitle(f'Make a FOMOD — {mod}')
+        self.setWindowTitle(tr('Make a FOMOD — {mod}', mod=mod))
         self.resize(1350, 820)
         self._build()
         self._fill_all()
-        crashcatch.watch(self, 'Make a FOMOD')
+        crashcatch.watch(self, tr('Make a FOMOD'))
 
     # ---- data
     def _scan_files(self):
@@ -265,7 +266,7 @@ class CreatorDialog(QDialog):
         engine.act('write', self.proj_path, 'Saved FOMOD project')
         self.dirty = False
         if not quiet:
-            self.status.setText('Project saved. Close and come back any time: it picks up where you left off.')
+            self.status.setText(tr('Project saved. Close and come back any time: it picks up where you left off.'))
 
     def touch(self):
         self.dirty = True
@@ -288,26 +289,26 @@ class CreatorDialog(QDialog):
         self.e_ver = QLineEdit(self.proj.get('version', ''))
         self.e_author = QLineEdit(self.proj.get('author', ''))
         self.e_web = QLineEdit(self.proj.get('website', ''))
-        for e, key, tip in ((self.e_name, 'name', 'The installer\'s title (moduleName) and the archive name'),
-                            (self.e_ver, 'version', 'Version shown in the installer and added to the archive name'),
-                            (self.e_author, 'author', 'Your name, shown in the installer'),
-                            (self.e_web, 'website', 'Your mod page, for example on Nexus (optional)')):
+        for e, key, tip in ((self.e_name, 'name', tr('The installer\'s title (moduleName) and the archive name')),
+                            (self.e_ver, 'version', tr('Version shown in the installer and added to the archive name')),
+                            (self.e_author, 'author', tr('Your name, shown in the installer')),
+                            (self.e_web, 'website', tr('Your mod page, for example on Nexus (optional)'))):
             e.setToolTip(tip)
             e.textEdited.connect(lambda v, k=key: (self.proj.__setitem__(k, v.strip()), self.touch()))
-        top.addWidget(QLabel('Name'), 0, 0)
+        top.addWidget(QLabel(tr('Name')), 0, 0)
         top.addWidget(self.e_name, 0, 1)
-        top.addWidget(QLabel('Version'), 0, 2)
+        top.addWidget(QLabel(tr('Version')), 0, 2)
         top.addWidget(self.e_ver, 0, 3)
-        top.addWidget(QLabel('Author'), 0, 4)
+        top.addWidget(QLabel(tr('Author')), 0, 4)
         top.addWidget(self.e_author, 0, 5)
-        top.addWidget(QLabel('Website'), 0, 6)
+        top.addWidget(QLabel(tr('Website')), 0, 6)
         top.addWidget(self.e_web, 0, 7)
         self.head_img = QLabel()
         self.head_img.setFixedSize(96, 48)
         self.head_img.setFrameShape(QFrame.Shape.StyledPanel)
-        self.head_img.setToolTip('Header picture shown at the top of the installer')
+        self.head_img.setToolTip(tr('Header picture shown at the top of the installer'))
         top.addWidget(self.head_img, 0, 8)
-        b = self._btn('Header picture…', 'Pick the picture shown at the top of the installer',
+        b = self._btn(tr('Header picture…'), tr('Pick the picture shown at the top of the installer'),
                       lambda: self._pick_image(None))
         top.addWidget(b, 0, 9)
         top.setColumnStretch(1, 3)
@@ -316,7 +317,7 @@ class CreatorDialog(QDialog):
 
         # page dots + page controls
         pr = QHBoxLayout()
-        pr.addWidget(QLabel('<b>Pages:</b>'))
+        pr.addWidget(QLabel(tr('<b>Pages:</b>')))
         dw = QWidget()
         self.dots = QHBoxLayout(dw)
         self.dots.setContentsMargins(0, 0, 0, 0)
@@ -325,11 +326,11 @@ class CreatorDialog(QDialog):
         pr.addWidget(dw)
         self.page_label = QLabel()
         pr.addWidget(self.page_label, 1)
-        for text, tip, fn in (('+ Page', 'Add a new installer page after this one', self.add_page),
-                              ('Rename page', 'Rename this page', self.rename_page),
-                              ('◀', 'Move this page earlier', lambda: self.move_page(-1)),
-                              ('▶', 'Move this page later', lambda: self.move_page(1)),
-                              ('Delete page', 'Delete this page (its files go back to "not shipped")', self.del_page)):
+        for text, tip, fn in ((tr('+ Page'), tr('Add a new installer page after this one'), self.add_page),
+                              (tr('Rename page'), tr('Rename this page'), self.rename_page),
+                              ('◀', tr('Move this page earlier'), lambda: self.move_page(-1)),
+                              ('▶', tr('Move this page later'), lambda: self.move_page(1)),
+                              (tr('Delete page'), tr('Delete this page (its files go back to "not shipped")'), self.del_page)):
             pr.addWidget(self._btn(text, tip, fn))
         L.addLayout(pr)
 
@@ -338,26 +339,26 @@ class CreatorDialog(QDialog):
         lw = QWidget()
         ll = QVBoxLayout(lw)
         ll.setContentsMargins(0, 0, 0, 0)
-        ll.addWidget(QLabel(f'<b>Files in {html.escape(self.mod)}</b> — drag onto an option, or use the buttons'))
+        ll.addWidget(QLabel(tr('<b>Files in {mod}</b> — drag onto an option, or use the buttons', mod=html.escape(self.mod))))
         self.fsearch = QLineEdit()
-        self.fsearch.setPlaceholderText('Filter files…')
+        self.fsearch.setPlaceholderText(tr('Filter files…'))
         self.fsearch.setClearButtonEnabled(True)
         self.fsearch.textChanged.connect(lambda _: self._fill_files())
         ll.addWidget(self.fsearch)
         self.files = QTreeWidget()
-        self.files.setHeaderLabels(['File', 'Goes to'])
-        self.files.headerItem().setToolTip(0, 'A file of the mod')
-        self.files.headerItem().setToolTip(1, 'Always installed, the option(s) that install it, or not shipped')
+        self.files.setHeaderLabels([tr('File'), tr('Goes to')])
+        self.files.headerItem().setToolTip(0, tr('A file of the mod'))
+        self.files.headerItem().setToolTip(1, tr('Always installed, the option(s) that install it, or not shipped'))
         self.files.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.files.setDragEnabled(True)
         self.files.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.files.setColumnWidth(0, 300)
         ll.addWidget(self.files, 1)
         fb = QHBoxLayout()
-        fb.addWidget(self._btn('→ Selected option', 'Add the selected files to the option selected in the page',
+        fb.addWidget(self._btn(tr('→ Selected option'), tr('Add the selected files to the option selected in the page'),
                                lambda: self.drop_files(self.tree.currentItem())))
-        fb.addWidget(self._btn('Always install', 'Install the selected files whatever is picked', self.to_required))
-        fb.addWidget(self._btn('Leave out', 'Don\'t ship the selected files at all', self.leave_out))
+        fb.addWidget(self._btn(tr('Always install'), tr('Install the selected files whatever is picked'), self.to_required))
+        fb.addWidget(self._btn(tr('Leave out'), tr('Don\'t ship the selected files at all'), self.leave_out))
         ll.addLayout(fb)
         sp.addWidget(lw)
 
@@ -365,20 +366,20 @@ class CreatorDialog(QDialog):
         mw = QWidget()
         ml = QVBoxLayout(mw)
         ml.setContentsMargins(0, 0, 0, 0)
-        ml.addWidget(QLabel('<b>This page</b> — groups and their options, as players will see them'))
+        ml.addWidget(QLabel(tr('<b>This page</b> — groups and their options, as players will see them')))
         self.tree = _DropTree(self)
-        self.tree.setHeaderLabels(['Group / option', 'Kind', 'Files'])
-        for i, tip in enumerate(['A group of choices, then its options', 'Group: how many can be picked · '
-                                 'option: ticked or not at the start', 'How many files the option installs']):
+        self.tree.setHeaderLabels([tr('Group / option'), tr('Kind'), tr('Files')])
+        for i, tip in enumerate([tr('A group of choices, then its options'), tr('Group: how many can be picked · '
+                                    'option: ticked or not at the start'), tr('How many files the option installs')]):
             self.tree.headerItem().setToolTip(i, tip)
         self.tree.setColumnWidth(0, 260)
         self.tree.currentItemChanged.connect(lambda c, p: self._fill_detail())
         ml.addWidget(self.tree, 1)
         gb = QHBoxLayout()
-        for text, tip, fn in (('+ Group', 'Add a group of choices to this page', self.add_group),
-                              ('+ Option', 'Add an option to the selected group', self.add_option),
-                              ('▲', 'Move up', lambda: self.move_item(-1)), ('▼', 'Move down', lambda: self.move_item(1)),
-                              ('Remove', 'Remove the selected group or option (its files become "not shipped")',
+        for text, tip, fn in ((tr('+ Group'), tr('Add a group of choices to this page'), self.add_group),
+                              (tr('+ Option'), tr('Add an option to the selected group'), self.add_option),
+                              ('▲', tr('Move up'), lambda: self.move_item(-1)), ('▼', tr('Move down'), lambda: self.move_item(1)),
+                              (tr('Remove'), tr('Remove the selected group or option (its files become "not shipped")'),
                                self.remove_item)):
             gb.addWidget(self._btn(text, tip, fn))
         ml.addLayout(gb)
@@ -386,72 +387,72 @@ class CreatorDialog(QDialog):
 
         # right: details
         self.detail = QStackedWidget()
-        self.detail.addWidget(QLabel('Select a group or an option to edit it.'))
+        self.detail.addWidget(QLabel(tr('Select a group or an option to edit it.')))
         gw = QWidget()
         gf = QFormLayout(gw)
         self.g_name = QLineEdit()
-        self.g_name.setToolTip('Group name, shown above its options')
+        self.g_name.setToolTip(tr('Group name, shown above its options'))
         self.g_name.textEdited.connect(self._g_changed)
         self.g_type = QComboBox()
-        self.g_type.setToolTip('How many options players can pick in this group')
+        self.g_type.setToolTip(tr('How many options players can pick in this group'))
         for k, v in GROUP_TYPES:
             self.g_type.addItem(v, k)
         self.g_type.activated.connect(self._g_changed)
-        gf.addRow('Group name', self.g_name)
-        gf.addRow('Players can', self.g_type)
+        gf.addRow(tr('Group name'), self.g_name)
+        gf.addRow(tr('Players can'), self.g_type)
         self.detail.addWidget(gw)
         ow = QWidget()
         of = QVBoxLayout(ow)
         f2 = QFormLayout()
         self.o_name = QLineEdit()
-        self.o_name.setToolTip('Option name, shown next to its tick box')
+        self.o_name.setToolTip(tr('Option name, shown next to its tick box'))
         self.o_name.textEdited.connect(self._o_changed)
         self.o_def = QComboBox()
-        self.o_def.setToolTip('Whether the option starts ticked')
+        self.o_def.setToolTip(tr('Whether the option starts ticked'))
         for k, v in DEFAULTS:
             self.o_def.addItem(v, k)
         self.o_def.activated.connect(self._o_changed)
-        f2.addRow('Option name', self.o_name)
-        f2.addRow('At the start', self.o_def)
+        f2.addRow(tr('Option name'), self.o_name)
+        f2.addRow(tr('At the start'), self.o_def)
         of.addLayout(f2)
-        of.addWidget(QLabel('Description'))
+        of.addWidget(QLabel(tr('Description')))
         self.o_desc = QTextEdit()
         self.o_desc.setAcceptRichText(False)
-        self.o_desc.setToolTip('Shown on the right of the installer when players hover or pick it')
+        self.o_desc.setToolTip(tr('Shown on the right of the installer when players hover or pick it'))
         self.o_desc.textChanged.connect(self._o_changed)
         of.addWidget(self.o_desc, 1)
         ir = QHBoxLayout()
         self.o_img = QLabel()
         self.o_img.setFixedSize(160, 90)
         self.o_img.setFrameShape(QFrame.Shape.StyledPanel)
-        self.o_img.setToolTip('Picture shown when players hover this option')
+        self.o_img.setToolTip(tr('Picture shown when players hover this option'))
         ir.addWidget(self.o_img)
         ib = QVBoxLayout()
-        ib.addWidget(self._btn('Picture…', 'Pick a picture for this option (from the mod or anywhere)',
+        ib.addWidget(self._btn(tr('Picture…'), tr('Pick a picture for this option (from the mod or anywhere)'),
                                lambda: self._pick_image('option')))
-        ib.addWidget(self._btn('No picture', 'Remove the picture', lambda: self._set_image('option', '')))
+        ib.addWidget(self._btn(tr('No picture'), tr('Remove the picture'), lambda: self._set_image('option', '')))
         ib.addStretch(1)
         ir.addLayout(ib)
         ir.addStretch(1)
         of.addLayout(ir)
-        of.addWidget(QLabel('Needs (plugins that must be active — for patches)'))
+        of.addWidget(QLabel(tr('Needs (plugins that must be active — for patches)')))
         self.o_needs = QListWidget()
-        self.o_needs.setToolTip('If all of these are active the option is ticked and can be picked; if not, '
-                                'it is greyed out. Use this for patches instead of shipping other mods\' files.')
+        self.o_needs.setToolTip(tr('If all of these are active the option is ticked and can be picked; if not, '
+                                   'it is greyed out. Use this for patches instead of shipping other mods\' files.'))
         self.o_needs.setMaximumHeight(80)
         of.addWidget(self.o_needs)
         nb = QHBoxLayout()
-        nb.addWidget(self._btn('Add plugin…', 'Pick a plugin from your load order that this option needs',
+        nb.addWidget(self._btn(tr('Add plugin…'), tr('Pick a plugin from your load order that this option needs'),
                                self.add_need))
-        nb.addWidget(self._btn('Remove', 'Remove the selected plugin from the needs', self.del_need))
+        nb.addWidget(self._btn(tr('Remove'), tr('Remove the selected plugin from the needs'), self.del_need))
         nb.addStretch(1)
         of.addLayout(nb)
-        of.addWidget(QLabel('Files this option installs'))
+        of.addWidget(QLabel(tr('Files this option installs')))
         self.o_files = QListWidget()
-        self.o_files.setToolTip('Files installed when this option is picked')
+        self.o_files.setToolTip(tr('Files installed when this option is picked'))
         self.o_files.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         of.addWidget(self.o_files, 1)
-        of.addWidget(self._btn('Remove from option', 'Take the selected files out of this option',
+        of.addWidget(self._btn(tr('Remove from option'), tr('Take the selected files out of this option'),
                                self.del_option_files))
         self.detail.addWidget(ow)
         sp.addWidget(self.detail)
@@ -466,24 +467,24 @@ class CreatorDialog(QDialog):
         self.status.setWordWrap(True)
         L.addWidget(self.status)
         bb = QHBoxLayout()
-        bb.addWidget(self._btn('Preview installer', 'Open the installer exactly as players will see it '
-                               '(nothing is installed)', self.preview))
-        bb.addWidget(self._btn('Save project', 'Save your work so you can come back to it later', self.save))
-        bb.addWidget(self._btn('Show XML', 'The ModuleConfig.xml this writes (standard FOMOD)', self.show_xml))
-        bb.addWidget(self._btn('Report an issue…', 'Open a GitHub issue with the mod, page and option you\'re on '
-                               'filled in (you need a free GitHub account).\nNothing is sent until you submit it there.',
+        bb.addWidget(self._btn(tr('Preview installer'), tr('Open the installer exactly as players will see it '
+                                  '(nothing is installed)'), self.preview))
+        bb.addWidget(self._btn(tr('Save project'), tr('Save your work so you can come back to it later'), self.save))
+        bb.addWidget(self._btn(tr('Show XML'), tr('The ModuleConfig.xml this writes (standard FOMOD)'), self.show_xml))
+        bb.addWidget(self._btn(tr('Report an issue…'), tr('Open a GitHub issue with the mod, page and option you\'re on '
+                                  'filled in (you need a free GitHub account).\nNothing is sent until you submit it there.'),
                                self.report))
         bb.addStretch(1)
-        bb.addWidget(self._btn('Pack into downloads…', 'Build the installable archive (.zip) in your downloads '
-                               'folder. The installed mod is not changed.', self.do_pack))
-        bb.addWidget(self._btn('Close', 'Close the editor', self.close))
+        bb.addWidget(self._btn(tr('Pack into downloads…'), tr('Build the installable archive (.zip) in your downloads '
+                                  'folder. The installed mod is not changed.'), self.do_pack))
+        bb.addWidget(self._btn(tr('Close'), tr('Close the editor'), self.close))
         L.addLayout(bb)
         mid, url = self.nexus_info()
         if mid > 0 and not self.proj.get('own_files'):
-            self.warn.setText(f'⚠ "{html.escape(self.mod)}" came from Nexus (mod {mid}). Packing it for your own use is '
-                              'fine, but only share an archive with its files if you\'re the author or have the '
-                              'author\'s permission. For a patch, ship only your own files and add the other mod\'s '
-                              'plugin under <b>Needs</b> instead. <a href="own" style="color:#ffffff"><b>These are my own files</b></a>')
+            self.warn.setText(tr('⚠ "{mod}" came from Nexus (mod {mid}). Packing it for your own use is fine, but only share an archive '
+                                 "with its files if you're the author or have the author's permission. For a patch, ship only your own "
+                                 'files and add the other mod\'s plugin under <b>Needs</b> instead. <a href="own" '
+                                 'style="color:#ffffff"><b>These are my own files</b></a>', mod=html.escape(self.mod), mid=mid))
             self.warn.linkActivated.connect(self._own_files)
         else:
             self.warn.hide()
@@ -509,7 +510,7 @@ class CreatorDialog(QDialog):
     def _where(self):
         w = {}
         for rel in self.proj['required']:
-            w.setdefault(rel, []).append('Always installed')
+            w.setdefault(rel, []).append(tr('Always installed'))
         for pg in self.proj['pages']:
             for g in pg['groups']:
                 for o in g['options']:
@@ -538,11 +539,11 @@ class CreatorDialog(QDialog):
                     folders[key] = it
                 parent = folders[key]
             w = where.get(rel, [])
-            it = QTreeWidgetItem([parts[-1], '; '.join(w) if w else '— not shipped'])
+            it = QTreeWidgetItem([parts[-1], '; '.join(w) if w else tr('— not shipped')])
             it.setData(0, ROLE, ('file', rel))
             it.setToolTip(0, rel)
-            it.setToolTip(1, '\n'.join(w) or 'Not in the archive')
-            it.setForeground(1, QBrush(QColor('#888888' if not w else '#3c9a4a' if w == ['Always installed']
+            it.setToolTip(1, '\n'.join(w) or tr('Not in the archive'))
+            it.setForeground(1, QBrush(QColor('#888888' if not w else '#3c9a4a' if w == [tr('Always installed')]
                                               else '#3d7bd9')))
             (parent.addChild(it) if parent else t.addTopLevelItem(it))
         if q or len(self.all_files) < 300:
@@ -552,8 +553,7 @@ class CreatorDialog(QDialog):
                 t.topLevelItem(i).setExpanded(True)
         t.setUpdatesEnabled(True)
         n_out = sum(1 for r in self.all_files if r not in where)
-        self.status.setText(f'{len(self.all_files)} files · {len(self.proj["required"])} always installed · '
-                            f'{n_out} not shipped')
+        self.status.setText(tr('{n} files · {n2} always installed · {n_out} not shipped', n=len(self.all_files), n2=len(self.proj["required"]), n_out=n_out))
 
     def _sel_files(self):
         out = []
@@ -581,8 +581,8 @@ class CreatorDialog(QDialog):
             d.mousePressEvent = (lambda e, i=i: self.goto(i))
             self.dots.addWidget(d)
         n = len(self.proj['pages'])
-        self.page_label.setText(f'  Page {self.page + 1} of {n}: <b>{html.escape(self.proj["pages"][self.page]["name"])}</b>'
-                                if n else '  No pages: everything is installed as is')
+        self.page_label.setText(tr('  Page {page} of {n}: <b>{name}</b>', page=self.page + 1, n=n, name=html.escape(self.proj["pages"][self.page]["name"]))
+                                if n else tr('  No pages: everything is installed as is'))
 
     def goto(self, i):
         self.page = max(0, min(i, len(self.proj['pages']) - 1))
@@ -611,13 +611,13 @@ class CreatorDialog(QDialog):
                            ('○ ' if single else '☐ ')
                     kind = dict(DEFAULTS).get(o.get('default', 'Optional'))
                     if o.get('needs'):
-                        kind = 'patch: needs ' + ', '.join(o['needs'])
+                        kind = tr('patch: needs ') + ', '.join(o['needs'])
                     oi_ = QTreeWidgetItem([mark + o['name'], kind, str(len(o['files']))])
                     oi_.setData(0, ROLE, ('o', gi, oi))
                     oi_.setToolTip(0, o.get('desc') or o['name'])
                     if not o['files']:
                         oi_.setForeground(2, QBrush(QColor('#e07b1a')))
-                        oi_.setToolTip(2, 'This option installs nothing yet: drop files on it')
+                        oi_.setToolTip(2, tr('This option installs nothing yet: drop files on it'))
                     gi_.addChild(oi_)
                     if keep == ('o', gi, oi):
                         sel = oi_
@@ -676,7 +676,7 @@ class CreatorDialog(QDialog):
         px = QPixmap(src) if src and os.path.isfile(src) else QPixmap()
         if px.isNull():
             label.clear()
-            label.setText('no picture')
+            label.setText(tr('no picture'))
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         else:
             label.setPixmap(px.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatio,
@@ -722,7 +722,7 @@ class CreatorDialog(QDialog):
         return n
 
     def add_page(self):
-        name, ok = QInputDialog.getText(self, 'New page', 'Page name:',
+        name, ok = QInputDialog.getText(self, tr('New page'), tr('Page name:'),
                                         text=self._unique([p['name'] for p in self.proj['pages']], 'Options'))
         if not ok or not name.strip():
             return
@@ -736,7 +736,7 @@ class CreatorDialog(QDialog):
         pg = self._pg()
         if not pg:
             return
-        name, ok = QInputDialog.getText(self, 'Rename page', 'Page name:', text=pg['name'])
+        name, ok = QInputDialog.getText(self, tr('Rename page'), tr('Page name:'), text=pg['name'])
         if ok and name.strip():
             pg['name'] = name.strip()
             self.touch()
@@ -755,7 +755,7 @@ class CreatorDialog(QDialog):
         pg = self._pg()
         if not pg:
             return
-        if QMessageBox.question(self, 'Delete page', f'Delete the page "{pg["name"]}" and its options?') != \
+        if QMessageBox.question(self, tr('Delete page'), tr('Delete the page "{name}" and its options?', name=pg["name"])) != \
                 QMessageBox.StandardButton.Yes:
             return
         del self.proj['pages'][self.page]
@@ -768,7 +768,7 @@ class CreatorDialog(QDialog):
         if not pg:
             self.add_page()
             return
-        name, ok = QInputDialog.getText(self, 'New group', 'Group name (for example "Texture size"):',
+        name, ok = QInputDialog.getText(self, tr('New group'), tr('Group name (for example "Texture size"):'),
                                         text=self._unique([g['name'] for g in pg['groups']], 'Choose'))
         if not ok or not name.strip():
             return
@@ -789,12 +789,12 @@ class CreatorDialog(QDialog):
         g = pg['groups'][gi]
         if files:
             base = os.path.splitext(files[0].split('/')[-1])[0] if len(files) == 1 else \
-                os.path.commonprefix([f.split('/')[0] for f in files]) or 'New option'
+                os.path.commonprefix([f.split('/')[0] for f in files]) or tr('New option')
         else:
-            base = 'New option'
-        name = self._unique([o['name'] for o in g['options']], base or 'New option')
+            base = tr('New option')
+        name = self._unique([o['name'] for o in g['options']], base or tr('New option'))
         if not files:
-            name, ok = QInputDialog.getText(self, 'New option', 'Option name:', text=name)
+            name, ok = QInputDialog.getText(self, tr('New option'), tr('Option name:'), text=name)
             if not ok or not name.strip():
                 return None
             name = self._unique([o['name'] for o in g['options']], name.strip())
@@ -811,7 +811,7 @@ class CreatorDialog(QDialog):
     def drop_files(self, item):
         files = self._sel_files()
         if not files:
-            QMessageBox.information(self, 'Add files', 'Select files (or folders) in the file list first.')
+            QMessageBox.information(self, tr('Add files'), tr('Select files (or folders) in the file list first.'))
             return
         ref = item.data(0, ROLE) if item is not None else None
         if not ref or ref[0] == 'g':
@@ -906,9 +906,9 @@ class CreatorDialog(QDialog):
         own = {f.split('/')[-1].lower() for f in self.all_files}
         names = [n for n in names if n.lower() not in own]
         if not names:
-            QMessageBox.information(self, 'Needs', 'No plugins found in your load order.')
+            QMessageBox.information(self, tr('Needs'), tr('No plugins found in your load order.'))
             return
-        n, ok = QInputDialog.getItem(self, 'Needs', 'This option needs (start typing to search):', names, 0, True)
+        n, ok = QInputDialog.getItem(self, tr('Needs'), tr('This option needs (start typing to search):'), names, 0, True)
         if ok and n.strip():
             o.setdefault('needs', [])
             if n.strip() not in o['needs']:
@@ -929,13 +929,13 @@ class CreatorDialog(QDialog):
         imgs = [f for f in self.all_files if f.lower().endswith(IMG_EXTS)]
         choice = None
         if imgs:
-            items = imgs + ['Browse for a picture…']
-            v, ok = QInputDialog.getItem(self, 'Picture', 'Pick a picture from the mod, or browse:', items, 0, False)
+            items = imgs + [tr('Browse for a picture…')]
+            v, ok = QInputDialog.getItem(self, tr('Picture'), tr('Pick a picture from the mod, or browse:'), items, 0, False)
             if not ok:
                 return
             choice = None if v == items[-1] else v
         if choice is None:
-            v, _ = QFileDialog.getOpenFileName(self, 'Picture', '', 'Pictures (*.png *.jpg *.jpeg *.bmp *.gif)')
+            v, _ = QFileDialog.getOpenFileName(self, tr('Picture'), '', tr('Pictures (*.png *.jpg *.jpeg *.bmp *.gif)'))
             if not v:
                 return
             choice = os.path.normpath(v)
@@ -964,7 +964,7 @@ class CreatorDialog(QDialog):
         t.setFontFamily('Consolas')
         t.setPlainText(module_xml(self.proj))
         l.addWidget(t)
-        l.addWidget(self._btn('Close', 'Close', d.accept))
+        l.addWidget(self._btn(tr('Close'), tr('Close'), d.accept))
         d.exec()
 
     def report(self, _=False):
@@ -976,13 +976,13 @@ class CreatorDialog(QDialog):
         if self._failed:
             kind = self._failed[0]
         elif probs:
-            kind = 'Check before packing'
+            kind = tr('Check before packing')
         elif o:
-            kind = 'Editing an option'
+            kind = tr('Editing an option')
         elif g:
-            kind = 'Editing a group'
+            kind = tr('Editing a group')
         else:
-            kind = 'Pages and files'
+            kind = tr('Pages and files')
         where = [x['name'] for x in (pg, g, o) if x]
         groups = [g for p in self.proj['pages'] for g in p['groups']]
         kind = report.open_issue(self.org, 'Make a FOMOD', kind, self.mod, [
@@ -1011,8 +1011,8 @@ class CreatorDialog(QDialog):
         try:
             module = fm.parse(module_xml(self.proj).encode('utf-8'))
         except ValueError as e:
-            self._failed = ('Preview failed', str(e))
-            QMessageBox.warning(self, 'Preview', str(e))
+            self._failed = (tr('Preview failed'), str(e))
+            QMessageBox.warning(self, tr('Preview'), str(e))
             return
         self._failed = None
         names, imgs = self._archive_names()
@@ -1029,51 +1029,49 @@ class CreatorDialog(QDialog):
                'prev_source': '', 'auto': [], 'known_deps': {}, 'preview': True}
         dlg = InstallerDialog(self, module, session, {'version': self.proj.get('version'),
                                                       'author': self.proj.get('author')}, ctx)
-        dlg.setWindowTitle('Preview — ' + dlg.windowTitle())
+        dlg.setWindowTitle(tr('Preview — ') + dlg.windowTitle())
         dlg.exec()
 
     def do_pack(self):
         probs = problems(self.proj)
         if probs:
-            r = QMessageBox.question(self, 'Pack', 'Check these first:\n\n• ' + '\n• '.join(probs)
-                                     + '\n\nPack anyway?')
+            r = QMessageBox.question(self, tr('Pack'), tr('Check these first:\n\n• ') + '\n• '.join(probs)
+                                     + tr('\n\nPack anyway?'))
             if r != QMessageBox.StandardButton.Yes:
                 return
         mid, url = self.nexus_info()
         if mid > 0 and not self.proj.get('own_files'):
             r = QMessageBox.question(
-                self, 'Pack', f'"{self.mod}" came from Nexus (mod {mid}).\n\nThe archive will contain its files. That\'s '
-                'fine for your own use, but don\'t share it unless you\'re the author or have permission.\n\nPack it?')
+                self, tr('Pack'), tr('"{mod}" came from Nexus (mod {mid}).\n\nThe archive will contain its files. That\'s fine for your own use, '
+                                 "but don't share it unless you're the author or have permission.\n\nPack it?", mod=self.mod, mid=mid))
             if r != QMessageBox.StandardButton.Yes:
                 return
         dl = self.org.downloadsPath()
         fname = safe(f'{self.proj["name"]} {self.proj.get("version", "")}'.strip(), 120) + '.zip'
-        out, _ = QFileDialog.getSaveFileName(self, 'Pack into…', os.path.join(dl, fname), 'Zip archive (*.zip)')
+        out, _ = QFileDialog.getSaveFileName(self, tr('Pack into…'), os.path.join(dl, fname), tr('Zip archive (*.zip)'))
         if not out:
             return
         self.save(quiet=True)
         try:
             n = pack(self.proj, self.mod_dir, out)
         except Exception as e:
-            self._failed = ('Packing failed', str(e))
-            QMessageBox.warning(self, 'Pack', f'Couldn\'t write the archive:\n{e}')
+            self._failed = (tr('Packing failed'), str(e))
+            QMessageBox.warning(self, tr('Pack'), tr("Couldn't write the archive:\n{e}", e=e))
             return
         self._failed = None
         size = os.path.getsize(out)
-        self.tool._history.add('Made a FOMOD', [f'From {self.mod}: {os.path.basename(out)} ({n} files, '
-                                                f'{size / 1048576:.1f} MB)', f'Saved to {out}',
-                                                'The installed mod was not changed'])
+        self.tool._history.add(tr('Made a FOMOD'), [tr('From {mod}: {out} ({n} files, {size:.1f} MB)', mod=self.mod, out=os.path.basename(out), n=n, size=size / 1048576), tr('Saved to {out}', out=out),
+                                                tr('The installed mod was not changed')])
         try:
             self.org.refresh(True)
         except Exception:
             pass
-        QMessageBox.information(self, 'Pack', f'Done: {os.path.basename(out)}\n{n} files, {size / 1048576:.1f} MB\n\n'
-                                'It\'s in your downloads, so it shows in MO2\'s Downloads tab. Install it from '
-                                'there to try the installer for real.')
+        QMessageBox.information(self, tr('Pack'), tr("Done: {out}\n{n} files, {size:.1f} MB\n\nIt's in your downloads, so it shows in MO2's Downloads tab. "
+                                                 'Install it from there to try the installer for real.', out=os.path.basename(out), n=n, size=size / 1048576))
 
     def closeEvent(self, e):
         if self.dirty:
-            r = QMessageBox.question(self, 'Make a FOMOD', 'Save your changes to the project?',
+            r = QMessageBox.question(self, tr('Make a FOMOD'), tr('Save your changes to the project?'),
                                      QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard |
                                      QMessageBox.StandardButton.Cancel)
             if r == QMessageBox.StandardButton.Cancel:

@@ -9,6 +9,8 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices, QGuiApplication
 
 from .crashlog import clean_paths
+from . import lang
+from .lang import tr
 
 NEW = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues/new?'
 RECENT = 600                 # seconds: an error older than this probably isn't what you're reporting
@@ -32,6 +34,8 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
     """kind = what the problem is about, in a few words. details = (label, text) pairs. code = text
     to show as it is. ask = the questions at the end, instead of the usual ones. error=False:
     don't add the plugin's last error. Returns the kind used."""
+    window, kind, code = lang.english(window), lang.english(kind), lang.english(code)       # reports are always in English
+    details = [(label, [lang.english(x) for x in t] if isinstance(t, (list, tuple)) else lang.english(t)) for label, t in details]
     err = recent_error() if error else None
     if err:
         kind = 'Plugin error'
@@ -41,7 +45,7 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
     except Exception:
         mo2 = '?'
     lines = [f'**Kind of problem:** {clean(kind)} _(filled in automatically: change it if it\'s something else)_',
-             f'**Window:** {window}', f'**Plugin:** Fomod & Config Manager {ver}', f'**MO2:** {mo2}']
+             f'**Window:** {window}', f'**Plugin:** Fomod & Config Manager {ver}', f'**MO2:** {mo2}'] + ([f'**Language:** {lang.CODE[0]}'] if lang.CODE[0] != lang.ENGLISH else [])
     for label, text in details:
         if isinstance(text, (list, tuple)):
             if text:
@@ -66,4 +70,4 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
 
 
 def done_text(kind):
-    return f'Issue opened on GitHub as "{kind}" (details also copied). Add what happened, then submit.'
+    return tr('Issue opened on GitHub as "{kind}" (details also copied). Add what happened, then submit.', kind=kind)
