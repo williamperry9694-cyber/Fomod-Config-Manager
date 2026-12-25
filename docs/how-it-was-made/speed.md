@@ -68,7 +68,7 @@ The slow part wasn't the disk. To get a file's place inside its mod, the plugin 
 | Mod checks | 250 ms | 110 ms |
 | Longest freeze while scanning | 69 ms | 26 ms |
 
-That's on a fast Linux machine. Windows takes several times longer for the same, mostly because those path questions are slower there.
+That's on a fast Linux machine. On the real PC, with Windows, the new version took 0.6 to 0.7 seconds for the scan, 0.7 for the config files (146,892 paths) and 0.2 for the Updates tab. The old version didn't write down its times. Going by its activity log, the scan took about 2 to 3 seconds, and the config files 3 to 5.
 
 What else changed:
 
