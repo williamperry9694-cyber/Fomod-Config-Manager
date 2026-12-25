@@ -4251,6 +4251,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             x.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
         self.u_top.setMinimumHeight(11 * line)
         self.u_vers.setOpenLinks(False)
+        self.u_vers.anchorClicked.connect(lambda u: self._say_version(u.toString()[4:]))
         self.u_vers.setFixedHeight(8 * (line + 6) + 14)
         self.u_vers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.u_vers.setStyleSheet('QTextBrowser { border: 1px solid #6a6a6a; border-radius: 4px; }')
@@ -4260,7 +4261,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         side = self.u_side = look.Side(page)
         self.u_vers_head.setToolTip(tr('Every version that\'s known, newest first, and the Skyrim version its author made it for'))
         for x in (self.u_vers, self.u_vers.viewport()):
-            x.setToolTip(tr('✓ is for your game version, ✗ is for another one.\n"Not written down": its author doesn\'t say. Read the page on Nexus first.\n'
+            x.setToolTip(tr('✓ is for your game version, ✗ is for another one.\n"Please Define": nobody wrote it down. Read its page on Nexus, then click to fill it in.\n'
                             '"Yours" is the one you have now.'))
         self.u_text.setToolTip(tr('What the author wrote about it, when the files were uploaded, and links to them. A link opens in your browser'))
         self.u_timer = QTimer(self)                     # so that going through the list quickly doesn't ask about every mod
@@ -4376,7 +4377,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             return
         ans = self.p.answers
         for r in rows:
-            updates.judge(r, ans.get(r), ans.page(r), ans.files(r))
+            updates.judge(r, ans.get(r), ans.page(r), ans.files(r), ans.said(r))
             r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
         # what you updated in the last week stays in the list, so that undoing it is right there
         new = {m.lower(): c for m in self.p._changes.mods() for c in [self.p.last_update(m, undo=False)] if c and c.get('time', '') >= time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))}
@@ -4497,7 +4498,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.u_vers_head.setText(tr('<b>Which version is for which game</b>'))
         a, todo = getattr(self, '_asker', None), self._to_ask(r)
         busy = todo or (isinstance(a, nexuskey.Lists) and a.running() and not self.p.answers.files(r))
-        self.u_vers.setHtml(self._update_versions(r, updates.one_main(r, self.p.answers.files(r))) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
+        said = self.p.answers.said(r)
+        self.u_vers.setHtml(self._update_versions(r, updates.one_main(r, updates.told(self.p.answers.files(r), said)), said, self.p.answers.said_by_you(r)) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
                                                         '' if self.p.answers.files(r) else tr('<p style="color:#8a8a8a">There may be more: these are the ones known on this PC.</p>')))
         if todo:
             self.u_timer.start()
@@ -4508,11 +4510,11 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             out.append({'ok': tr('<p>✓ It has a DLL that fits your game version ({game}).</p>', game=e(self._my_game())),
                         'bad': tr('<p style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Don\'t install this one.</p>', game=e(self._my_game()))}.get(g['fits'], '')
                        + (tr('<p>If it has an installer, your choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
-        elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no':
+        elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no' and not r.get('new_mine'):
             out.append(tr('<p><b>Careful:</b> the new one may be for a newer game than yours ({game}). Read its page first.</p>', game=e(self._my_game())))
         if r['state'] in ('old', 'maybe') and r['next']:
             for f, what in ((r['best'], tr('The newest one for your game version')), (r['next'], tr('The newest one') if r['best'] else tr('The newer file'))):
-                if f and not (what == tr('The newest one') and f is r['best']):
+                if f and not (f is not r['best'] and r['best'] and f['fid'] == r['best']['fid']):
                     out.append(tr('<p><b>{what}:</b> {version}, uploaded {day}<br><a style="color:#6cb6ff" href="{link}">{file}</a></p>', what=what, link=html.escape(updates.link(r, f)),
                                   file=e(f['name']), version=e(self._short_ver(f['version'])), day=self._day(f['date'])))
             if not r['sure'] and r['state'] != 'other':
@@ -4536,6 +4538,27 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if self.tabs.currentIndex() == self.TAB_UPDATES and self.isVisible() and self._to_ask(r) and not (a is not None and a.running()):
             self._asked_by_itself.add((r['game'], r['id']))
             self._ask_nexus(one=True, by_itself=True)
+
+    def _say_version(self, v):
+        """You fill in which game version a file is for, when nobody wrote it down"""
+        from .sayversion import SayVersion
+        r = self._update_cur()
+        if not r:
+            return
+        ans = self.p.answers
+        was = ans.said_by_you(r).get(v)
+        d = SayVersion(self, r, v, self._my_game(), was)
+        if not d.exec():
+            return
+        try:
+            ans.say(r, v, d.text, reported=d.report or bool(was and was.get('reported') and was['text'] == d.text))
+        except OSError as e:
+            QMessageBox.warning(self, tr('Updates'), tr('It couldn\'t be saved: {e}', e=e))
+            return
+        self.p._history.add(tr('You filled in a game version'), [f'{r["mod"]} {v}: ' + (d.text or tr('taken back'))])
+        if d.report:
+            d.send()
+        self._fill_updates()
 
     def _my_game(self):
         return re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(self.p._game_version()))
@@ -4566,14 +4589,16 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         return out
 
     @staticmethod
-    def _update_versions(r, one=None):
-        """The box with every version that's known of. one = only these, because the page has a single main file"""
+    def _update_versions(r, one=None, said=(), own=()):
+        """The box with every version that's known of. one = only these, because the page has a single main file.
+        said, own: the versions that people reported or you filled in, and which of those are yours"""
         e, good, bad = html.escape, '<span style="color:#7ddc8a">✓</span> ', '<span style="color:#ff7b72">✗</span> '
         grey = '<span style="color:#8a8a8a">{}</span>'
         rows = []
         for v, names, ok, where in one or r['by_game']:
-            note = tr('yours') if where == 'mine' else tr('in your downloads') if where == 'file' else ''
-            what = (good if ok else bad if ok is False else '') + e(names) if names else good + tr('several versions') if where == 'mine' and r['fits'] == 'ok' else grey.format(tr('not written down'))
+            note = tr('you said, <a style="color:#e8a04a" href="ver:{v}">change it</a>', v=e(v)) if v in own else tr('reported by others') if v in said else tr('yours') if where == 'mine' else tr('in your downloads') if where == 'file' else ''
+            what = (good if ok else bad if ok is False else '') + e(names) if names else good + tr('several versions') if where == 'mine' and r['fits'] == 'ok' else (
+                f'<a href="ver:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tags.name("info")}&nbsp;&nbsp;</b></a>' if re.match(r'\d', v or '') else grey.format(tr('not written down')))
             rows.append(f'<tr><td>{e(v if "." in v or not v.isdigit() else v + ".0")}&nbsp;&nbsp;</td><td>{what}</td><td>&nbsp;&nbsp;{grey.format(note)}</td></tr>')
         return (tr('<p>This mod has only one main file.</p>') if one else '') + '<table cellpadding="2">' + ''.join(rows) + '</table>'
 
@@ -4583,7 +4608,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         e, out = html.escape, ''
         higher, mine = r['state'] in ('old', 'maybe', 'other', 'got'), updates._plain(r['version'])
         if higher and r['new_says']:
-            out += (tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
+            out += ('' if r.get('new_mine') else tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
                     tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         best = next((k for k, x in enumerate(r['by_game']) if x[2]), None)
         # "you have the newest one" only if it's known that every higher one is for another game version

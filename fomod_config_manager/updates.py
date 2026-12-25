@@ -373,11 +373,36 @@ def file_fit(f, r):
     return 'no' if too_new(text, r['game_version']) or (r['builds'] or re.search(r'\bonly\b', text, re.I)) and not ADDED.search(text) else ''
 
 
+def shipped():
+    """Game versions that people reported, checked by hand: {'skyrimse/123': {'4.2.1': '1.6.1170'}}"""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'community_versions.json'), encoding='utf-8') as f:
+            return json.load(f)['versions']
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+# NOTE: What you fill in for a version is treated as if its author had written it with the file. So every check that reads
+# those lines uses it too, and there's no second set of rules.
+# More: docs/how-it-was-made/updates.md#fill-it-in-yourself
+def told(got, said):
+    """The page's list of files, with what you said about a version instead of what was written. The saved list isn't changed."""
+    if not said or not got:
+        return got
+    return dict(got, files=[dict(f, says=[line_of(said[_plain(f['version'])])]) if _plain(f['version']) in said else f for f in got['files']])
+
+
+def line_of(text):
+    return text if '+' in text else f'Only for {text}'
+
+
 # NOTE: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof.
 # More: docs/how-it-was-made/updates.md#the-questions
-def judge(r, said=None, page_said=None, files=None):
+def judge(r, said=None, page_said=None, files=None, yours=None):
     """Adds 'state' and 'checked' (seconds, 0 = never). said = what Nexus answered about this file, if it was asked, and
-    page_said = what the mod's page said about game versions."""
+    page_said = what the mod's page said about game versions. yours = {version: the game versions you filled in for it}"""
+    yours, files = yours or {}, told(files, yours)
+    r['files'] = [dict(f, says=[line_of(yours[_plain(f['version'])])]) if _plain(f['version']) in yours else f for f in r.setdefault('files_read', r['files'])]
     said = said if said and said.get('fid') == r['fid'] else None
     look(r, files)
     if files and r['listed'] and files['time'] >= max(r['asked'], said['time'] if said else 0):
@@ -392,12 +417,13 @@ def judge(r, said=None, page_said=None, files=None):
     page = page_said['version'] if page_said and page_said.get('version') and page_said['time'] >= r['asked'] else r['page_version']
     r['page'] = page
     r['higher'] = newer(page, r['version'])
-    lines = page_said['lines'] if page_said else r['lines']
+    lines = [f'{v}: {line_of(t)}' for v, t in yours.items()] + list((page_said['lines'] if page_said else r['lines']) or [])
     r['by_game'] = by_game(r, lines)
     r['new_fits'], r['new_says'], r['new_builds'] = page_fit(lines, page, r['game_version'])
     n = r['next']
     if n and n['fit']:                                  # what's written about the file itself counts before the page
         r['new_fits'], r['new_says'], r['new_builds'] = n['fit'], '. '.join(n['says'])[:240], names(' '.join(n['says']))
+    r['new_mine'] = _plain((n or {}).get('version') or page) in yours
     if r['id'] == SKSE:
         r['state'] = 'skse'
     elif r['got']:
@@ -455,6 +481,8 @@ class Answers:
             self.items = {}
         self.skips = self.items.pop('skipped', {})
         self.fits = self.items.pop('fits', {})
+        self.yours = self.items.pop('yours', {})       # {'game/id': {version: {'text', 'reported'}}}
+        self._shipped = shipped()
 
     def get(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/{r["fid"]}')
@@ -470,6 +498,26 @@ class Answers:
 
     def put_page(self, r, lines, version):
         self.items[f'{r["game"]}/{r["id"]}/page'] = {'lines': lines, 'version': version, 'time': int(time.time())}
+
+    def said(self, r):
+        """{version: the game versions it's for}: what people reported, and what you filled in yourself, which counts first"""
+        k = f'{r["game"]}/{r["id"]}'
+        return {**self._shipped.get(k.lower(), {}), **{v: x['text'] for v, x in self.yours.get(k, {}).items()}}
+
+    def said_by_you(self, r):
+        return self.yours.get(f'{r["game"]}/{r["id"]}', {})
+
+    def say(self, r, version, text, reported=False):
+        """text: '1.6.1170', '1.5.97, 1.6.1170', '1.5.97+'. None takes it back."""
+        k = f'{r["game"]}/{r["id"]}'
+        mine = self.yours.setdefault(k, {})
+        if text:
+            mine[version] = {'text': text, 'reported': reported}
+        else:
+            mine.pop(version, None)
+        if not mine:
+            self.yours.pop(k)
+        self.save()
 
     def put(self, r, answer):
         self.items[f'{r["game"]}/{r["id"]}/{r["fid"]}'] = dict(answer, fid=r['fid'], time=int(time.time()))
@@ -493,7 +541,7 @@ class Answers:
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump(dict(self.items, skipped=self.skips, fits=self.fits), f, ensure_ascii=False)
+            json.dump(dict(self.items, skipped=self.skips, fits=self.fits, yours=self.yours), f, ensure_ascii=False)
         os.replace(self.path + '.tmp', self.path)
         engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 

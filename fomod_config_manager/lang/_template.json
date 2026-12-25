@@ -1846,7 +1846,7 @@
    "Files that are outdated or gone, the ones that might be, and newer ones that aren't for your game version.": "",
    "Every mod that came from Nexus.": "",
    "Every version that's known, newest first, and the Skyrim version its author made it for": "",
-   "✓ is for your game version, ✗ is for another one.\n\"Not written down\": its author doesn't say. Read the page on Nexus first.\n\"Yours\" is the one you have now.": "",
+   "✓ is for your game version, ✗ is for another one.\n\"Please Define\": nobody wrote it down. Read its page on Nexus, then click to fill it in.\n\"Yours\" is the one you have now.": "",
    "What the author wrote about it, when the files were uploaded, and links to them. A link opens in your browser": "",
    "What was checked, and what's happening now. An answer from Nexus counts for 12 hours": "",
    "Check again": "",
@@ -1919,6 +1919,8 @@
    "not known: read its page first": "",
    "<p><b>Game version</b></p>": "",
    "Your game": "",
+   "you said, <a style=\"color:#e8a04a\" href=\"ver:{v}\">change it</a>": "",
+   "reported by others": "",
    "yours": "",
    "in your downloads": "",
    "not written down": "",
@@ -2449,7 +2451,9 @@
    "Game version for the DLL check: automatic": "",
    "Restored default settings": "",
    "✓ Defaults restored": "",
-   "Everything is already on its default": ""
+   "Everything is already on its default": "",
+   "You filled in a game version": "",
+   "taken back": ""
   },
   "Paths tab": {
    "Needed patches highlighted, one-click reinstall, install checks and history": "",
@@ -2761,6 +2765,20 @@
    "its backup was released": "",
    "no backup": "",
    "Hide the files": ""
+  },
+  "Updates": {
+   "Which game version is it for?": "",
+   "<p><b>{mod} {version}</b></p><p>Its author didn't write down which game version it's for, or the plugin couldn't find it.<br>Look at <a style=\"color:#6cb6ff\" href=\"{link}\">its page on Nexus</a>, and tick what it says there.</p>": "",
+   "   your game": "",
+   "All of them, from 1.5.97 up": "",
+   "Something else:": "",
+   "for example 1.6.1130+": "",
+   "Take it back": "",
+   "That isn't a game version the plugin knows. Write it like 1.6.1170, or 1.6.1130+ for that one and newer.": "",
+   "Tick at least one.": "",
+   "✓ So it's for your game.": "",
+   "✗ So it isn't for your game.": "",
+   "Reporting opens a page on GitHub that's filled in. Then everyone with this mod can get the answer in a next version.": ""
   }
  }
 }
