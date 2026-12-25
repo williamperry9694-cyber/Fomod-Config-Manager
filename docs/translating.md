@@ -1,6 +1,6 @@
 # Translating the plugin
 
-> Planned for the next version. If you want to start, ask first, so you get the newest texts.
+> On GitHub now, and on Nexus with the next upload. If you want to start, ask first, so you get the newest texts.
 
 A translation is **one text file**. You don't change any code, and you don't need to know any.
 
