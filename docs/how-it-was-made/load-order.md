@@ -95,6 +95,8 @@ The first plan was the drag and drop that comes with Qt, but that one only draws
 
 Click a padlock and LOOT can't change what that plugin wins or loses against any more. Locked plugins are also listed at the top of the page, to find them by. A click there jumps to the plugin's real place. Locks are kept for each profile.
 
+The game's own files have a grey padlock that's always closed. The game loads them in a fixed order, and nobody can change that. They had no padlock at first, but an empty column looked like something was missing.
+
 **What it's tied to.** The first version kept the plugin's number. But a number says nothing once everything around it moves. What matters is which plugins change the same things, like the same sword or the same room, because then the lower one wins. So a locked plugin is tied to the last one above it that it needs, or that changes the same things. That's its anchor.
 
 **When LOOT sorts.** LOOT knows nothing about locks, so it sorts everything as usual. After that, each locked plugin goes back behind its anchor, as far from it as before. If the anchor stayed, it stays. If LOOT moved the anchor, it goes along. Everything it wins against stays above it, and everything that wins against it stays below. Other plugins make room if they have to. If nothing else changes the same things, the plugin keeps its number.
@@ -154,7 +156,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -164,6 +166,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;02:35 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A padlock for each plugin: LOOT can't move the locked ones | Sometimes you know better than LOOT |
 | Dec&nbsp;25,&nbsp;03:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A locked plugin stays behind the plugin that matters to it, not at a number | A number says nothing when everything around it moves |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Turn a plugin on or off with a click on its tag | The tag already said whether it was on |
+| Dec&nbsp;25,&nbsp;14:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The game's own plugins have a grey padlock | The empty column looked like something was missing |
 
 <!-- /timeline -->
 

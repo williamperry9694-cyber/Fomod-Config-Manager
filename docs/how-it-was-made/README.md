@@ -39,7 +39,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
-| [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 → Dec 25, 07:31 | [6 changes](load-order.md#timeline) |
+| [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 → Dec 25, 14:42 | [7 changes](load-order.md#timeline) |
 | [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 17:56 → Dec 25, 01:59 | [12 changes](updates.md#timeline) |
 | [Only what changed](updating.md) | updating a mod without installing all of it again. Planned for the next version | Dec 24, 19:55 → Dec 25, 00:36 | [6 changes](updating.md#timeline) |
 | [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 24, 22:46 | [4 changes](wrong-tags.md#timeline) |
