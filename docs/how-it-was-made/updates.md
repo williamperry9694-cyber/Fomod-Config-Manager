@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [Only the version that works](#only-the-version-that-works) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -100,6 +100,18 @@ Often nobody wrote it down. The box used to say "not written down", and that was
 **Set and report** also opens a filled-in page on GitHub. Reported versions are checked by hand and go into a list that comes with the plugin, so the next person with that mod doesn't have to look it up. That list is still empty.
 
 The plugin can't check your answer. If you say a file is for your game and it isn't, a mod with a DLL can stop the game from starting. With backups turned on, you can undo the update.
+
+## Only the version that works
+
+A downloaded file that isn't for your game is never used for an update. The plugin takes the newest one that does work:
+
+1. The newest file in your downloads that passes the check.
+2. If none does, the newest one on Nexus that its author says is for your game.
+3. If there's none either, yours stays, and the mod says "Not for your game".
+
+It's also checked right after the Update button downloaded it, before anything is installed. If it fails, nothing changes in the mod. The file stays in your downloads, and you can still install it yourself from Mod Organizer's list.
+
+At first only the very newest download was looked at. An older one that did work was passed over.
 
 ## One main file
 
@@ -210,7 +222,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-15 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+16 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -229,6 +241,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Fill in which game version a file is for, and report it | "Not written down" was the end of it, while the answer is often on the page |
 | Dec&nbsp;25,&nbsp;15:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A downloaded file says itself which game version it is for | It was already read from the file, but the list still asked you |
 | Dec&nbsp;25,&nbsp;15:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Send report, when a file says it is not for your game | The next person can then see it before downloading |
+| Dec&nbsp;25,&nbsp;15:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
 
 <!-- /timeline -->
 
