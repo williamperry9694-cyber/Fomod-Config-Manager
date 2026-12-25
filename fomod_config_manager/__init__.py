@@ -1478,6 +1478,56 @@ class PatchWatch(mobase.IPluginTool):
             self._dialog.mark_mod(mod, 'done')
         self._rescan_async(changed=[mod])
 
+    # NOTE: Puts an update into the mod: the files that are different, and the new version number. The old number is kept with
+    # the backup, so undoing brings it back too.
+    # More: docs/how-it-was-made/updating.md#doing-it-and-undoing-it
+    def update_files(self, info, add, remove, fetch, same, archive, parent, label, lines=()):
+        mod = info['mod']
+        mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
+        rec = SHARED['records'].get(mod)
+        lines = [f'{info["before"] or "?"} → {info["version"] or "?"}'] + list(lines)
+        try:
+            change = patcher.apply(mdir, mod, add, remove, fetch, self._changes, label, rec, rec, lines)
+        except Exception as e:
+            self._history.add(tr('{kind} failed: {mod}', kind=label, mod=mod), [str(e)])
+            QMessageBox.warning(parent, label, tr("Couldn't {kind}:\n{e}", kind=label.lower(), e=e))
+            return False
+        if change is not None:
+            items = self._changes.list(mod)
+            items[-1]['meta'] = {'version': info['before'], 'file': info['old']}
+            self._changes.save(mod, items)
+        self._set_meta(mod, info['version'], archive)
+        change = change or {'added': [], 'replaced': [], 'removed': [], 'plugins': []}
+
+        def listing(sign, items):
+            return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
+        self._history.add(f'{label}: {mod}', lines + [
+            tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left '
+               'alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same)]
+            + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
+            + [tr('Undo: Updates tab → All from Nexus → select the mod → Undo update.')])
+        self._after_patch(mod, change['plugins'], on=True)
+        return True
+
+    def _set_meta(self, mod, version, archive):
+        m = self._org.modList().getMod(mod)
+        for fn, val in (('setVersion', version), ('setInstallationFile', archive)):
+            try:
+                if val and m is not None:
+                    getattr(m, fn)(mobase.VersionInfo(val) if fn == 'setVersion' else val)
+            except Exception as e:
+                crashlog.log('Error saving the new version of a mod', repr(e))
+
+    def last_update(self, mod):
+        """The change that Undo update would undo, or None."""
+        items = self._changes.list(mod)
+        for i in range(len(items) - 1, -1, -1):
+            if items[i].get('kind') == 'full':
+                return None
+            if items[i].get('meta') and not items[i].get('reverted'):
+                return items[i]
+        return None
+
     # NOTE: Puts one change back. If something else touched those files since, you're told first.
     # More: docs/how-it-was-made/patch-only-changes.md#undo
     def revert_change(self, mod, change):
@@ -1523,6 +1573,10 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add(tr('Revert failed: {mod}', mod=mod), [str(e)])
             QMessageBox.warning(parent, tr('Revert change'), tr("Couldn't revert:\n{e}", e=e))
             return
+        for c in todo:
+            if c.get('meta'):
+                old = os.path.join(self._org.downloadsPath(), c['meta']['file'])
+                self._set_meta(mod, c['meta']['version'], old if os.path.exists(old) else c['meta']['file'])
         self._save_record(mod, rec)
         self._history.add(tr('Reverted: {mod}', mod=mod), [tr('↩ {time}: {label} (removed {n} added file(s), restored {n2} from backup)', time=c["time"], label=c["label"], n=len(c.get("added", [])), n2=len(c.get("replaced", [])) + len(c.get("removed", []))) for c in todo]
                           + [tr('Your choices from before the change were restored.')])
@@ -4502,6 +4556,8 @@ class PatchWatchDialog(QDialog):
         head(tr('Installing mods'))
         tick(inst, 'enabled', tr('Use this plugin\'s installer for FOMOD mods'),
              tr('When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.'))
+        tick(inst, 'ask_updates', tr('Ask if I only want what changed when I update a mod'),
+             tr('For mods without a FOMOD installer. The ones with an installer have Swap for this. When this is off, MO2 asks its own question.'))
         tick(me, 'check_installs', tr('Check every mod after it\'s installed'),
              tr('Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).'))
         head(tr('Config files'))
@@ -5015,10 +5071,14 @@ class PatchWatchDialog(QDialog):
         self.u_skip = QPushButton(tr('Leave it as it is'))
         self.u_skip.setToolTip(tr('Takes it off this list until something newer is out. Click again to undo'))
         self.u_skip.clicked.connect(self._update_skip)
+        self.u_undo = QPushButton(tr('Undo update'))
+        self.u_undo.setToolTip(tr('Puts back the files and the version from before the last "Only what changed" or "Replace everything"'))
+        self.u_undo.clicked.connect(self._update_undo)
+        self.u_undo.hide()
         self.u_page = QPushButton(tr('Open files page'))
         self.u_page.setToolTip(tr('Opens the mod\'s files on Nexus, in your browser'))
         self.u_page.clicked.connect(self._update_page)
-        lay.addLayout(self._bar(self.u_note, self.u_one, self.u_skip, self.u_page))
+        lay.addLayout(self._bar(self.u_note, self.u_undo, self.u_one, self.u_skip, self.u_page))
         return w
 
     def updates_scan(self):
@@ -5132,6 +5192,7 @@ class PatchWatchDialog(QDialog):
     def _update_details(self):
         r, e = self._update_cur(), html.escape
         self.u_page.setEnabled(bool(r))
+        self.u_undo.setVisible(bool(r and self.p.last_update(r['mod'])))
         self.u_one.setEnabled(bool(r and r['fid']))
         self.u_skip.setEnabled(bool(r and r['state'] in updates.TO_LOOK_AT))
         self.u_skip.setText(tr('Show it again') if r and r['shown'] == 'skipped' else tr('Leave it as it is'))
@@ -5256,6 +5317,12 @@ class PatchWatchDialog(QDialog):
         r = self._update_cur()
         if r:
             QDesktopServices.openUrl(QUrl(updates.link(r)))
+
+    def _update_undo(self):
+        r = self._update_cur()
+        c = self.p.last_update(r['mod']) if r else None
+        if c:
+            self.p.revert_change(r['mod'], c)
 
     def _update_skip(self):
         r = self._update_cur()

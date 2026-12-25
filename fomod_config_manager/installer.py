@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QChe
                              QLabel, QLineEdit, QMessageBox, QPushButton, QRadioButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
-from . import crashcatch, engine
+from . import crashcatch, crashlog, engine
 from . import filekinds
 from . import fomod as fm
 from . import lang
@@ -1846,6 +1846,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         self._current = None
         self._reinstall = False
         self._pending = None
+        self._update = False
 
     def init(self, organizer):
         self._org = organizer
@@ -1867,7 +1868,8 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         return mobase.VersionInfo(2, 2, 0, mobase.ReleaseType.FINAL)
 
     def settings(self):
-        return [mobase.PluginSetting('enabled', tr('Use Fomod & Config Manager for FOMOD installers'), True)]
+        return [mobase.PluginSetting('enabled', tr('Use Fomod & Config Manager for FOMOD installers'), True),
+                mobase.PluginSetting('ask_updates', tr('Ask if you only want what changed when you update a mod'), True)]
 
     def isActive(self):
         return bool(self._org and self._org.pluginSetting(self.name(), 'enabled'))
@@ -1886,16 +1888,54 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             dirs = [e for e in tree if e.isDir()]
             if len(dirs) == 1:
                 f = dirs[0].find('fomod/ModuleConfig.xml')
-                return f is not None
+                if f is not None:
+                    return True
         except Exception:
             return False
-        return False
+        return self._is_update() is not None
+
+    # NOTE: Is this download another version of a mod you have? Then the question "only what changed?" comes up.
+    # More: docs/how-it-was-made/updating.md#is-it-an-update
+    def _is_update(self):
+        if self._update is False:
+            self._update = None
+            try:
+                if not self._reinstall and SHARED.get('tool') is not None and str(self._org.pluginSetting(self.name(), 'ask_updates')).lower() not in ('false', '0'):
+                    from . import updating
+                    self._update = updating.find(self._org, self._archive)
+            except Exception as e:
+                crashlog.log('Error looking for the mod this updates', repr(e))
+        return self._update
+
+    def _install_update(self, name, tree, files):
+        from . import updating
+        tool = SHARED.get('tool')
+        tdlg = getattr(tool, '_dialog', None)
+        parent = tdlg if (tdlg is not None and tdlg.isVisible()) else self._parentWidget()
+        got = updating.ask(self, self._update, files, self._archive, parent, tool)
+        if got == 'mo2':
+            return mobase.InstallResult.NOT_ATTEMPTED
+        if got in ('done', 'cancel'):
+            if got == 'done':
+                SHARED['applied'] = self._update['mod']
+                mark_download_installed(self._archive)
+            return mobase.InstallResult.CANCELED
+        _both, new_name, target = got
+        while os.path.exists(os.path.join(self._org.modsPath(), new_name)):
+            new_name += ' (2)'
+        name.update(new_name, mobase.GuessQuality.USER)
+        out, real = tree.createOrphanTree(), {n.lower(): e for n, e in files.items()}
+        for tgt, src in target.items():
+            if src.lower() in real:
+                out.copy(real[src.lower()], tgt, mobase.IFileTree.InsertPolicy.REPLACE)
+        return out
 
     def onInstallationStart(self, archive, reinstallation, current_mod):
         self._archive = archive
         self._reinstall = reinstallation
         self._current = current_mod
         self._pending = None
+        self._update = False                            # not looked at yet
 
     # NOTE: Only now is the install really done, so only now are your choices saved in the mod's meta.ini.
     # More: docs/how-it-was-made/installer.md#remembering-your-choices
@@ -1939,7 +1979,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
         files = walk_tree(tree)
         prefix, mc_path, info_path = find_fomod(files)
         if mc_path is None:
-            return mobase.InstallResult.NOT_ATTEMPTED
+            return self._install_update(name, tree, files) if self._is_update() else mobase.InstallResult.NOT_ATTEMPTED
         want = [files[mc_path]] + ([files[info_path]] if info_path else [])
         paths = self._manager().extractFiles(want, True)
         engine.act('read', self._archive or str(name), 'Installer: read ModuleConfig.xml'

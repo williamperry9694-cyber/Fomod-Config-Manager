@@ -202,6 +202,7 @@ def read(ctx):
             if not (g.get('fileid') or '').isdigit() or g.get('removed') == 'true':
                 continue
             d = {'file': n[:-5], 'fid': int(g['fileid']), 'name': g.get('name') or n[:-5], 'version': g.get('version', ''),
+                 'cat': int(g['filecategory']) if (g.get('filecategory') or '').isdigit() else 0,
                  'date': name_date(n[:-5]), 'says': game_lines(g.get('description'))}
             down.setdefault(g.get('modid', ''), []).append(d)
             by_file[n[:-5].lower()] = d
@@ -225,8 +226,10 @@ def read(ctx):
         # files of the same thing you downloaded, for what their author says about game versions
         r['files'] = [d for d in down.get(mid, []) if d is mine or key(d['name']) == key(r['name'])]
         r['fits'], r['builds'] = own_dlls(os.path.join(ctx.mods_path, mod), ctx.game_version) if r['dll'] else ('', [])
+        if mine and fids and mine['fid'] not in fids:   # updated without MO2's own install: its notes are about the old file
+            r['cat'], r['asked'] = mine['cat'] or r['cat'], 0
         # a newer download of the same thing: same page, same name without the version, uploaded later (numbers only go up)
-        same = [d for d in down.get(mid, []) if fid and d['fid'] > max([fid] + fids) and key(d['name']) == key(r['name'])]
+        same = [d for d in down.get(mid, []) if fid and d['fid'] > (max([fid] + fids) if fid in fids else fid) and key(d['name']) == key(r['name'])]
         r['got'] = max(same, key=lambda d: d['fid']) if same else None
         if r['got']:
             r['got']['fits'] = fits(os.path.join(ctx.downloads_path, r['got']['file']), ctx.game_version)
