@@ -58,7 +58,7 @@ If several Mod Organizer instances share the plugin's folder, clearing something
 
 ## Total memory
 
-The line above the list adds everything up. Over a size you pick (500 MB at first, or never), the number turns red. Its tooltip says what takes the most room, that nothing is broken, and how much Release space can free. A warning without a way out isn't much use.
+The line above the list adds everything up. Over a size you pick (500 MB at first, or never), the number turns red. Its tooltip says that pages can load slower, and what takes the most space. How much Release space can free is right next to it.
 
 ## Release space
 
@@ -109,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `whole` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
 | [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
 |  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
-| [Total memory](#total-memory) | `PatchWatchDialog._say_total` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The total turns red over the size you picked. The tooltip says what takes the room, and what you can do. |
+| [Total memory](#total-memory) | `PatchWatchDialog._say_total` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The total turns red over the size you picked. The tooltip says why, and what takes the most space. |
 | [Release space](#release-space) | [`PatchWatchDialog._build_memory`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4072-L4101)<br><sub>\_\_init\_\_.py</sub> | Everything the plugin has saved, and how much of it could be packed. |
 |  | `pack` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
 |  | `scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>release.py</sub> | What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. |

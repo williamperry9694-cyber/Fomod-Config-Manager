@@ -4304,7 +4304,7 @@ class PatchWatchDialog(QDialog):
         row.addWidget(self.m_total)
         self.m_sum = QLabel()
         row.addWidget(self.m_sum, 1)
-        tip = tr('Over this size, the total turns red and its tooltip says what to do. It\'s only a reminder: nothing stops working, and nothing is deleted')
+        tip = tr('Over this size, the total turns red and its tooltip says why. It\'s only a reminder: nothing stops working, and nothing is deleted')
         t = QLabel(tr('Warn me over'))
         t.setToolTip(tip)
         row.addWidget(t)
@@ -4436,7 +4436,6 @@ class PatchWatchDialog(QDialog):
             top.setForeground(4, green)
             free += n
         self.mem.blockSignals(False)
-        self._mem_free = free if self._mem_scan else None
         self._say_total()
         t = ''
         if self._mem_scan:
@@ -4444,7 +4443,7 @@ class PatchWatchDialog(QDialog):
                         tr('Everything that can be packed is packed.'))
         self.m_sum.setText(t)
 
-    # NOTE: The total turns red over the size you picked. The tooltip says what takes the room, and what you can do.
+    # NOTE: The total turns red over the size you picked. The tooltip says why, and what takes the most space.
     # More: docs/how-it-was-made/storage.md#total-memory
     def _say_total(self):
         from . import memory
@@ -4452,16 +4451,10 @@ class PatchWatchDialog(QDialog):
         over = bool(at) and size > at * release.MB
         self.m_total.setText(tr('Total memory:') + (f' <b style="color:#ff6b6b">⚠ {self._bytes(size)}</b>' if over else f' <b>{self._bytes(size)}</b>'))
         big = [tr('{what}: {size}', what=memory.KINDS[k][0], size=self._bytes(n)) for k, n in sorted(self._mem_big.items(), key=lambda x: -x[1])[:3] if n]
-        out = [tr('This is more than {limit}, the size you picked.', limit=release.limit_text(at)) + ' ' +
-               tr('Nothing is broken, and your game doesn\'t notice it. But it takes room on your disk, and with very many files this page opens slower.')] if over else [
+        out = [tr('You have exceeded {limit} of memory. This can run the chance of pages loading slower.', limit=release.limit_text(at)) if over else
                tr('Everything the plugin has saved on your disk.')]
         if big:
-            out.append(tr('What takes the most room:') + '\n' + '\n'.join('• ' + x for x in big))
-        if over:
-            free = self._mem_free
-            out.append(tr('What you can do: press Release space. About {size} can go without losing anything.', size=self._bytes(free)) if free and free >= 1024 else
-                       tr('What you can do: everything is packed already, so press Release space and let go of the oldest. Or pick a higher size here on the right.') if free is not None else
-                       tr('What you can do: press Release space.'))
+            out.append(tr('What takes the most space:') + '\n' + '\n'.join('• ' + x for x in big))
         self.m_total.setToolTip('\n\n'.join(out))
 
     def _mem_limit(self):
