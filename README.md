@@ -73,6 +73,7 @@ It has its own installer, written from scratch from the public FOMOD format.
 - **Names the missing mod:** when a plugin is missing, you're told which mod it comes from, with a link to its page or a web search ([how it works](#missing-a-mod-it-tells-you-which-one)).
 - **Never locks an option:** ones the mod author marks "not usable" can be picked, say which plugin they need, and are listed on the summary page.
 - **Settings tab**, and a line at the top that says why whenever the window opens by itself.
+- **Language support:** the window and the installer can be shown in other languages. It follows Mod Organizer's language, or the one you pick in the Settings tab. There are no finished translations yet, and [anyone can make one](docs/translating.md): it's a single text file. (On GitHub now, on Nexus with the next upload.)
 - **History by day:** one page per day, with a date drop-down and a search bar that looks through every day.
 - **One click to get in:** an F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
 - **File Edited badge:** mods with config files you edited get a blue pencil in MO2's Content column. Click it to open the file you edited last. There's a *Contains File Edited* filter too.
@@ -384,7 +385,7 @@ The full guide (every tab, every setting, where each file lives) is in [`fomod_c
 
 ## Other languages
 
-Planned for the next version. The plugin follows Mod Organizer's language, or the one you pick in the Settings tab. A translation is one text file, and what isn't translated yet is shown in English. [How to translate it](docs/translating.md)
+On GitHub now, and on Nexus with the next upload. The plugin follows Mod Organizer's language, or the one you pick in the Settings tab. A translation is one text file, and what isn't translated yet is shown in English. [How to translate it](docs/translating.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
