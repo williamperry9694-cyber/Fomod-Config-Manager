@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112', '0a512bc'}
+NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112', '0a512bc', 'd2b2ad2'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -157,6 +157,7 @@ BUILDS = [
  ('load-order', '23 23:01', 'New', 'The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back', 'LOOT sorts well, but you have to remember it, and going back was up to you', 'e888112'),
  ('missing-mod', '23 23:01', 'Fix', 'Names in LOOT\'s list with a # in them, or on several lines, are read right', 'Found while comparing the small reader with a full one', 'e888112'),
  ('installer', '23 23:09', 'New', 'An Effect line: what the files of an option do, and if they only do something in a tool', 'A file name like ".patch" says nothing by itself', '0a512bc'),
+ ('window', '24 16:07', 'New', 'The plugin can be shown in other languages: a translation is one text file', 'subirs, who translates Mod Organizer tools into Russian, offered to translate it', 'd2b2ad2'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
