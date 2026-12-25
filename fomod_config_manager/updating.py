@@ -170,7 +170,23 @@ def compare(mdir, new, old, step=lambda done, total: None, edited=()):
 
 
 # ------------------------------------------------------------------- the question
-SUMS = (tr('<b>{n}</b> changed'), tr('<b>{n}</b> new'), tr('<b>{n}</b> not used any more'), tr('<b>{n}</b> the same'))
+class _Tile(QPushButton):
+    """A number with a word under it. A click shows those files."""
+
+    def __init__(self, text, tip):
+        super().__init__()
+        self.setObjectName('tile')
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(tip)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 6, 12, 6)
+        lay.setSpacing(0)
+        self.number, t = QLabel('…'), QLabel(text)
+        self.number.setStyleSheet('font-size: 16pt; font-weight: bold; border: none; background: transparent')
+        t.setStyleSheet('border: none; background: transparent')
+        for x in (self.number, t):
+            x.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            lay.addWidget(x)
 
 
 class UpdateDialog(QDialog):
@@ -184,7 +200,8 @@ class UpdateDialog(QDialog):
         e, short = html.escape, lambda v: re.sub(r'(?<=\d\.\d)(?:\.0)+$', '', v or '') or '?'
         mod, a, b = info['mod'], short(info['before']), short(info['version'])
         self.setWindowTitle(tr('Update {mod}', mod=mod))
-        self.setStyleSheet(look.sheet(look.accent()))
+        self.setStyleSheet(look.sheet(look.accent()) + '#tile { background: transparent; border: 1px solid #6a6a6a; border-radius: 6px; padding: 0px; min-height: 68px; } '
+                           f'#tile:hover, #tile:focus {{ border-color: {look.accent()}; }}')
         lay = QVBoxLayout(self)
         lay.setContentsMargins(20, 16, 20, 14)
         lay.setSpacing(12)
@@ -204,6 +221,17 @@ class UpdateDialog(QDialog):
         self.fit.setVisible(info['older'])
         lay.addWidget(self.fit)
         self._game = game
+        row, self.num = QHBoxLayout(), {}
+        for k, text, tip in (
+                ('changed', tr('changed'), tr('Files you already have that are different in the new version. They get replaced, and your old ones are backed up first.')),
+                ('added', tr('new'), tr('Files you don\'t have yet. The new version adds them.')),
+                ('gone', tr('not used now'), tr('Files the old version had, but the new one doesn\'t. They\'re taken out, so nothing old is left behind. They\'re backed up first.')),
+                ('same', tr('the same'), tr('Files that are exactly the same in both versions, checked by their contents. They aren\'t touched, which is why an update is quick.'))):
+            b_ = _Tile(text, tip + '\n' + tr('Click to see which ones.'))
+            b_.clicked.connect(lambda _=False, k=k: self._jump(k))
+            self.num[k] = b_
+            row.addWidget(b_, 1)
+        lay.addLayout(row)
         self.bar = QProgressBar()
         self.bar.setFormat(tr('Comparing files…'))
         lay.addWidget(self.bar)
@@ -249,8 +277,6 @@ class UpdateDialog(QDialog):
         self.panel = QWidget()
         pl = QVBoxLayout(self.panel)
         pl.setContentsMargins(0, 0, 0, 0)
-        self.sums = QLabel()
-        pl.addWidget(self.sums)
         two = QSplitter()
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
@@ -322,7 +348,8 @@ class UpdateDialog(QDialog):
         self.btn[first].setDefault(True)
         self.btn[first].setFocus()
         self.see.setEnabled(True)
-        self.sums.setText(' &nbsp;·&nbsp; '.join(t.replace('{n}', str(k)) for t, k in ((SUMS[0], len(r['changed']) + len(r['yours'])), (SUMS[1], len(r['added'])), (SUMS[2], len(r['gone'])), (SUMS[3], len(r['same']) + len(r['kept'])))))
+        for k, n in (('changed', len(r['changed']) + len(r['yours'])), ('added', len(r['added'])), ('gone', len(r['gone'])), ('same', len(r['same']) + len(r['kept']))):
+            self.num[k].number.setText(str(n) if known or k != 'gone' else '?')
         for k, text in (('yours', tr('You changed these, and so does the update')), ('kept', tr('You changed or deleted these. The update doesn\'t')),
                         ('changed', tr('Changed by the update')), ('added', tr('New')), ('gone', tr('Not used any more')),
                         ('extra', tr('Didn\'t come with this mod (yours, or made by a tool)')), ('same', tr('The same'))):
@@ -361,6 +388,20 @@ class UpdateDialog(QDialog):
         if r['extra']:
             self.txt[self.FRESH].setText(tr('Puts in the new version. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
                                             s='s' * (len(r['extra']) != 1), are=tr('are') if len(r['extra']) != 1 else tr('is')))
+
+    def _jump(self, k):
+        """Opens the list at these files."""
+        if self.res is None:
+            return
+        self.see.setChecked(True)
+        want = {'changed': ('yours', 'changed'), 'same': ('same', 'kept')}.get(k, (k,))
+        tops = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        hits = [t for w in want for t in tops if t.data(0, Qt.ItemDataRole.UserRole) == w]
+        for t in tops:
+            t.setExpanded(t in hits)
+        if hits:
+            self.tree.setCurrentItem(hits[0].child(0))
+            self.tree.scrollToItem(hits[0], QTreeWidget.ScrollHint.PositionAtTop)
 
     def _show(self, on):
         """The files, and the lines that are different in the selected one."""
