@@ -63,7 +63,7 @@ If the old download is gone, it can't tell what you changed yourself. It says so
 
 ## Seeing what's changing
 
-Pick a file at the top, and all of it is shown twice: your current copy on the left, and the update on the right. They scroll together, and **Next change** jumps to the next difference.
+First there are two lists: the files you have, and the files of the update. The same file is on the same line, and what's different is on top. Click one, and the two lists swap to what's in that file: your current copy on the left, and the update on the right. They scroll together, and **Next change** jumps to the next difference.
 
 - **Red** is what the update changes.
 - **Blue** is what you changed yourself.

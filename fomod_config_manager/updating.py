@@ -12,9 +12,9 @@ import zipfile
 import zlib
 
 import mobase
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
-from PyQt6.QtWidgets import QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar, QPushButton, QSplitter, QStackedWidget, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from . import crashcatch, crashlog, editor, engine, look, merging, updates
 from .lang import tr
@@ -174,6 +174,10 @@ SHOWN = merging.TEXT + ('.hlsl', '.hlsli', '.glsl', '.fx', '.fxh', '.psc', '.pas
 RED, BLUE = (200, 50, 50, 105), (50, 120, 230, 125)
 
 
+def chip(c, text):
+    return f'<span style="background:rgb({c[0]},{c[1]},{c[2]})">&nbsp;&nbsp;&nbsp;</span> {text}'
+
+
 # NOTE: A line is yours if it's different from the file the old version came with. Everything else that's different is the update's.
 # More: docs/how-it-was-made/updating.md#seeing-whats-changing
 def colors(now, new, old=None):
@@ -244,7 +248,6 @@ class Sides(QWidget):
         self._busy = False
         self.at = -1
         self.stops = [(i1, j1) for t, i1, _i2, j1, _j2 in self._blocks if t != 'equal']
-        chip = lambda c, t: f'<span style="background:rgb({c[0]},{c[1]},{c[2]})">&nbsp;&nbsp;&nbsp;</span> {t}'
         both = list(left.values()) + list(right.values())
         parts = ([chip(RED, tr('Changed by the update'))] if 'update' in both else []) + ([chip(BLUE, tr('Your changes'))] if 'mine' in both else [])
         self.key.setText(' &nbsp;&nbsp; '.join(parts) or tr('Both are exactly the same.'))
@@ -275,6 +278,85 @@ class Sides(QWidget):
         self._busy = False
 
 
+class _Marked(QStyledItemDelegate):
+    """Paints the color of a file under its name. Themes ignore the color of a row."""
+
+    def paint(self, p, o, ix):
+        c = ix.data(Qt.ItemDataRole.UserRole + 1)
+        if c:
+            p.fillRect(o.rect, QColor(*(BLUE if c == 'mine' else RED)))
+        super().paint(p, o, ix)
+
+
+class FileLists(QWidget):
+    """The files you have and the files of the update, next to each other. The same file is on the same line."""
+    picked = pyqtSignal(str, str)
+    # what happened to a file: (its color on the left, on the right, in words)
+    KINDS = (('yours', 'mine', 'update', tr('You changed it, and so does the update')), ('changed', 'update', 'update', tr('Changed by the update')),
+             ('added', None, 'update', tr('New in the update')), ('gone', 'update', None, tr('Not used any more: the update doesn\'t have it')),
+             ('kept', 'mine', None, tr('You changed it. The update doesn\'t')), ('extra', 'mine', None, tr('Didn\'t come with this mod (yours, or made by a tool)')),
+             ('same', None, None, tr('The same')))
+
+    def __init__(self, left, right):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+        row, self.two, self._busy = QHBoxLayout(), [], False
+        for text in (left, right):
+            col = QVBoxLayout()
+            col.setSpacing(4)
+            col.addWidget(QLabel(f'<b>{html.escape(text)}</b>'))
+            w = QListWidget()
+            w.setUniformItemSizes(True)
+            w.setSelectionMode(w.SelectionMode.NoSelection)
+            w.setItemDelegate(_Marked(w))
+            w.setCursor(Qt.CursorShape.PointingHandCursor)
+            w.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            w.setTextElideMode(Qt.TextElideMode.ElideMiddle)
+            w.itemClicked.connect(self._pick)
+            w.itemActivated.connect(self._pick)
+            col.addWidget(w, 1)
+            row.addLayout(col, 1)
+            self.two.append(w)
+        lay.addLayout(row, 1)
+        a, b = self.two
+        a.verticalScrollBar().valueChanged.connect(b.verticalScrollBar().setValue)
+        b.verticalScrollBar().valueChanged.connect(a.verticalScrollBar().setValue)
+        key = QLabel(f'{chip(RED, tr("Changed by the update"))} &nbsp;&nbsp; {chip(BLUE, tr("Your changes"))} &nbsp;&nbsp; <span style="color:#a4a7ad">{tr("Click a file to see what's different in it")}</span>')
+        key.setToolTip(tr('Red: what the update changes. Blue: what you changed yourself. An empty line: that side doesn\'t have the file'))
+        lay.addWidget(key)
+
+    def fill(self, res, mdir, names):
+        """res: what compare() says. names: the files of the update, in lower case."""
+        for w in self.two:
+            w.clear()
+        for kind, left, right, words in self.KINDS:
+            for p in sorted(res[kind], key=str.lower):
+                here, there = kind != 'added' and (kind != 'kept' or not mdir or os.path.isfile(os.path.join(mdir, *p.split('/')))), kind not in ('gone', 'extra') and p.lower() in names
+                deleted = kind == 'kept' and not here
+                for w, has, color in ((self.two[0], here, left), (self.two[1], there, 'mine' if deleted else right)):
+                    it = QListWidgetItem(p if has else '')
+                    it.setData(Qt.ItemDataRole.UserRole, (kind, p))
+                    it.setData(Qt.ItemDataRole.UserRole + 1, color if has else None)
+                    it.setToolTip(f'{p}\n' + (tr('You deleted it, and it stays deleted') if deleted else words))
+                    it.setSizeHint(QSize(10, w.fontMetrics().height() + 8))
+                    w.addItem(it)
+
+    def _pick(self, it):
+        if not self._busy:                              # a click can count as "activated" too
+            self._busy = True
+            QTimer.singleShot(0, lambda: setattr(self, '_busy', False))
+            self.picked.emit(*it.data(Qt.ItemDataRole.UserRole))
+
+    def go_to(self, kinds):
+        w = self.two[0]
+        for k in kinds:
+            for i in range(w.count()):
+                if w.item(i).data(Qt.ItemDataRole.UserRole)[0] == k:
+                    return w.scrollToItem(w.item(i), w.ScrollHint.PositionAtTop)
+
+
 class _Tile(QPushButton):
     """A number with a word under it. A click shows those files."""
 
@@ -297,7 +379,7 @@ class _Tile(QPushButton):
 class UpdateDialog(QDialog):
     MERGE, UPDATE, FRESH, BOTH, MO2 = 20, 21, 22, 23, 24
 
-    def __init__(self, parent, info, work, game, peek=None, mdir=None):
+    def __init__(self, parent, info, work, game, peek=None, mdir=None, names=()):
         """peek(paths) -> {path, lower case: (the text now, the update's, the one the mod came with)}, None for a file that isn't there. Slow too.
         work(step) -> (what compare() says, does it fit: 'ok' / 'bad' / '', is the old download known). It runs in the background."""
         super().__init__(parent)
@@ -315,7 +397,7 @@ class UpdateDialog(QDialog):
         top = QHBoxLayout()
         top.addWidget(head, 1)
         self.see = look.style(QPushButton(tr('See what\'s changing')), 'quiet')
-        self.see.setToolTip(tr('Shows your current copy next to the update, file by file'))
+        self.see.setToolTip(tr('Shows your files next to the ones from the update. Click a file to see what\'s different in it'))
         self.see.setCheckable(True)
         self.see.setEnabled(False)
         self.see.toggled.connect(self._show)
@@ -376,28 +458,37 @@ class UpdateDialog(QDialog):
         self.both = f'{mod} {b}'
         self.txt[self.BOTH].setText(tr('Makes a new mod: "{name}". The old one stays as it is.', name=e(self.both)))
         lay.addLayout(grid)
-        self.peek, self._texts, self._peeker, self.mdir = peek, None, None, mdir
+        self.peek, self._texts, self._peeker, self.mdir, self.names = peek, None, None, mdir, names
         self.panel = QWidget()
         pl = QVBoxLayout(self.panel)
         pl.setContentsMargins(0, 0, 0, 0)
-        pl.setSpacing(6)
-        pick = QHBoxLayout()
-        pick.addWidget(QLabel(tr('File:')))
-        self.files = QComboBox()
-        self.files.setMaxVisibleItems(25)
-        self.files.setToolTip(tr('Pick a file. Your own changes come first, then what the update changes'))
-        self.files.currentIndexChanged.connect(lambda _i: self._lines())
-        pick.addWidget(self.files, 1)
-        pl.addLayout(pick)
-        self.pages = QStackedWidget()
+        self.pages = QStackedWidget()                   # first the files, and after a click what's in that file
+        names_ = tr('Current copy'), tr('Update ({version})', version=b)
+        self.lists = FileLists(*names_)
+        self.lists.picked.connect(self._open)
+        self.pages.addWidget(self.lists)
+        self.one = QWidget()
+        ol = QVBoxLayout(self.one)
+        ol.setContentsMargins(0, 0, 0, 0)
+        ol.setSpacing(6)
+        up = QHBoxLayout()
+        self.back = look.style(QPushButton(tr('← Back to the files')), 'quiet')
+        self.back.setToolTip(tr('Shows both lists of files again'))
+        self.back.clicked.connect(lambda: self.pages.setCurrentWidget(self.lists))
+        up.addWidget(self.back)
+        self.name = QLabel()
+        up.addWidget(self.name, 1)
+        ol.addLayout(up)
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-        self.note.setContentsMargins(12, 10, 12, 0)
+        self.note.setContentsMargins(2, 10, 12, 0)
         self.note.setStyleSheet('color: #a4a7ad')
-        self.pages.addWidget(self.note)
-        self.sides = Sides(tr('Current copy'), tr('Update ({version})', version=b))
-        self.pages.addWidget(self.sides)
+        ol.addWidget(self.note, 1)
+        self.sides = Sides(*names_)
+        ol.addWidget(self.sides, 1)
+        self.pages.addWidget(self.one)
+        self.file = None
         pl.addWidget(self.pages, 1)
         self.panel.setMinimumHeight(300)
         self.panel.hide()
@@ -461,21 +552,7 @@ class UpdateDialog(QDialog):
         self.see.setEnabled(True)
         for k, n in (('changed', len(r['changed']) + len(r['yours'])), ('added', len(r['added'])), ('gone', len(r['gone'])), ('same', len(r['same']) + len(r['kept']))):
             self.num[k].number.setText(str(n) if known or k != 'gone' else '?')
-        self.files.blockSignals(True)
-        for k, text in (('yours', tr('You changed these, and so does the update')), ('kept', tr('You changed or deleted these. The update doesn\'t')),
-                        ('changed', tr('Changed by the update')), ('added', tr('New')), ('gone', tr('Not used any more')),
-                        ('extra', tr('Didn\'t come with this mod (yours, or made by a tool)')), ('same', tr('The same'))):
-            if r[k]:
-                self.files.addItem(f'{text} ({len(r[k])})')
-                head = self.files.model().item(self.files.count() - 1)
-                head.setEnabled(False)                  # a heading: can't be picked
-                f = head.font()
-                f.setBold(True)
-                head.setFont(f)
-                for p in sorted(r[k], key=lambda p: (not p.lower().endswith(SHOWN), p.lower())):     # the ones that can be shown first
-                    self.files.addItem('    ' + p, (k, p))
-        self.files.setCurrentIndex(1 if self.files.count() > 1 else -1)
-        self.files.blockSignals(False)
+        self.lists.fill(r, self.mdir, self.names)
         self.adjustSize()
 
     def _say(self):
@@ -516,15 +593,21 @@ class UpdateDialog(QDialog):
             return
         self.see.setChecked(True)
         want = {'changed': ('yours', 'changed'), 'same': ('same', 'kept')}.get(k, (k,))
-        for w in want:
-            for i in range(self.files.count()):
-                if (self.files.itemData(i) or ('',))[0] == w:
-                    return self.files.setCurrentIndex(i)
+        self.pages.setCurrentWidget(self.lists)
+        self.lists.go_to(want)
+
+    def _open(self, kind, p):
+        """A click on a file: the two lists make room for what's in it."""
+        self.file = kind, p
+        self.pages.setCurrentWidget(self.one)
+        self._lines()
 
     def _show(self, on):
         """The files, and the lines that are different in the selected one."""
         self.panel.setVisible(on)
         self.see.setText(tr('Hide what\'s changing') if on else tr('See what\'s changing'))
+        if on:
+            self.pages.setCurrentWidget(self.lists)
         if on and self._peeker is None and self.peek is not None:
             rels = [p for k in ('yours', 'kept', 'changed', 'added', 'gone', 'extra') for p in self.res[k] if p.lower().endswith(SHOWN)]
             self._peeker = threading.Thread(target=self._read, args=(rels,), daemon=True)
@@ -557,12 +640,14 @@ class UpdateDialog(QDialog):
         self._lines()
 
     def _lines(self):
-        kind, p = self.files.currentData() or (None, None)
+        kind, p = self.file or (None, None)
         def say(t):
             self.note.setText(t)
-            self.pages.setCurrentWidget(self.note)
+            self.note.show()
+            self.sides.hide()
         if p is None:
-            return say(tr('There are no files to show.'))
+            return
+        self.name.setText(f'<b>{html.escape(p)}</b>')
         k = p.lower()
         if not k.endswith(SHOWN):
             return say({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'), 'added': tr('A new file.'),
@@ -580,8 +665,9 @@ class UpdateDialog(QDialog):
             got = self._texts.get(k)
         if got is None:
             return say(tr('This file couldn\'t be read, or it\'s too big to show.'))
+        self.note.hide()
+        self.sides.show()
         self.sides.show_texts(*got)
-        self.pages.setCurrentWidget(self.sides)
 
 
 # ------------------------------------------------------------------- putting your changes back
@@ -779,7 +865,7 @@ def ask(plugin, info, files, archive, parent, tool):
                 if x:
                     shutil.rmtree(x, ignore_errors=True)
         return out
-    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)), peek, mdir)
+    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)), peek, mdir, set(new))
     dlg.setWindowModality(Qt.WindowModality.ApplicationModal)
     QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
     pick = dlg.exec()
