@@ -112,6 +112,19 @@ How the key is treated:
 - It only reads. It stops when your limit gets low, so there's some left for Mod Organizer.
 - **Remove key** deletes it from the PC. Cancelling the key itself is done on Nexus.
 
+## Updating from here
+
+At first this tab only told you what to do, and you did it on Nexus. Now there's an **Update** button, and double-clicking a mod does the same:
+
+1. If the file isn't in your downloads yet, Mod Organizer downloads it, with its own Nexus login.
+2. When it's done, the question how to install it opens by itself: only what changed, everything, or as a separate mod. Mods with an installer open their installer.
+
+It takes the newest file that's for your game version, which isn't always the newest one. A double click is easily done by accident, so that one asks first. So does the button if it isn't known which game version a file is for.
+
+**Nexus only allows this for Premium members.** Mod Organizer doesn't tell the plugin if you are one. So the plugin looks if a new file shows up in your downloads, and if not, it says so and points to the button for the file's page.
+
+Mod Organizer also doesn't say which download is done, only that one is. The number of the file is in the note it saves next to every download, so the plugin looks there. That's also how the list notices files you downloaded yourself.
+
 ## The crash on Check now
 
 With a key, **Check now** asks about hundreds of mods, three at a time. The first time it was used that way, Mod Organizer crashed as soon as the first answers came in. Selecting one mod had always worked.

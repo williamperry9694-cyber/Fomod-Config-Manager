@@ -38,6 +38,7 @@ from . import patcher
 from . import updates
 from . import nexuskey
 from . import look
+from . import getting
 from . import lang
 from .lang import tr
 
@@ -337,7 +338,27 @@ class PatchWatch(mobase.IPluginTool):
             self._content = content.register(self)
         except Exception:
             self._content = None
+        self.getter = getting.Getter(self, self._say_updates, self._new_downloads)
         return True
+
+    def _say_updates(self, text):
+        if self._dialog is not None:
+            self._dialog.say_updates(text)
+
+    def _new_downloads(self):
+        """A download finished, or an update is installed: the Updates page looks at your downloads again."""
+        d = self._dialog
+        if d is None:
+            return
+        if d.isVisible() and d.tabs.currentIndex() == d.TAB_UPDATES:
+            d.updates_scan()
+        else:
+            d._stale.add(d.TAB_UPDATES)
+
+    def install_update(self, path, mod):
+        """MO2 installs it. The question about what changed, or the installer, comes by itself."""
+        self._org.installMod(path, mod)
+        SHARED.pop('applied', None)
 
     def _show_crash(self, window):
         """MO2 crashed last time, and it points at this plugin: say so, once."""
@@ -5162,7 +5183,7 @@ class PatchWatchDialog(QDialog):
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.upd.setStyleSheet('QTreeView::item { padding: 5px 4px; }')
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
-        self.upd.itemDoubleClicked.connect(lambda it, c: self._update_page())
+        self.upd.itemDoubleClicked.connect(lambda it, c: self._update_go(True))
         # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
         # plain. Only if the window is too small for all of it, the whole side scrolls.
         self.u_top, self.u_vers_head, self.u_vers, self.u_text = QLabel(), QLabel(), QTextBrowser(), QLabel()
@@ -5212,8 +5233,11 @@ class PatchWatchDialog(QDialog):
         self.u_undo.setToolTip(tr('Puts back the files and the version from before the last "Only what changed" or "Replace everything"'))
         self.u_undo.clicked.connect(self._update_undo)
         self.u_undo.hide()
-        self.u_page = look.style(QPushButton(), 'main')         # what it says and does depends on the mod
-        self.u_page.clicked.connect(self._update_go)
+        self.u_update = look.style(QPushButton(), 'main')       # downloads it if needed, and then asks how to install it
+        self.u_update.clicked.connect(lambda: self._update_go())
+        rl.addWidget(self.u_update)
+        self.u_page = look.style(QPushButton(), 'quiet')
+        self.u_page.clicked.connect(self._update_page)
         rl.addWidget(self.u_page)
         two = QHBoxLayout()
         for b in (self.u_one, self.u_skip, self.u_undo):
@@ -5302,6 +5326,8 @@ class PatchWatchDialog(QDialog):
                 if q and q not in r['mod'].lower():
                     continue
                 lab, color, tip = UPDATE_DO[r['shown']]
+                if (self._update_target(r)[0] or {}).get('fid') in self.p.getter.wanted:
+                    lab = tr('Downloading…')
                 it = QTreeWidgetItem([r['mod'], self._update_change(r), lab])
                 it.setData(0, MOD_ROLE, r)
                 if color:
@@ -5326,7 +5352,13 @@ class PatchWatchDialog(QDialog):
             return tr('{mine} ({new} is out)', mine=mine, new=new)
         return f'{mine} → {new}' if r['state'] in ('got', 'old', 'maybe') and new not in (mine, '—') else mine
 
+    def say_updates(self, text):
+        self._upd_said = (text, time.time() + 40)       # stays for a while, also when the list is read again
+        self.u_note.setText(text)
+
     def _update_note(self, end=''):
+        said, until = getattr(self, '_upd_said', ('', 0))
+        end = end or (said if time.time() < until else '')
         a, rows = getattr(self, '_asker', None), getattr(self, '_upd_rows', None) or []
         busy = a is not None and a.running() and not getattr(self, '_by_itself', False)
         key = self._has_key()
@@ -5350,7 +5382,7 @@ class PatchWatchDialog(QDialog):
 
     def _update_details(self):
         r, e = self._update_cur(), html.escape
-        for b in (self.u_page, self.u_one, self.u_skip):
+        for b in (self.u_update, self.u_page, self.u_one, self.u_skip):
             b.setVisible(bool(r))
         self.u_undo.setVisible(bool(r and self.p.last_update(r['mod'])))
         self.u_one.setEnabled(bool(r and r['fid']))
@@ -5483,40 +5515,62 @@ class PatchWatchDialog(QDialog):
             out += tr('<p>Yours works with several game versions, so the new one may too. Read its page first.</p>')
         return out
 
-    def _update_main(self, r):
-        """The one button that does what makes sense for this mod."""
-        f, ready = r['best'] or r['next'], r['state'] == 'got' and r['got']['fits'] != 'bad'
-        if ready:
-            text, tip = tr('Install {version}', version=self._short_ver(r['got']['version'])), tr('Installs the file from your downloads. You\'re asked how first')
-        elif f and r['state'] in ('old', 'maybe'):
-            text, tip = tr('Get {version} on Nexus', version=self._short_ver(f['version'])), tr('Opens this file on Nexus, in your browser')
-        else:
-            text, tip = tr('Open its files on Nexus'), tr('Opens the mod\'s files on Nexus, in your browser')
-        self.u_page.setText(text)
-        self.u_page.setToolTip(tip)
-        main = ready or r['state'] in ('old', 'maybe')
-        if self.u_page.property('main') != main:        # nothing to do: not a colored button
-            self.u_page.setProperty('main', main)
-            self.u_page.setProperty('quiet', not main)
-            self.u_page.style().unpolish(self.u_page)
-            self.u_page.style().polish(self.u_page)
+    @staticmethod
+    def _update_target(r):
+        """(the newer file, True if it's in your downloads already), or (None, False) if there's nothing to update to"""
+        if r['state'] == 'got' and r['got']['fits'] != 'bad':
+            return r['got'], True
+        return (r['best'] or r['next'], False) if r['state'] in ('old', 'maybe') else (None, False)
 
-    def _update_go(self):
+    def _update_main(self, r):
+        """Update, if there's something to update to. And the mod's page on Nexus."""
+        f, here = self._update_target(r)
+        self.u_update.setVisible(bool(f))
+        if f:
+            busy, v = f['fid'] in self.p.getter.wanted, self._short_ver(f['version'])
+            self.u_update.setText(tr('Downloading…') if busy else tr('Update to {version}', version=v))
+            self.u_update.setEnabled(not busy)
+            self.u_update.setToolTip(tr('It\'s in your downloads already. You\'re asked how to install it') if here else
+                                     tr('MO2 downloads it, and then you\'re asked how to install it. Nexus only allows this for Premium members'))
+        look_at = f and not here
+        self.u_page.setText(tr('Get {version} on Nexus', version=self._short_ver(f['version'])) if look_at else tr('Open its files on Nexus'))
+        self.u_page.setToolTip(tr('Opens this file on Nexus, in your browser') if look_at else tr('Opens the mod\'s files on Nexus, in your browser'))
+
+    # NOTE: The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first.
+    # More: docs/how-it-was-made/updates.md#updating-from-here
+    def _update_go(self, ask=False):
         r = self._update_cur()
         if not r:
             return
-        if r['state'] == 'got' and r['got']['fits'] != 'bad':
-            path = os.path.join(self.p._org.downloadsPath(), r['got']['file'])
+        f, here = self._update_target(r)
+        if f is None:
+            return self.u_note.setText(tr('The new version of {mod} isn\'t for your game version, so there\'s nothing to update.', mod=r['mod']) if r['state'] in ('other', 'got') else
+                                       tr('There\'s no newer file of {mod} known. "Check again" asks Nexus.', mod=r['mod']))
+        if here:
+            path = os.path.join(self.p._org.downloadsPath(), f['file'])
             if os.path.exists(path):
-                self.p._org.installMod(path, r['mod'])
-                SHARED.pop('applied', None)
-                return self.updates_scan()
-        QDesktopServices.openUrl(QUrl(updates.link(r, (r['best'] or r['next']) if r['state'] in ('old', 'maybe') else None)))
+                return self.p.getter.install(path, r['mod'])
+            return self.updates_scan()
+        if f['fid'] in self.p.getter.wanted:
+            return
+        fits = {'yes': True, 'no': False}.get(f.get('fit'))
+        if ask or fits is not True:
+            q = getting.Prompt(self, r['mod'], self._short_ver(r['version']), self._short_ver(f['version']), f['name'], self._day(f['date']), fits, self._my_game())
+            got = q.exec()
+            if got == q.PAGE:
+                return self._update_page()
+            if got != q.GO:
+                return
+        if self.p.getter.start(r, f):
+            self._fill_updates()
+        else:
+            self._update_page()
 
     def _update_page(self):
         r = self._update_cur()
         if r:
-            QDesktopServices.openUrl(QUrl(updates.link(r)))
+            f, here = self._update_target(r)
+            QDesktopServices.openUrl(QUrl(updates.link(r, f if f and not here else None)))
 
     def _update_undo(self):
         r = self._update_cur()
