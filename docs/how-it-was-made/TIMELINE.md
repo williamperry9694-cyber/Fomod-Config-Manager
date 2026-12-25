@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 20 · 🔵 Better: 10 · 🟠 Fix: 10
+🟢 New: 21 · 🔵 Better: 10 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -223,6 +223,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;01:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Storage: nothing hidden](storage.md) | The history has every file now, and long lists open with a click | It stopped after 25 files with "… and 2 more" |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | Release space: packs backups, and lets go of the oldest | Clearing everything was the only way to make it smaller |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
+| Dec&nbsp;25,&nbsp;01:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | Total memory: turns red over a size you pick, and says what to do | So you see it before it gets too big |
 
 [↑ Navigator](#timeline)
 

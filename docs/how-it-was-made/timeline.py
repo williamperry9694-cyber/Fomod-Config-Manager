@@ -187,8 +187,8 @@ BUILDS = [
  ('storage', '25 00:40', 'Better', '"What it remembers" is its own page now: Memory and Backups', 'Nobody looks for their backups under Storage', '9922872'),
  ('storage', '25 01:00', 'Fix', 'The history has every file now, and long lists open with a click', 'It stopped after 25 files with "… and 2 more"', 'ba94197'),
  ('storage', '25 01:20', 'New', 'Release space: packs backups, and lets go of the oldest', 'Clearing everything was the only way to make it smaller', 'a7f43d8'),
- ('storage', '25 01:24', 'New', 'Total memory: turns red over a size you pick, and says what to do', 'So you see it before it gets too big', '43c74b8'),
  ('speed', '25 01:20', 'Better', 'The installer index stays packed. Ticking a big group is quick', 'Found by filling a test copy with 1 GB', 'a7f43d8'),
+ ('storage', '25 01:24', 'New', 'Total memory: turns red over a size you pick, and says what to do', 'So you see it before it gets too big', '43c74b8'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

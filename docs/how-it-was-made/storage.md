@@ -109,6 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `whole` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
 | [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
 |  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
+| [Total memory](#total-memory) | `PatchWatchDialog._say_total` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The total turns red over the size you picked. The tooltip says what takes the room, and what you can do. |
 | [Release space](#release-space) | [`PatchWatchDialog._build_memory`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4072-L4101)<br><sub>\_\_init\_\_.py</sub> | Everything the plugin has saved, and how much of it could be packed. |
 |  | `pack` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
 |  | `scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>release.py</sub> | What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. |
@@ -127,7 +128,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+11 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -141,6 +142,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;00:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | "What it remembers" is its own page now: Memory and Backups | Nobody looks for their backups under Storage |
 | Dec&nbsp;25,&nbsp;01:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The history has every file now, and long lists open with a click | It stopped after 25 files with "… and 2 more" |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Release space: packs backups, and lets go of the oldest | Clearing everything was the only way to make it smaller |
+| Dec&nbsp;25,&nbsp;01:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Total memory: turns red over a size you pick, and says what to do | So you see it before it gets too big |
 
 <!-- /timeline -->
 
@@ -237,6 +239,8 @@ def _fill_history(self):
     self.h_note.setText(f'{total} {"match" if total == 1 else "matches"}' if words else
                         tr('{n} entr{y}', n=total, y='y' if total == 1 else 'ies'))
 ```
+
+Not out yet: `PatchWatchDialog._say_total`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
