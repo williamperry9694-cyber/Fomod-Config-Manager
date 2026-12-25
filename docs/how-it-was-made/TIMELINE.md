@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 11 · 🔵 Better: 2 · 🟠 Fix: 4
+🟢 New: 11 · 🔵 Better: 3 · 🟠 Fix: 4
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -200,6 +200,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | A list of which version is for which game | Asked while looking at Fuz Ro D'oh |
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Updates](updates.md) | A page's version was mixed up with the version of your own file | Seen in the first real check |
 | Dec&nbsp;24,&nbsp;20:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | With your own Nexus key: which file replaces yours, and which one is for your game. For personal use, not in the public plugin | Mod Organizer can't safely give a plugin the list of files |
+| Dec&nbsp;24,&nbsp;20:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | Which version is for which game: every known version, in a box that stays in place and scrolls | The user liked the list and wanted it the same for every mod |
 
 [↑ Navigator](#timeline)
 

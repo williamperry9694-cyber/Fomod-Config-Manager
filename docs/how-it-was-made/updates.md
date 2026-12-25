@@ -83,7 +83,9 @@ Some authors write it down, version by version. The tab collects that in a small
 | 2.4 | 1.6.1130 | |
 | 1.7 | 1.5.97 | |
 
-It then names the newest one that's known to be for your game. Few pages have such a list: on a real list of 76 mods with a DLL, only this one had it for every version. The best place is the files page itself, where each file has its own description, but Mod Organizer can't safely give a plugin that list (see "What went wrong first").
+The list has its own box: always in the same spot and eight lines high, and it scrolls if there are more. Every version that's known of is in it. If nobody wrote down which game it's for, it says so.
+
+It then names the newest one that's known to be for your game. "You have it" is only added if every higher version is known to be for another game version. Few pages have such a list: on a real list of 76 mods with a DLL, only this one had it for every version. The best place is the files page itself, where each file has its own description, but Mod Organizer can't safely give a plugin that list (see "What went wrong first").
 
 ## Asking Nexus
 
@@ -143,7 +145,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -152,6 +154,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A list of which version is for which game | Asked while looking at Fuz Ro D'oh |
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A page's version was mixed up with the version of your own file | Seen in the first real check |
 | Dec&nbsp;24,&nbsp;20:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | With your own Nexus key: which file replaces yours, and which one is for your game. For personal use, not in the public plugin | Mod Organizer can't safely give a plugin the list of files |
+| Dec&nbsp;24,&nbsp;20:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Which version is for which game: every known version, in a box that stays in place and scrolls | The user liked the list and wanted it the same for every mod |
 
 <!-- /timeline -->
 
