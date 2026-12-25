@@ -5587,11 +5587,7 @@ class PatchWatchDialog(QDialog):
             tr('<b>Is anything loading in the wrong place?</b> Checked again whenever you install a mod, or turn on or move a plugin. '
                'It only looks: nothing moves until you press <b>Sort with LOOT</b>. To move a plugin yourself, drag it in MO2\'s list.')))
         row = QHBoxLayout()
-        self.lshow = toggle_row([tr('All plugins'), tr('Problems')], lambda i: self._fill_load(),
-                                tips=(tr('Every plugin, in load order. Plugins that are turned off and problems are on top.'),
-                                      tr('Only plugins that load in the wrong place, or miss something they need.')))
-        row.addLayout(self.lshow)
-        row.addWidget(QLabel(tr('  Search:')))
+        row.addWidget(QLabel(tr('Search:')))
         self.lsearch = self._search(lambda: self._fill_load(), tr('plugin or mod…'))
         row.addWidget(self.lsearch, 1)
         self.l_sort = QPushButton(tr('Sort with LOOT…'))
@@ -5702,19 +5698,18 @@ class PatchWatchDialog(QDialog):
 
     def _fill_load(self):
         rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
-        bad, everything = loadorder.problems(rows), self.lshow.grp.checkedId() == 0
+        bad = loadorder.problems(rows)
         cur = self.load.currentItem()
         keep, pick, t = cur.text(1) if cur is not None else None, None, self.load
-        shown = [r for r in (rows if everything else bad) if not q or q in r['name'].lower() or q in r['mod'].lower()]
+        shown = [r for r in rows if not q or q in r['name'].lower() or q in r['mod'].lower()]
         with bulk(t):
             t.clear()
-            groups = [(None, shown)]
-            if everything:                              # only shown on top: the number is still its place in the load order
-                wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
-                if wrong or off:
-                    rest = [r for r in shown if r['state'] == 'ok']
-                    groups = [((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off), ((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong),
-                              ((tr('Load order ({n})', n=len(rest)), '#305fd47a'), rest)]
+            groups = [(None, shown)]                    # only shown on top: the number is still its place in the load order
+            wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
+            if wrong or off:
+                rest = [r for r in shown if r['state'] == 'ok']
+                groups = [((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off), ((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong),
+                          ((tr('Load order ({n})', n=len(rest)), '#305fd47a'), rest)]
             for head, r in ((h if k == 0 else None, r) for h, rs in groups for k, r in enumerate(rs)):
                 if head:
                     g = header_item(head[0], head[1], cols=t.columnCount())
