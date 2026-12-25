@@ -26,7 +26,7 @@ The tabs show long lists. On one real mod list that was about 60 FOMODs, 1,900 p
 
 ## The new look
 
-The window had twelve tabs in one row, and the row was full. So the tabs became a menu on the left: the eight you work in on top, and Storage, Paths, History and Settings small at the bottom. The numbers that used to be in the tabs' names are on the right of the menu, and they're yellow when something needs you.
+The window had twelve tabs in one row, and the row was full. So the tabs became a menu on the left: the eight you work in on top, and Memory and Backups, Storage, Paths, History and Settings small at the bottom. The numbers that used to be in the tabs' names are on the right of the menu, and they're yellow when something needs you.
 
 The pages change one at a time, so that each one can be tried before the next. **Updates** was first:
 

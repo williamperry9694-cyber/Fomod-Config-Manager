@@ -1,4 +1,4 @@
-"""Everything the plugin remembers, listed so you can clear any of it (Storage tab → What it remembers).
+"""Everything the plugin remembers, listed so you can clear any of it (the Memory and Backups page).
 
 Files go to the Windows recycle bin, so clearing one by mistake can be undone there. Mods, downloads and MO2's own
 files are never touched, apart from the plugin's own line in a mod's meta.ini ("Installer choices")."""
@@ -60,7 +60,7 @@ MEANS = {
     'What Nexus said': tr('Updates tab: whether each file you have is still current on Nexus, and which ones you chose to leave as they are.'),
     'Last scan results': tr('What the last scan found, shown when the window opens while a new scan runs.'),
     'History': tr('The day-by-day list in the History tab.'),
-    'Activity log': tr('The list under Storage → Files it uses.'),
+    'Activity log': tr('The list on the Storage page.'),
     'Crash log': tr('Errors in this plugin, for bug reports. Open it with Open crash log.'),
 }
 
@@ -90,7 +90,7 @@ def _when(path):
 
 
 # NOTE: Clearing means the recycle bin. If that fails, nothing is deleted.
-# More: docs/how-it-was-made/storage.md#what-it-remembers
+# More: docs/how-it-was-made/storage.md#memory-and-backups
 def trash(path):
     """To the recycle bin. Raises if that fails: nothing is ever deleted for good instead."""
     if not os.path.exists(path):
@@ -124,7 +124,7 @@ class _Copies:
 
 
 # NOTE: Lists everything the plugin has saved, with what you'd lose if you clear it.
-# More: docs/how-it-was-made/storage.md#what-it-remembers
+# More: docs/how-it-was-made/storage.md#memory-and-backups
 def items(tool, ui_state, ui_save):
     """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
     out, data, store = [], tool._data_dir, tool._store

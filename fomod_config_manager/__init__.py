@@ -2815,7 +2815,7 @@ def why_text(r):
 
 class PatchWatchDialog(QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
-        TAB_HIST, TAB_SETTINGS = range(12)
+        TAB_HIST, TAB_SETTINGS, TAB_MEMORY = range(13)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -3124,7 +3124,7 @@ class PatchWatchDialog(QDialog):
         self.cf_notm = QPushButton(tr('Not my edit'))
         self.cf_notm.setToolTip(tr('For files marked "Edited outside" that you didn\'t change (some mods rewrite their own '
                                    'settings).\nTakes the selected file(s) off this list for good. The file in the mod stays as '
-                                   'it is.\nUndo: Storage → What it remembers → Files that aren\'t your edit.'))
+                                   'it is.\nUndo: Memory and Backups → Files that aren\'t your edit.'))
         self.cf_notm.clicked.connect(self._cfg_not_mine)
         for b in (self.cf_back, self.cf_mine, self.cf_cmpm, self.cf_notm):
             b.hide()                                        # shown in Current projects
@@ -3236,23 +3236,7 @@ class PatchWatchDialog(QDialog):
 
         # ---- Storage -----------------------------------------------------------------
         sw = QWidget()
-        so = QVBoxLayout(sw)
-        self.sview = QTabBar()
-        self.sview.setDrawBase(False)
-        self.sview.setExpanding(False)
-        self.sview.addTab(tr('Files it uses'))
-        self.sview.setTabToolTip(0, tr('Every file and folder the plugin reads or writes, and what was done to it'))
-        self.sview.addTab(tr('What it remembers'))
-        self.sview.setTabToolTip(1, tr('Everything the plugin has saved for you, with a way to clear it'))
-        so.addWidget(self.sview)
-        s_files, s_mem = QWidget(), self._build_memory()
-        so.addWidget(s_files, 1)
-        so.addWidget(s_mem, 1)
-        s_mem.hide()
-        self.sview.currentChanged.connect(lambda i: (s_files.setVisible(i == 0), s_mem.setVisible(i == 1),
-                                                     self._fill_storage()))
-        sl = QVBoxLayout(s_files)
-        sl.setContentsMargins(0, 0, 0, 0)
+        sl = QVBoxLayout(sw)
         sl.addWidget(self._intro(tr('<b>Every file and folder Fomod & Config Manager reads or writes.</b> Pick one on the left to see '
                                     'what was done to it, or <i>All activity</i> for everything.')))
         row = QHBoxLayout()
@@ -3304,10 +3288,13 @@ class PatchWatchDialog(QDialog):
 
         # ---- Settings
         self.tabs.addTab(self._build_settings(), tr('Settings'))
+
+        # ---- Memory and Backups
+        self.tabs.addTab(self._build_memory(), tr('Memory and Backups'))
         self.tabs.currentChanged.connect(self._tab_changed)
         self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES, self.TAB_FORMS),
-                              (self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
+                              (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
                               (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon())
         self._middle.insertWidget(0, self.menu)
         self._theme = QApplication.instance().styleSheet()
@@ -4282,12 +4269,10 @@ class PatchWatchDialog(QDialog):
         self.k_fix.setEnabled(bool(r and r['kind'] == 'kid' and not r['ok'] and r.get('data')))
         self.k_edit.setEnabled(bool(r and r.get('data') and str(r['data']).lower().endswith(engine.CONFIG_EXTS)))
 
-    # ================================================================ Storage
-    # ---- Storage → What it remembers
+    # ================================================================ Memory and Backups
     def _build_memory(self):
         w = QWidget()
         l = QVBoxLayout(w)
-        l.setContentsMargins(0, 0, 0, 0)
         l.addWidget(self._intro(
             tr('<b>This is everything the plugin has saved. You can clear any of it.</b><br>'
                '<b>1.</b> Tick a line, or tick a group to pick everything in it. Ticking only marks it: nothing is cleared yet.<br>'
@@ -4454,9 +4439,8 @@ class PatchWatchDialog(QDialog):
         if bad:
             QMessageBox.warning(self, tr('Clear'), tr('Couldn\'t clear these, so they\'re still there:\n\n') + '\n'.join(bad[:15]))
 
+    # ================================================================ Storage
     def _fill_storage(self):
-        if self.sview.currentIndex() == 1:
-            return self._fill_memory()
         rows = self.p.storage_rows()
         keep = self.storage.currentItem().text(0) if self.storage.currentItem() is not None else tr('All activity')
         with bulk(self.storage):
@@ -5172,6 +5156,8 @@ class PatchWatchDialog(QDialog):
             self._fill_history()
         elif i == self.TAB_STORAGE:
             self._fill_storage()
+        elif i == self.TAB_MEMORY:
+            self._fill_memory()
         elif i == self.TAB_PATHS:
             self._fill_paths()
         elif i in self._stale:
