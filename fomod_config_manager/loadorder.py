@@ -186,6 +186,10 @@ def change(org, order=None, on=(), off=()):
 OFFICIAL = re.compile(r'cc[a-z]{3}sse\d{3}|_resourcepack\.esl$', re.I)
 
 
+def creation_club(name):
+    return bool(OFFICIAL.match(name))
+
+
 @functools.lru_cache(maxsize=20000)
 def fixed(name):
     """The game's own files: the game loads them first, in its own order, so they can't be moved or turned off."""

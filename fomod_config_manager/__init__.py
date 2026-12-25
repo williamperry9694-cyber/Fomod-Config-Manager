@@ -4760,6 +4760,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.load._pw_locked = {0, 1}
         self.load.headerItem().setIcon(1, look.padlock(True, '#c8c8c8'))
         tags.button(self.load, 4, CHIP_ROLE, self._load_switch, lambda it: self._drag is None and self._load_can(it))
+        self.load.itemExpanded.connect(self._club_text)
+        self.load.itemCollapsed.connect(self._club_text)
         self.load.itemClicked.connect(self._load_click)
         self.load.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
@@ -4787,7 +4789,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.l_note.setWordWrap(True)
         self.l_note.linkActivated.connect(lambda _u: self._load_undo())
         self._load_done, self._drag, self._drag_wait, self._load_told = [], None, False, ('', '')
-        self._load_tied, self._load_lines, self._load_refs = {}, [], {}
+        self._load_tied, self._load_lines, self._load_refs, self.l_club = {}, [], {}, None
         self._load_same = {}                            # locked plugin (lower) -> {plugin: entries both change differently}
         self._drag_look = QTimer(self)                  # what a move would cause: looked up when the mouse rests for a moment
         self._drag_look.setSingleShot(True)
@@ -4937,6 +4939,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             groups = [('lock', tr('Locked ({n})', n=len(held)), '#50cc6600', held), ('off', tr('Turned off ({n})', n=len(off)), '#508a8a8a', off), ('bad', tr('Problems ({n})', n=len(wrong)), '#50c0392b', wrong),
                       ('ok', tr('Load order ({n})', n=len(rest)), '#305fd47a', rest)]
             self.l_heads, self._load_names, self._load_items, self._load_refs, lines = {}, {}, {}, {}, []
+            club, self.l_club = [r['name'] for r in rest if loadorder.creation_club(r['name'])], None
             for kind, text, tint, rs in groups:
                 if not shown or not (rs or kind in ('off', 'ok')):  # those two are always there, to drag plugins into
                     continue
@@ -4964,13 +4967,25 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                         self._load_names[id(it)], self._load_items[name] = name, it
                         if name == keep:
                             pick = it
+                    if kind == 'ok' and len(club) > 1 and loadorder.creation_club(name):
+                        if self.l_club is None:
+                            self.l_club = header_item('', '#205fd47a', cols=t.columnCount())
+                            self._load_names[id(self.l_club)] = club[-1]        # while you drag, this line stands for all of them
+                            lines.append(self.l_club)
+                        self.l_club.addChild(it)
+                        continue
                     lines.append(it)
             t.addTopLevelItems(lines)                               # all at once: one by one is slow with thousands
-            for g in self.l_heads.values():
+            for g in [*self.l_heads.values(), *([self.l_club] if self.l_club else [])]:
                 g.setFirstColumnSpanned(True)
             self._load_lines = lines                                # also keeps the rows alive, so id() stays the same
-            if shown:
-                t.setCurrentItem(pick or next(x for x in lines if id(x) in self._load_names))
+            if pick is not None and pick.parent() is not None and not (q or UI_STATE.get('club_open')):
+                pick = None                                         # it's folded away
+            first = pick or next((x for x in lines if x.data(0, MOD_ROLE)), None) or (self.l_club.child(0) if self.l_club else None)
+            if first is not None:
+                t.setCurrentItem(first)
+        self._club_show()
+        self._load_follow()
         self.tabs.setTabText(self.TAB_LOAD, tr('Load order') + (f' ({len(bad)} ⚠)' if bad else ''))
         on = [r for r in rows if r['state'] != 'off']
         unknown = sum(not r['known'] for r in on)
@@ -4984,6 +4999,44 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             self.l_note.setText(self.l_note.text() + ' · ' + tr('<a style="color:#e8a04a" href="undo">Undo: {what}</a>', what=html.escape(self._load_done[-1]['what'])))
         self._fill_orders()
         self._load_details()
+
+    # NOTE: A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it.
+    # That waits until MO2 says it's on, because the list can be filled a few times before that.
+    # More: docs/how-it-was-made/load-order.md#turned-off
+    def _load_follow(self):
+        names, until = getattr(self, '_load_goto', None) or ((), 0)
+        its = [self._load_items[n] for n in names if n in self._load_items]
+        its = [x for x in its if x.data(0, MOD_ROLE)['state'] != 'off']
+        if not names or time.time() > until:
+            self._load_goto = None
+        elif its:
+            self._load_goto, t = None, self.load
+            t.setCurrentItem(its[0])
+            for x in its[1:]:
+                x.setSelected(True)
+            name = its[0].text(2)
+
+            def go():                                               # after the list put its old place back
+                x = self._load_items.get(name)
+                if x is not None and not t.viewport().rect().contains(t.visualItemRect(x).center()):
+                    t.scrollToItem(x, QAbstractItemView.ScrollHint.PositionAtCenter)
+            QTimer.singleShot(0, go)
+
+    def _club_show(self, flip=False):
+        """The Creation Club files are one line that you can open. A search opens it for as long as you search."""
+        if flip:
+            UI_STATE['club_open'] = not self.l_club.isExpanded()
+            if UI_SAVE[0]:
+                UI_SAVE[0]()
+        if self.l_club is not None:
+            on = UI_STATE['club_open'] if flip else bool(self.lsearch.text().strip() or UI_STATE.get('club_open'))
+            self.l_club.setExpanded(on)
+            self.l_club.setToolTip(0, tr('Part of the game: always on, and always in this place. Click to fold or unfold'))
+            self._club_text(self.l_club)
+
+    def _club_text(self, it):
+        if it is self.l_club:
+            it.setText(0, ('▾  ' if it.isExpanded() else '▸  ') + tr('Creation Club ({n})', n=it.childCount()))
 
     def _load_lock_short(self, r):
         t = self._load_tie(r['name'])
@@ -5031,6 +5084,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
     # NOTE: A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list.
     # More: docs/how-it-was-made/load-order.md#locked
     def _load_click(self, it, col):
+        if it is self.l_club and self._drag is None:
+            return self._club_show(flip=True)
         r, ref = it.data(0, MOD_ROLE), it.data(0, LOCK_ROLE)
         name = ref or (r and r['name'])
         if not name or self._drag is not None:
@@ -5201,6 +5256,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             QMessageBox.information(self, tr('Load order'), tr('MO2 kept these as they were:\n{list}\n\nThat happens with files the game always loads, and with light plugins (.esl) if the game can\'t load them.',
                                     list='\n'.join(f'  • {n}' for n in left[:12])))
         self._load_said = ('✓ ' + ', '.join(html.escape(x) for x in said) if said else '', time.time() + 6)
+        self._load_goto = (on, time.time() + 20) if on else None
         self.load_scan()
 
     def _load_undo(self):
@@ -5221,6 +5277,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if x['on'] or x['off']:
             self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo))
         self._load_said, self._load_told = (tr('✓ Undone'), time.time() + 6), ('', '')
+        self._load_goto = (x['off'], time.time() + 20) if x['off'] else None
         self.load_scan()
 
     # ---- dragging (the list itself is in loaddrag.py)
@@ -5242,6 +5299,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
     # More: docs/how-it-was-made/load-order.md#dragging
     def drag_over(self, it):
         d, t = self._drag, self.load
+        if it is not None and it.parent() is not None:              # one of the Creation Club: they go as one line
+            it = it.parent()
         if it is not None and it in d['items']:
             return True
         if it is not None and it.data(0, LOCK_ROLE):
