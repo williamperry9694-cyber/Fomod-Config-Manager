@@ -4301,21 +4301,11 @@ class PatchWatchDialog(QDialog):
         row = QHBoxLayout()
         row.setSpacing(8)
         self.m_total = QLabel()
+        self.m_total.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.m_total.mouseReleaseEvent = lambda _e: self._mem_limit()
         row.addWidget(self.m_total)
         self.m_sum = QLabel()
         row.addWidget(self.m_sum, 1)
-        tip = tr('Over this size, the total turns red and its tooltip says why. It\'s only a reminder: nothing stops working, and nothing is deleted')
-        t = QLabel(tr('Warn me over'))
-        t.setToolTip(tip)
-        row.addWidget(t)
-        self.m_limit = QComboBox()
-        self.m_limit.setFixedWidth(110)
-        self.m_limit.setToolTip(tip)
-        for n in release.WARN:
-            self.m_limit.addItem(release.limit_text(n), n)
-        self.m_limit.setCurrentIndex(max(0, self.m_limit.findData(UI_STATE.get('warn_at', release.WARN_AT))))
-        self.m_limit.activated.connect(self._mem_limit)
-        row.addWidget(self.m_limit)
         l.addLayout(row)
         self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size'), tr('Can release')], stretch=(0, 1), name='mem_list',
                              mins={2: 130, 3: 80, 4: 90})
@@ -4455,10 +4445,32 @@ class PatchWatchDialog(QDialog):
                tr('Everything the plugin has saved on your disk.')]
         if big:
             out.append(tr('What takes the most space:') + '\n' + '\n'.join('• ' + x for x in big))
+        out.append(tr('Click to set the limit.'))
         self.m_total.setToolTip('\n\n'.join(out))
 
     def _mem_limit(self):
-        UI_STATE['warn_at'] = self.m_limit.currentData()
+        """A click on the total: over which size it turns red."""
+        at, m = UI_STATE.get('warn_at', release.WARN_AT), QMenu(self)
+        head = m.addAction(tr('Turn red over:'))
+        head.setEnabled(False)
+        acts = {}
+        for n in sorted(set(release.WARN) | {at}, key=lambda n: n or 10 ** 9):
+            a = m.addAction(release.limit_text(n))
+            a.setCheckable(True)
+            a.setChecked(n == at)
+            acts[a] = n
+        m.addSeparator()
+        other = m.addAction(tr('Another size…'))
+        a = m.exec(self.m_total.mapToGlobal(self.m_total.rect().bottomLeft()))
+        if a is None or a is not other and a not in acts:
+            return
+        if a is other:
+            n, ok = QInputDialog.getInt(self, tr('Total memory'), tr('Turn red over how many MB?'), at or release.WARN_AT, 1, 1000000)
+            if not ok:
+                return
+        else:
+            n = acts[a]
+        UI_STATE['warn_at'] = n
         if UI_SAVE[0]:
             UI_SAVE[0]()
         self._say_total()

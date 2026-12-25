@@ -26,7 +26,7 @@ def size_text(n):
 
 
 def limit_text(n):
-    return tr('{n} GB', n=n // 1024) if n >= 1024 else tr('{n} MB', n=n) if n else tr('never')
+    return tr('{n} GB', n=n // 1024) if n >= 1024 and n % 1024 == 0 else tr('{n} MB', n=n) if n else tr('never')
 
 
 def options(ui):

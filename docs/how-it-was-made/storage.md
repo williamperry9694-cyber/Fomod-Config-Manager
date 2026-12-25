@@ -58,7 +58,7 @@ If several Mod Organizer instances share the plugin's folder, clearing something
 
 ## Total memory
 
-The line above the list adds everything up. Over a size you pick (500 MB at first, or never), the number turns red. Its tooltip says that pages can load slower, and what takes the most space. How much Release space can free is right next to it.
+The line above the list adds everything up. A click on it sets a limit: 500 MB at first, any other size, or never. Over that, the number turns red. Its tooltip says that pages can load slower, and what takes the most space. How much Release space can free is right next to it.
 
 ## Release space
 
