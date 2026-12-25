@@ -4454,7 +4454,7 @@ class PatchWatchDialog(QDialog):
         big = [tr('{what}: {size}', what=memory.KINDS[k][0], size=self._bytes(n)) for k, n in sorted(self._mem_big.items(), key=lambda x: -x[1])[:3] if n]
         out = [tr('This is more than {limit}, the size you picked.', limit=release.limit_text(at)) + ' ' +
                tr('Nothing is broken, and your game doesn\'t notice it. But it takes room on your disk, and with very many files this page opens slower.')] if over else [
-               tr('Everything the plugin has saved on your disk.') + (' ' + tr('Over {limit}, this turns red.', limit=release.limit_text(at)) if at else '')]
+               tr('Everything the plugin has saved on your disk.')]
         if big:
             out.append(tr('What takes the most room:') + '\n' + '\n'.join('• ' + x for x in big))
         if over:

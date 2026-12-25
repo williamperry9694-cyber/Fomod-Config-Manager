@@ -844,7 +844,6 @@
    "This is more than {limit}, the size you picked.": "",
    "Nothing is broken, and your game doesn't notice it. But it takes room on your disk, and with very many files this page opens slower.": "",
    "Everything the plugin has saved on your disk.": "",
-   "Over {limit}, this turns red.": "",
    "What takes the most room:": "",
    "What you can do: press Release space. About {size} can go without losing anything.": "",
    "What you can do: everything is packed already, so press Release space and let go of the oldest. Or pick a higher size here on the right.": "",
