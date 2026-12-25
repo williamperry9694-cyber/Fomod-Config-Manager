@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -92,6 +92,23 @@ The installer index remembers what's inside every download. It was one big file,
 Now each download is a small packed piece, and only the ones that are needed are unpacked. The same test found that ticking a big group in Memory and Backups counted everything again for each line: 11 seconds for 500 mods. Now it counts once.
 
 These are times from a test machine with made-up data. On Windows, many small files take longer.
+
+## Very large lists
+
+Fast with 300 plugins doesn't mean fast with 3,000. So the Load order page was filled with 3,001 plugins, right after it was built.
+
+| | 296 plugins | 3,001, before | 3,001, now |
+|---|---|---|---|
+| One step while dragging | 1 to 23 ms | 60 to 246 ms | 16 to 31 ms |
+| What a move would cause | 13 ms | 203 ms | 6 ms |
+| Checking the whole order | 13 ms | 190 ms | 5 ms |
+| Filling the list | 13 ms | 161 ms | 56 ms |
+
+Dragging stuttered, and there were two reasons. LOOT's list has hundreds of name patterns, and all of them were tried on all plugins at every step. The answers are remembered now. And each step asked every row for its name, which is slow in this kind of list. Now the plugin remembers which row is which.
+
+What locked plugins are tied to is saved too. A new mod means reading one plugin more, not all of them.
+
+These are times from a test machine, with copies of real plugins under other names. Other pages were tested with 500 mods, not with thousands.
 
 ## What went wrong first
 

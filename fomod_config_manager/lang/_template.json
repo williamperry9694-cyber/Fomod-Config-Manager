@@ -2149,6 +2149,8 @@
    "Form 43 converter: the original of every plugin you converted, and a report of what was changed.": "",
    "Converted plugins list": "",
    "Which plugins you converted, so they stay in the Form 43 converter.": "",
+   "What locked plugins are tied to": "",
+   "Which plugins change the same things as the ones you locked, so they don't have to be read again": "",
    "Locked plugins": "",
    "The plugins you locked on the Load order page, for each profile": "",
    "Load order tab: your orders from before each sort, and the first one of each day it changed.": "",

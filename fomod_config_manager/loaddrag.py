@@ -110,8 +110,9 @@ class DragList(QTreeWidget):
                 if k >= 0:
                     self.takeTopLevelItem(k)
             first = first()
+            mine = {id(it) for it in items}
             for k, it in enumerate(want):
-                if it in items:
+                if id(it) in mine:
                     self.insertTopLevelItem(first + k, it)
             if cur is not None:
                 self.setCurrentItem(cur)

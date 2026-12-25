@@ -2,6 +2,7 @@
 sort. LOOT does all the sorting; this only starts it, and shows what it moved."""
 import bisect
 import datetime
+import functools
 import json
 import os
 import re
@@ -62,6 +63,7 @@ class Rules:
     def __init__(self, base='', game='Skyrim Special Edition'):
         self.base, self.game, self.path, self.at = base, game, '', None
         self.after, self.known, self.rx = {}, set(), []
+        self._of, self._knows = {}, {}
 
     def load(self):
         """(background thread)"""
@@ -69,16 +71,26 @@ class Rules:
             at = (p, os.path.getmtime(p))
             if at != self.at:
                 self.after, self.known, self.rx = read_rules(p)
+                self._of, self._knows = {}, {}
                 self.path, self.at = p, at
                 engine.act('read', p, f'LOOT\'s list: which plugins load after which ({len(self.after)} rules)')
         return self
 
+    # NOTE: The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and
+    # again made dragging stutter.
+    # More: docs/how-it-was-made/speed.md#very-large-lists
     def of(self, plugin):
-        k = plugin.lower()
-        return self.after.get(k, []) + [a for r, key in self.rx if key in self.after and r.match(plugin) for a in self.after[key]]
+        got = self._of.get(plugin)
+        if got is None:
+            got = self._of[plugin] = self.after.get(plugin.lower(), []) + [
+                a for r, key in self.rx if key in self.after and r.match(plugin) for a in self.after[key]]
+        return got
 
     def knows(self, plugin):
-        return plugin.lower() in self.known or any(r.match(plugin) for r, _k in self.rx)
+        got = self._knows.get(plugin)
+        if got is None:
+            got = self._knows[plugin] = plugin.lower() in self.known or any(r.match(plugin) for r, _k in self.rx)
+        return got
 
 
 # ------------------------------------------------------------------- what's wrong
@@ -174,6 +186,7 @@ def change(org, order=None, on=(), off=()):
 OFFICIAL = re.compile(r'cc[a-z]{3}sse\d{3}|_resourcepack\.esl$', re.I)
 
 
+@functools.lru_cache(maxsize=20000)
 def fixed(name):
     """The game's own files: the game loads them first, in its own order, so they can't be moved or turned off."""
     return name.lower() in engine.BASE_PLUGINS or bool(OFFICIAL.match(name))
@@ -300,14 +313,23 @@ class Locks:
 # NOTE: What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it
 # that need it or change the same things. The last one above is its anchor.
 # More: docs/how-it-was-made/load-order.md#locked
-def tied(rows, name, same):
+def children(rows):
+    """{plugin (lower): the plugins that need it (lower)}"""
+    out = {}
+    for r in rows:
+        for m in r['masters']:
+            out.setdefault(m.lower(), set()).add(r['name'].lower())
+    return out
+
+
+def tied(rows, name, same, kids=None):
     """`rows` in load order, `same`: {plugin: how many entries both change differently}. {'above', 'below', 'anchor', 'same', 'needs'}"""
     k, same = name.lower(), {n.lower(): v for n, v in same.items()}
-    names = [r['name'] for r in rows]
-    at = next(i for i, n in enumerate(names) if n.lower() == k)
-    need = {m.lower() for m in rows[at]['masters']}
-    above = [r['name'] for r in rows[:at] if not fixed(r['name']) and (r['name'].lower() in need or (r['active'] and r['name'].lower() in same))]
-    below = [r['name'] for r in rows[at + 1:] if any(m.lower() == k for m in r['masters']) or (r['active'] and r['name'].lower() in same)]
+    low = [r['name'].lower() for r in rows]
+    at = low.index(k)
+    need, kids = {m.lower() for m in rows[at]['masters']}, (children(rows) if kids is None else kids).get(k, ())
+    above = [rows[i]['name'] for i in range(at) if (low[i] in need or (low[i] in same and rows[i]['active'])) and not fixed(rows[i]['name'])]
+    below = [rows[i]['name'] for i in range(at + 1, len(rows)) if low[i] in kids or (low[i] in same and rows[i]['active'])]
     anchor = above[-1] if above else ''
     return {'above': above, 'below': below, 'anchor': anchor, 'same': same.get(anchor.lower(), 0), 'needs': anchor.lower() in need}
 

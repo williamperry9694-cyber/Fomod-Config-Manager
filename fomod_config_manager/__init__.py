@@ -315,7 +315,7 @@ class PatchWatch(mobase.IPluginTool):
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
         self.orders, self.locks = loadorder.Orders(data, inst), loadorder.Locks(data, inst)
-        self.ties = getattr(self, 'ties', None) or ties.Ties()
+        self.ties = ties.Ties(os.path.join(data, 'plugin ties.json'))
         self.answers = updates.Answers(data, inst)
         try:
             self.load_rules = loadorder.Rules(organizer.basePath(), organizer.managedGame().gameName())
@@ -552,6 +552,7 @@ class PatchWatch(mobase.IPluginTool):
             ('Converted plugins', self.form_log.root, 'write',
              tr('Form 43 converter: the original of every plugin you converted, and a report of what was changed.')),
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
+            (tr('What locked plugins are tied to'), self.ties.path, tr('read / write'), tr('Which plugins change the same things as the ones you locked, so they don\'t have to be read again')),
             (tr('Locked plugins'), self.locks.path, tr('read / write'), tr('The plugins you locked on the Load order page, for each profile')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
              tr('Load order tab: your orders from before each sort, and the first one of each day it changed.')),
@@ -729,7 +730,7 @@ class PatchWatch(mobase.IPluginTool):
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
         self.orders, self.locks = loadorder.Orders(data, inst), loadorder.Locks(data, inst)
-        self.ties = getattr(self, 'ties', None) or ties.Ties()
+        self.ties = ties.Ties(os.path.join(data, 'plugin ties.json'))
         self.answers = updates.Answers(data, inst)
         self._history.path = hist
         self._activity.path = act_path
@@ -2236,8 +2237,9 @@ class bulk:
     def __enter__(self):
         t = self.t
         self.scroll = t.verticalScrollBar().value()
-        self.state = {path: it.isExpanded() for it, path in _walk_items(t) if it.childCount()}
-        cur = t.currentItem()
+        flat = not any(t.topLevelItem(i).childCount() for i in range(t.topLevelItemCount()))      # a long flat list: nothing to remember
+        self.state = {} if flat else {path: it.isExpanded() for it, path in _walk_items(t) if it.childCount()}
+        cur = t.currentItem() if self.keep_current else None
         self.cur = None
         if cur is not None:
             for it, path in _walk_items(t):
@@ -5635,6 +5637,7 @@ class PatchWatchDialog(QDialog):
         self.l_note.setWordWrap(True)
         self.l_note.linkActivated.connect(lambda _u: self._load_undo())
         self._load_done, self._drag, self._drag_wait, self._load_told = [], None, False, ('', '')
+        self._load_tied, self._load_lines, self._load_refs = {}, [], {}
         self._load_same = {}                            # locked plugin (lower) -> {plugin: entries both change differently}
         self._drag_look = QTimer(self)                  # what a move would cause: looked up when the mouse rests for a moment
         self._drag_look.setSingleShot(True)
@@ -5686,7 +5689,7 @@ class PatchWatchDialog(QDialog):
         try:
             plugins = loadorder.read(self.p._org)
         except Exception as e:
-            self._load_rows = []
+            self._load_rows, self._load_tied = [], {}
             self._fill_load()
             self.l_note.setText(tr("This MO2 doesn't tell plugins the load order: {e}", e=e))
             return
@@ -5700,7 +5703,7 @@ class PatchWatchDialog(QDialog):
         def done(rows):
             self._load_running = False
             if rows is not None:
-                self._load_rows = rows
+                self._load_rows, self._load_tied = rows, {}
             self._fill_load()
             if getattr(self, '_load_again', False):
                 self._load_again = False
@@ -5711,13 +5714,13 @@ class PatchWatchDialog(QDialog):
 
     def _load_files(self):
         """{plugin: its file} for the ones that are on. (UI thread: it asks MO2)"""
-        out = {}
-        for r in self._load_rows:
-            if r['state'] != 'off' or r['name'].lower() in {n.lower() for n in self.p.locks.of(self.p.profile_name())}:
-                path = self.p._org.resolvePath(r['name'])
-                if path:
-                    out[r['name']] = path
-        return out
+        locked = {n.lower() for n in self.p.locks.of(self.p.profile_name())}
+        rows = [r for r in self._load_rows if r['state'] != 'off' or r['name'].lower() in locked]
+        was, self._load_paths = getattr(self, '_load_paths', {}), {}
+        for r in rows:                                              # MO2 is only asked for the ones it wasn't asked for before
+            k = r['name'], r['mod']
+            self._load_paths[k] = was.get(k) or self.p._org.resolvePath(r['name'])
+        return {n: p for (n, _m), p in self._load_paths.items() if p}
 
     # NOTE: Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins,
     # which takes a few seconds. After that only changed files are read.
@@ -5732,17 +5735,28 @@ class PatchWatchDialog(QDialog):
         def done(got):
             self._ties_running = False
             if got is not None and got != self._load_same:
-                self._load_same = got
+                self._load_same, self._load_tied = got, {}
                 self._fill_load()
             if getattr(self, '_ties_again', False):
                 self._ties_again = False
                 self._load_ties(list(self.p.locks.of(self.p.profile_name())))
-        self.p.run_bg(lambda: self.p.ties.find(locked, files), done)
+        mine = {n.lower() for v in self.p.locks.items.values() for n in v}
+
+        def work():
+            self.p.ties.forget([p for n, p in files.items() if n.lower() in mine])
+            return self.p.ties.find(locked, files)
+        self.p.run_bg(work, done)
 
     def _load_tie(self, name):
         """tied() of a locked plugin, or None while that isn't known yet."""
-        same = self._load_same.get(name.lower())
-        return None if same is None else loadorder.tied(self._load_rows, name, same)
+        same, known = self._load_same.get(name.lower()), self._load_tied
+        if same is None:
+            return None
+        if name not in known:
+            if '' not in known:
+                known[''] = loadorder.children(self._load_rows)
+            known[name] = loadorder.tied(self._load_rows, name, same, known[''])
+        return known[name]
 
     def _load_short(self, r):
         o = ', '.join(r['other'][:2]) + (tr(' and {n} more', n=len(r["other"]) - 2) if len(r['other']) > 2 else '')
@@ -5771,36 +5785,38 @@ class PatchWatchDialog(QDialog):
             # only shown on top: the number is still its place in the load order
             groups = [('lock', tr('Locked ({n})', n=len(held)), '#50cc6600', held), ('off', tr('Turned off ({n})', n=len(off)), '#508a8a8a', off), ('bad', tr('Problems ({n})', n=len(wrong)), '#50c0392b', wrong),
                       ('ok', tr('Load order ({n})', n=len(rest)), '#305fd47a', rest)]
-            self.l_heads = {}
+            self.l_heads, self._load_names, self._load_items, self._load_refs, lines = {}, {}, {}, {}, []
             for kind, text, tint, rs in groups:
-                if shown and (rs or kind in ('off', 'ok')):     # those two are always there, to drag plugins into
-                    g = self.l_heads[kind] = header_item(text, tint, cols=t.columnCount())
-                    t.addTopLevelItem(g)
-                    g.setFirstColumnSpanned(True)
-            for r in off + wrong + rest:
-                it = QTreeWidgetItem([str(r['at']), '', r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
-                it.setData(0, MOD_ROLE, r)
-                set_chip(it, 4, LOAD_CHIP[r['state']])
-                it.setToolTip(5, self._load_short(r))
-                if not loadorder.fixed(r['name']):
-                    self._load_padlock(it, r['name'].lower() in locked)
-                k = self.l_heads.get('bad' if r['state'] == 'off' else 'ok') if r['state'] != 'ok' else None
-                k = k or (self.l_heads['ok'] if r['state'] == 'off' else None)
-                t.insertTopLevelItem(t.indexOfTopLevelItem(k), it) if k else t.addTopLevelItem(it)
-                if r['name'] == keep:
-                    pick = it
-            for r in held:                                          # only a copy to find them by: the plugin itself is further down
-                it = QTreeWidgetItem([str(r['at']), '', r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_lock_short(r)])
-                it.setFlags(Qt.ItemFlag.ItemIsEnabled)              # can't be selected or dragged
-                it.setData(0, LOCK_ROLE, r['name'])
-                set_chip(it, 4, LOAD_CHIP[r['state']])
-                it.setToolTip(5, it.text(5))
-                self._load_padlock(it, True)
-                for c in (0, 2, 3, 4):
-                    it.setToolTip(c, tr('Click to jump to its place in the list'))
-                t.insertTopLevelItem(t.indexOfTopLevelItem(self.l_heads['off']), it)
+                if not shown or not (rs or kind in ('off', 'ok')):  # those two are always there, to drag plugins into
+                    continue
+                g = self.l_heads[kind] = header_item(text, tint, cols=t.columnCount())
+                lines.append(g)
+                for r in rs:
+                    short, name = self._load_lock_short(r) if kind == 'lock' else self._load_short(r), r['name']
+                    it = QTreeWidgetItem([str(r['at']), '', name, 'Skyrim' if r['mod'] == 'data' else r['mod'], '', short])
+                    set_chip(it, 4, LOAD_CHIP[r['state']])
+                    if short:
+                        it.setToolTip(5, short)
+                    if not loadorder.fixed(name):
+                        self._load_padlock(it, name.lower() in locked)
+                    if kind == 'lock':                              # only a copy to find them by: the plugin itself is further down
+                        it.setFlags(Qt.ItemFlag.ItemIsEnabled)      # can't be selected or dragged
+                        it.setData(0, LOCK_ROLE, name)
+                        for c in (0, 2, 3, 4):
+                            it.setToolTip(c, tr('Click to jump to its place in the list'))
+                        self._load_refs[name] = it
+                    else:
+                        it.setData(0, MOD_ROLE, r)
+                        self._load_names[id(it)], self._load_items[name] = name, it
+                        if name == keep:
+                            pick = it
+                    lines.append(it)
+            t.addTopLevelItems(lines)                               # all at once: one by one is slow with thousands
+            for g in self.l_heads.values():
+                g.setFirstColumnSpanned(True)
+            self._load_lines = lines                                # also keeps the rows alive, so id() stays the same
             if shown:
-                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(t.topLevelItemCount())) if x.data(0, MOD_ROLE)))
+                t.setCurrentItem(pick or next(x for x in lines if id(x) in self._load_names))
         self.tabs.setTabText(self.TAB_LOAD, tr('Load order') + (f' ({len(bad)} ⚠)' if bad else ''))
         on = [r for r in rows if r['state'] != 'off']
         unknown = sum(not r['known'] for r in on)
@@ -6033,7 +6049,7 @@ class PatchWatchDialog(QDialog):
         mine.sort(key=lambda x: x[1]['at'])
         states = {r['state'] for _it, r in mine}
         self._drag = {'items': [it for it, _r in mine], 'names': [r['name'] for _it, r in mine], 'off': [r['name'] for _it, r in mine if r['state'] == 'off'],
-                      'order': None, 'stop': {}, 'after': None, 'zone': states.pop() if states in ({'ok'}, {'off'}) else None}
+                      'lines': list(self._load_lines), 'num': {r['name']: r['at'] for r in self._load_rows}, 'order': None, 'stop': {}, 'after': None, 'zone': states.pop() if states in ({'ok'}, {'off'}) else None}
         return True
 
     # NOTE: The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed
@@ -6045,7 +6061,8 @@ class PatchWatchDialog(QDialog):
             return True
         if it is not None and it.data(0, LOCK_ROLE):
             return False                                            # the lines under Locked are only there to find them
-        lines = [t.topLevelItem(k) for k in range(t.topLevelItemCount())]
+        # NOTE: this runs on every step of the mouse, so nothing here may ask the rows themselves: with 3,000 of them that stutters
+        lines, name = d['lines'], self._load_names
         at = {id(x): k for k, x in enumerate(lines)}
         k = at[id(it)] if it is not None else len(lines) - 1
         ok = at[id(self.l_heads['ok'])]
@@ -6058,7 +6075,7 @@ class PatchWatchDialog(QDialog):
             up = k if down else k - 1
             while up > ok and id(lines[up]) in mine:
                 up -= 1
-            after = lines[up].data(0, MOD_ROLE)['name'] if up > ok else ''
+            after = name[id(lines[up])] if up > ok else ''
             if (d['zone'], d['after']) == ('ok', after):
                 return not d['stop']
             order, stop = loadorder.place(self._load_rows, d['names'], after)
@@ -6066,8 +6083,9 @@ class PatchWatchDialog(QDialog):
             d.update(zone='ok', after=after, order=order, stop=stop)
             if not same:
                 num = {n: i for i, n in enumerate(order)}
-                rest = [x for x in lines[ok + 1:] if id(x) not in mine] + d['items']
-                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['ok']) + 1, sorted(rest, key=lambda x: num[x.data(0, MOD_ROLE)['name']]))
+                want = sorted([x for x in lines[ok + 1:] if id(x) not in mine] + d['items'], key=lambda x: num[name[id(x)]])
+                d['lines'] = [x for x in lines[:ok + 1] if id(x) not in mine] + want
+                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['ok']) + 1, want)
                 self._drag_numbers(num)
             if not self._drag_look.isActive():                      # not start() again: while the list scrolls it would never get there
                 self._drag_look.start()
@@ -6077,21 +6095,24 @@ class PatchWatchDialog(QDialog):
             if d['zone'] != 'off':
                 d.update(zone='off', after=None, order=None, stop={})
                 mine = {id(x) for x in d['items']}
-                rest = [x for x in lines[top + 1:bad] if id(x) not in mine] + d['items']
-                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['off']) + 1, sorted(rest, key=lambda x: x.data(0, MOD_ROLE)['at']))
-                self._drag_numbers({r['name']: r['at'] for r in self._load_rows})
+                num = {r['name']: r['at'] for r in self._load_rows}
+                want = sorted([x for x in lines[top + 1:bad] if id(x) not in mine] + d['items'], key=lambda x: num[name[id(x)]])
+                d['lines'] = lines[:top + 1] + want + [x for x in lines[bad:] if id(x) not in mine]
+                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['off']) + 1, want)
+                self._drag_numbers(num)
                 if not self._drag_look.isActive():
                     self._drag_look.start()
             return True
         return False                                                # Problems isn't a place to put something
 
     def _drag_numbers(self, num):
-        d, t = self._drag, self.load
-        for k in range(t.topLevelItemCount()):
-            x = t.topLevelItem(k)
-            n = x.data(0, LOCK_ROLE) or (x.data(0, MOD_ROLE) or {}).get('name')
-            if n and x.text(0) != str(num[n]):
-                x.setText(0, str(num[n]))
+        d, was = self._drag, self._drag['num']
+        for n, i in num.items():
+            if was[n] != i:
+                for x in (self._load_items.get(n), self._load_refs.get(n)):
+                    if x is not None:
+                        x.setText(0, str(i))
+        d['num'] = num
         for x in d['items']:
             s_ = 'off' if d['zone'] == 'off' else 'ok'
             set_chip(x, 4, LOAD_CHIP[s_])
@@ -6258,7 +6279,8 @@ class PatchWatchDialog(QDialog):
                 same = self.p.ties.find(locked, files)
             finally:
                 QApplication.restoreOverrideCursor()
-            tie = {n.lower(): loadorder.tied(plugins, n, same.get(n.lower(), {})) for n in locked}
+            kids = loadorder.children(plugins)
+            tie = {n.lower(): loadorder.tied(plugins, n, same.get(n.lower(), {}), kids) for n in locked}
             want, lost = loadorder.hold(plugins, new, locked, tie)
             if want != new:
                 try:
