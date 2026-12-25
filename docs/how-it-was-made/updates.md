@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -155,6 +155,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `load` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
 |  | `Lists` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
 |  | `look` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
+| [The crash on Check now](#the-crash-on-check-now) | `_net` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. |
 
 <!-- /code -->
 
@@ -162,7 +163,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -174,6 +175,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;19:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Which version is for which game: every known version, in a box that stays in place and scrolls | The user liked the list and wanted it the same for every mod |
 | Dec&nbsp;24,&nbsp;19:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | With a key, the versions of the mod you select are asked for by themselves | It wasn't clear that Check now was needed first |
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page says what to do with each mod, and one button does it | First page of the new look |
+| Dec&nbsp;24,&nbsp;22:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Check now with a key doesn't crash Mod Organizer any more | Python threw away functions that were still waiting for an answer |
 
 <!-- /timeline -->
 
