@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -86,6 +86,16 @@ Some authors write it down, version by version. The tab collects that in a small
 The list has its own box: always in the same spot and eight lines high, and it scrolls if there are more. Every version that's known of is in it. If nobody wrote down which game it's for, it says so.
 
 It then names the newest one that's known to be for your game. "You have it" is only added if every higher version is known to be for another game version. Few pages have such a list: on a real list of 76 mods with a DLL, only this one had it for every version. The best place is the files page itself, where each file has its own description, but Mod Organizer can't safely give a plugin that list (see "What went wrong first").
+
+## Fill it in yourself
+
+Often nobody wrote it down. The box used to say "not written down", and that was the end of it. Now there's a **Please Define** button. It opens a small window with the game versions that matter, and a link to the mod's page, because that's where the answer usually is.
+
+**What you fill in counts as if the author had written it.** So "Update" can turn into "Not for your game", or the warning goes away. It says "you said" next to it, and you can change it or take it back. Nothing changes in the mod itself.
+
+**Set and report** also opens a filled-in page on GitHub. Reported versions are checked by hand and go into a list that comes with the plugin, so the next person with that mod doesn't have to look it up. That list is still empty.
+
+The plugin can't check your answer. If you say a file is for your game and it isn't, a mod with a DLL can stop the game from starting. With backups turned on, you can undo the update.
 
 ## One main file
 
@@ -177,6 +187,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `page_fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
 |  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
 | [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
+| [Fill it in yourself](#fill-it-in-yourself) | `told` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. |
 | [One main file](#one-main-file) | `one_main` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
@@ -195,7 +206,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+13 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -211,6 +222,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;23:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update a mod from here: a button, or double-click it | Going to Nexus and back for every mod was a detour |
 | Dec&nbsp;24,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | No more false alarms for other editions of the same version, and versions made for a newer game are recognized | On a real list, 9 of the 17 weren't news |
 | Dec&nbsp;25,&nbsp;01:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Says so when a mod has only one main file | A list of every old version looks like a choice |
+| Dec&nbsp;25,&nbsp;15:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Fill in which game version a file is for, and report it | "Not written down" was the end of it, while the answer is often on the page |
 
 <!-- /timeline -->
 
