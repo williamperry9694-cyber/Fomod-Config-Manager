@@ -1533,6 +1533,10 @@ class PatchWatch(mobase.IPluginTool):
                     pl.setState(p, mobase.PluginState.ACTIVE if on else mobase.PluginState.INACTIVE)
                 except Exception:
                     pass
+            try:
+                loadorder.save_list(self._org)          # setState only changes MO2's memory
+            except Exception:
+                pass
         if plugins and on:
             try:
                 self._org.onNextRefresh(states, True)
@@ -5585,7 +5589,7 @@ class PatchWatchDialog(QDialog):
         row = QHBoxLayout()
         self.lshow = toggle_row([tr('Problems'), tr('All plugins')], lambda i: self._fill_load(),
                                 tips=(tr('Only plugins that load in the wrong place, or miss something they need.'),
-                                      tr('Every plugin, in load order.')))
+                                      tr('Every plugin, in load order. Problems and plugins that are turned off are on top.')))
         row.addLayout(self.lshow)
         row.addWidget(QLabel(tr('  Search:')))
         self.lsearch = self._search(lambda: self._fill_load(), tr('plugin or mod…'))
@@ -5598,14 +5602,26 @@ class PatchWatchDialog(QDialog):
         self.load = make_tree(['#', tr('Plugin'), tr('Mod'), tr('Status'), tr('In short')], chip_cols=(3,), stretch=(1, 2, 4), name='load',
                               mins={0: 46, 3: 130})
         self.load.setRootIsDecorated(False)
-        self.load.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.load.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
+        self.load.itemSelectionChanged.connect(self._load_on_button)
+        self.load.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.load.customContextMenuRequested.connect(self._load_menu)
         self.l_text = QTextBrowser()
         self.l_text.setOpenLinks(False)
         self.l_text.anchorClicked.connect(QDesktopServices.openUrl)
         sp = QSplitter()
         sp.addWidget(self.load)
-        sp.addWidget(self.l_text)
+        side = QWidget()
+        sl = QVBoxLayout(side)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.addWidget(self.l_text, 1)
+        self.l_on = look.style(QPushButton(tr('Turn on')), 'main')
+        self.l_on.setToolTip(tr('Turns on the selected plugins, like a tick in MO2\'s list. Their place in the load order stays the same'))
+        self.l_on.clicked.connect(lambda: self._load_turn_on())
+        self.l_on.hide()
+        sl.addWidget(self.l_on)
+        sp.addWidget(side)
         sp.setSizes([820, 330])
         al.addWidget(sp, 1)
         self.l_note = QLabel()
@@ -5692,7 +5708,18 @@ class PatchWatchDialog(QDialog):
         shown = [r for r in (rows if everything else bad) if not q or q in r['name'].lower() or q in r['mod'].lower()]
         with bulk(t):
             t.clear()
-            for r in shown:
+            groups = [(None, shown)]
+            if everything:                              # only shown on top: the number is still its place in the load order
+                wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
+                if wrong or off:
+                    rest = [r for r in shown if r['state'] == 'ok']
+                    groups = [((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong), ((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off),
+                              ((tr('Load order ({n})', n=len(rest)), '#305fd47a'), rest)]
+            for head, r in ((h if k == 0 else None, r) for h, rs in groups for k, r in enumerate(rs)):
+                if head:
+                    g = header_item(head[0], head[1], cols=t.columnCount())
+                    t.addTopLevelItem(g)
+                    g.setFirstColumnSpanned(True)
                 it = QTreeWidgetItem([str(r['at']), r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
                 it.setData(0, MOD_ROLE, r)
                 set_chip(it, 3, LOAD_CHIP[r['state']])
@@ -5700,16 +5727,79 @@ class PatchWatchDialog(QDialog):
                 t.addTopLevelItem(it)
                 if r['name'] == keep:
                     pick = it
-            if t.topLevelItemCount():
-                t.setCurrentItem(pick or t.topLevelItem(0))
+            if shown:
+                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(2)) if x.data(0, MOD_ROLE)))
         self.tabs.setTabText(self.TAB_LOAD, tr('Load order') + (f' ({len(bad)} ⚠)' if bad else ''))
         on = [r for r in rows if r['state'] != 'off']
         unknown = sum(not r['known'] for r in on)
         self.l_note.setText((tr('{n} active plugins · ', n=len(on)) + (tr('<b>{n} problem{s}</b>', n=len(bad), s="s" * (len(bad) != 1)) if bad else tr('no problems'))
                              + (tr(" · {unknown} aren't in LOOT's list", unknown=unknown) if self.p.load_rules.path else tr(' · LOOT\'s list wasn\'t found')))
                             if rows else '')
+        said, self._load_said = getattr(self, '_load_said', ''), ''
+        if said:
+            self.l_note.setText(said + ' · ' + self.l_note.text())
         self._fill_orders()
         self._load_details()
+
+    def _load_off(self):
+        """The selected plugins that are turned off."""
+        got = [it.data(0, MOD_ROLE) for it in self.load.selectedItems()]
+        return [r['name'] for r in got if r and r['state'] == 'off']
+
+    def _load_on_button(self):
+        n = len(self._load_off())
+        self.l_on.setVisible(n > 0)
+        self.l_on.setText(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on'))
+
+    def _load_menu(self, pos):
+        n = len(self._load_off())
+        if not n:
+            return
+        m = QMenu(self)
+        a = m.addAction(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on'))
+        if m.exec(self.load.viewport().mapToGlobal(pos)) is a:
+            self._load_turn_on()
+
+    # NOTE: Turns plugins on where they are. If one needs something that's off or missing, you're asked first.
+    # More: docs/how-it-was-made/load-order.md#turned-off
+    def _load_turn_on(self):
+        want = self._load_off()
+        if not want:
+            return
+        off, gone = loadorder.needs(self._load_rows, want)
+        listed = lambda names: '\n'.join(f'  • {n}' for n in names[:12]) + (tr('\n  … and {n} more', n=len(names) - 12) if len(names) > 12 else '')
+        what = want[0] if len(want) == 1 else tr('These {n} plugins', n=len(want))
+        many = len(want) != 1
+        if gone and QMessageBox.warning(
+                self, tr('Turn on'), tr('{what} need{s} something you don\'t have:\n{list}\n\nThe game can crash when it starts. Turn on anyway?', what=what, s='' if many else 's', list=listed(gone)),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        if off:
+            box = QMessageBox(QMessageBox.Icon.Question, tr('Turn on'), tr('{what} need{s} these, which are turned off too:\n{list}\n\nTurn them on as well?', what=what, s='' if many else 's', list=listed(off)),
+                              parent=self)
+            both = box.addButton(tr('Turn on all of them'), QMessageBox.ButtonRole.AcceptRole)
+            only = box.addButton(tr('Only what I picked'), QMessageBox.ButtonRole.ActionRole)
+            box.addButton(QMessageBox.StandardButton.Cancel)
+            box.setDefaultButton(both)
+            box.exec()
+            if box.clickedButton() is both:
+                want += off
+            elif box.clickedButton() is not only:
+                return
+        try:
+            left = loadorder.turn_on(self.p._org, want)
+        except Exception as e:
+            crashlog.log('Error turning on a plugin', traceback.format_exc())
+            QMessageBox.warning(self, tr('Turn on'), tr('MO2 didn\'t turn it on: {e}', e=e))
+            return
+        done = [n for n in want if n not in left]
+        if done:
+            self.p._history.add(tr('Turned on {n} plugin{s}', n=len(done), s='s' * (len(done) != 1)), done)
+            self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo))      # patches depend on what's on
+        if left:
+            QMessageBox.information(self, tr('Turn on'), tr('MO2 kept these off:\n{list}\n\nThat happens with light plugins (.esl) if the game can\'t load them.', list=listed(left)))
+        self._load_said = tr('✓ Turned on: {names}', names=', '.join(done[:3]) + (' …' if len(done) > 3 else '')) if done else ''
+        self.load_scan()
 
     def _fill_orders(self):
         self.l_pick.clear()
@@ -5741,7 +5831,7 @@ class PatchWatchDialog(QDialog):
             t.append(tr("<p>LOOT's list says it should load after:<br>{o}</p><p>The game starts fine, but one of the two may not "
                         'work as meant.</p><p><b>To fix it:</b> sort with LOOT, or drag it below in MO2.</p>', o=o))
         elif r['state'] == 'off':
-            t.append(tr('<p>It\'s turned off, so its place doesn\'t matter.</p>'))
+            t.append(tr('<p>It\'s turned off, so the game doesn\'t load it. Its place is {at}, and it keeps that when you turn it on.</p>', at=r['at']))
         else:
             t.append(tr('<p>Everything it needs loads before it.</p>'))
         if r['masters']:

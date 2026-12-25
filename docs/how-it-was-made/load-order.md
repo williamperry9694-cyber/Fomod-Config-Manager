@@ -5,7 +5,7 @@
 | ← [Mod checks](mod-checks.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Updates](updates.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -70,6 +70,14 @@ If one plugin jumps from place 200 to 150, fifty others shift by one. A list of 
 *From the same test. LOOT was played by a stand-in here, and the second move is made up.*
 
 **Why did it move?** Sometimes that's clear: a plugin it needs loads first now, or LOOT's list has a rule for it. LOOT doesn't give a reason for the rest, so it says that.
+
+## Turned off
+
+**All plugins** has the problems on top, then the plugins that are turned off, then the rest in load order. That's only how they're shown: the number in front is still the real place, and nothing moves.
+
+A plugin that's off can be turned on from here, or several at once. It stays where it is. If it needs something that's off too, you can turn on all of it together. If it needs something you don't have, there's a warning first, and you can still go on.
+
+What a plugin turns on is only turned on in Mod Organizer's memory. It took reading Mod Organizer's own code to see that. The same small nudge as for the order makes it save. Patches that are switched on after installing had the same gap.
 
 ## Going back
 

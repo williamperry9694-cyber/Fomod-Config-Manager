@@ -123,6 +123,37 @@ def check(plugins, rules):
     return out
 
 
+# NOTE: A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those.
+# More: docs/how-it-was-made/load-order.md#turned-off
+def needs(rows, picked):
+    """(plugins that are off and needed by `picked`, plugins that are needed and not there at all)"""
+    by = {r['name'].lower(): r for r in rows}
+    todo, seen, off, gone = [by[n.lower()] for n in picked], {n.lower() for n in picked}, [], []
+    while todo:
+        for m in todo.pop(0)['masters']:
+            k = m.lower()
+            if k in seen:
+                continue
+            seen.add(k)
+            if k not in by:
+                if not engine.is_always_active(m):
+                    gone.append(m)
+            elif by[k]['state'] == 'off':
+                off.append(by[k]['name'])
+                todo.append(by[k])
+    return off, gone
+
+
+def turn_on(org, plugins):
+    """Turns these on, where they are. Returns the ones MO2 kept off."""
+    import mobase
+    pl = org.pluginList()
+    for n in plugins:
+        pl.setState(n, mobase.PluginState.ACTIVE)
+    save_list(org)
+    return [n for n in plugins if pl.state(n) != mobase.PluginState.ACTIVE]
+
+
 def problems(rows):
     return [r for r in rows if r['state'] in ('missing', 'early', 'loot')]
 
@@ -242,18 +273,22 @@ def day(x):
     return f'{t:%b} {t.day}, {t:%H:%M}'
 
 
-# NOTE: MO2's setLoadOrder only changes the order in memory. Moving the last plugin to the place it's already in makes MO2
-# redraw the list and save it.
+# NOTE: What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin
+# to the place it's already in makes MO2 redraw the list and save it. The order stays the same.
 # More: docs/how-it-was-made/load-order.md#going-back
+def save_list(org):
+    now = names(org)
+    if now:
+        org.pluginList().setPriority(now[-1], len(now) - 1)
+
+
 def put(org, order):
     """Give MO2 this order. Plugins that are gone are skipped, and new ones go to the end. True if MO2 has it now."""
     pl = org.pluginList()
     have = {n.lower(): n for n in pl.pluginNames()}
     want = [have[n.lower()] for n in order if n.lower() in have]
     pl.setLoadOrder(want)
-    now = names(org)
-    if now:
-        pl.setPriority(now[-1], len(now) - 1)
+    save_list(org)
     return names(org)[:len(want)] == want
 
 
