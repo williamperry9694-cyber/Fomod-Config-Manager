@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -188,7 +188,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+11 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -202,6 +202,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page says what to do with each mod, and one button does it | First page of the new look |
 | Dec&nbsp;24,&nbsp;22:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Check now with a key doesn't crash Mod Organizer any more | Python threw away functions that were still waiting for an answer |
 | Dec&nbsp;24,&nbsp;23:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update a mod from here: a button, or double-click it | Going to Nexus and back for every mod was a detour |
+| Dec&nbsp;24,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | No more false alarms for other editions of the same version, and versions made for a newer game are recognized | On a real list, 9 of the 17 weren't news |
 
 <!-- /timeline -->
 
