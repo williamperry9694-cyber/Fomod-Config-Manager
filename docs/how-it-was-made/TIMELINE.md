@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 6 · 🔵 Better: 2 · 🟠 Fix: 3
+🟢 New: 7 · 🔵 Better: 2 · 🟠 Fix: 3
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -194,6 +194,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back | LOOT sorts well, but you have to remember it, and going back was up to you |
 | Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Missing a mod? It tells you which one](missing-mod.md) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
 | Dec&nbsp;23,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The installer](installer.md) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
+| Dec&nbsp;24,&nbsp;16:07 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
 
 [↑ Navigator](#timeline)
 

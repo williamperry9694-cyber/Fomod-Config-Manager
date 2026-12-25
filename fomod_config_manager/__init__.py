@@ -4510,8 +4510,7 @@ class PatchWatchDialog(QDialog):
         v = self.p._setting(key) if plugin == self.p.name() else self.p._org.pluginSetting(plugin, key)
         return True if v in (None, '') else v if isinstance(v, bool) else str(v).lower() not in ('false', '0')
 
-    # NOTE: The languages are the files in the lang folder. MO2's own language is used until you pick one.
-    # More: docs/translating.md
+    # The languages are the files in the lang folder. MO2's own language is used until you pick one (docs/translating.md).
     def _fill_language(self):
         langs, own = lang.available(), str(self.p._setting(lang.SETTING) or '')
         self.set_lang.clear()
