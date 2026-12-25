@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 31 · 🔵 Better: 27 · 🟠 Fix: 10
+🟢 New: 31 · 🔵 Better: 27 · 🟠 Fix: 11
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -251,6 +251,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Make a FOMOD (experimental)](make-a-fomod.md) | The FOMOD maker has its own page, with your saved projects on top | It was in the right-click menu of a mod it had nothing to do with |
 | Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | The experimental pages have their own part of the menu | So you can see at once what is still being tested |
 | Dec&nbsp;25,&nbsp;14:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Tags](tags.md) | Tags you set: a page with every tag, label and ignored option of yours, and a way to take them off | They were spread over three pages, and hard to find again |
+| Dec&nbsp;25,&nbsp;14:38 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Dragging over a list only selects while Shift is held | A drag without Shift selected lines too |
 
 [↑ Navigator](#timeline)
 
