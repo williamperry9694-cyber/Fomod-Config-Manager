@@ -1,6 +1,8 @@
-# Updates: is your file still the current one?
+# How it was made: Updates
 
 > **Coming with the next update.**
+
+**In short:** it tells you which mods are outdated by looking at the file you installed, not at the version number on the page.
 
 Mod Organizer can check for updates, and shows a "newest version" for each mod. On a real list of 253 mods that number was different for 37 of them. In 13 cases the "newest" was older than what was installed. One mod had 4.32, and its page said 1.0.
 
