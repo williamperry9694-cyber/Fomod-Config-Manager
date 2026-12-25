@@ -376,6 +376,14 @@ class Store:
                 self._ovr = {}
         return self._ovr
 
+    @property
+    def community(self):
+        """Tags from the community, and what you chose about them (community.py)"""
+        if getattr(self, '_community', None) is None:
+            from . import community
+            self._community = community.Tags(self)
+        return self._community
+
     # NOTE: Saves the tag you picked, for that option in that mod.
     # More: docs/how-it-was-made/wrong-tags.md#your-tag-wins
     def set_override(self, mod, group, option, value):
@@ -389,6 +397,7 @@ class Store:
             json.dump(ov, f, indent=1, ensure_ascii=False)
         act('write', self.overrides_path, f'{"Set" if value else "Cleared"}: {mod} | {group} | {option}'
                                          + (f' = {value}' if value else ''))
+        self.community.touched(mod, group, option)
 
     # ---- tags you changed, waiting to be reported on GitHub (one report at the next install's summary)
     @property
@@ -1683,19 +1692,19 @@ class Scanner:
                     row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
                 row['_outside'] = sorted({d.lower() for d in outside})
                 row['auto_status'] = row['status']
-                ovr = self.store.overrides().get(override_key(mod, o['group'], o['option']))
+                ovr, by = self.store.community.get(mod, o['group'], o['option'], str(meta['general'].get('modid', '')).strip('" '))
                 if ovr:
-                    row['override'] = ovr
+                    row['override'], row['override_by'] = ovr, by
                     name = TAG_NAMES.get(ovr, ovr)
                     if ovr in PATCH_TAGS:
                         if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_SETTING, STATUS_ALT):
-                            row['status'], row['reason'] = STATUS_TODO, tr('You marked this as a patch you need.')
+                            row['status'], row['reason'] = STATUS_TODO, tr('You marked this as a patch you need.') if by == 'you' else tr('The community marked this as a patch.')
                     elif row['status'] not in (STATUS_IGNORED,):
                         if row['status'] == STATUS_DONE and ovr == 'unneeded':
                             row['status'] = STATUS_UNNEEDED
                         elif row['status'] != STATUS_DONE:
                             row['status'] = tag_status(ovr)
-                        row['reason'] = tr('You tagged this "{name}".', name=name)
+                        row['reason'] = tr('You tagged this "{name}".', name=name) if by == 'you' else tr('Tagged "{name}" by the community.', name=name)
                 rows.append(row)
                 mine.append(row)
             covered_by(mine)

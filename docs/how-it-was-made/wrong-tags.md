@@ -56,6 +56,20 @@ There's no server, and the plugin sends nothing by itself. The button opens a **
 
 The rule gets fixed, and the case is added to the tests so it stays fixed. Sometimes a case shows that a tag was missing. That's how "Other one picked", "Covered", "Add-on" and "Read first" came to be while this was built: "Needs patch" was wrong there, and none of the other tags fit either.
 
+## Tags from the community
+
+A corrected tag only helped the person who corrected it, until the rules were changed. Now there's a list in the plugin: tags that people reported, checked by hand, and shipped with the next version.
+
+After an update you're asked once, and only if something changed for the mods you have:
+
+- **Update all tags:** the community's tags count, also where you picked one yourself.
+- **Save yours:** yours count, and the rest is updated.
+- **No changes:** everything stays as it was before this version.
+
+**Nothing is permanent.** Your own tags stay in their own file, and that file isn't touched by any of the three. The plugin only remembers which tag counts, so in the Settings tab you can switch back and forth. If you pick a tag yourself later, that one counts, whatever you chose.
+
+Your own tags go by the name of the mod's folder, but other people may have named it differently. So the list goes by the mod's number on Nexus, and reports have that number in them now.
+
 <!-- code -->
 
 ## In the code

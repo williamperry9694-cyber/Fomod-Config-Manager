@@ -1089,12 +1089,15 @@ class InstallerDialog(QDialog):
             mk.style().polish(mk)
 
     def _style_chip(self, c, i, gi, p, ck):
-        mine = bool(self._override(i, gi, p))
+        by = self._override(i, gi, p, True)[1]
+        mine = by == 'you'
         c.setText(CHIPS[ck][0] + (tr(' · you') if mine else ''))
         tip = self._chip_tip(i, gi, p, ck)
         if mine:
             auto = self._auto_tag(i, gi, p)
             tip += tr('\n\nYou set this tag (the plugin said "{tags}").', tags=TAGS[auto][0])
+        elif by == 'community':
+            tip += tr('\n\nThis tag comes from the community (the plugin said "{tags}").', tags=TAGS[self._auto_tag(i, gi, p)][0])
         if not self.ctx.get('preview'):
             tip += tr('\n\nRight-click to change this tag.')
         c.setToolTip(tip)
@@ -1248,14 +1251,15 @@ class InstallerDialog(QDialog):
         files = [x for o in p.files for x in (o.source, o.target())]
         return engine.is_look_choice(g.type, p.name, files, sib, f'{st.name} {g.name}')
 
-    def _override(self, i, gi, p):
-        store = getattr(SHARED.get('tool'), '_store', None)
-        if store is None or self.ctx.get('preview'):
-            return None
-        try:
-            return store.overrides().get(engine.override_key(self.ctx['name'], self.m.steps[i].groups[gi].name, p.name))
-        except Exception:
-            return None
+    def _override(self, i, gi, p, who=False):
+        """The tag that counts instead of the plugin's own: yours, or the community's. who=True: (tag, 'you' or 'community')"""
+        store, got = getattr(SHARED.get('tool'), '_store', None), (None, None)
+        if store is not None and not self.ctx.get('preview'):
+            try:
+                got = store.community.get(self.ctx['name'], self.m.steps[i].groups[gi].name, p.name, self.ctx.get('page', ''))
+            except Exception:
+                pass
+        return got if who else got[0]
 
     def _scan_status(self, group, option):
         """The FOMODs tab's status for this option (scan results), so the installer and the tables agree."""
@@ -1294,8 +1298,9 @@ class InstallerDialog(QDialog):
         if store is None:
             return
         cur = self._chip_key(i, gi, p)
-        auto = self._auto_tag(i, gi, p)
-        mine = self._override(i, gi, p)
+        got, by = self._override(i, gi, p, True)
+        mine = got if by == 'you' else None
+        auto = store.community.community(self.ctx.get('page', ''), self.m.steps[i].groups[gi].name, p.name) or self._auto_tag(i, gi, p)
         m = QMenu(self)
         finds = add_find_actions(m, self._missing(i, gi, p))
         acts = fill_tag_menu(m, cur, auto, bool(mine))
@@ -1314,7 +1319,7 @@ class InstallerDialog(QDialog):
             val = None                                   # same as the plugin's own pick: nothing to remember
         store.set_override(self.ctx['name'], g.name, p.name, val)
         store.queue_report({'mod': self.ctx['name'], 'step': self.m.steps[i].name, 'group': g.name, 'option': p.name,
-                            'auto': auto, 'yours': val, 'needs': self._deps(i, gi, p),
+                            'auto': auto, 'yours': val, 'page': self.ctx.get('page', ''), 'needs': self._deps(i, gi, p),
                             'desc': ' '.join((p.desc or '').split())[:500]})
         tool = SHARED.get('tool')
         if tool is not None:
@@ -1372,9 +1377,9 @@ class InstallerDialog(QDialog):
         except Exception:
             ver = ''
         lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
-                 '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
+                 '| Installer | Nexus | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|---|']
         for r in items:
-            lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
+            lines.append(f'| {cell(r["mod"])} | {cell(r.get("page") or "—")} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
                          f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
                          f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
         lines += ['', '<details><summary>Option descriptions</summary>', '']
@@ -2147,7 +2152,9 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
 
         from . import patcher
         prev_rec = rec
-        ctx = {'origin': origin, 'name': str(name), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
+        from . import community
+        ctx = {'origin': origin, 'name': str(name), 'page': community.page_of_download(self._archive)
+               or community.page_of(engine.read_meta(os.path.join(mods_path, mod_name))['general']), 'names': names, 'prefix': prefix, 'images': images, 'baseline': baseline,
                'ignored': ignored, 'conflicts': conflicts, 'reinstall': self._reinstall,
                'prev_source': prev_source, 'auto': [], 'known_deps': known_deps,
                'active_names': lambda: active_names(self._org),

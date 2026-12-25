@@ -286,6 +286,7 @@ class PatchWatch(mobase.IPluginTool):
         for src, dst in moved:
             engine.act('move', dst, f'Moved here (was {src})')
         self._store = engine.Store(data)
+        self._store.community                           # now, while it's still clear if this is the first start ever
         self._changes = patcher.Changes(data)
         engine.SEVENZIP = (self._setting('sevenzip_path') or '').strip()
         self._scanner = engine.Scanner(self._store)
@@ -687,7 +688,10 @@ class PatchWatch(mobase.IPluginTool):
         if crashcatch.path():
             crashcatch.stop(remove=True)
             crashcatch.start(data, inst)
-        self._store = engine.Store(data)
+        chosen, self._store = self._store.community.d, engine.Store(data)
+        if not os.path.exists(self._store.community.path):
+            self._store.community.d = chosen
+            self._store.community._read()
         self._changes = patcher.Changes(data)
         if not self._store.cache:
             self._store.cache = cache            # nothing at the new place yet: keep what's in memory
@@ -1067,7 +1071,51 @@ class PatchWatch(mobase.IPluginTool):
         def done(todo):
             self._known_todo = todo
             self._ready = True
+            QTimer.singleShot(1500, self._ask_tags)
         self._rescan_async(done)
+
+    # ------------------------------------------------------------- tags from the community
+    def tag_news(self, then, again=False):
+        """then(list): what this version's community tags would change for the mods you have"""
+        from . import community
+        if not community.shipped():
+            return then([])
+        path, names = self._org.modsPath(), list(self._org.modList().allModsByProfilePriority())
+        rows = [dict(r, auto_tag=STATUS_TAG.get(r.get('auto_status', r['status']))) for r in self._rows]
+        tags = self._store.community
+        self.run_bg(lambda: tags.news({m: community.page_of(engine.read_meta(os.path.join(path, m))['general']) for m in names}, rows, again),
+                    lambda got: then(got or []))
+
+    # NOTE: Once after each update of the plugin, and only if something changed for the mods you have.
+    # More: docs/how-it-was-made/wrong-tags.md#tags-from-the-community
+    def _ask_tags(self):
+        tags, now = self._store.community, '.'.join(map(str, VERSION))
+        if not tags.due(now):
+            return
+        if self._busy or QApplication.activeModalWidget() is not None:      # not on top of an installer
+            return QTimer.singleShot(5000, self._ask_tags)
+
+        def show(news):
+            tags.seen(now)
+            if not news:
+                tags.quietly()
+                return tags.save()
+            self.show_tag_question(news, entry._state['window'])
+        self.tag_news(show)
+
+    def show_tag_question(self, news, parent, again=False):
+        from . import community, installer
+        self._tag_window = community.Question(self, news, {k: v[0] for k, v in installer.TAG_COLOUR.items()}, self.choose_tags, parent, again)
+        self._tag_window.show()
+
+    def choose_tags(self, what):
+        from . import community
+        self._store.community.choose(what)
+        self._history.add(tr('Tags from the community'), [f'{community.LABELS[what]}: {community.TIPS[what]}'])
+        if self._dialog is not None:
+            self._dialog.set_note.setText(tr('✓ Tags from the community: {value}', value=community.LABELS[what]))
+            self._dialog._fill_tags()
+        self._rescan_async(lambda todo: setattr(self, '_known_todo', todo))
 
     # ------------------------------------------------------------- events
     def _on_mod_installed(self, mod):
@@ -3202,6 +3250,7 @@ class PatchWatchDialog(QDialog):
                               (self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
                               (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon())
         self._middle.insertWidget(0, self.menu)
+        self._theme = QApplication.instance().styleSheet()
         self.setStyleSheet(look.sheet(look.accent()))
 
         btns, seldom = QHBoxLayout(), []
@@ -3260,6 +3309,16 @@ class PatchWatchDialog(QDialog):
         wrap_tips(self)
         self.tabs.tabBarClicked.connect(lambda i: crashcatch.step(f'Clicked the {self.tabs.tabText(i)} tab'))
 
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.Type.StyleChange and hasattr(self, 'menu') and self._theme != QApplication.instance().styleSheet():
+            self._theme = QApplication.instance().styleSheet()      # another MO2 theme: its colors
+            QTimer.singleShot(0, self._new_theme)
+
+    def _new_theme(self):
+        self.setStyleSheet(look.sheet(look.accent()))
+        self.menu.recolor()
 
     # ================================================================ shared layout helpers
     def _search(self, fn, placeholder):
@@ -3501,11 +3560,15 @@ class PatchWatchDialog(QDialog):
         r = next((x for x in self.p._rows if (x['installer'], x['group'], x['option']) == key), None)
         if r is None:
             return
-        mine = self.p._store.overrides().get(engine.override_key(mod, group, option))
+        from . import community
+        page = community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), mod))['general'])
+        got, by = self.p._store.community.get(mod, group, option, page)
+        mine = got if by == 'you' else None
         auto = STATUS_TAG.get(r.get('auto_status', r['status']), 'notpatch')
         if r.get('auto_status', r['status']) == engine.STATUS_ALT and r.get('covered_by'):
             auto = 'covered'
-        cur = mine if mine else auto
+        auto = self.p._store.community.community(page, group, option) or auto
+        cur = got if got else auto
         if cur == 'patch' and r['status'] == engine.STATUS_TODO:
             cur = 'need'
         m = QMenu(self)
@@ -3525,7 +3588,7 @@ class PatchWatchDialog(QDialog):
             return
         self.p._store.set_override(mod, group, option, val)
         self.p._store.queue_report({'mod': mod, 'step': r.get('step', ''), 'group': group, 'option': option,
-                                    'auto': auto, 'yours': val, 'needs': r.get('deps') or [],
+                                    'auto': auto, 'yours': val, 'page': page, 'needs': r.get('deps') or [],
                                     'desc': ' '.join((r.get('desc') or '').split())[:500]})
         self.p._history.add(tr('You changed a tag'), [f'{mod} → {group} → {option}: ' + (
             f'{engine.TAG_NAMES.get(auto, auto)} → {engine.TAG_NAMES.get(val, val)}' if val else tr('back to the plugin\'s pick'))])
@@ -4583,6 +4646,22 @@ class PatchWatchDialog(QDialog):
              tr('For mods without a FOMOD installer. The ones with an installer have Swap for this. When this is off, MO2 asks its own question.'))
         tick(me, 'check_installs', tr('Check every mod after it\'s installed'),
              tr('Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).'))
+        from . import community
+        head(tr('Tags from the community'))
+        kinds = (community.ALL, community.MINE, community.NONE)
+        self.set_tags = toggle_row([community.LABELS[k] for k in kinds], lambda i: self.p.choose_tags(kinds[i]), tips=[community.TIPS[k] for k in kinds])
+        self.set_tags.setContentsMargins(24, 2, 0, 0)
+        self.set_tags_show = QPushButton(tr('Show what changed…'))
+        self.set_tags_show.clicked.connect(lambda: self.p.tag_news(self._show_tag_news, True))
+        self.set_tags.addSpacing(16)
+        self.set_tags.addWidget(self.set_tags_show)
+        self.set_tags.addStretch()
+        lay.addLayout(self.set_tags)
+        self.set_tags_note = QLabel()
+        self.set_tags_note.setWordWrap(True)
+        self.set_tags_note.setContentsMargins(24, 0, 0, 4)
+        self.set_tags_note.setStyleSheet('color: #8a8a8a')
+        lay.addWidget(self.set_tags_note)
         head(tr('Config files'))
         tick(me, 'find_edits', tr('Find config files you edited outside this plugin'),
              tr('Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
@@ -4715,6 +4794,7 @@ class PatchWatchDialog(QDialog):
             self._key_state()
         for (plugin, key), c in self._set_boxes.items():
             c.setChecked(self._get(plugin, key))
+        self._fill_tags()
         self.set_flags.grp.button(0 if self.p._on('icons_in_flags') else 1).setChecked(True)
         own = str(self.p._setting('game_version') or '')
         try:
@@ -4736,6 +4816,22 @@ class PatchWatchDialog(QDialog):
         self.set_note.setText(tr('✓ Saved: {label} is {what}', label=label, what=tr("on") if value else tr("off"))
                               + (tr(' (restart MO2 to see it)') if key in ('content_icon', 'edited_icon') else ''))
         self.p._history.add(tr('Changed a setting'), [f'{label}: {tr("on") if value else tr("off")}'])
+
+    def _fill_tags(self):
+        from . import community
+        d, n = self.p._store.community.d, len(community.shipped())
+        self.set_tags.grp.button((community.ALL, community.MINE, community.NONE).index(d['choice'])).setChecked(True)
+        for b in self.set_tags.grp.buttons() + [self.set_tags_show]:
+            b.setEnabled(bool(n or d['list']))
+        self.set_tags_note.setText((tr('Corrected tags that people reported on GitHub. This version has {n}.', n=n) if n else
+                                    tr('Corrected tags that people reported on GitHub. There are none yet: they come with updates of this plugin.'))
+                                   + tr(' Your own tags are always kept, so you can switch back and forth.'))
+
+    def _show_tag_news(self, news):
+        if news:
+            self.p.show_tag_question(news, self, True)
+        else:
+            self.set_note.setText(tr('Nothing is different for the mods you have.'))
 
     def _set_place(self, flags):
         self.p._org.setPluginSetting(self.p.name(), 'icons_in_flags', flags)

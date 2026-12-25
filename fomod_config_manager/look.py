@@ -159,6 +159,10 @@ class Menu(QFrame):
         b.setToolTip(text)
         self._color(i)
 
+    def recolor(self):
+        self.on, self.soft = readable(accent()), _soft(text_color())
+        self._now(self.tabs.currentIndex())
+
     def _color(self, i):
         n, on = self.badges[i], self.buttons[i].isChecked()
         n.setStyleSheet('background: transparent; color: ' + (self.on if on else WARN if n.property('warn') else self.soft))
