@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -38,6 +38,16 @@ The pages change one at a time, so that each one can be tried before the next. *
 The colors come from your Mod Organizer theme: the menu uses the color that theme gives to a selected line.
 
 One thing went wrong on the way. Qt doesn't count how high wrapped text gets, so in a small window two texts were drawn over each other. Now the height is worked out first, and the side scrolls if it doesn't fit.
+
+## Minimize and maximize
+
+The window has the normal three buttons now: minimize, maximize and close. **F11** makes it fill the whole screen, without a title bar, and F11 again brings it back. If it was maximized when you closed it, it opens maximized the next time.
+
+It used to have only a close button, because it belongs to Mod Organizer's window. It still does, so it stays on top of Mod Organizer and closes with it. If you minimize Mod Organizer, this window goes with it.
+
+Minimized, it needs its own button on the taskbar. Windows doesn't give one to a window that belongs to another, so the plugin asks for it.
+
+Trying it out at full size showed an old mistake: once the window had been narrow, the columns with tags stayed narrow, also after making it bigger. "Needs patch" was cut off to "eds pat". Now they get their room back first, unless you dragged the columns yourself.
 
 ## Dragging a column
 
@@ -108,6 +118,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [The new look](#the-new-look) | `accent` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. |
 |  | `Menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. |
 |  | `Side.fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. |
+| [Minimize and maximize](#minimize-and-maximize) | `full_window` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. |
 | [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
 | [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2382-L2436)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
 | [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
@@ -124,7 +135,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-16 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+18 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -144,6 +155,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The experimental pages have their own part of the menu | So you can see at once what is still being tested |
 | Dec&nbsp;25,&nbsp;14:38 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Dragging over a list only selects while Shift is held | A drag without Shift selected lines too |
 | Dec&nbsp;25,&nbsp;15:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The window opens on the page you were on last | It always started on FOMODs |
+| Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The window can be minimized, maximized and full screen (F11) | It only had a close button |
+| Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Columns with tags grow back when the window gets bigger | After the window had been narrow once, tags stayed cut off |
 
 <!-- /timeline -->
 

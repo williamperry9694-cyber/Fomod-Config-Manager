@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c', '2659685'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -232,6 +232,8 @@ BUILDS = [
  ('updates', '25 15:22', 'New', 'Report an issue, for any version in the list', 'An author or the plugin can be wrong about a version that has an answer too', 'e910b66'),
  ('window', '25 15:32', 'New', 'The window opens on the page you were on last', 'It always started on FOMODs', '908820b'),
  ('tags', '25 15:36', 'Better', 'Please Define on the Mods page asks in a panel next to the list', 'A click took you to another page, and you had to find your way back for the next mod', 'ed4143c'),
+ ('window', '25 15:43', 'New', 'The window can be minimized, maximized and full screen (F11)', 'It only had a close button', '2659685'),
+ ('window', '25 15:43', 'Fix', 'Columns with tags grow back when the window gets bigger', 'After the window had been narrow once, tags stayed cut off', '2659685'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
