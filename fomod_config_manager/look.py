@@ -12,6 +12,8 @@ from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLa
 FALLBACK = '#cc6600'
 WARN = '#f0c04a'
 EXPERIMENTAL = '#e07b1a'
+# the edge of the quiet tags: {background: edge}
+EDGES = {'#38383b': '#77777c', '#2b3a2e': '#3c9a4a', '#2c343c': '#6a7f94', '#37332f': '#8a7f72', '#2c333a': '#5d6d7e', '#1f3a38': '#26a69a', '#323a22': '#7a8b2f'}
 ROWS = 'QTreeView::item, QTreeView::item:selected, QTreeView::item:hover { padding: 5px 4px; border: none; margin: 0px; }'       # airy lists
 
 

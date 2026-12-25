@@ -5,7 +5,7 @@
 | ← [Missing a mod? It tells you which one](missing-mod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Patch-only changes, with undo](patch-only-changes.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [All patch options](#all-patch-options) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [The page](#the-page) · [The tags](#the-tags) · [All patch options](#all-patch-options) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -55,6 +55,10 @@ This was the hardest part. An option that needs a plugin isn't always a patch. I
 
 *Mock-up. The five options are made up. The rules are the real ones, simplified.*
 
+**Some options are only named after a mod.** They don't say which plugin they need at all. If the whole name is a mod you have, that's the one, and the patch is needed. Only the whole name counts. A word that also happens to be in a mod's name proves nothing.
+
+**How a person looks isn't a patch either,** even if that person comes from the Creation Club. The same goes for "None" and "No", and for patches the author says aren't needed or supported any more.
+
 **Many authors don't write down what a patch needs.** Then the plugin file itself is read, inside the download. Every plugin lists the files it depends on (its masters). But a master alone isn't proof, so the option must also be called a patch, or be named after the other mod.
 
 ## "Not needed"
@@ -62,6 +66,20 @@ This was the hardest part. An option that needs a plugin isn't always a patch. I
 A patch you installed, for a mod that's gone, can go too. The first version was too eager. Installers often list extra conditions, so one missing name said very little.
 
 Now a patch is only "Not needed" if its own plugin needs the missing file, or if none of the mods it's for are active.
+
+## The page
+
+The first page showed everything at once. A patch hub like Lux has over 700 patches for mods most people don't have, and they were mixed with the 30 that were installed. Half of the mods on the left had a grey label saying there was nothing to patch.
+
+Now both lists have groups, with what needs you on top. The long ones that need nothing start closed. The panel on the right says why a patch has its tag, where it is in the installer, and what it adds. The changes to a mod are there too, each with its own Undo. They used to have a table that was empty most of the time.
+
+## The tags
+
+The box with the tags is always in view, although it takes some space. This plugin doesn't get many reports yet, so wrong tags stay unnoticed easily. If you can see what a tag means and why an option got it, you can see when it doesn't fit. **Change the tag** and **Report it** are right below.
+
+The colors say one thing first: does it need you? The ones that do are bright. The others are dark with a colored edge.
+
+The rules get better without reports too. On December 25, the 2,120 options of one real mod list were searched for tags that looked wrong. That found a patch that had been missed, 123 character looks that were counted as patches, and the game's own files listed as a mod. Then every tag was compared before and after the new rules, so that nothing else changed.
 
 ## All patch options
 
