@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -226,6 +226,7 @@ BUILDS = [
  ('tags', '25 14:58', 'Better', 'Please Define: pick an answer, then Set, or Set and report', 'One click saved it right away, and a window came up every time', '65a042c'),
  ('updates', '25 15:04', 'New', 'Fill in which game version a file is for, and report it', '"Not written down" was the end of it, while the answer is often on the page', 'c2f06b3'),
  ('updates', '25 15:05', 'Better', 'A downloaded file says itself which game version it is for', 'It was already read from the file, but the list still asked you', '098772a'),
+ ('updates', '25 15:09', 'New', 'Send report, when a file says it is not for your game', 'The next person can then see it before downloading', 'b10407f'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

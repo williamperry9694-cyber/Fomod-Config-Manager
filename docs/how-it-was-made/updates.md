@@ -93,6 +93,8 @@ Often nobody wrote it down. The box used to say "not written down", and that was
 
 **If you've downloaded the file, you don't have to fill in anything.** The plugin unpacks its DLL and reads which game it's made for. The box then says "read from the file". It can't do that before the download, because Nexus only shows the names of the files. And a mod without a DLL has nothing to read: those rarely depend on the game version.
 
+**If the file isn't for your game, there's a Send report button next to it.** It opens a filled-in GitHub page with the game versions that the file names. You don't have to look up anything. The use of it: once it's in the list that comes with the plugin, the next person sees it before downloading. The button isn't there if it's in that list already.
+
 **What you fill in counts as if the author had written it.** So "Update" can turn into "Not for your game", or the warning goes away. It says "you said" next to it, and you can change it or take it back. Nothing changes in the mod itself.
 
 **Set and report** also opens a filled-in page on GitHub. Reported versions are checked by hand and go into a list that comes with the plugin, so the next person with that mod doesn't have to look it up. That list is still empty.
@@ -208,7 +210,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-14 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+15 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -226,6 +228,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;01:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Says so when a mod has only one main file | A list of every old version looks like a choice |
 | Dec&nbsp;25,&nbsp;15:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Fill in which game version a file is for, and report it | "Not written down" was the end of it, while the answer is often on the page |
 | Dec&nbsp;25,&nbsp;15:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A downloaded file says itself which game version it is for | It was already read from the file, but the list still asked you |
+| Dec&nbsp;25,&nbsp;15:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Send report, when a file says it is not for your game | The next person can then see it before downloading |
 
 <!-- /timeline -->
 

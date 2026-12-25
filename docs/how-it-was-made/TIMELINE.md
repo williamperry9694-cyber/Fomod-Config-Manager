@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 33 · 🔵 Better: 31 · 🟠 Fix: 11
+🟢 New: 34 · 🔵 Better: 31 · 🟠 Fix: 11
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -258,6 +258,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;14:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Tags](tags.md) | Please Define: pick an answer, then Set, or Set and report | One click saved it right away, and a window came up every time |
 | Dec&nbsp;25,&nbsp;15:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | Fill in which game version a file is for, and report it | "Not written down" was the end of it, while the answer is often on the page |
 | Dec&nbsp;25,&nbsp;15:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | A downloaded file says itself which game version it is for | It was already read from the file, but the list still asked you |
+| Dec&nbsp;25,&nbsp;15:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | Send report, when a file says it is not for your game | The next person can then see it before downloading |
 
 [↑ Navigator](#timeline)
 
