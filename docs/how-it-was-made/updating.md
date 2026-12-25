@@ -96,6 +96,8 @@ It was tested with 3,000 made-up settings files, shuffled at random. The first t
 
 Everything that's replaced or taken out is backed up first, also with **Replace everything**. **Undo update** in the Updates tab puts the files and the old version number back.
 
+The question says so before you choose. And a mod you updated stays in the list for a week, as **Updated**, with the undo button next to it. At first it left the list right away, because there was nothing to do any more, and the button left with it. Mod Organizer's own question makes no backup, so that one can't be undone.
+
 ## What went wrong first
 
 - **Still called outdated.** Mod Organizer only writes down which file a mod came from during its own install. So right after an update, the Updates tab still saw the old file. Now it goes by the download the mod says it came from.

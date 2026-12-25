@@ -145,7 +145,7 @@ class Prompt(QDialog):
                        None: ('#f0c04a', tr('⚠ It isn\'t known if it\'s for your game version ({game}). Read its page first.', game=game)), '': ('', '')}[fits]
         t = QLabel(tr('<p style="font-size:15pt"><b>Update {mod}?</b></p>', mod=e(mod)) + f'<p><b>{e(mine)} → {e(new)}</b><br>'
                    + tr('{file}, uploaded {day}', file=e(file), day=day) + '</p>' + (f'<p style="color:{color}">{e(line)}</p>' if line else '') + '<p>'
-                   + tr('MO2 downloads it first. Then you\'re asked how to install it.') + '</p>')
+                   + tr('MO2 downloads it first. Then you\'re asked how to install it. You can undo an update afterwards.') + '</p>')
         t.setTextFormat(Qt.TextFormat.RichText)
         t.setWordWrap(True)
         t.setMinimumWidth(440)

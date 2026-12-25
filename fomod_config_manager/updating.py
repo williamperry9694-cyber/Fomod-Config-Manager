@@ -494,7 +494,11 @@ class UpdateDialog(QDialog):
         self.panel.hide()
         lay.addWidget(self.panel, 1)
         foot = QHBoxLayout()
-        foot.addStretch()
+        self.can_undo = QLabel(tr('↩ <b>You can undo this.</b> Your old files are backed up first. "Undo update" on the Updates page puts them back.'))
+        self.can_undo.setWordWrap(True)
+        self.can_undo.setToolTip(tr('For Update + my changes, Update and Replace everything. Keep both doesn\'t touch the old mod, so there you just remove the new one.\n'
+                                    'MO2\'s own question makes no backup, so that one can\'t be undone.'))
+        foot.addWidget(self.can_undo, 1)
         self.mo2 = look.style(QPushButton(tr('Use MO2\'s own question')), 'quiet')
         self.mo2.setToolTip(tr('Merge, Replace or Rename, as MO2 does it. Nothing is backed up then'))
         self.mo2.clicked.connect(lambda _=False: self.done(self.MO2))

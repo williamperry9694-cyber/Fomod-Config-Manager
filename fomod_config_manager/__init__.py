@@ -1567,7 +1567,7 @@ class PatchWatch(mobase.IPluginTool):
             return False
         if change is not None:
             items = self._changes.list(mod)
-            items[-1]['meta'] = {'version': info['before'], 'file': info['old']}
+            items[-1]['meta'] = {'version': info['before'], 'file': info['old'], 'to': info['version']}
             self._changes.save(mod, items)
         self._set_meta(mod, info['version'], archive)
         change = change or {'added': [], 'replaced': [], 'removed': [], 'plugins': []}
@@ -1578,7 +1578,7 @@ class PatchWatch(mobase.IPluginTool):
             tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left '
                'alone. No reinstall.', n=len(change['added']), n2=len(change['replaced']), n3=len(change['removed']), same=same)]
             + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
-            + [tr('Undo: Updates tab → All from Nexus → select the mod → Undo update.')])
+            + [tr('Undo: Updates page → select the mod → Undo update.')])
         self._after_patch(mod, change['plugins'], on=True)
         return True
 
@@ -1666,6 +1666,8 @@ class PatchWatch(mobase.IPluginTool):
         self._history.add(tr('Reverted: {mod}', mod=mod), [tr('↩ {time}: {label} (removed {n} added file(s), restored {n2} from backup)', time=c["time"], label=c["label"], n=len(c.get("added", [])), n2=len(c.get("replaced", [])) + len(c.get("removed", []))) for c in todo]
                           + [tr('Your choices from before the change were restored.')])
         self._after_patch(mod, plugins, on=False)
+        if any(c.get('meta') for c in todo):
+            self._new_downloads()                       # the Updates page shows the old version again
 
     def reinstall(self, installer, prefs=False):
         mdir = os.path.join(self._org.modsPath(), installer)
@@ -1964,6 +1966,7 @@ LOAD_CHIP = {
     'off': (tr('Turned off'), '#6b6b6b', '#ffffff', tr('Not active, so its place doesn\'t matter.'))}
 # state -> (what to do, color, what it means)
 UPDATE_DO = {
+    'done': (tr('Updated'), '#7ddc8a', tr('You updated this one. "Undo update" on the right puts the old version back.')),
     'old': (tr('Update'), '#f0c04a', tr('Nexus lists your file under Old files. There\'s a newer one.')),
     'gone': (tr('Not on Nexus any more'), '#ff8a80', tr('Your file was removed or archived. The page may say why.')),
     'got': (tr('Ready to install'), '#7db8ff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
@@ -5336,12 +5339,20 @@ class PatchWatchDialog(QDialog):
         for r in rows:
             updates.judge(r, ans.get(r), ans.page(r), ans.files(r))
             r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
+        # what you updated in the last week stays in the list, so that undoing it is right there
+        new = {m.lower(): c for m in self.p._changes.mods() for c in [self.p.last_update(m)] if c and c.get('time', '') >= time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))}
+        for r in rows:
+            r['updated'] = new.get(r['mod'].lower())
+            if r['updated'] and updates._plain(r['updated']['meta'].get('to') or r['version']) != updates._plain(r['version']):
+                r['updated'] = None                     # another MO2 instance's, or it was changed some other way since
+            if r['updated'] and r['shown'] not in updates.TO_LOOK_AT:
+                r['shown'] = 'done'
         look = [r for r in rows if r['shown'] in updates.TO_LOOK_AT]
         cur = self.upd.currentItem()
         keep, pick, t = cur.text(0) if cur is not None else None, None, self.upd
         with bulk(t):
             t.clear()
-            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']):
+            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']) + ([] if self.ushow.grp.checkedId() == 1 else [r for r in rows if r['shown'] == 'done']):
                 if q and q not in r['mod'].lower():
                     continue
                 lab, color, tip = UPDATE_DO[r['shown']]
@@ -5370,6 +5381,8 @@ class PatchWatchDialog(QDialog):
     def _update_change(self, r):
         """'4.2.9 → 4.3.3': yours, and the one to get"""
         mine, f = self._short_ver(r['version']), r['got'] or r['best'] or r['next']
+        if r['shown'] == 'done':
+            return f'{self._short_ver(r["updated"]["meta"]["version"])} → {mine}'
         new = self._short_ver(f['version'] if f else r['page'])
         if r['state'] == 'other':
             return tr('{mine} ({new} is out)', mine=mine, new=new)
@@ -5425,6 +5438,8 @@ class PatchWatchDialog(QDialog):
                    tr('{version} is downloaded, but not installed yet.', version=ver(r['got'])))
         elif r['shown'] in ('old', 'maybe') and r['best']:
             tip = tr('{version} is the newest one for your game. You have {mine}.', version=ver(r['best']), mine=self._short_ver(r['version']))
+        elif r['shown'] == 'done':
+            tip = tr('You updated it from {old} to {new} ({time}). You can still undo that.', old=self._short_ver(r['updated']['meta']['version']), new=self._short_ver(r['version']), time=r['updated']['time'][:16])
         elif r['shown'] == 'maybe' and r['next']:
             tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
         elif r['shown'] == 'other':
