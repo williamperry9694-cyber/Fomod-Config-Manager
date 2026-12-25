@@ -1,4 +1,4 @@
-# How it was made: Config files and Current projects
+# How it was made: Config files
 
 <!-- navigator -->
 
@@ -44,13 +44,17 @@ Settings are spread over hundreds of folders, and the file name often doesn't sa
 
 If two mods have the same file, both are shown: the one that wins, and the one that loses.
 
-## Current projects
+## The page
 
-When you save in the editor, the plugin keeps **its own copy** of your version, outside the mod. If an update replaces the file, it sees the difference, and **Put my copy back** restores yours.
+The first page was a table with six columns, and a second view called "Current projects" for the files you edited. Now it's one list with the files under their mod. Edited is a tag, so a click on it shows what "Current projects" did.
 
-![Current projects: files edited in the plugin and outside it](../images/current-projects.png)
+When you save, the plugin keeps **its own copy** of your version, outside the mod. If an update replaces the file, it sees the difference, and **Put my copy back** restores yours.
 
-*Current projects. The blue ones were edited in another program, and found by the comparison below.*
+The tags on the left filter the list. Files that probably aren't settings are hidden until you click **Other files**. Your own [labels](tags.md#labels) are there too.
+
+## The small editor
+
+Most edits are one number in one file. So the file opens next to the list, and you can change it right there. It saves the same way as the [big editor](config-editor.md), with a backup of the version before it. If you go to another file with something not saved, it asks first.
 
 ## Finding edits made in another program
 

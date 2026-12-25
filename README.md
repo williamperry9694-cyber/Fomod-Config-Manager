@@ -192,7 +192,7 @@ Every patch option inside every FOMOD you own, grouped by the mod it patches or 
 
 ![All patch options](docs/images/all-patch-options.png)
 
-[How this was made](docs/how-it-was-made/fomods-tab.md#all-patch-options)
+[How this was made](docs/how-it-was-made/unavailable.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 

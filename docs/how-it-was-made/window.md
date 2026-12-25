@@ -57,6 +57,10 @@ Right-click a column's name to hide it. The risk is that you forget about it, so
 
 Every column name and button says what it does when you hover over it. Long tooltips used to be one line that ran off the screen, so they wrap now.
 
+## Right-click
+
+A right-click used to open the same menu everywhere. Now it depends on what's under the mouse: a mod, a plugin, a config file, an option, a label, or an empty spot. It only shows what you can do with that one thing, and for several selected mods, what you can do with all of them.
+
 ## The Settings tab
 
 Mod Organizer has a place for plugin settings, but it only shows names and values. The Settings tab has the same switches, with a sentence about what each one does.

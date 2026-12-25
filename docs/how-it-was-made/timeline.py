@@ -16,16 +16,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
     ('missing-mod', 'Missing a mod? It tells you which one', 'Installing mods', 'from a file name to a mod and its page'),
-    ('fomods-tab', 'FOMODs tab and All patch options', 'Installing mods', 'asking every installer again, and what counts as a patch'),
+    ('fomods-tab', 'FOMODs', 'Installing mods', 'asking every installer again, and what counts as a patch'),
+    ('unavailable', 'Unavailable', 'Installing mods', 'the options you can\'t use yet, and what they need. Planned for the next version'),
     ('patch-only-changes', 'Patch-only changes, with undo', 'Installing mods', 'installing twice on paper, and applying the difference'),
     ('make-a-fomod', 'Make a FOMOD (experimental)', 'Installing mods', 'the installer turned into an editor'),
     ('preferences', 'Preferences', 'Settings and files', 'what you picked, and what the game really loads'),
-    ('config-files', 'Config files and Current projects', 'Settings and files', 'finding settings, what they affect, and what you edited'),
+    ('config-files', 'Config files', 'Settings and files', 'finding settings, what they affect, and what you edited'),
     ('config-editor', 'Built-in config editor', 'Settings and files', 'an editor built around its history'),
     ('paths', 'Paths: every folder in one place', 'Settings and files', 'asking instead of guessing'),
     ('mod-checks', 'Mod checks', 'Checking and fixing', 'four things the files can prove'),
@@ -36,6 +37,7 @@ FEATURES = [  # key, name, group, what it's about
     ('storage', 'Storage: nothing hidden', 'Checking and fixing', 'every read and write on a list'),
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
     ('mods-page', 'Mods: your whole list', 'The window and MO2', 'every mod with its tags and MO2 categories. Planned for the next version'),
+    ('tags', 'Tags', 'The window and MO2', 'one list for every page, and each one explains itself. Planned for the next version'),
     ('badges', 'Badges, filter and the F button', 'The window and MO2', 'finding an icon by its colour'),
     ('window', 'The window: columns, tooltips and settings', 'The window and MO2', 'making hundreds of rows readable'),
     ('speed', "Doesn't slow MO2 down", 'The window and MO2', 'reading everything once'),
@@ -200,6 +202,15 @@ BUILDS = [
  ('fomods-tab', '25 04:00', 'Better', 'Tighter rules: patches named after a mod you have are found, and character looks don\'t count as patches', 'Few people report wrong tags, so a real list was searched for them', '46f56dc'),
  ('fomods-tab', '25 04:08', 'Better', 'New FOMODs page: groups, one panel that explains the patch, and the tags always in view', 'A hub showed 709 patches you can\'t use between the 30 you have', '46625a7'),
  ('mods-page', '25 04:37', 'New', 'The Mods page: the whole mod list with the standard tags and MO2 categories. [+] shows plugins and config files', 'Every page showed a part of the mods, none showed all of them', 'eca05f4'),
+ ('tags', '25 07:31', 'New', 'One list of tags for every page, in sets with their own color. Each one explains itself when you point at it', 'Every page had its own colors, and a box had to explain them', 'dbaa337'),
+ ('tags', '25 07:31', 'New', 'Needs patch and Missing master pulse red. Unclear is now Please Define, and asks what the option is', 'Only what matters should move, and few people report wrong tags', 'dbaa337'),
+ ('mods-page', '25 07:31', 'New', 'ON and OFF: one button in front of the tags. It warns if other mods need the one you turn off', 'You had to go back to the mod list for it', 'dbaa337'),
+ ('fomods-tab', '25 07:31', 'Better', 'A click on a tag does what it says, and the box with the tags is gone', 'The tags explain themselves now', 'dbaa337'),
+ ('unavailable', '25 07:31', 'New', 'The Unavailable page replaces All patch options: options and patches apart, with your own separators', 'The FOMODs page already shows what you can use. This shows what you\'re missing', 'dbaa337'),
+ ('config-files', '25 07:31', 'Better', 'New Config files page: one list, your own labels, and an editor next to it. Edited is a tag instead of Current projects', 'Six columns, and a second view for the same files', 'dbaa337'),
+ ('window', '25 07:31', 'Better', 'Right-click menus that fit what you clicked', 'One long menu for everything', 'dbaa337'),
+ ('load-order', '25 07:31', 'Better', 'Turn a plugin on or off with a click on its tag', 'The tag already said whether it was on', 'dbaa337'),
+ ('preferences', '25 07:31', 'Better', 'Replaced instead of Overridden, and no legend', 'The same word on every page', 'dbaa337'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

@@ -1,18 +1,18 @@
-# How it was made: FOMODs tab and All patch options
+# How it was made: FOMODs
 
 <!-- navigator -->
 
-| ← [Missing a mod? It tells you which one](missing-mod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Patch-only changes, with undo](patch-only-changes.md) → |
+| ← [Missing a mod? It tells you which one](missing-mod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Unavailable](unavailable.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [The page](#the-page) · [The tags](#the-tags) · [All patch options](#all-patch-options) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [The page](#the-page) · [The tags](#the-tags) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · **FOMODs tab and All patch options** (you are here) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · **FOMODs** (you are here) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -75,17 +75,11 @@ Now both lists have groups, with what needs you on top. The long ones that need 
 
 ## The tags
 
-The box with the tags is always in view, although it takes some space. This plugin doesn't get many reports yet, so wrong tags stay unnoticed easily. If you can see what a tag means and why an option got it, you can see when it doesn't fit. **Change the tag** and **Report it** are right below.
+For a few hours this page had a box that explained the tags, always in view. Now every tag explains itself when you point at it, so the box is gone and the lists have the space.
 
-The colors say one thing first: does it need you? The ones that do are bright. The others are dark with a colored edge.
+A click on a tag does what it says: **Needs patch** installs the patch, **Not needed** takes it out, and **Please Define** asks what the option is. The first two ask before they change anything. More about that is on the [Tags](tags.md) page.
 
 The rules get better without reports too. On December 25, the 2,120 options of one real mod list were searched for tags that looked wrong. That found a patch that had been missed, 123 character looks that were counted as patches, and the game's own files listed as a mod. Then every tag was compared before and after the new rules, so that nothing else changed.
-
-## All patch options
-
-It's the same scan, turned around. Instead of "what's in this installer?", you can ask "who has a patch for this mod?". It lists every patch option from every installer you have, grouped by the mod it's for or by installer.
-
-![All patch options, grouped by the mod they are for](../images/all-patch-options.png)
 
 ## How it was checked
 
@@ -110,9 +104,6 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L33-L33)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
 | [The page](#the-page) | `FomodsPage._fill_fom_opts` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. |
 |  | `FomodsPage._fom_changes_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. |
-| [The tags](#the-tags) | [`STATUS_STYLE`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L43-L57)<br><sub>\_\_init\_\_.py</sub> | Filled in a bright color: look at this. Dark with a colored edge: nothing to do. |
-|  | `TagBox` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | What the tags mean, always in view. Few people report wrong tags, so everyone should be able to see what a tag says and whether it fits. A click shows only the options with that tag. |
-| [All patch options](#all-patch-options) | [`PatchWatchDialog._fill_all`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L3642-L3678)<br><sub>\_\_init\_\_.py</sub> | The same scan results, turned around: who has a patch for this mod? |
 
 <!-- /code -->
 
@@ -120,7 +111,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-18 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+19 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -142,6 +133,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;17:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/b458468?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The main window calls them "Covered" too | It said "Other option picked", which was confusing |
 | Dec&nbsp;25,&nbsp;04:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Tighter rules: patches named after a mod you have are found, and character looks don't count as patches | Few people report wrong tags, so a real list was searched for them |
 | Dec&nbsp;25,&nbsp;04:08 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New FOMODs page: groups, one panel that explains the patch, and the tags always in view | A hub showed 709 patches you can't use between the 30 you have |
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A click on a tag does what it says, and the box with the tags is gone | The tags explain themselves now |
 
 <!-- /timeline -->
 
@@ -160,74 +152,6 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 <!-- code parts -->
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
-
-<details><summary><code>__init__.py</code> (2 parts)</summary>
-
-**`STATUS_STYLE`**: Filled in a bright color: look at this. Dark with a colored edge: nothing to do. [Lines 43 to 57](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L43-L57)
-
-```python
-STATUS_STYLE = {
-    engine.STATUS_TODO: (tr('Needs patch'), '#d4a017', '#1a1400',
-                         tr('Mods detected, but the patch isn\'t installed. Reinstall and select this option.')),
-    engine.STATUS_WAIT: (tr('Not needed yet'), '#7d7d7d', '#ffffff',
-                         tr('The mod this patch is for isn\'t installed or enabled. Nothing to do.')),
-    engine.STATUS_DONE: (tr('Installed'), '#3c9a4a', '#ffffff', tr('Patch is installed. Nothing to do.')),
-    engine.STATUS_ALT: (tr('Other option picked'), '#6a7f94', '#ffffff',
-                        tr('Pick-one choice; you selected a different option. Fine as is.')),
-    engine.STATUS_IGNORED: (tr('Skipped'), '#8a7f72', '#ffffff', tr('On your ignore list.')),
-    engine.STATUS_INFO: (tr('Unclear'), '#c2185b', '#ffffff',
-                         tr('Looks like a patch, but it only needs this mod\'s own plugins, or the mod it\'s for '
-                            'can\'t be detected. See Why. Check yourself.')),
-    engine.STATUS_CHOICE: (tr('Preference'), '#5d6d7e', '#ffffff',
-                           tr('A personal choice (outfits, colours), not a patch. Listed for review only.')),
-}
-```
-
-**`PatchWatchDialog._fill_all`**: The same scan results, turned around: who has a patch for this mod? [Lines 3642 to 3678](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L3642-L3678)
-
-```python
-def _fill_all(self):
-    q = self.search.text().strip().lower()
-    i = self.filter.currentIndex()
-    want = None if i <= 0 else PATCH_ORDER[i - 1]
-    base = [r for r in self._patch_rows()
-            if not q or q in r['installer'].lower() or q in r['option'].lower()
-            or any(q in x.lower() for x in r['triggers'])]
-    rows = [r for r in base if want is None or shown_status(r) == want]
-    while self.counts.count():
-        w = self.counts.takeAt(0).widget()
-        if w:
-            w.deleteLater()
-    self.counts.addWidget(QLabel(tr('{n} options{what} ·', n=len(base), what=tr(" matching") if q else "")))
-    for k in PATCH_ORDER:
-        n = sum(shown_status(r) == k for r in base)
-        lab, bg, fg, tip = STATUS_STYLE[k]
-        c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + tr('\n\nClick to show only these.')))
-        c.setCursor(Qt.CursorShape.PointingHandCursor)
-        c.clicked.connect(lambda _, k=k: self.filter.setCurrentIndex(
-            0 if self.filter.currentIndex() == PATCH_ORDER.index(k) + 1 else PATCH_ORDER.index(k) + 1))
-        self.counts.addWidget(c)
-    self.counts.addStretch()
-    by_inst = self.group_by.grp.checkedId() == 1
-    groups = {}
-    for r in rows:
-        keys = [r['installer']] if by_inst else (r['triggers'] or [tr('No requirement listed')])
-        for k in keys:
-            groups.setdefault(k, []).append(r)
-    self._all_groups = groups
-    entries = []
-    for k, rs in groups.items():
-        n = sum(r['status'] == engine.STATUS_TODO for r in rs)
-        entries.append({'key': k, 'cols': [k, str(len(rs)), str(n) if n else ''],
-                        'colors': {3: QColor('#d4a017')} if n else {}, 'section': 'need' if n else 'rest'})
-    entries.sort(key=lambda e: (e['key'] == tr('No requirement listed'), e['key'].lower()))
-    self._fill_left(self.agroups, entries, [('need', tr('Has needed patches'), '#40d4a017'), ('rest', tr('Everything else'), None)])
-    self._fill_all_opts()
-```
-
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
-
-</details>
 
 <details><summary><code>engine.py</code> (6 parts)</summary>
 

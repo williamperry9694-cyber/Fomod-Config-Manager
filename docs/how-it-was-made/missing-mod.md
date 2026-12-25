@@ -2,17 +2,17 @@
 
 <!-- navigator -->
 
-| ← [The installer](installer.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [FOMODs tab and All patch options](fomods-tab.md) → |
+| ← [The installer](installer.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [FOMODs](fomods-tab.md) → |
 |:---|:---:|---:|
 
 **On this page:** [The idea](#the-idea) · [Where the answer was](#where-the-answer-was) · [The search, in order](#the-search-in-order) · [Details that needed care](#details-that-needed-care) · [The result](#the-result) · [Limits](#limits) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · **Missing a mod? It tells you which one** (you are here) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · **Missing a mod? It tells you which one** (you are here) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -83,6 +83,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L43-L53)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
 |  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L183-L189)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
 |  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L207-L231)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
+|  | `UnavailablePage._un_find` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | The same search the installer uses: your mods, your downloads, LOOT's list, names in other installers, and then the web. |
 | [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L235-L243)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
 
 <!-- /code -->
@@ -250,6 +251,8 @@ def _sibling(self, k):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py)
 
 </details>
+
+The parts in `unavailpage.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

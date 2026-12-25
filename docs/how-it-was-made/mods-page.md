@@ -30,7 +30,7 @@ So this page has the whole list, under your own separators, with labels next to 
 
 ## The list
 
-The order and the separators are the ones from Mod Organizer. Nothing can be moved or turned on and off here, that's what Mod Organizer's own list is for.
+The order and the separators are the ones from Mod Organizer. Nothing can be moved here, that's what Mod Organizer's own list is for. You can turn a mod [on and off](tags.md#on-and-off).
 
 **[+]** opens a mod and shows its plugins and config files. They're only looked up at that moment, so a long list stays quick. A double-click goes on to the plugin on the Load order page, or opens the config file in the editor.
 
@@ -40,9 +40,9 @@ Two mods can bring the same plugin. Mod Organizer then lists it once, under the 
 
 Mod Organizer already has categories, but they sit in a column most people never open. So there was no need for new tags: the page shows those. A right-click gives one to a mod, or to many at once. Mod Organizer does the change itself, so both always show the same.
 
-They're round, and the standard tags are square: **Update**, **Needs patch**, **Unclear**, **Not needed**, **Load order**, **Mod check**, **Edited** and **Turned off**. Those come and go by themselves.
+They're round, and the plugin's own [tags](tags.md) are square. Those come and go by themselves.
 
-A click on a tag shows only the mods that have it, and a second one narrows it down. "Visuals" and "Update" together show the updates for how the game looks.
+A click on one of the plugin's tags goes to the page where you can fix it. A click on a category shows only the mods that have it.
 
 In the list this was made with, 245 of 254 mods had no category. Mod Organizer can fill them in from Nexus, but only after its own categories are linked to the ones from Nexus. The page tells you how when most of your mods have none.
 
