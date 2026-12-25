@@ -277,6 +277,34 @@ class Side(QScrollArea):
         self.fit()
 
 
+# NOTE: A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last
+# one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it.
+# More: docs/how-it-was-made/window.md#minimize-and-maximize
+def full_window(w):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QKeySequence, QShortcut
+    w.setWindowFlags(w.windowFlags() | Qt.WindowType.WindowTitleHint | Qt.WindowType.WindowSystemMenuHint | Qt.WindowType.WindowMinMaxButtonsHint | Qt.WindowType.WindowCloseButtonHint)
+    QShortcut(QKeySequence('F11'), w, activated=lambda: w.setWindowState(w.windowState() ^ Qt.WindowState.WindowFullScreen))
+
+
+def on_taskbar(w):
+    """Before it's shown. Only Windows needs this, and without it the window still works."""
+    import ctypes
+    if not hasattr(ctypes, 'WinDLL'):
+        return
+    try:
+        u, style, app = ctypes.WinDLL('user32'), -20, 0x00040000           # GWL_EXSTYLE, WS_EX_APPWINDOW
+        u.GetWindowLongPtrW.restype = u.SetWindowLongPtrW.restype = ctypes.c_ssize_t
+        u.GetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        u.SetWindowLongPtrW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+        h = int(w.winId())
+        now = u.GetWindowLongPtrW(h, style)
+        if not now & app:
+            u.SetWindowLongPtrW(h, style, now | app)
+    except (OSError, AttributeError):
+        pass
+
+
 _LOCKS = {}
 
 

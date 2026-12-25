@@ -1879,8 +1879,10 @@ class PatchWatch(mobase.IPluginTool):
         self._dialog.tabs.setCurrentIndex(self._dialog.last_page() if start_tab is None else start_tab)
         self._dialog.by_itself = False
         self._dialog.show_why(why)
-        if self._dialog.isMinimized():
-            self._dialog.showNormal()
+        if self._dialog.isMinimized():                  # back to how it was: normal, maximized or full screen
+            self._dialog.setWindowState(self._dialog.windowState() & ~Qt.WindowState.WindowMinimized)
+        if not self._dialog.isVisible():
+            look.on_taskbar(self._dialog)
         self._dialog.show()
         self._dialog.raise_()
         self._dialog.activateWindow()
@@ -2200,6 +2202,8 @@ def _apply(t, widths):
     total = t.viewport().width()
     n = len(widths)
     widths = [0 if t.isColumnHidden(i) else max(_col_min(t, i), int(w)) for i, w in enumerate(widths)]
+    if t._pw_name not in UI_STATE['columns']:           # tags were squeezed in a narrow window: they get their room back first
+        widths = [w if t.isColumnHidden(i) else max(w, t._pw_min.get(i, 0)) for i, w in enumerate(widths)]
     diff = total - sum(widths)
     if diff:
         seen = [i for i in range(n) if not t.isColumnHidden(i)]
@@ -2715,6 +2719,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.setWindowTitle('Fomod & Config Manager')
         self.setWindowIcon(entry.icon())
         self.resize(1250, 740)
+        look.full_window(self)
+        if UI_STATE.get('big'):                         # it was maximized last time
+            self.setWindowState(Qt.WindowState.WindowMaximized)
         self._open = {}            # remembered open/closed groups: key -> bool
         self._stale = set()
         self._overrides_done = False
@@ -2973,6 +2980,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def changeEvent(self, e):
         super().changeEvent(e)
+        if e.type() == QEvent.Type.WindowStateChange and self.isVisible() and not self.windowState() & (Qt.WindowState.WindowMinimized | Qt.WindowState.WindowFullScreen):
+            big = self.isMaximized()
+            if big != bool(UI_STATE.get('big')):
+                UI_STATE['big'] = big
+                if UI_SAVE[0]:
+                    UI_SAVE[0]()
         if e.type() == QEvent.Type.StyleChange and hasattr(self, 'menu') and self._theme != QApplication.instance().styleSheet():
             self._theme = QApplication.instance().styleSheet()      # another MO2 theme: its colors
             QTimer.singleShot(0, self._new_theme)
