@@ -548,8 +548,8 @@ class PatchWatch(mobase.IPluginTool):
             (tr('Edited files check'), self.edits.path, tr('read / write'),
              tr('Which config files were compared with their mod\'s download, and the ones you said aren\'t your edit.')),
             ('Converted plugins', self.form_log.root, 'write',
-             tr('Forms tab: the original of every plugin you converted, and a report of what was changed.')),
-            (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Forms tab.')),
+             tr('Form 43 converter: the original of every plugin you converted, and a report of what was changed.')),
+            (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
              tr('Load order tab: your orders from before each sort, and the first one of each day it changed.')),
             (tr('What Nexus said'), self.answers.path, tr('read / write'),
@@ -3232,7 +3232,7 @@ class PatchWatchDialog(QDialog):
         self.o_dir.setToolTip(tr('The mod\'s folder, with the plugin in it'))
         self.o_dir.clicked.connect(lambda: self._form_cur() and self._open_path(self._form_cur()['path'], folder=True))
         ol.addLayout(self._bar(self.o_note, self.o_send, self.o_conv, self.o_back, self.o_rep, self.o_dir))
-        self.tabs.addTab(ow, tr('Forms'))
+        self.tabs.addTab(ow, tr('Form 43 converter'))
 
         # ---- Storage -----------------------------------------------------------------
         sw = QWidget()
@@ -3295,7 +3295,7 @@ class PatchWatchDialog(QDialog):
         self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES, self.TAB_FORMS),
                               (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
-                              (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon())
+                              (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon(), {self.TAB_FORMS: tr('(experimental)')})
         self._middle.insertWidget(0, self.menu)
         self._theme = QApplication.instance().styleSheet()
         self.setStyleSheet(look.sheet(look.accent()))
@@ -6044,7 +6044,7 @@ class PatchWatchDialog(QDialog):
                     pick = it
             if pick is not None or t.topLevelItemCount():
                 t.setCurrentItem(pick or t.topLevelItem(0))
-        self.tabs.setTabText(self.TAB_FORMS, tr('Forms') + (f' ({todo})' if todo else ''))
+        self.tabs.setTabText(self.TAB_FORMS, tr('Form 43 converter') + (f' ({todo})' if todo else ''))
         if not getattr(self, '_forms_running', False):
             made = sum(self._form_key(r) == 'converted' for r in rows)
             self.o_note.setText(tr('{n} plugins read · {todo} can be converted · {made} converted', n=len(rows), todo=todo, made=made) if rows else tr('No plugins found.'))

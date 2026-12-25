@@ -24,7 +24,7 @@ KINDS = {
     'expected': (tr('Files marked as expected'), tr('The file shows as overridden again in Preferences.'), True),
     'notmine': (tr('Files that aren\'t your edit'), tr('If the file still differs from the mod\'s download, the next scan lists it '
                    'in Current projects again.'), True),
-    'forms': (tr('Originals of converted plugins'), tr('You can\'t put that plugin\'s original back any more, and it leaves the Forms tab. '
+    'forms': (tr('Originals of converted plugins'), tr('You can\'t put that plugin\'s original back any more, and it leaves the Form 43 converter\'s list. '
                  'The converted plugin stays in the mod.'), True),
     'orders': (tr('Saved load orders'), tr('You can\'t go back to that order any more. The order you have now stays.'), True),
     'reports': (tr('Tag reports'), tr('Tag changes you haven\'t reported on GitHub yet won\'t be offered again.'), False),
@@ -45,7 +45,7 @@ MEANS = {
     'tags': tr('The tag you gave this option by right-clicking it in the installer, instead of the one the plugin worked out.'),
     'ignored': tr('The reason you gave when you skipped this option. It isn\'t suggested as a patch while it\'s on this list.'),
     'expected': tr('You said it\'s fine that another mod replaces this file, so it isn\'t marked as a problem.'),
-    'forms': tr('You converted this plugin in the Forms tab. The file from before, and a report of what changed, are kept.'),
+    'forms': tr('You converted this plugin with the Form 43 converter. The file from before, and a report of what changed, are kept.'),
     'orders': tr('Your load order at that moment, for Go back to this one in the Load order tab.'),
     'notmine': tr('You clicked Not my edit on this file, so scans don\'t list it as edited.'),
     'Edited files check': tr('Which config files were compared with their mod\'s download already. Only new or changed ones are '
