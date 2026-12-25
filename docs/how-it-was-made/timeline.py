@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -193,6 +193,7 @@ BUILDS = [
  ('updates', '25 01:59', 'Better', 'Says so when a mod has only one main file', 'A list of every old version looks like a choice', '773e599'),
  ('load-order', '25 02:08', 'New', 'Problems and turned off plugins on top, and you can turn them on from here', 'They were at the very bottom of 295 lines', 'b532718'),
  ('load-order', '25 02:24', 'New', 'Drag plugins to move them, or to turn them on or off. The list moves while you drag', 'It tells you what a move would cause before you let go', '7c27204'),
+ ('load-order', '25 02:35', 'New', 'A padlock for each plugin: LOOT can\'t move the locked ones', 'Sometimes you know better than LOOT', 'b3eff13'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
