@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 36 · 🔵 Better: 32 · 🟠 Fix: 11
+🟢 New: 37 · 🔵 Better: 32 · 🟠 Fix: 11
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -262,6 +262,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;15:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
 | Dec&nbsp;25,&nbsp;15:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | It says that the compatibility check failed, and goes on with the version that works | You have to know why you get another version than the newest |
 | Dec&nbsp;25,&nbsp;15:22 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | Report an issue, for any version in the list | An author or the plugin can be wrong about a version that has an answer too |
+| Dec&nbsp;25,&nbsp;15:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The window opens on the page you were on last | It always started on FOMODs |
 
 [↑ Navigator](#timeline)
 
