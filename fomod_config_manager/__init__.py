@@ -4263,8 +4263,15 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.u_vers.setFixedHeight(8 * (line + 6) + 14)
         self.u_vers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.u_vers.setStyleSheet('QTextBrowser { border: 1px solid #6a6a6a; border-radius: 4px; }')
-        for x in (self.u_top, self.u_vers_head, self.u_vers, self.u_text):
+        color = tags.style('info')[1]
+        self.u_wrong = QPushButton(tr('Report an issue'))
+        self.u_wrong.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.u_wrong.setStyleSheet(f'QPushButton {{ background: {color}; color: #ffffff; border: 1px solid {color}; border-radius: 3px; font-weight: bold; padding: 1px 8px; min-height: 0; }} QPushButton:hover, QPushButton:focus {{ border-color: #ffffff; }}')
+        self.u_wrong.setToolTip(tr('Is one of these versions wrong, or something else here? Fill in what it should be, and report it'))
+        self.u_wrong.clicked.connect(self._report_wrong)
+        for x in (self.u_top, self.u_vers_head, self.u_vers, self.u_wrong, self.u_text):
             sl.addWidget(x)
+        sl.setAlignment(self.u_wrong, Qt.AlignmentFlag.AlignRight)
         sl.addStretch(1)
         side = self.u_side = look.Side(page)
         self.u_vers_head.setToolTip(tr('Every version that\'s known, newest first, and the Skyrim version its author made it for'))
@@ -4501,6 +4508,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.u_skip.setText(tr('Show it again') if r and r['shown'] == 'skipped' else tr('Leave it as it is'))
         if not r:
             self.u_vers.hide()
+            self.u_wrong.hide()
             self.u_text.clear()
             self.u_vers_head.clear()
             self.u_top.setText('' if self.usearch.text().strip() or not getattr(self, '_upd_rows', None) else
@@ -4529,6 +4537,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 tr('No newer version is known to work, so yours stays: {version}', version=self._short_ver(r['version']))) + '</p>'
         self._update_main(r)
         self.u_vers.show()
+        self.u_wrong.show()
         game = self._update_game(r)
         self.u_top.setText(out[0] + game)
         self.u_top.setToolTip(tr('Mods with a DLL only work with the game version they\'re made for.\n✓ fits your game, ✗ doesn\'t. The plugin looks inside the file you have, '
@@ -4618,6 +4627,34 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             pass                                        # the report is open: only the note next to it is missing
         self._fill_updates()
 
+    def _report_wrong(self):
+        """Any version in the list can be wrong: say what it should be"""
+        from .sayversion import WrongVersion
+        r = self._update_cur()
+        if not r:
+            return
+        ans, rows = self.p.answers, []
+        for v, names, ok, where in r['by_game']:
+            file = updates.tested(r, v) if where != 'mine' else None
+            by_dll = bool(file) or where == 'mine' and bool(r['fits'])
+            ok = file['fits'] == 'ok' if file else r['fits'] == 'ok' if by_dll else ok
+            said = names if names and not file else tr('several versions') if by_dll and ok and not file else tr('for your game') if by_dll and ok else tr('not for your game') if by_dll else tr('not written down')
+            if v and v not in [x[0] for x in rows]:
+                rows.append((v, ('✓ ' if ok else '✗ ' if ok is False else '') + said, by_dll))
+        d = WrongVersion(self, r, rows, self._my_game(), ans.said_by_you(r))
+        if not d.exec():
+            return
+        if d.version and not d.row()[2]:
+            try:
+                ans.say(r, d.version, d.text, reported=d.report)
+            except OSError as e:
+                QMessageBox.warning(self, tr('Updates'), tr('It couldn\'t be saved: {e}', e=e))
+                return
+            self.p._history.add(tr('You filled in a game version'), [f'{r["mod"]} {d.version}: {d.text}'])
+        if d.report:
+            d.send()
+        self._fill_updates()
+
     def _my_game(self):
         return re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(self.p._game_version()))
 
@@ -4632,8 +4669,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         elif r['says']:
             rows.append((tr('Your file'), e(r['says'][0])))
         higher = r['state'] in ('old', 'maybe', 'other', 'got')
-        if r['failed'] and r['best'] and not (r['got'] and r['got']['fits'] != 'bad'):
-            rows += [(tr('The newest one'), bad + tr('doesn\'t fit')), (e(self._short_ver(r['best']['version'])), good + e(', '.join(updates.names(' '.join(r['best']['says']))) or tr('fits')))]
+        if higher and r['best'] and r['next'] and r['best']['fid'] != r['next']['fid'] and not (r['got'] and r['got']['fits'] != 'bad'):
+            rows += [(tr('The newest one'), bad + (e(', '.join(r['new_builds'])) or tr('doesn\'t fit')) if r['new_fits'] == 'no' else tr('not known')), (e(self._short_ver(r['best']['version'])), good + e(', '.join(updates.names(' '.join(r['best']['says']))) or tr('fits')))]
         elif r['got'] and r['got']['fits']:
             rows.append((tr('The new one'), good + tr('fits') if r['got']['fits'] == 'ok' else bad + tr('doesn\'t fit')))
         elif higher and r['new_fits'] == 'no':
@@ -4675,7 +4712,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         e, out = html.escape, ''
         higher, mine = r['state'] in ('old', 'maybe', 'other', 'got'), updates._plain(r['version'])
         if higher and r['new_says']:
-            out += ('' if r.get('new_mine') else tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
+            out += ('' if r.get('new_mine') else tr('<p>Its author says about {version}: <i>{line}</i></p>', version=e(updates._plain(r['next']['version'])), line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
                     tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         best = next((k for k, x in enumerate(r['by_game']) if x[2]), None)
         # "you have the newest one" only if it's known that every higher one is for another game version

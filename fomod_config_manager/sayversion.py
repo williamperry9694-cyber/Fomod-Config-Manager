@@ -5,7 +5,7 @@ import urllib.parse
 
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import QApplication, QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
 from . import engine, look, tags, updates
 from .lang import tr
@@ -21,13 +21,9 @@ class SayVersion(QDialog):
         super().__init__(parent)
         self.r, self.version, self.text, self.report = r, version, None, False
         self.setWindowTitle(tr('Which game version is it for?'))
+        self.setMinimumWidth(500)
         lay = QVBoxLayout(self)
-        e = html.escape
-        head = QLabel(tr('<p><b>{mod} {version}</b></p><p>Its author didn\'t write down which game version it\'s for, or the plugin couldn\'t find it.<br>'
-                         'Look at <a style="color:#6cb6ff" href="{link}">its page on Nexus</a>, and tick what it says there.</p>'
-                         '<p>Or download it with MO2, without installing it. If it has a DLL, the plugin reads it from the file.</p>', mod=e(r['mod']), version=e(version), link=html.escape(updates.link(r))))
-        head.setOpenExternalLinks(True)
-        lay.addWidget(head)
+        self.top(lay)
         old = [x.strip() for x in (was or {}).get('text', '').split(',') if x.strip()]
         self.boxes = {}
         for v in sorted({*KNOWN, *([mine] if updates.GAME.fullmatch(mine) else [])}, key=lambda x: [int(n) for n in x.split('.')]):
@@ -44,6 +40,7 @@ class SayVersion(QDialog):
         self.other.textChanged.connect(self._look)
         row.addWidget(self.other, 1)
         lay.addLayout(row)
+        self.bottom(lay)
         self.note = QLabel()
         self.note.setWordWrap(True)
         self.note.setMinimumHeight(self.note.fontMetrics().height() * 3)
@@ -63,6 +60,16 @@ class SayVersion(QDialog):
             row.addWidget(b)
         lay.addLayout(row)
         self._look()
+
+    def top(self, lay):
+        head = QLabel(tr('<p><b>{mod} {version}</b></p><p>Its author didn\'t write down which game version it\'s for, or the plugin couldn\'t find it.<br>'
+                         'Look at <a style="color:#6cb6ff" href="{link}">its page on Nexus</a>, and tick what it says there.</p>'
+                         '<p>Or download it with MO2, without installing it. If it has a DLL, the plugin reads it from the file.</p>', mod=html.escape(self.r['mod']), version=html.escape(self.version), link=html.escape(updates.link(self.r))))
+        head.setOpenExternalLinks(True)
+        lay.addWidget(head)
+
+    def bottom(self, lay):
+        pass
 
     @staticmethod
     def _button(text, do):
@@ -108,12 +115,77 @@ class SayVersion(QDialog):
     def send(self):
         report(self.r, self.version, self.text, 'not written down', '**Where it says so (a line from the page, or "I tried it"):** ')
 
+# NOTE: The window of "Report an issue": any version in the list can be wrong, also when it has an answer already.
+# More: docs/how-it-was-made/updates.md#if-one-of-them-is-wrong
+class WrongVersion(SayVersion):
+    """rows: [(version, what the plugin says, True if it was read from the file itself)]. After exec() the same as SayVersion,
+    but .version is the one that was picked, or '' for something else."""
+
+    def __init__(self, parent, r, rows, mine, said):
+        self.rows, self.said, self.more = rows, said, None
+        super().__init__(parent, r, rows[0][0] if rows else '', mine)
+        self.setWindowTitle(tr('Report an issue'))
+        self._other_one()
+
+    def top(self, lay):
+        head = QLabel(tr('<p><b>{mod}</b></p><p>Which one is wrong? Tick what it should be. '
+                         '<a style="color:#6cb6ff" href="{link}">Its page on Nexus</a> usually says so.</p>', mod=html.escape(self.r['mod']), link=html.escape(updates.link(self.r))))
+        head.setOpenExternalLinks(True)
+        head.setWordWrap(True)
+        lay.addWidget(head)
+        self.which = QComboBox()
+        for v, shown, _file in self.rows:
+            self.which.addItem(f'{v}   {shown}', v)
+        self.which.addItem(tr('Something else on this page'), '')
+        lay.addWidget(self.which)
+
+    def bottom(self, lay):
+        self.more = QLineEdit()
+        self.more.setPlaceholderText(tr('What\'s wrong, or where does it say so?'))
+        self.more.textChanged.connect(self._look)
+        lay.addWidget(self.more)
+        self.which.currentIndexChanged.connect(self._other_one)
+
+    def row(self):
+        return next((x for x in self.rows if x[0] == self.version), ('', '', False))
+
+    def _other_one(self):
+        self.version = self.which.currentData()
+        old = [x.strip() for x in (self.said.get(self.version) or {}).get('text', '').split(',') if x.strip()]
+        for v, b in self.boxes.items():
+            b.setChecked(v in old)
+            b.setEnabled(bool(self.version))
+        self.other.setText(', '.join(x for x in old if x not in self.boxes))
+        self.other.setEnabled(bool(self.version))
+        self._look()
+
+    def _look(self):
+        super()._look()
+        if self.more is None:
+            return
+        note = self.more.text().strip()
+        self.b_report.setText(tr('Send report') if not self.version or self.row()[2] else tr('Set and report'))
+        if not self.version:
+            self.b_set.setEnabled(False)
+            self.b_report.setEnabled(bool(note))
+            self.note.setText(tr('Write what\'s wrong. Then "Send report" opens a page on GitHub that\'s filled in.'))
+        elif self.row()[2]:
+            self.b_set.setEnabled(False)
+            if self.b_report.isEnabled():
+                self.note.setText(tr('This was read from the file itself, so your answer isn\'t used here. You can report it.'))
+
+    def send(self):
+        said = (self.row()[1] or 'not written down') + (' (read from the file)' if self.row()[2] else '') if self.version else 'something else is wrong'
+        everything = '' if self.version else '\n**What the page shows:**\n' + '\n'.join(f'- {v}: {shown}' for v, shown, _file in self.rows)
+        report(self.r, self.version, self.text, said, f'**What\'s wrong, or where it says so:** {self.more.text().strip()}{everything}')
+
+
 def report(r, version, text, said, more=''):
     """A GitHub issue with everything filled in. Nothing is sent until you submit it there."""
     from .installer import ISSUES
     mine = re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', r['game_version'])
-    title = f'Game version: {r["mod"]} {version} is for {text}' if text else f'Game version: {r["mod"]} {version} isn\'t for {mine}'
-    body = '\n'.join([f'- **Mod:** {r["mod"]}', f'- **Nexus:** https://www.nexusmods.com/{updates.domain(r)}/mods/{r["id"]}', f'- **Version of the mod:** {version}',
-                      f'- **It\'s for game version:** {text or "it doesn" + chr(39) + "t name one"}', f'- **My game:** {mine}', f'- **The plugin said:** {said}', '', more, ''])
+    title = f'Game version: {r["mod"]} {version} is for {text}' if text else f'Game version: {r["mod"]} {version} isn\'t for {mine}' if version else f'Updates page: {r["mod"]}'
+    body = '\n'.join([f'- **Mod:** {r["mod"]}', f'- **Nexus:** https://www.nexusmods.com/{updates.domain(r)}/mods/{r["id"]}', f'- **Version of the mod:** {version or r["version"]}',
+                      *([f'- **It\'s for game version:** {text or "it doesn" + chr(39) + "t name one"}'] if version else []), f'- **My game:** {mine}', f'- **The plugin said:** {said}', '', more, ''])
     QApplication.clipboard().setText(f'{title}\n\n{body}')
     QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'game version'})))
