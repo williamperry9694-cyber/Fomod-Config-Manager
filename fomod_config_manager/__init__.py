@@ -5589,7 +5589,7 @@ class PatchWatchDialog(QDialog):
         row = QHBoxLayout()
         self.lshow = toggle_row([tr('Problems'), tr('All plugins')], lambda i: self._fill_load(),
                                 tips=(tr('Only plugins that load in the wrong place, or miss something they need.'),
-                                      tr('Every plugin, in load order. Problems and plugins that are turned off are on top.')))
+                                      tr('Every plugin, in load order. Plugins that are turned off and problems are on top.')))
         row.addLayout(self.lshow)
         row.addWidget(QLabel(tr('  Search:')))
         self.lsearch = self._search(lambda: self._fill_load(), tr('plugin or mod…'))
@@ -5713,7 +5713,7 @@ class PatchWatchDialog(QDialog):
                 wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
                 if wrong or off:
                     rest = [r for r in shown if r['state'] == 'ok']
-                    groups = [((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong), ((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off),
+                    groups = [((tr('Turned off ({n})', n=len(off)), '#508a8a8a'), off), ((tr('Problems ({n})', n=len(wrong)), '#50c0392b'), wrong),
                               ((tr('Load order ({n})', n=len(rest)), '#305fd47a'), rest)]
             for head, r in ((h if k == 0 else None, r) for h, rs in groups for k, r in enumerate(rs)):
                 if head:

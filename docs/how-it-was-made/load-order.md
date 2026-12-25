@@ -73,7 +73,7 @@ If one plugin jumps from place 200 to 150, fifty others shift by one. A list of 
 
 ## Turned off
 
-**All plugins** has the problems on top, then the plugins that are turned off, then the rest in load order. That's only how they're shown: the number in front is still the real place, and nothing moves.
+**All plugins** has the plugins that are turned off on top, then the problems, then the rest in load order. That's only how they're shown: the number in front is still the real place, and nothing moves.
 
 A plugin that's off can be turned on from here, or several at once. It stays where it is. If it needs something that's off too, you can turn on all of it together. If it needs something you don't have, there's a warning first, and you can still go on.
 
