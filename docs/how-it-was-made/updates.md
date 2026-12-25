@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -168,6 +168,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `load` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
 |  | `Lists` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
 |  | `look` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
+| [Updating from here](#updating-from-here) | `PatchWatchDialog._update_go` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first. |
+|  | `Getter` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>getting.py</sub> | Mod Organizer only says "a download is done", not which one. So the number of the file is looked up in the note it saves next to every download. |
 | [The crash on Check now](#the-crash-on-check-now) | `_net` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. |
 
 <!-- /code -->
@@ -176,7 +178,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -189,6 +191,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;19:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | With a key, the versions of the mod you select are asked for by themselves | It wasn't clear that Check now was needed first |
 | Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page says what to do with each mod, and one button does it | First page of the new look |
 | Dec&nbsp;24,&nbsp;22:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Check now with a key doesn't crash Mod Organizer any more | Python threw away functions that were still waiting for an answer |
+| Dec&nbsp;24,&nbsp;23:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update a mod from here: a button, or double-click it | Going to Nexus and back for every mod was a detour |
 
 <!-- /timeline -->
 
@@ -202,7 +205,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `__init__.py` and `nexuskey.py` and `updates.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `__init__.py` and `getting.py` and `nexuskey.py` and `updates.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
