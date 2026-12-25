@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -77,6 +77,21 @@ What else changed:
 - **Saving the results** paused the window for a moment. It's written in one go now.
 
 To be sure that faster didn't mean different, the results of every part were saved before and compared after: 2,120 patch options, 915 config files and 234 mods were the same.
+
+## The index stays packed
+
+The installer index remembers what's inside every download. It was one big file, read and unpacked at every start. To see where that ends, a test copy was filled with 3,349 downloads and backups for 500 mods, 983 MB in all.
+
+| | 280 downloads | 3,349 downloads |
+|---|---|---|
+| Start, before | 0.25 s | 2.1 s |
+| Start, now | 0.04 s | 0.14 s |
+| Memory, before | 41 MB | 415 MB |
+| Memory, now | 11 MB | 50 MB |
+
+Now each download is a small packed piece, and only the ones that are needed are unpacked. The same test found that ticking a big group in Memory and Backups counted everything again for each line: 11 seconds for 500 mods. Now it counts once.
+
+These are times from a test machine with made-up data. On Windows, many small files take longer.
 
 ## What went wrong first
 

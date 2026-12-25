@@ -40,6 +40,8 @@ from . import nexuskey
 from . import look
 from . import modnotes
 from . import histview
+from . import packed
+from . import release
 from . import getting
 from . import lang
 from .lang import tr
@@ -464,11 +466,7 @@ class PatchWatch(mobase.IPluginTool):
                     'fomods': getattr(self._scanner, 'fomods', {}),
                     'prefs': getattr(self._scanner, 'prefs', {}),
                     'check_rows': self._check_rows, 'check_label': self._check_label}
-            text = json.dumps(data, separators=(',', ':'), default=list)
-            tmp = self._results_path + '.tmp'
-            with open(tmp, 'w', encoding='utf-8') as f:
-                f.write(text)
-            os.replace(tmp, self._results_path)
+            packed.write(self._results_path, packed.dumps(data, 1, list))
             engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
                                                      'so the window opens instantly next start')
         except Exception as e:
@@ -478,8 +476,7 @@ class PatchWatch(mobase.IPluginTool):
     # More: docs/how-it-was-made/speed.md#in-the-background
     def _load_results(self):
         try:
-            with open(self._results_path, encoding='utf-8') as f:
-                d = json.load(f)
+            d = packed.read(self._results_path)
         except Exception:
             return
         self._rows = d.get('rows', [])
@@ -1098,6 +1095,7 @@ class PatchWatch(mobase.IPluginTool):
             self._known_todo = todo
             self._ready = True
             QTimer.singleShot(1500, self._ask_tags)
+            QTimer.singleShot(8000, lambda: release.by_itself(self, UI_STATE))
         self._rescan_async(done)
 
     # ------------------------------------------------------------- tags from the community
@@ -1371,8 +1369,8 @@ class PatchWatch(mobase.IPluginTool):
             meta = engine.read_meta(os.path.join(self._org.modsPath(), mod))
             old = os.path.basename(meta['general'].get('installationFile', '').strip().strip('"').replace('\\', '/'))
             if old and old.lower() != os.path.basename(archive or '').lower():
-                ent = next((v for k, v in self._store.cache.items()
-                            if k.lower().startswith(old.lower() + '|') and v.get('xml') and v.get('names')), None)
+                ent = next((v for v in (self._store.cache[k] for k in self._store.cache if k.lower().startswith(old.lower() + '|'))
+                            if v.get('xml') and v.get('names')), None)
                 if ent is None:
                     return None
                 onames = [n.replace('\\', '/') for n in ent['names']]
@@ -1642,6 +1640,7 @@ class PatchWatch(mobase.IPluginTool):
             return
         if change.get('nobackup') or any(c.get('nobackup') for c in later):
             QMessageBox.information(parent, tr('Revert change'),
+                                    tr('You released the backup of this change on {date}, so it can\'t be undone.', date=change['released']) if change.get('released') else
                                     tr('This change was made without a backup, so it can\'t be undone.') if change.get('nobackup') else
                                     tr('A later change to this mod was made without a backup, so this one can\'t be undone any more.'))
             return
@@ -3756,7 +3755,7 @@ class PatchWatchDialog(QDialog):
                 files = ' · '.join(f'{len(c.get(k) or [])} {k}' for k in ('added', 'replaced', 'removed', 'moved')
                                    if c.get(k)) or tr('no files changed')
                 status = tr('Reverted {reverted}', reverted=c["reverted"]) if c.get('reverted') else \
-                    tr('Fixed: nothing to revert') if c.get('kind') == 'move' else tr('No backup: can\'t revert') if c.get('nobackup') else ''
+                    tr('Fixed: nothing to revert') if c.get('kind') == 'move' else tr('Backup released: can\'t revert') if c.get('released') else tr('No backup: can\'t revert') if c.get('nobackup') else ''
             it = QTreeWidgetItem([c.get('time', ''), c.get('label', ''), files, status])
             it.setData(0, MOD_ROLE, c.get('id'))
             tip = '\n'.join(c.get('lines', [])[:15])
@@ -4272,20 +4271,39 @@ class PatchWatchDialog(QDialog):
         self.k_edit.setEnabled(bool(r and r.get('data') and str(r['data']).lower().endswith(engine.CONFIG_EXTS)))
 
     # ================================================================ Memory and Backups
+    # NOTE: Everything the plugin has saved, and how much of it could be packed.
+    # More: docs/how-it-was-made/storage.md#release-space
     def _build_memory(self):
         w = QWidget()
         l = QVBoxLayout(w)
-        l.addWidget(self._intro(
-            tr('<b>This is everything the plugin has saved. You can clear any of it.</b><br>'
-               '<b>1.</b> Tick a line, or tick a group to pick everything in it. Ticking only marks it: nothing is cleared yet.<br>'
-               '<b>2.</b> Press <b>Clear ticked…</b>. You see what you\'d lose, and it asks before it does anything.<br>'
-               '<b>Safe to know:</b> your mods and downloads are never deleted. Cleared files go to the recycle bin, so you can get '
-               'them back. Single entries (choices, tags, ignored options, favourites) are removed for good.')))
-        self.msearch = self._search(self._fill_memory, tr('mod, file or option…'))
-        l.addWidget(self.msearch)
-        self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size')], stretch=(0, 1), name='mem_list',
-                             mins={2: 130, 3: 80})
-        self.mem.itemChanged.connect(lambda it, c: self._mem_ticked())
+        l.setSpacing(10)
+        row = QHBoxLayout()
+        title = look.style(QLabel(tr('Memory and Backups')), 'title')
+        title.setToolTip(tr('This is everything the plugin has saved.\n\nRelease space makes it smaller without clearing it.\n\nTo clear something, tick a line, or a group to pick '
+                            'everything in it, and press Clear ticked. You see what you\'d lose, and it asks before it does anything.\n\nYour mods and downloads are never '
+                            'deleted. Cleared files go to the recycle bin, so you can get them back. Single entries (choices, tags, ignored options, favourites) are removed for good.'))
+        row.addWidget(title, 1)
+        self._mem_later = QTimer(self)                  # typing and ticking a group: once it's done, not for every letter and line
+        self._mem_later.setSingleShot(True)
+        self._mem_later.timeout.connect(self._fill_memory)
+        self._mem_count = QTimer(self)
+        self._mem_count.setSingleShot(True)
+        self._mem_count.timeout.connect(self._mem_ticked)
+        self.msearch = self._search(lambda: self._mem_later.start(200), tr('mod, file or option…'))
+        self.msearch.setFixedWidth(230)
+        self.msearch.setToolTip(tr('Only shows lines with this in them'))
+        row.addWidget(self.msearch)
+        self.b_release = look.style(QPushButton(tr('Release space…')), 'main')
+        self.b_release.setToolTip(tr('Packs what can be packed, and lets go of the oldest if you want. You see how much it frees first'))
+        self.b_release.clicked.connect(self._release)
+        row.addWidget(self.b_release)
+        l.addLayout(row)
+        self.m_sum = QLabel()
+        l.addWidget(self.m_sum)
+        self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size'), tr('Can release')], stretch=(0, 1), name='mem_list',
+                             mins={2: 130, 3: 80, 4: 90})
+        self._mem_scan = None
+        self.mem.itemChanged.connect(lambda it, c: self._mem_count.start(0))
         l.addWidget(self.mem, 1)
         self.m_effect = QLabel()
         self.m_effect.setWordWrap(True)
@@ -4361,6 +4379,63 @@ class PatchWatchDialog(QDialog):
                     fo.setExpanded(bool(q) or fo.data(0, MOD_ROLE) in opened)
         self.mem.blockSignals(False)
         self._mem_ticked()
+        self._mem_total = sum(x['size'] or 0 for x in got)
+        self._mem_can()
+        if self._mem_scan is None:                      # how small it could get is measured beside MO2
+            self._mem_scan = {}
+
+            def then(s):
+                self._mem_scan = s or {}
+                self._mem_can()
+            tool = self.p
+            self.p.run_bg(lambda: release.scan(tool), then)
+
+    def _mem_can(self):
+        """The last column, and the line above the list."""
+        by, done = {}, set()
+        for x in (self._mem_scan or {}).get('changes', []):
+            by[x['mod']] = by.get(x['mod'], 0) + (0 if x['packed'] else x['size'] - x['after'])
+            if x['packed']:
+                done.add(x['mod'])
+        free, green, grey = 0, QBrush(QColor('#7ddc8a')), QBrush(QColor('#8a8a8a'))
+        self.mem.blockSignals(True)
+        for i in range(self.mem.topLevelItemCount()):
+            top = self.mem.topLevelItem(i)
+            n = 0
+            for k in range(top.childCount()):
+                it = top.child(k)
+                x = it.data(0, MOD_ROLE)
+                if not isinstance(x, dict):
+                    continue
+                can = by.get(x['name'], 0) if x['kind'] == 'changes' else 0
+                packed_ = x['kind'] == 'changes' and x['name'] in done or x['about'][0] in ('Installer index', 'Last scan results')
+                it.setText(4, '≈ ' + self._bytes(can) if can >= 1024 else tr('packed') if packed_ else '')
+                it.setForeground(4, green if can >= 1024 else grey)
+                it.setToolTip(4, tr('About how much smaller it gets with Release space. You lose nothing') if can >= 1024 else tr('It\'s packed already') if packed_ else '')
+                n += can
+            top.setText(4, '≈ ' + self._bytes(n) if n >= 1024 else '')
+            top.setForeground(4, green)
+            free += n
+        self.mem.blockSignals(False)
+        t = tr('<b>{size}</b> saved.', size=self._bytes(self._mem_total))
+        if self._mem_scan:
+            t += ' ' + (tr('<span style="color:#7ddc8a">About <b>{size}</b> can be released without losing anything.</span>', size=self._bytes(free)) if free >= 1024 else
+                        tr('Everything that can be packed is packed.'))
+        self.m_sum.setText(t)
+
+    def _release(self):
+        def save():
+            if UI_SAVE[0]:
+                UI_SAVE[0]()
+        dlg = release.ReleaseDialog(self, self.p, UI_STATE, save)
+        if dlg.exec():
+            before, after, bad = dlg.result
+            self._mem_scan = None
+            self._stale |= {self.TAB_FOMODS}
+            self._fill_memory()
+            self.m_note.setText(tr('✓ Released: {before} → {after}', before=release.size_text(before), after=release.size_text(after)))
+            if bad:
+                QMessageBox.warning(self, tr('Release space'), tr('Couldn\'t release these, so they\'re still as they were:\n\n') + '\n'.join(bad[:15]))
 
     def _mem_all(self):
         """Every line of the list, fold-outs included."""
@@ -5199,6 +5274,7 @@ class PatchWatchDialog(QDialog):
         elif i == self.TAB_STORAGE:
             self._fill_storage()
         elif i == self.TAB_MEMORY:
+            self._mem_scan = None
             self._fill_memory()
         elif i == self.TAB_PATHS:
             self._fill_paths()

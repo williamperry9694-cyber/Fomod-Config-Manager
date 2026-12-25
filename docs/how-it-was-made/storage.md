@@ -5,7 +5,7 @@
 | ← [Wrong tags and reports](wrong-tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Form converter (experimental)](../form-converter.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Release space](#release-space) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -55,6 +55,17 @@ This was the "What it remembers" tab on the Storage page. It's also where your b
 ![What it remembers, with what you would lose for each kind](../images/storage-remembers.png)
 
 If several Mod Organizer instances share the plugin's folder, clearing something in one leaves the others alone.
+
+## Release space
+
+Clearing everything can't be the only way to make it smaller. So **Release space** has two parts:
+
+- **Pack it.** Each backup becomes one zip. Every file in it is read back and compared before the folder is deleted, and undoing a change unpacks it again. On the first PC it was tried on, 26 MB of backups became about 3 MB.
+- **Let go of the oldest.** Backups and logs older than so many days, all but the newest versions of config files and load orders, and the index of downloads that are gone. All of these start unticked, and they go to the recycle bin.
+
+The version of a config file that came with the mod always stays. So does the index of a download that one of your mods came from, because Swap needs it.
+
+It can also do this by itself when everything together gets bigger than a size you pick. That's off until you tick it.
 
 ## Crash log
 

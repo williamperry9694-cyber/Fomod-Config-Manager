@@ -16,7 +16,7 @@ import time
 import zipfile
 import xml.etree.ElementTree as ET
 
-from . import lang
+from . import lang, packed
 from .lang import tr
 
 PLUGIN_EXTS = ('.esp', '.esm', '.esl')
@@ -331,11 +331,10 @@ class Store:
         self.cache_path = os.path.join(data_dir, 'cache.json')
         self.ignore_path = os.path.join(data_dir, 'ignore.txt')
         try:
-            with open(self.cache_path, encoding='utf-8') as f:
-                self.cache = json.load(f)
+            self.cache = packed.Index(self.cache_path)
             act('read', self.cache_path, f'Loaded installer index ({len(self.cache)} archives)')
         except Exception:
-            self.cache = {}
+            self.cache = packed.Index()
         if not os.path.exists(self.ignore_path):
             with open(self.ignore_path, 'w', encoding='utf-8') as f:
                 f.write('# Fomod & Config Manager ignore list. One line per option:\n'
@@ -343,11 +342,8 @@ class Store:
                         '# Use * as the option to ignore a whole group, e.g.  MCM Helper | * | VR only\n')
 
     def save_cache(self):
-        tmp = self.cache_path + '.tmp'
-        with open(tmp, 'w', encoding='utf-8') as f:
-            f.write(json.dumps(self.cache, separators=(',', ':')))         # in one go: much faster than json.dump
+        self.cache.save(self.cache_path)
         act('write', self.cache_path, f'Saved installer index ({len(self.cache)} archives)')
-        os.replace(tmp, self.cache_path)
 
     def ignores(self):
         io_seen('read', self.ignore_path)
@@ -1425,7 +1421,7 @@ class Scanner:
         self._walk = {}
         self._ctx = None                # the mod list of the last scan; none before the first one
         self.records = {}
-        self._dirty = False
+        self._dirty = getattr(store.cache, 'plain', False)      # an older, plain index is saved packed after the scan
         self.walk_gen = 0
         self._cases = {}
         self.walked = 0
@@ -1481,6 +1477,7 @@ class Scanner:
         big = st.st_size > 1_200_000_000 and not path.lower().endswith('.zip')
         if old is not None and old.get('v', 1) < CACHE_VERSION and big:
             old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
+            self.store.cache[key] = old
             self._dirty = True
         if old is not None and old.get('v', 1) < CACHE_VERSION and old.get('xml') and old.get('names') \
                 and ('masters' in old or old.get('v', 1) >= 5):      # v5+ stores masters whenever it read any
@@ -1502,6 +1499,7 @@ class Scanner:
                            and old.get('fomod', bool(old.get('module') or old.get('options')))):
             if old is not None and big:
                 old['v'] = CACHE_VERSION
+                self.store.cache[key] = old
                 return old
             raw, err, names, sizes = read_moduleconfig_sized(path, self.extractors)
             act('read', path, 'Read installer script (ModuleConfig.xml) and file list'

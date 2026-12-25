@@ -11,6 +11,9 @@ import os
 import re
 import shutil
 import stat
+import tempfile
+import threading
+import zipfile
 
 from . import engine
 from . import fomod as fm
@@ -238,6 +241,99 @@ def _delete(path):
         raise _blocked(path, e)
 
 
+# --------------------------------------------------------------------------- packing the backups
+LOCK = threading.Lock()
+TIMES = 'times.json'        # in the zip: when each file was changed, to the second
+_sizes = {}                 # {backup folder: bytes}: a backup doesn't change any more
+
+
+def _bytes(folder):
+    n = 0
+    for r, _ds, fs in os.walk(folder):
+        for f in fs:
+            try:
+                n += os.path.getsize(os.path.join(r, f))
+            except OSError:
+                pass
+    return n
+
+
+def backup_of(changes, mod, change):
+    """(where the backup is, bytes, is it packed). ('', 0, False) if there's none."""
+    folder = os.path.join(changes.dir(mod), change['id'])
+    try:
+        return folder + '.zip', os.path.getsize(folder + '.zip'), True
+    except OSError:
+        pass
+    if change.get('nobackup') or not (change.get('replaced') or change.get('removed')) or not os.path.isdir(folder):
+        return '', 0, False
+    if folder not in _sizes:
+        _sizes[folder] = change['bytes'] if 'bytes' in change else _bytes(folder)
+    return folder, _sizes[folder], False
+
+
+# NOTE: A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same.
+# More: docs/how-it-was-made/storage.md#release-space
+def pack(changes, mod, change):
+    """Returns how many bytes that freed. Raises if anything is off, and then the folder is still there."""
+    with LOCK:
+        folder, size, done = backup_of(changes, mod, change)
+        if done or not folder:
+            return 0
+        to, times = folder + '.zip', {}
+        try:
+            with zipfile.ZipFile(to + '.tmp', 'w', zipfile.ZIP_DEFLATED, compresslevel=6, strict_timestamps=False) as z:
+                for r, _ds, fs in os.walk(folder):
+                    for f in fs:
+                        p = os.path.join(r, f)
+                        rel = os.path.relpath(p, folder).replace(os.sep, '/')
+                        z.write(p, rel)
+                        times[rel] = os.stat(p).st_mtime
+                z.writestr(TIMES, json.dumps(times))
+            with zipfile.ZipFile(to + '.tmp') as z:
+                for rel in times:
+                    with z.open(rel) as a, open(os.path.join(folder, *rel.split('/')), 'rb') as b:
+                        while True:
+                            x, y = a.read(1 << 20), b.read(1 << 20)
+                            if x != y:
+                                raise RuntimeError(f'{rel}: not the same in the zip')
+                            if not x:
+                                break
+            left = os.path.getsize(to + '.tmp')
+            if left >= size:                            # already as small as it gets
+                os.remove(to + '.tmp')
+                return 0
+            os.replace(to + '.tmp', to)
+        except BaseException:
+            try:
+                os.remove(to + '.tmp')
+            except OSError:
+                pass
+            raise
+        shutil.rmtree(folder, ignore_errors=True)
+        _sizes.pop(folder, None)
+        engine.act('write', to, f'Packed a backup of {mod} ({len(times)} files, {size} -> {left} bytes)')
+        return size - left
+
+
+def unpacked(changes, mod, change):
+    """(folder with the backup, temporary folder to delete afterwards or None)"""
+    folder = os.path.join(changes.dir(mod), change['id'])
+    if not os.path.isfile(folder + '.zip'):
+        return folder, None
+    tmp = tempfile.mkdtemp(prefix='pw_unpack_')
+    try:
+        with zipfile.ZipFile(folder + '.zip') as z:
+            z.extractall(tmp)
+            times = json.loads(z.read(TIMES))
+        for rel, t in times.items():
+            os.utime(os.path.join(tmp, *rel.split('/')), (t, t))
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    return tmp, tmp
+
+
 # --------------------------------------------------------------------------- apply / revert
 # NOTE: Changes the mod's files, and first keeps a copy of everything it replaces or removes.
 # More: docs/how-it-was-made/patch-only-changes.md#undo
@@ -288,6 +384,7 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     if not keep:
         shutil.rmtree(bdir, ignore_errors=True)
         change['nobackup'] = True
+    change['bytes'] = _bytes(bdir)
     changes.add(mod, change)
     for t in change['added'] + change['replaced']:
         engine.io_seen('write', os.path.join(mod_dir, t))
@@ -313,7 +410,16 @@ def modified_since(mod_dir, change):
 # More: docs/how-it-was-made/patch-only-changes.md#undo
 def revert(mod_dir, mod, change, changes):
     """Undo one patch-only change. Returns the choice record from before it."""
-    bdir = os.path.join(changes.dir(mod), change['id'])
+    with LOCK:                                          # not while it's being packed
+        bdir, tmp = unpacked(changes, mod, change)
+        try:
+            return _revert(mod_dir, mod, change, changes, bdir)
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _revert(mod_dir, mod, change, changes, bdir):
     for t in change.get('added', []):
         p = os.path.join(mod_dir, *t.replace('\\', '/').split('/'))
         if os.path.isfile(p):

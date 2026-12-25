@@ -8,7 +8,7 @@ import os
 
 from PyQt6.QtCore import QFile
 
-from . import crashlog, editor, engine
+from . import crashlog, editor, engine, patcher
 from .installer import SHARED
 from .lang import tr
 
@@ -164,8 +164,9 @@ def items(tool, ui_state, ui_save):
             os.path.join(tool._org.modsPath(), mod))
 
     for mod in tool._changes.mods():
-        p, n = tool._changes.dir(mod), len(tool._changes.list(mod))
-        add('changes', mod, tr('{n} change{s}', n=n, s="s" * (n != 1)), lambda p=p: trash(p), p, _when(p), _size(p))
+        p, them = tool._changes.dir(mod), tool._changes.list(mod)
+        n, size = len(them), sum(patcher.backup_of(tool._changes, mod, c)[1] for c in them) + os.path.getsize(os.path.join(p, 'changes.json')) if them else _size(p)
+        add('changes', mod, tr('{n} change{s}', n=n, s="s" * (n != 1)), lambda p=p: trash(p), p, _when(p), size)
 
     def forget_tag(k):
         store.overrides().pop(k, None)
