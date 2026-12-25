@@ -39,6 +39,8 @@ The first version of this window had four big numbers, three buttons, a tick and
 
 **See what's changing** shows any file as you have it now, next to the one from the update. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
+![Updating a mod, step by step](../images/update-steps.png)
+
 ## Is it an update?
 
 The question only comes up if the download is from the same page as a mod you have, and its file has the same name with another number. A patch from the same page has another name, so it's installed as usual. If two of your mods fit, the plugin doesn't guess: Mod Organizer asks.

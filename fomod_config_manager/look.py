@@ -6,7 +6,6 @@ import os
 import re
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFontMetrics
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
 FALLBACK = '#cc6600'
@@ -72,7 +71,7 @@ QPushButton[quiet="true"]:hover, QPushButton[quiet="true"]:focus {{ border-color
 QPushButton[quiet="true"]:disabled {{ border-color: #45474b; color: #7a7a7a; }}
 QPushButton[pill="true"] {{ background: transparent; color: {text}; border: 1px solid #6a6d73; border-radius: 13px; padding: 2px 14px; min-height: 20px; }}
 QPushButton[pill="true"]:hover, QPushButton[pill="true"]:focus {{ border-color: {color}; }}
-QPushButton[pill="true"]:checked, QPushButton[pill="true"]:checked:hover {{ background: #ececec; color: #1f2023; border-color: #ececec; font-weight: bold; }}
+QPushButton[pill="true"]:checked, QPushButton[pill="true"]:checked:hover {{ background: #ececec; color: #1f2023; border-color: #ececec; }}
 QLabel[title="true"] {{ font-size: 17pt; font-weight: bold; }}
 '''
 
@@ -80,10 +79,6 @@ QLabel[title="true"] {{ font-size: 17pt; font-weight: bold; }}
 def style(widget, kind):
     """kind: 'main' (one per page), 'quiet', 'pill' or 'title'"""
     widget.setProperty(kind, True)
-    if kind == 'pill':                                  # it gets bold when it's picked: make room for that now
-        f = widget.font()
-        f.setBold(True)
-        widget.setMinimumWidth(QFontMetrics(f).horizontalAdvance(widget.text()) + 40)
     return widget
 
 
