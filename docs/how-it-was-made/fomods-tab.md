@@ -5,7 +5,7 @@
 | ← [Missing a mod? It tells you which one](missing-mod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Unavailable](unavailable.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · ["Not needed"](#not-needed) · [The page](#the-page) · [The tags](#the-tags) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [How a scan works](#how-a-scan-works) · [What counts as a patch](#what-counts-as-a-patch) · [An extra, or a patch?](#an-extra-or-a-patch) · ["Not needed"](#not-needed) · [The page](#the-page) · [The tags](#the-tags) · [How it was checked](#how-it-was-checked) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -61,6 +61,12 @@ This was the hardest part. An option that needs a plugin isn't always a patch. I
 
 **Many authors don't write down what a patch needs.** Then the plugin file itself is read, inside the download. Every plugin lists the files it depends on (its masters). But a master alone isn't proof, so the option must also be called a patch, or be named after the other mod.
 
+## An extra, or a patch?
+
+Some options only need the plugin of their own mod, like extra combat music for the mod you're installing. The plugin already wrote "an optional extra, not a patch for another mod" next to them, and then still asked what they were. Now it decides that itself, and they count as your own choice.
+
+But three of the eight in a real list were patches after all. Their author only checks for his own plugin, and names the other mod in the text: "Generic patch for Flat Map Framework". So the text counts too: if it says that it's a patch or support for something, the plugin still asks. It now also says why.
+
 ## "Not needed"
 
 A patch you installed, for a mod that's gone, can go too. The first version was too eager. Installers often list extra conditions, so one missing name said very little.
@@ -101,6 +107,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `named_mod` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing. |
 |  | [`read_archive_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L557-L603)<br><sub>engine.py</sub> | Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. |
 |  | [`parse_moduleconfig`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L699-L806)<br><sub>engine.py</sub> | Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. |
+| [An extra, or a patch?](#an-extra-or-a-patch) | `FOR_ANOTHER` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about. |
 | ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L33-L33)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
 | [The page](#the-page) | `FomodsPage._fill_fom_opts` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. |
 |  | `FomodsPage._fom_changes_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. |
@@ -111,7 +118,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-19 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+20 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -134,6 +141,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;04:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Tighter rules: patches named after a mod you have are found, and character looks don't count as patches | Few people report wrong tags, so a real list was searched for them |
 | Dec&nbsp;25,&nbsp;04:08 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New FOMODs page: groups, one panel that explains the patch, and the tags always in view | A hub showed 709 patches you can't use between the 30 you have |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A click on a tag does what it says, and the box with the tags is gone | The tags explain themselves now |
+| Dec&nbsp;25,&nbsp;15:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Extras of the mod itself get their tag by themselves, unless the text says it is a patch for something | The plugin wrote that it was not a patch, and then still asked |
 
 <!-- /timeline -->
 
@@ -555,7 +563,7 @@ def scan(self, ctx):
 
 </details>
 
-Not out yet: `named_mod`. The code shows up here with the next update.
+Not out yet: `named_mod`, `FOR_ANOTHER`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
