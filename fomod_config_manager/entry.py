@@ -5,22 +5,23 @@ they aren't there. No files of MO2's are changed."""
 import os
 from collections import Counter
 
-from PyQt6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QColor, QIcon, QImage, QPainter, QPixmap
-from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView
+from PyQt6.QtWidgets import QStyle, QStyleOptionViewItem, QToolBar, QToolTip, QTreeView, QWidget
 
 from . import crashcatch, engine
 from .lang import tr
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ICON = os.path.join(HERE, 'fomod_badge.png')            # small: the badge in the mod list
+EDITED_ICON = os.path.join(HERE, 'edited_badge.png')
 APP_ICON = os.path.join(HERE, 'app_icon.png')           # the same F with the vines drawn out, for the top bar and windows
 F_LEFT, F_WIDTH = .19, .66                              # where the green F is in the badge, as a part of its width
 
 BUTTON = 'fomod_config_manager_button'      # not "custom__...": MO2 rebuilds the buttons with that name
 # The bar and the button are kept here on purpose. Without that, Python can take them for garbage and empty the function
 # behind the button while MO2 still shows it, and the next click crashes MO2.
-_state = {'window': None, 'badge': None, 'bar': None, 'button': None}
+_state = {'window': None, 'badge': None, 'flags': None, 'bar': None, 'button': None}
 
 
 # NOTE: Two versions of the icon: the simple one stays readable where the detailed one can't.
@@ -126,8 +127,108 @@ def _badge_span(image, blue=False):
     return a, b
 
 
+def _column(view, name, place):
+    """The number of one of MO2's columns. In another language: its place in MO2 2.5."""
+    m = view.model()
+    return next((c for c in range(m.columnCount()) if str(m.headerData(c, Qt.Orientation.Horizontal) or '') == name), place)
+
+
+# NOTE: MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column.
+# One layer for the whole column: asking Python once for every row made the list choppy while mods are being read.
+# More: docs/how-it-was-made/badges.md#in-the-flags-column
+class FlagIcons(QWidget):
+    """The F and the blue pencil in MO2's Flags column, after MO2's own flags. Clicks go through to the list."""
+
+    def __init__(self, view, tool):
+        super().__init__(view)
+        self.view, self.tool, self.known, self.asked = view, tool, (set(), set()), False
+        self.col = _column(view, 'Flags', 2)
+        self.pics = {'fomod': QIcon(ICON), 'edited': QIcon(EDITED_ICON)}
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        h = view.header()
+        for s in (h.sectionResized, h.sectionMoved, h.geometriesChanged, view.horizontalScrollBar().valueChanged):
+            s.connect(self.place)
+        self.place()
+
+    def place(self, *_a):
+        """Exactly over the column, wherever it was moved to."""
+        h, port = self.view.header(), self.view.viewport().geometry()
+        r = QRect(port.x() + h.sectionViewportPosition(self.col), port.y(), h.sectionSize(self.col), port.height()).intersected(port)
+        self.setVisible(not h.isSectionHidden(self.col) and not r.isEmpty())
+        if self.geometry() != r:
+            self.setGeometry(r)
+            self.raise_()
+
+    def _mods(self):
+        c = getattr(self.tool, '_content', None)
+        if c is not None and c._fomod is not None:
+            self.known, self.asked = (c._fomod, c._edited), False
+        elif c is not None and not self.asked:          # not read yet, or something changed: read it once, draw the last ones until then
+            self.asked = True
+            QTimer.singleShot(300, self._read)
+        return self.known
+
+    def _read(self):
+        c = getattr(self.tool, '_content', None)
+        if c is not None and c._fomod is None:
+            c._load()
+        self.update()
+
+    def spans(self, ix):
+        """{'fomod' or 'edited': (left, right)} in this cell. MO2 puts its flags at 4, 24, 44... if there's room for them."""
+        name = str(ix.sibling(ix.row(), 0).data() or '').lower()
+        kinds = [k for k, key, mods in zip(('fomod', 'edited'), ('content_icon', 'edited_icon'), self._mods()) if name in mods and self.tool._on(key)]
+        if not kinds:
+            return {}
+        width = self.view.header().sectionSize(self.col)
+        # the tooltip has one line for each of MO2's flags
+        n = len([x for x in str(ix.data(Qt.ItemDataRole.ToolTipRole) or '').split('<br>') if x.strip()])
+        start = 4 + n * (min(16, max(1, width // n - 4)) + 4) if n else 4
+        size = min(16, (width - start) // len(kinds) - 4)
+        if size < 8:                                    # no room left: over the last flags, or they couldn't be seen at all
+            size = min(12, max(4, width // len(kinds) - 4))
+            start = max(0, width - len(kinds) * (size + 2))
+            return {k: (start + i * (size + 2), start + i * (size + 2) + size) for i, k in enumerate(kinds)}
+        return {k: (start + i * (size + 4), start + i * (size + 4) + size) for i, k in enumerate(kinds)}
+
+    def paintEvent(self, _e):
+        try:
+            v, h = self.view, self.view.header()
+            left = h.sectionViewportPosition(self.col)
+            off = left + v.viewport().x() - self.x()    # not 0 if the column is partly scrolled out
+            ix, bottom = v.indexAt(QPoint(max(left, 0) + 1, 1)), self.height()
+            p = QPainter(self)
+            try:
+                while ix.isValid():
+                    ix = ix.sibling(ix.row(), self.col)
+                    r = v.visualRect(ix)
+                    if r.top() > bottom:
+                        break
+                    for k, (a, b) in self.spans(ix).items():
+                        self.pics[k].paint(p, QRect(off + a, r.top() + (r.height() - (b - a)) // 2, b - a, b - a))
+                    ix = v.indexBelow(ix)
+            finally:
+                p.end()
+        except Exception as e:
+            QTimer.singleShot(0, lambda e=e: _flags_off(self.tool, e))
+
+
+def _flags_off(tool, error):
+    """Something about MO2's list is different: no layer, and at the next start the icons are in the Content column again."""
+    layer, _state['flags'] = _state['flags'], None
+    if layer is None:
+        return
+    layer.hide()
+    tool._org.setPluginSetting(tool.name(), 'icons_in_flags', False)
+    from . import crashlog
+    crashlog.log('The icons in the Flags column stopped working (back in the Content column after a restart)', repr(error))
+    tool._history.add('Icons are going back to the Content column', ['Drawing them in the Flags column didn\'t work. Restart MO2 to see them'])
+
+
 class _BadgeClick(QObject):
-    """A click on a badge in the Content column. F: the plugin opens at that mod. Pencil: the file you edited last opens
+    """A click on a badge in MO2's mod list. F: the plugin opens at that mod. Pencil: the file you edited last opens
     in the editor, with its place in Config files behind it. MO2 still gets the click."""
 
     def __init__(self, view, tool):
@@ -135,16 +236,14 @@ class _BadgeClick(QObject):
         self.view, self.tool, self.mod, self.misses = view, tool, None, 0
         self.seen, self.hand = (None, {}), False
 
-    def _content_column(self):
-        m = self.view.model()
-        for c in range(m.columnCount()):
-            if str(m.headerData(c, Qt.Orientation.Horizontal) or '') == 'Content':
-                return c
-        return 3                                        # MO2 in another language: the column's place in MO2 2.5
+    def _badge_column(self):
+        return _state['flags'].col if _state['flags'] is not None else _column(self.view, 'Content', 3)
 
     def _badges(self, ix):
         """{'fomod' or 'edited': (left, right)} for the badges in this cell. Remembered while you stay on the cell."""
         name = str(ix.sibling(ix.row(), 0).data() or '')
+        if _state['flags'] is not None:                 # drawn by this plugin, so the place is known
+            return name, _state['flags'].spans(ix)
         cell = self.view.visualRect(ix)
         c = getattr(self.tool, '_content', None)
         ready = c is not None and c._fomod is not None
@@ -164,7 +263,7 @@ class _BadgeClick(QObject):
     def _mod_at(self, pos, note=False):
         """(mod, 'fomod' or 'edited') of the badge at this spot, or None."""
         ix = self.view.indexAt(pos)
-        if not ix.isValid() or ix.column() != self._content_column():
+        if not ix.isValid() or ix.column() != self._badge_column():
             return None
         name, spans = self._badges(ix)
         at = pos.x() - self.view.visualRect(ix).x()
@@ -173,7 +272,7 @@ class _BadgeClick(QObject):
                 return name, k
         if note and spans and self.misses < 5:          # a few notes in the activity log, in case it never works
             self.misses += 1
-            engine.act('click', 'MO2 mod list', f'Content column of {name}: not on a badge (clicked at {at}, badges at {spans})')
+            engine.act('click', 'MO2 mod list', f'Row of {name}: not on a badge (clicked at {at}, badges at {spans})')
         return None
 
     def _tip(self, mod, kind):
@@ -215,6 +314,8 @@ class _BadgeClick(QObject):
     def eventFilter(self, obj, ev):
         try:
             t = ev.type()
+            if t == QEvent.Type.Resize and _state['flags'] is not None:
+                QTimer.singleShot(0, _state['flags'].place)
             if t == QEvent.Type.MouseButtonPress:
                 self.mod = None
                 if ev.button() == Qt.MouseButton.LeftButton and ev.modifiers() == Qt.KeyboardModifier.NoModifier:
@@ -261,6 +362,8 @@ def attach(window, tool):
     try:
         view = window.findChild(QTreeView, 'modList')
         if view is not None and _state['badge'] is None:
+            if tool._on('icons_in_flags'):
+                _state['flags'] = FlagIcons(view, tool)
             _state['badge'] = _BadgeClick(view, tool)
             view.viewport().installEventFilter(_state['badge'])
             engine.act('open', 'MO2 window', 'F badges can be clicked')

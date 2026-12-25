@@ -152,10 +152,12 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('sevenzip_path', tr('7-Zip program (7z.exe) to read .7z/.rar downloads (blank = find it)'), ''),
             mobase.PluginSetting('loot_exe', tr('LOOT.exe for the Load order tab (blank = find it)'), ''),
             mobase.PluginSetting('external_editor', tr('Program for "Open in external program" (blank = Windows default app)'), ''),
-            mobase.PluginSetting('content_icon', tr('Show an F badge in MO2\'s Content column (and a "Contains FOMOD" filter) '
+            mobase.PluginSetting('content_icon', tr('Show an F badge in MO2\'s mod list (and a "Contains FOMOD" filter) '
                                     'for mods installed from a FOMOD'), True),
-            mobase.PluginSetting('edited_icon', tr('Show a blue pencil in MO2\'s Content column (and a "Contains File Edited" '
+            mobase.PluginSetting('edited_icon', tr('Show a blue pencil in MO2\'s mod list (and a "Contains File Edited" '
                                     'filter) for mods with config files you edited'), True),
+            # for everyone else the Content column stays the normal place until the Flags column is tried out
+            mobase.PluginSetting('icons_in_flags', tr('Show those two in the Flags column (off = the Content column)'), nexuskey.offered()),
             mobase.PluginSetting('toolbar_button', tr('Show a button for this window on MO2\'s top bar'), True),
             mobase.PluginSetting('crash_catcher', tr('Tell me at the next start if this plugin crashed MO2'), True),
             mobase.PluginSetting('bodyslide_exe', tr('MO2 executable to start for "Open BodySlide" (blank = first one named BodySlide)'), ''),
@@ -4588,12 +4590,18 @@ class PatchWatchDialog(QDialog):
         head(tr('In MO2\'s own window'))
         tick(me, 'toolbar_button', tr('Show a button on MO2\'s top bar'),
              tr('The green F, next to your programs. It opens this window.'))
-        tick(me, 'content_icon', tr('Show the green F badge in MO2\'s Content column'),
+        tick(me, 'content_icon', tr('Show the green F badge in MO2\'s mod list'),
              tr('Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
                 'Takes effect after you restart MO2.'))
-        tick(me, 'edited_icon', tr('Show a blue pencil in MO2\'s Content column for config files you edited'),
+        tick(me, 'edited_icon', tr('Show a blue pencil in MO2\'s mod list for config files you edited'),
              tr('Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
                 'Edited" to the Filter panel. Takes effect after you restart MO2.'))
+        self.set_flags = toggle_row([tr('Flags'), tr('Content')], lambda i: self._set_place(i == 0),
+                                    tips=(tr('Next to MO2\'s own flags, such as notes'), tr('With the other kinds of content, such as textures')))
+        self.set_flags.insertWidget(0, QLabel(tr('Show these two in the column:')))
+        self.set_flags.setContentsMargins(24, 0, 0, 4)
+        self.set_flags.addStretch()
+        lay.addLayout(self.set_flags)
         head(tr('If something goes wrong'))
         tick(me, 'crash_catcher', tr('Tell me at the next start if this plugin crashed MO2'),
              tr('Keeps one small file with your clicks in this plugin, and what was running if MO2 crashes. Only crashes that point at '
@@ -4707,6 +4715,7 @@ class PatchWatchDialog(QDialog):
             self._key_state()
         for (plugin, key), c in self._set_boxes.items():
             c.setChecked(self._get(plugin, key))
+        self.set_flags.grp.button(0 if self.p._on('icons_in_flags') else 1).setChecked(True)
         own = str(self.p._setting('game_version') or '')
         try:
             auto = self.p._org.managedGame().gameVersion() or tr('unknown')
@@ -4727,6 +4736,12 @@ class PatchWatchDialog(QDialog):
         self.set_note.setText(tr('✓ Saved: {label} is {what}', label=label, what=tr("on") if value else tr("off"))
                               + (tr(' (restart MO2 to see it)') if key in ('content_icon', 'edited_icon') else ''))
         self.p._history.add(tr('Changed a setting'), [f'{label}: {tr("on") if value else tr("off")}'])
+
+    def _set_place(self, flags):
+        self.p._org.setPluginSetting(self.p.name(), 'icons_in_flags', flags)
+        where = tr('Flags') if flags else tr('Content')
+        self.set_note.setText(tr('✓ Saved: the F and the pencil go in the {where} column (restart MO2 to see it)', where=where))
+        self.p._history.add(tr('Changed a setting'), [tr('Column for the F and the pencil: {where}', where=where)])
 
     def _set_version(self):
         new, old = self.set_ver.text().strip(), str(self.p._setting('game_version') or '')
@@ -4752,6 +4767,9 @@ class PatchWatchDialog(QDialog):
                 if key == 'crash_catcher':
                     self.p.catch_crashes(True)
                 changed.append(tr('{setting}: on', setting=c.text()))
+        if self.p._on('icons_in_flags') != nexuskey.offered():
+            self.p._org.setPluginSetting(self.p.name(), 'icons_in_flags', nexuskey.offered())
+            changed.append(tr('Column for the F and the pencil: {where}', where=tr('Flags') if nexuskey.offered() else tr('Content')))
         if self.p._setting('game_version'):
             self.p._org.setPluginSetting(self.p.name(), 'game_version', '')
             self.p._facts.clear()

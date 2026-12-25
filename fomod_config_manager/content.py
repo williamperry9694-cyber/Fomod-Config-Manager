@@ -1,4 +1,4 @@
-"""'FOMOD' in MO2's Content column (a green F in a red frame) and a 'Contains FOMOD' filter in the mod list, and the same
+"""'FOMOD' in MO2's mod list (a green F in a red frame) and a 'Contains FOMOD' filter in the mod list, and the same
 for mods with config files you edited ('File Edited', a blue pencil).
 
 MO2 lets plugins add content types (game feature: ModDataContent). Each mod MO2 asks about is matched to
@@ -94,9 +94,12 @@ class FomodContent(mobase.ModDataContent):
         return self._sig.get(top)
 
     # ------------------------------------------------------------------ MO2 API
+    # NOTE: With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only.
+    # More: docs/how-it-was-made/badges.md#in-the-flags-column
     def getAllContents(self):
-        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, False),
-                mobase.ModDataContent.Content(EDITED_ID, 'File Edited', EDITED_ICON, False)]
+        hide = self._tool._on('icons_in_flags')
+        return [mobase.ModDataContent.Content(CONTENT_ID, 'FOMOD', ICON, hide),
+                mobase.ModDataContent.Content(EDITED_ID, 'File Edited', EDITED_ICON, hide)]
 
     def getContentsFor(self, tree):
         try:
@@ -123,7 +126,7 @@ def register(tool):
             gf.registerFeature(feat, 0, False)
         except TypeError:
             gf.registerFeature([tool._org.managedGame().gameName()], feat, 0, False)
-        engine.act('read', tool._org.modsPath(), 'Added "FOMOD" to MO2\'s Content column and filters')
+        engine.act('read', tool._org.modsPath(), 'Added "FOMOD" to MO2\'s filters' + ('' if tool._on('icons_in_flags') else ' and Content column'))
         return feat
     except Exception as e:
         try:

@@ -54,6 +54,21 @@ That led to its own bug. The first F was orange, and some themes make the select
 
 *Mock-up. The icon and the colour check are the real ones, the rows are drawn.*
 
+## In the Flags column
+
+The F and the pencil say something about a mod, like Mod Organizer's own flags do. The Content column is for what's inside it. So there's a setting now: show them in **Flags** or in **Content**. It's new, so Content stays the normal place for now.
+
+Mod Organizer's flags are a fixed list, and plugins can't add to it. So the plugin draws these two itself:
+
+- A see-through layer lies exactly over the Flags column, and clicks go through it to the list.
+- Mod Organizer puts its flags at fixed places. The tooltip has one line for each of them, so counting the lines tells where the next free place is.
+- The filters still come from Mod Organizer. It has a kind of content that's only for the filter and never drawn.
+- Because the plugin draws the icons, it knows where they are. In this column it doesn't have to look for a colour when you click.
+
+**Why a layer?** The usual way is to replace what draws each cell. But then Mod Organizer has to ask Python once for every row, each time you scroll, and wait whenever Python is busy reading mods. The layer is asked once for the whole column.
+
+If the layer ever fails, it goes away, and the icons are back in the Content column after a restart.
+
 ## A new face
 
 The first icon was a plain white F on an orange tile, made to be readable at 16 pixels. It did that, but it could have been anybody's. In one evening it turned into something that fits the game better:
