@@ -1491,7 +1491,7 @@
    "Opens this file on Nexus, in your browser": "",
    "Open its files on Nexus": "",
    "Opens the mod's files on Nexus, in your browser": "",
-   "Everything was checked in the last 12 hours. Use Check this one to ask about a mod again.": "",
+   "Everything was checked in the last 12 hours. Use Check again to ask about a mod again.": "",
    "This MO2 doesn't let plugins ask Nexus: {e}": "",
    "⚠ Nexus doesn't accept your key any more. Paste a new one in the Settings tab, or remove it.": "",
    "⚠ Stopped after {n} mods, because your limit on Nexus is almost used up. The answers so far are kept.": "",

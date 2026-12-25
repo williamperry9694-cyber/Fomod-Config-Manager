@@ -5450,7 +5450,7 @@ class PatchWatchDialog(QDialog):
         key = nexuskey.load() if nexuskey.offered() else ''
         todo = ([cur] if cur and cur['fid'] else []) if one else updates.due(rows, lists=self.p.answers)[:nexuskey.PER_PRESS] if key else updates.due(rows)[:updates.PER_PRESS]
         if not todo:
-            return self._update_note(tr('Everything was checked in the last 12 hours. Use Check this one to ask about a mod again.'))
+            return self._update_note(tr('Everything was checked in the last 12 hours. Use Check again to ask about a mod again.'))
         try:
             if key:
                 self._asker = a = nexuskey.Lists(nexuskey.Client(key, '.'.join(map(str, VERSION))), self.p.answers, updates.domain, updates.game_lines, self._update_note, self._asked)

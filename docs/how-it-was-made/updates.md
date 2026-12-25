@@ -112,6 +112,20 @@ How the key is treated:
 - It only reads. It stops when your limit gets low, so there's some left for Mod Organizer.
 - **Remove key** deletes it from the PC. Cancelling the key itself is done on Nexus.
 
+## The crash on Check now
+
+With a key, **Check now** asks about hundreds of mods, three at a time. The first time it was used that way, Mod Organizer crashed as soon as the first answers came in. Selecting one mod had always worked.
+
+Each question had a function waiting for its answer, and only Qt knew about that function. When Python cleans up, it looks for things nobody uses any more, and it took the waiting functions for garbage. Then the answer came, and Qt called a function that had been emptied. One question is usually answered before a clean-up. Hundreds aren't.
+
+It didn't show up in the tests, because they ran on a newer Python and Qt than Mod Organizer has. With the same versions it crashed at the same spot, on the first try. Now:
+
+- the plugin keeps a list of the questions that are on their way
+- one connection is used for as long as Mod Organizer is open
+- all tests also run on Mod Organizer's own versions of Python and Qt, with clean-ups far more often than normal
+
+It's the same kind of mistake as [the button on the top bar](badges.md#being-a-good-guest). The crash record had the exact function in it, which is what made this quick to find.
+
 ## What went wrong first
 
 - **The version numbers.** The first idea was to clean up Mod Organizer's list: leave out the ones where "newest" is lower. The user pointed out that the number itself is often wrong, so the rest couldn't be trusted either.

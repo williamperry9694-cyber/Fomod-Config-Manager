@@ -76,12 +76,35 @@ def save(key):
 
 
 # ------------------------------------------------------------------- asking
+# NOTE: One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the
+# function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes.
+# More: docs/how-it-was-made/updates.md#the-crash-on-check-now
+_net = {'manager': None, 'waiting': {}, 'n': 0}
+
+
+def _finished(reply):
+    done = _net['waiting'].pop(reply.property('question'), None)
+    if done is not None:
+        done(reply)
+    reply.deleteLater()
+
+
+def _send(request, done):
+    if _net['manager'] is None:
+        _net['manager'] = QNetworkAccessManager()
+        _net['manager'].finished.connect(_finished)
+    _net['n'] += 1
+    reply = _net['manager'].get(request)
+    reply.setProperty('question', _net['n'])
+    _net['waiting'][_net['n']] = done
+
+
 class Client(QObject):
     """Asks Nexus with your key. Only reads."""
 
     def __init__(self, key, version):
         super().__init__()
-        self.net, self.key, self.version, self.left = QNetworkAccessManager(self), key, version, None
+        self.key, self.version, self.left = key, version, None
 
     def get(self, path, then):
         """then(status, data): the HTTP status (0 = no connection), and what came back"""
@@ -93,9 +116,8 @@ class Client(QObject):
         # never follow Nexus to another address: the key would go along
         q.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute, QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
         q.setTransferTimeout(30000)
-        r = self.net.get(q)
 
-        def done():
+        def done(r):
             try:
                 code = r.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) or 0
                 hour = bytes(r.rawHeader(b'x-rl-hourly-remaining')).decode('ascii', 'replace')
@@ -108,12 +130,11 @@ class Client(QObject):
                         data = json.loads(bytes(r.readAll()).decode('utf-8', 'replace'))
                     except ValueError:
                         code = 0
-                r.deleteLater()
                 then(int(code), data)
             except Exception as e:
                 crashlog.log('Error reading an answer from Nexus', type(e).__name__)
                 then(0, None)
-        r.finished.connect(done)
+        _send(q, done)
 
     def who(self, then):
         """then(status, your name on Nexus). Nothing else of your account is looked at or kept."""

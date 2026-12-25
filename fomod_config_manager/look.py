@@ -186,7 +186,7 @@ class Side(QScrollArea):
     # More: docs/how-it-was-made/window.md#the-new-look
     def fit(self):
         page = self.widget()
-        page.setMinimumHeight(page.layout().heightForWidth(self.viewport().width()))
+        page.setMinimumHeight(max(0, page.layout().heightForWidth(self.viewport().width())))
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
