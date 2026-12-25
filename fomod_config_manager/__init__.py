@@ -313,7 +313,7 @@ class PatchWatch(mobase.IPluginTool):
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
-        self.orders = loadorder.Orders(data, inst)
+        self.orders, self.locks = loadorder.Orders(data, inst), loadorder.Locks(data, inst)
         self.answers = updates.Answers(data, inst)
         try:
             self.load_rules = loadorder.Rules(organizer.basePath(), organizer.managedGame().gameName())
@@ -550,6 +550,7 @@ class PatchWatch(mobase.IPluginTool):
             ('Converted plugins', self.form_log.root, 'write',
              tr('Form 43 converter: the original of every plugin you converted, and a report of what was changed.')),
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
+            (tr('Locked plugins'), self.locks.path, tr('read / write'), tr('The plugins you locked on the Load order page, for each profile')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
              tr('Load order tab: your orders from before each sort, and the first one of each day it changed.')),
             (tr('What Nexus said'), self.answers.path, tr('read / write'),
@@ -696,7 +697,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -725,7 +726,7 @@ class PatchWatch(mobase.IPluginTool):
         self._ui_path = os.path.join(data, f'ui - {inst}.json')
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
-        self.orders = loadorder.Orders(data, inst)
+        self.orders, self.locks = loadorder.Orders(data, inst), loadorder.Locks(data, inst)
         self.answers = updates.Answers(data, inst)
         self._history.path = hist
         self._activity.path = act_path
@@ -1941,6 +1942,7 @@ CHIP_ROLE = Qt.ItemDataRole.UserRole + 5
 KEY_ROLE = Qt.ItemDataRole.UserRole
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 1
 MOD_ROLE = Qt.ItemDataRole.UserRole + 2
+LOCK_ROLE = Qt.ItemDataRole.UserRole + 79
 PATCH_ORDER = [s for s in STATUS_ORDER if s != engine.STATUS_CHOICE]
 PREF_STYLE = {
     'active': (tr('Active'), '#3c9a4a', '#ffffff', tr('Your pick is what loads in game.')),
@@ -2267,7 +2269,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t move it then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -3580,7 +3582,7 @@ class PatchWatchDialog(QDialog):
                 kind = 'FOMOD list'
         elif k == self.TAB_LOAD:
             r = row(self.load)
-            kind, subject = 'Load order' + (f' ({r[3]})' if r else ''), r[1] if r else ''
+            kind, subject = 'Load order' + (f' ({r[4]})' if r else ''), r[2] if r else ''
         elif k == self.TAB_FORMS:
             r = row(self.forms)
             kind, subject = 'Forms' + (f' ({r[4]})' if r else ''), r[0] if r else ''
@@ -5596,9 +5598,14 @@ class PatchWatchDialog(QDialog):
         self.l_sort.clicked.connect(lambda: self._load_sort())
         row.addWidget(self.l_sort)
         al.addLayout(row)
-        self.load = make_tree(['#', tr('Plugin'), tr('Mod'), tr('Status'), tr('In short')], chip_cols=(3,), stretch=(1, 2, 4), name='load',
-                              mins={0: 46, 3: 130}, tree=loaddrag.DragList(self))
+        self.load = make_tree(['#', '', tr('Plugin'), tr('Mod'), tr('Status'), tr('In short')], chip_cols=(4,), stretch=(2, 3, 5), name='load_order',
+                              mins={0: 46, 1: 30, 4: 130}, tree=loaddrag.DragList(self))
         self.load.setRootIsDecorated(False)
+        self.load.header().setMinimumSectionSize(24)
+        self.load._pw_fit = (1,)
+        self.load._pw_locked = {0, 1}
+        self.load.headerItem().setIcon(1, look.padlock(True, '#c8c8c8'))
+        self.load.itemClicked.connect(self._load_click)
         self.load.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.load.currentItemChanged.connect(lambda c, p_: self._load_details())
         self.load.itemSelectionChanged.connect(self._load_on_button)
@@ -5680,11 +5687,11 @@ class PatchWatchDialog(QDialog):
             self.l_note.setText(tr("This MO2 doesn't tell plugins the load order: {e}", e=e))
             return
         self._load_running = True
-        rules = self.p.load_rules
+        rules, locked = self.p.load_rules, list(self.p.locks.of(self.p.profile_name()))
 
         def work():
             rules.load()
-            return loadorder.check(plugins, rules)
+            return loadorder.check(plugins, rules, locked)
 
         def done(rows):
             self._load_running = False
@@ -5699,6 +5706,8 @@ class PatchWatchDialog(QDialog):
     def _load_short(self, r):
         o = ', '.join(r['other'][:2]) + (tr(' and {n} more', n=len(r["other"]) - 2) if len(r['other']) > 2 else '')
         many = len(r['other']) > 1
+        if r['state'] == 'ok' and r['other']:
+            return tr("Locked. LOOT's list: loads after {o}", o=o)
         return {'missing': tr("Needs {o}, which {end}'t active", o=o, end="aren" if many else "isn"),
                 'early': tr('Needs {o}, which load{s} after it', o=o, s="" if many else "s"),
                 'loot': tr("LOOT's list: loads after {o}", o=o)}.get(r['state'], '' if r['known'] or r['state'] == 'off' else tr('Not in LOOT\'s list'))
@@ -5710,33 +5719,46 @@ class PatchWatchDialog(QDialog):
         rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
         bad = loadorder.problems(rows)
         cur = self.load.currentItem()
-        keep, pick, t = cur.text(1) if cur is not None else None, None, self.load
+        keep, pick, t = cur.text(2) if cur is not None else None, None, self.load
         shown = [r for r in rows if not q or q in r['name'].lower() or q in r['mod'].lower()]
-        with bulk(t):
+        locked = {n.lower() for n in self.p.locks.of(self.p.profile_name())}
+        with bulk(t, keep_current=False):
             t.clear()
+            held = [r for r in shown if r['name'].lower() in locked]
             wrong, off = [r for r in shown if r['state'] in ('missing', 'early', 'loot')], [r for r in shown if r['state'] == 'off']
             rest = [r for r in shown if r['state'] == 'ok']
             # only shown on top: the number is still its place in the load order
-            groups = [('off', tr('Turned off ({n})', n=len(off)), '#508a8a8a', off), ('bad', tr('Problems ({n})', n=len(wrong)), '#50c0392b', wrong),
+            groups = [('lock', tr('Locked ({n})', n=len(held)), '#50cc6600', held), ('off', tr('Turned off ({n})', n=len(off)), '#508a8a8a', off), ('bad', tr('Problems ({n})', n=len(wrong)), '#50c0392b', wrong),
                       ('ok', tr('Load order ({n})', n=len(rest)), '#305fd47a', rest)]
             self.l_heads = {}
             for kind, text, tint, rs in groups:
-                if shown and (rs or kind != 'bad'):     # the other two are always there, to drag plugins into
+                if shown and (rs or kind in ('off', 'ok')):     # those two are always there, to drag plugins into
                     g = self.l_heads[kind] = header_item(text, tint, cols=t.columnCount())
                     t.addTopLevelItem(g)
                     g.setFirstColumnSpanned(True)
             for r in off + wrong + rest:
-                it = QTreeWidgetItem([str(r['at']), r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
+                it = QTreeWidgetItem([str(r['at']), '', r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
                 it.setData(0, MOD_ROLE, r)
-                set_chip(it, 3, LOAD_CHIP[r['state']])
-                it.setToolTip(4, self._load_short(r))
+                set_chip(it, 4, LOAD_CHIP[r['state']])
+                it.setToolTip(5, self._load_short(r))
+                if not loadorder.fixed(r['name']):
+                    self._load_padlock(it, r['name'].lower() in locked)
                 k = self.l_heads.get('bad' if r['state'] == 'off' else 'ok') if r['state'] != 'ok' else None
                 k = k or (self.l_heads['ok'] if r['state'] == 'off' else None)
                 t.insertTopLevelItem(t.indexOfTopLevelItem(k), it) if k else t.addTopLevelItem(it)
                 if r['name'] == keep:
                     pick = it
+            for r in held:                                          # only a copy to find them by: the plugin itself is further down
+                it = QTreeWidgetItem([str(r['at']), '', r['name'], 'Skyrim' if r['mod'] == 'data' else r['mod'], '', self._load_short(r)])
+                it.setFlags(Qt.ItemFlag.ItemIsEnabled)              # can't be selected or dragged
+                it.setData(0, LOCK_ROLE, r['name'])
+                set_chip(it, 4, LOAD_CHIP[r['state']])
+                self._load_padlock(it, True)
+                for c in (0, 2, 3, 4, 5):
+                    it.setToolTip(c, tr('Click to jump to its place in the list'))
+                t.insertTopLevelItem(t.indexOfTopLevelItem(self.l_heads['off']), it)
             if shown:
-                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(4)) if x.data(0, MOD_ROLE)))
+                t.setCurrentItem(pick or next(x for x in (t.topLevelItem(k) for k in range(t.topLevelItemCount())) if x.data(0, MOD_ROLE)))
         self.tabs.setTabText(self.TAB_LOAD, tr('Load order') + (f' ({len(bad)} ⚠)' if bad else ''))
         on = [r for r in rows if r['state'] != 'off']
         unknown = sum(not r['known'] for r in on)
@@ -5750,6 +5772,43 @@ class PatchWatchDialog(QDialog):
             self.l_note.setText(self.l_note.text() + ' · ' + tr('<a href="undo">Undo: {what}</a>', what=html.escape(self._load_done[-1]['what'])))
         self._fill_orders()
         self._load_details()
+
+    @staticmethod
+    def _load_padlock(it, locked):
+        it.setIcon(1, look.padlock(locked))
+        it.setToolTip(1, tr("Unlock: Allows LOOT to dictate position.") if locked else tr("Lock: Will lock plugin into position despite LOOT's sorting"))
+
+    # NOTE: A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list.
+    # More: docs/how-it-was-made/load-order.md#locked
+    def _load_click(self, it, col):
+        r, ref = it.data(0, MOD_ROLE), it.data(0, LOCK_ROLE)
+        name = ref or (r and r['name'])
+        if not name or self._drag is not None:
+            return
+        if col == 1 and not loadorder.fixed(name):
+            self._load_lock([name], name.lower() not in {n.lower() for n in self.p.locks.of(self.p.profile_name())})
+        elif ref:
+            for k in range(self.load.topLevelItemCount()):
+                x = self.load.topLevelItem(k)
+                if (x.data(0, MOD_ROLE) or {}).get('name') == name:
+                    self.load.setCurrentItem(x)
+                    self.load.scrollToItem(x, QAbstractItemView.ScrollHint.PositionAtCenter)
+                    break
+
+    def _load_lock(self, names, lock):
+        try:
+            self.p.locks.set(self.p.profile_name(), names, lock)
+        except OSError as e:
+            QMessageBox.warning(self, tr('Load order'), tr('It couldn\'t be saved: {e}', e=e))
+            return
+        self.p._history.add(tr('Locked {n} plugin{s} in the load order', n=len(names), s='s' * (len(names) != 1)) if lock else
+                            tr('Unlocked {n} plugin{s} in the load order', n=len(names), s='s' * (len(names) != 1)), names)
+        bar = self.load.verticalScrollBar()
+        lines, at = self.load.topLevelItemCount(), bar.value()
+        self._fill_load()                                           # right away; the scan after it checks LOOT's list again
+        more = self.load.topLevelItemCount() - lines                # the group on top grew or shrank: stay at the same plugin
+        QTimer.singleShot(0, lambda: bar.setValue(max(0, at + more)) if at else None)
+        self.load_scan()
 
     def _load_off(self):
         """The selected plugins that are turned off."""
@@ -5768,7 +5827,14 @@ class PatchWatchDialog(QDialog):
         m = QMenu(self)
         a = m.addAction(tr('Turn on {n} plugins', n=n) if n > 1 else tr('Turn on')) if n else None
         b = m.addAction(tr('Turn off {n} plugins', n=len(on)) if len(on) > 1 else tr('Turn off')) if on else None
-        got = m.exec(self.load.viewport().mapToGlobal(pos)) if n or on else None
+        sel = [r['name'] for r in (x.data(0, MOD_ROLE) for x in self.load.selectedItems()) if r and not loadorder.fixed(r['name'])]
+        have = {x.lower() for x in self.p.locks.of(self.p.profile_name())}
+        lock = any(x.lower() not in have for x in sel)              # some aren't locked yet: lock them all
+        c = m.addAction(look.padlock(lock), (tr('Lock {n} plugins', n=len(sel)) if len(sel) > 1 else tr('Lock')) if lock else
+                        tr('Unlock {n} plugins', n=len(sel)) if len(sel) > 1 else tr('Unlock')) if sel else None
+        got = m.exec(self.load.viewport().mapToGlobal(pos)) if n or on or sel else None
+        if got is not None and got is c:
+            self._load_lock(sel, lock)
         if got is not None and got is a:
             self._load_turn_on()
         elif got is not None and got is b:
@@ -5909,6 +5975,8 @@ class PatchWatchDialog(QDialog):
         d, t = self._drag, self.load
         if it is not None and it in d['items']:
             return True
+        if it is not None and it.data(0, LOCK_ROLE):
+            return False                                            # the lines under Locked are only there to find them
         lines = [t.topLevelItem(k) for k in range(t.topLevelItemCount())]
         at = {id(x): k for k, x in enumerate(lines)}
         k = at[id(it)] if it is not None else len(lines) - 1
@@ -5936,12 +6004,13 @@ class PatchWatchDialog(QDialog):
             if not self._drag_look.isActive():                      # not start() again: while the list scrolls it would never get there
                 self._drag_look.start()
             return not stop
-        if k < bad:
+        top = at[id(self.l_heads['off'])]
+        if top <= k < bad:
             if d['zone'] != 'off':
                 d.update(zone='off', after=None, order=None, stop={})
                 mine = {id(x) for x in d['items']}
-                rest = [x for x in lines[1:bad] if id(x) not in mine] + d['items']
-                t.put_rows(d['items'], lambda: 1, sorted(rest, key=lambda x: x.data(0, MOD_ROLE)['at']))
+                rest = [x for x in lines[top + 1:bad] if id(x) not in mine] + d['items']
+                t.put_rows(d['items'], lambda: t.indexOfTopLevelItem(self.l_heads['off']) + 1, sorted(rest, key=lambda x: x.data(0, MOD_ROLE)['at']))
                 self._drag_numbers({r['name']: r['at'] for r in self._load_rows})
                 if not self._drag_look.isActive():
                     self._drag_look.start()
@@ -5952,18 +6021,19 @@ class PatchWatchDialog(QDialog):
         d, t = self._drag, self.load
         for k in range(t.topLevelItemCount()):
             x = t.topLevelItem(k)
-            r = x.data(0, MOD_ROLE)
-            if r and x.text(0) != str(num[r['name']]):
-                x.setText(0, str(num[r['name']]))
+            n = x.data(0, LOCK_ROLE) or (x.data(0, MOD_ROLE) or {}).get('name')
+            if n and x.text(0) != str(num[n]):
+                x.setText(0, str(num[n]))
         for x in d['items']:
             s_ = 'off' if d['zone'] == 'off' else 'ok'
-            set_chip(x, 3, LOAD_CHIP[s_])
+            set_chip(x, 4, LOAD_CHIP[s_])
 
     def _drag_html(self, done=False):
         d, e = self._drag, html.escape
         turn_on, turn_off = (d['off'], []) if d['zone'] == 'ok' else ([], [n for n in d['names'] if n not in d['off']])
         order = d['order'] or [r['name'] for r in self._load_rows]
-        new, solved = loadorder.causes(self._load_rows, order, turn_on, turn_off, self.p.load_rules)
+        new, solved = loadorder.causes(self._load_rows, order, turn_on, turn_off, self.p.load_rules,
+                                       [n for n in self.p.locks.of(self.p.profile_name()) if n not in d['names']])
         num, many = {n: i for i, n in enumerate(order)}, len(d['names']) > 1
         what = tr('{n} plugins', n=len(d['names'])) if many else d['names'][0]
         n = num[d['names'][0]]
@@ -6065,6 +6135,10 @@ class PatchWatchDialog(QDialog):
             t.append(tr('<p>It\'s turned off, so the game doesn\'t load it. Its place is {at}, and it keeps that when you turn it on.</p>', at=r['at']))
         else:
             t.append(tr('<p>Everything it needs loads before it.</p>'))
+            if r['other']:
+                t.append(tr("<p>LOOT's list says it should load after:<br>{o}</p><p>You locked it here, so this doesn't count as a problem.</p>", o=o))
+        if r['name'].lower() in {n.lower() for n in self.p.locks.of(self.p.profile_name())}:
+            t.append(tr('<p><b>Locked:</b> when LOOT sorts, it keeps its place. You can still drag it yourself.</p>'))
         if r['masters']:
             t.append(tr('<p><b>What it needs:</b><br>') + '<br>'.join('&nbsp;&nbsp;' + e(x) for x in r['masters']) + '</p>')
         if not r['known'] and r['state'] != 'off':
@@ -6107,6 +6181,19 @@ class PatchWatchDialog(QDialog):
 
     def _load_sorted(self, plugins, saved, wrong, errors):
         old, new = [x['name'] for x in plugins], loadorder.names(self.p._org)
+        # LOOT sorted everything. The locked ones go back to their place, and what they need stays above them
+        locked, by_loot, lost, room = [n for n in self.p.locks.of(self.p.profile_name()) if n in old], new, [], set()
+        if locked and new != old:
+            want, lost = loadorder.hold(plugins, new, locked)
+            if want != new:
+                try:
+                    loadorder.change(self.p._org, want)
+                    new = loadorder.names(self.p._org)
+                    room = {n for n, _a, _b in loadorder.moves(by_loot, new)}
+                except Exception:
+                    crashlog.log('Error keeping the locked plugins in place', traceback.format_exc())
+        now = {n: i for i, n in enumerate(new)}
+        lost = lost or [n for n in locked if now.get(n) != old.index(n)]
         got = loadorder.moves(old, new)
         if not got:
             text = wrong or (tr('LOOT stopped with an error, and moved nothing:\n\n') + errors[-1] if errors else
@@ -6116,7 +6203,7 @@ class PatchWatchDialog(QDialog):
             self.load_scan()
             return
         masters = {x['name']: x['masters'] for x in plugins}
-        rows = [(n, a, b, loadorder.why(n, old, new, masters.get(n, []), self.p.load_rules)) for n, a, b in got]
+        rows = [(n, a, b, tr('It made room for a plugin you locked') if n in room and n not in locked else loadorder.why(n, old, new, masters.get(n, []), self.p.load_rules)) for n, a, b in got]
         self._load_review = {'saved': saved, 'moves': rows}
         t = self.moves
         with bulk(t):
@@ -6128,6 +6215,9 @@ class PatchWatchDialog(QDialog):
                 t.addTopLevelItem(it)
         k = len(rows)
         self.l_head.setText(tr('<b>LOOT moved {k} of {n} plugins.</b> The others only shifted along. Your order from before is saved.', k=k, n=len(new))
+                            + ('<br>' + tr('🔒 {n} locked plugin{s} stayed in place.', n=len(locked) - len(lost), s='s' * (len(locked) - len(lost) != 1)) if len(locked) > len(lost) else '')
+                            + ('<br><span style="color:#e0a030">' + tr('⚠ These are locked, but had to move, or a plugin would load before one it needs: {names}', names=html.escape(', '.join(lost[:5])))
+                               + (tr(' and {n} more', n=len(lost) - 5) if len(lost) > 5 else '') + '</span>' if lost else '')
                             + (f'<br><span style="color:#e0a030">{html.escape(wrong)}</span>' if wrong else ''))
         self.p._history.add(tr('Sorted with LOOT: {k} plugin{s} moved', k=k, s="s" * (k != 1)), [f'{n}: {a} → {b} ({y})' for n, a, b, y in rows])
         self.l_stack.setCurrentIndex(1)

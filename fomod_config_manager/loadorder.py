@@ -85,9 +85,11 @@ class Rules:
 # NOTE: Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's
 # list says it should come after a plugin that's below it.
 # More: docs/how-it-was-made/load-order.md#what-counts-as-a-problem
-def check(plugins, rules):
+def check(plugins, rules, locked=()):
     """plugins: [{'name', 'mod', 'active', 'first' (.esm or .esl: always loads before .esp), 'masters'}] in load order.
-    Returns them with 'at', 'state' ('missing' | 'early' | 'loot' | 'ok' | 'off'), 'other' (the plugins it's about), 'known'."""
+    Returns them with 'at', 'state' ('missing' | 'early' | 'loot' | 'ok' | 'off'), 'other' (the plugins it's about), 'known'.
+    A plugin you locked stays 'ok' if it only goes against LOOT's list: that's what the lock is for."""
+    locked = {n.lower() for n in locked}
     place = {p['name'].lower(): i for i, p in enumerate(plugins)}
     on = {p['name'].lower() for p in plugins if p['active'] or engine.is_always_active(p['name'])}    # MO2 always loads these
     first = {p['name'].lower() for p in plugins if p['first']}
@@ -119,7 +121,7 @@ def check(plugins, rules):
                     if k in on and place[k] > i and not (p['first'] and k not in first) and k != p['name'].lower():
                         below.append(plugins[place[k]]['name'])
             if below:
-                r['state'], r['other'] = 'loot', list(dict.fromkeys(below))
+                r['state'], r['other'] = 'ok' if p['name'].lower() in locked else 'loot', list(dict.fromkeys(below))
     return out
 
 
@@ -215,10 +217,10 @@ def place(rows, picked, after):
 
 # NOTE: Checks the order you'd get before anything is changed, and keeps only what's new compared to now.
 # More: docs/how-it-was-made/load-order.md#dragging
-def causes(rows, order, on, off, rules):
+def causes(rows, order, on, off, rules, locked=()):
     """(problems this would cause, problems it would solve), as rows from check()."""
     by, on, off = {r['name']: r for r in rows}, set(on), set(off)
-    new = check([dict(by[n], active=n in on or (by[n]['active'] and n not in off)) for n in order], rules)
+    new = check([dict(by[n], active=n in on or (by[n]['active'] and n not in off)) for n in order], rules, locked)
     was = {r['name']: r for r in rows}
     bad = ('missing', 'early', 'loot')
     return ([r for r in new if r['state'] in bad and (was[r['name']]['state'] != r['state'] or set(r['other']) - set(was[r['name']]['other']))],
@@ -267,6 +269,85 @@ def why(plugin, old, new, masters, rules):
         if a_ in was and a_ in now and was[a_] > was[k] and now[a_] < now[k]:
             return tr("LOOT's list says it loads after {a}", a=a)
     return tr('LOOT\'s own sorting (it doesn\'t say why)')
+
+
+# ------------------------------------------------------------------- locked plugins
+class Locks:
+    """<data>/locked plugins - <instance>.json: {profile: [plugins that keep their place when LOOT sorts]}."""
+
+    def __init__(self, data, inst):
+        self.path = os.path.join(data, f'locked plugins - {inst}.json')
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                self.items = {str(k): [str(n) for n in v] for k, v in json.load(f).items()}
+        except (OSError, ValueError, AttributeError, TypeError):
+            self.items = {}
+
+    def of(self, profile):
+        return self.items.get(profile, [])
+
+    def set(self, profile, plugins, lock):
+        names = {n.lower() for n in plugins}
+        left = [n for n in self.of(profile) if n.lower() not in names]
+        self.items[profile] = left + (list(plugins) if lock else [])
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(self.items, f, ensure_ascii=False)
+        os.replace(self.path + '.tmp', self.path)
+        engine.act('write', self.path, f'Locked plugins ({len(self.items[profile])})')
+
+
+# NOTE: LOOT doesn't know about locks, so it sorts everything. After that the locked plugins go back to the place they had, and
+# the others fill the rest in LOOT's order. If a locked plugin needs one that LOOT put lower, that one goes above it.
+# More: docs/how-it-was-made/load-order.md#locked
+def hold(plugins, new, locked):
+    """`plugins` as they were before (from read()), `new` LOOT's order. Returns (the order to use, [locked ones that couldn't stay])."""
+    by = {p['name'].lower(): p for p in plugins}
+    keep = {n.lower() for n in locked}
+    slot = {i: k for i, k in enumerate(p['name'].lower() for p in plugins) if k in keep}
+    todo = [n.lower() for n in new if n.lower() in by]
+    if not slot or len(todo) != len(plugins) or len(todo) != len(new):
+        return list(new), []
+    rank = {k: i for i, k in enumerate(todo)}
+    top, first = {k for k in todo if fixed(k)}, {k for k in todo if by[k]['first']}
+    needs_ = {}
+    for k in todo:                                      # what has to be above it, by the game's own rules
+        needs_[k] = {m.lower() for m in by[k]['masters'] if m.lower() in by and m.lower() != k}
+        if k not in top:
+            needs_[k] |= top
+            if k not in first:
+                needs_[k] |= first
+    due = {}                                            # the last place it can have, because a locked one needs it
+    for at in sorted(slot):
+        go = [slot[at]]
+        while go:
+            for m in needs_[go.pop()]:
+                if m not in due and m not in slot.values():
+                    due[m] = at
+                    go.append(m)
+    free = [k for k in todo if k not in slot.values()]
+    out, done = [], set()
+    for at in range(len(todo)):
+        k = slot.get(at)
+        if k is None:
+            urgent = None                               # no room left before a locked one: what it needs goes first
+            for d in sorted({due[x] for x in free if x in due}):
+                if sum(x in due and due[x] <= d for x in free) >= sum(j not in slot for j in range(at, d)):
+                    urgent = d
+                    break
+            can = [x for x in free if needs_[x] <= done]
+            pick = [x for x in can if urgent is not None and due.get(x, len(todo)) <= urgent] or can or free
+            k = min(pick, key=rank.get)
+            free.remove(k)
+        out.append(k)
+        done.add(k)
+    place_ = {k: i for i, k in enumerate(out)}
+    wrong = [(k, m) for k in out for m in needs_[k] if place_[m] > place_[k] and rank[m] < rank[k]]
+    if wrong:                                           # something LOOT got right would break: let go of one lock, and try again
+        held = [x for pair in wrong for x in pair if x in keep] or [slot[max(slot)]]
+        order, lost = hold(plugins, new, [n for n in locked if n.lower() != held[0]])
+        return order, [by[held[0]]['name']] + lost
+    return [by[k]['name'] for k in out], []
 
 
 # ------------------------------------------------------------------- saved orders

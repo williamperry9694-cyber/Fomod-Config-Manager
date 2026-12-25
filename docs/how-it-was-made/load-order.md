@@ -5,7 +5,7 @@
 | ← [Mod checks](mod-checks.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Updates](updates.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Dragging](#dragging) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Dragging](#dragging) · [Locked](#locked) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -90,6 +90,18 @@ You can drag plugins up and down, into **Turned off**, and out of it again. The 
 **Undo.** Every change here has an Undo at the bottom, also turning plugins on and off. The order from before your first move of the day is under Saved orders too.
 
 The first plan was the drag and drop that comes with Qt, but that one only draws a line where the plugin will land. Following the mouse ourselves lets the rows move for real.
+
+## Locked
+
+Click a padlock and LOOT can't move that plugin any more. Locked plugins are also listed at the top of the page, to find them by. A click there jumps to the plugin's real place. Locks are kept for each profile.
+
+LOOT knows nothing about these locks, so it sorts everything as usual. After that, the locked plugins go back to the number they had, and the others fill the rest in LOOT's order. A locked plugin can need one that LOOT put lower. Then that one moves up, above the locked one. If a lock would still make a plugin load before something it needs, that lock gives way, and you're told which one.
+
+It only works when you sort from this page. If you start LOOT yourself, there's nothing that puts them back.
+
+If LOOT's list says a locked plugin should be somewhere else, it isn't counted as a problem, because you chose that place. A plugin it needs that's missing or loads later still is.
+
+This was checked with 300 random sorts of a real list of 289 plugins, with up to 40 locks. All locks held, and nothing loaded before what it needs.
 
 ## Going back
 

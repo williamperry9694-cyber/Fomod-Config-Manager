@@ -262,3 +262,35 @@ class Side(QScrollArea):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self.fit()
+
+
+_LOCKS = {}
+
+
+def padlock(closed, color=None):
+    """A small padlock: closed and orange, or open and grey."""
+    from PyQt6.QtCore import QRectF, Qt
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+    color = color or ('#ff9a2e' if closed else '#7d7d7d')
+    if (closed, color) in _LOCKS:
+        return _LOCKS[closed, color]
+    px = QPixmap(64, 64)
+    px.fill(Qt.GlobalColor.transparent)
+    p = QPainter(px)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QPen(QColor(color), 7, cap=Qt.PenCapStyle.RoundCap))
+    x = 20 if closed else 34                            # open: the shackle stands to the side, only one end in the lock
+    w = QPainterPath()
+    w.moveTo(x, 32)
+    w.lineTo(x, 20)
+    w.arcTo(QRectF(x, 8, 24, 24), 180, -180)
+    w.lineTo(x + 24, 32 if closed else 24)
+    p.drawPath(w)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(color))
+    p.drawRoundedRect(QRectF(10, 30, 44, 28), 6, 6)
+    p.end()
+    icon = _LOCKS[closed, color] = QIcon(px)
+    for m in (QIcon.Mode.Selected, QIcon.Mode.Active):              # keep the colour on a selected row
+        icon.addPixmap(px, m)
+    return icon
