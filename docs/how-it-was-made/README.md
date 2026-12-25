@@ -20,7 +20,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 |---|---|---|---|
 | [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 23:09 | [20 changes](installer.md#timeline) |
 | [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 → Dec 23, 23:01 | [2 changes](missing-mod.md#timeline) |
-| [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 23, 17:58 | [16 changes](fomods-tab.md#timeline) |
+| [FOMODs tab and All patch options](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 25, 04:08 | [18 changes](fomods-tab.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 25, 00:23 | [7 changes](patch-only-changes.md#timeline) |
 | [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 | [1 change](make-a-fomod.md#timeline) |
 

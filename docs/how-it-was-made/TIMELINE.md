@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 24 · 🔵 Better: 14 · 🟠 Fix: 10
+🟢 New: 24 · 🔵 Better: 16 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -231,6 +231,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;02:35 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Load order](load-order.md) | A padlock for each plugin: LOOT can't move the locked ones | Sometimes you know better than LOOT |
 | Dec&nbsp;25,&nbsp;03:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | A locked plugin stays behind the plugin that matters to it, not at a number | A number says nothing when everything around it moves |
 | Dec&nbsp;25,&nbsp;03:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | The Load order page stays smooth with thousands of plugins | Dragging stuttered in a test with 3,000 |
+| Dec&nbsp;25,&nbsp;04:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [FOMODs tab and All patch options](fomods-tab.md) | Tighter rules: patches named after a mod you have are found, and character looks don't count as patches | Few people report wrong tags, so a real list was searched for them |
+| Dec&nbsp;25,&nbsp;04:08 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [FOMODs tab and All patch options](fomods-tab.md) | New FOMODs page: groups, one panel that explains the patch, and the tags always in view | A hub showed 709 patches you can't use between the 30 you have |
 
 [↑ Navigator](#timeline)
 
