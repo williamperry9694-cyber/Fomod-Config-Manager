@@ -16,7 +16,7 @@ import traceback
 import mobase
 import html
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer, QUrl
 from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
@@ -35,6 +35,7 @@ from . import fomod as fm
 from . import forms
 from . import loadorder
 from . import patcher
+from . import updates
 from . import lang
 from .lang import tr
 
@@ -303,6 +304,7 @@ class PatchWatch(mobase.IPluginTool):
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
         self.orders = loadorder.Orders(data, inst)
+        self.answers = updates.Answers(data, inst)
         try:
             self.load_rules = loadorder.Rules(organizer.basePath(), organizer.managedGame().gameName())
         except Exception:
@@ -524,6 +526,8 @@ class PatchWatch(mobase.IPluginTool):
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Forms tab.')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
              tr('Load order tab: your orders from before each sort, and the first one of each day it changed.')),
+            (tr('What Nexus said'), self.answers.path, tr('read / write'),
+             tr('Updates tab: whether each file you have is still current on Nexus, when it was asked, and what you chose to leave as it is.')),
             (tr('Patch backups'), self._changes.root, 'write',
              tr('Patch-only changes per mod (changes.json) and the files they replaced or removed, for Revert change.')),
             (tr('Saved choices'), os.path.join(self._org.modsPath(), '<mod>', 'meta.ini'), tr('read / write'),
@@ -666,7 +670,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -693,6 +697,7 @@ class PatchWatch(mobase.IPluginTool):
         self.edits = detect.State(os.path.join(data, f'edited files - {inst}.json'))
         self.form_log = forms.Log(data, inst)
         self.orders = loadorder.Orders(data, inst)
+        self.answers = updates.Answers(data, inst)
         self._history.path = hist
         self._activity.path = act_path
         self._save_results()
@@ -1822,6 +1827,16 @@ LOAD_CHIP = {
     'loot': (tr('Better lower'), '#d4a017', '#1a1400', tr('LOOT\'s list says it should load after a plugin that\'s below it.')),
     'ok': ('OK', '#3c9a4a', '#ffffff', tr('Everything it needs loads before it.')),
     'off': (tr('Turned off'), '#6b6b6b', '#ffffff', tr('Not active, so its place doesn\'t matter.'))}
+UPDATE_CHIP = {
+    'old': (tr('Outdated'), '#d4a017', '#1a1400', tr('Nexus lists your file under Old files. There\'s a newer one.')),
+    'gone': (tr('Not on Nexus'), '#c0392b', '#ffffff', tr('Your file was removed or archived. The page may say why.')),
+    'got': (tr('Newer one downloaded'), '#2f6fb0', '#ffffff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
+    'maybe': (tr('Maybe'), '#8e5cc4', '#ffffff', tr('The mod\'s page has a higher version, but your file is still listed as current. Often it\'s for another file on that page.')),
+    'ok': (tr('Up to date'), '#3c9a4a', '#ffffff', tr('Your file is still a current one on Nexus.')),
+    'unchecked': (tr('Not checked'), '#7d7d7d', '#ffffff', tr('Nexus wasn\'t asked about this file yet.')),
+    'cant': (tr('Can\'t check'), '#6b6b6b', '#ffffff', tr('Mod Organizer didn\'t save which file this came from.')),
+    'skse': (tr('Leave it'), '#6b6b6b', '#ffffff', tr('SKSE has to match your game version exactly, so a newer one isn\'t better.')),
+    'skipped': (tr('Left as it is'), '#6b6b6b', '#ffffff', tr('You chose to leave this one. It comes back when something newer is out.'))}
 CHECK_OK = ('OK', '#3c9a4a', '#ffffff', tr('Check passed.'))
 CHECK_BAD = (tr('Problem'), '#c0392b', '#ffffff', tr('Check failed. See "What to do".'))
 
@@ -2083,7 +2098,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_list': [tr('What is remembered. Tick it to clear it'), tr('On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)'), tr('When it last changed'), tr('Its size on disk')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have. Only shown: it isn\'t used to decide'), tr('When the file you have was put on Nexus'), tr('Whether your file is still current'), tr('In a few words. Select the mod to read more'), tr('When Nexus was last asked about this file, by this plugin or by MO2')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_list': [tr('What is remembered. Tick it to clear it'), tr('On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)'), tr('When it last changed'), tr('Its size on disk')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2635,8 +2650,8 @@ def why_text(r):
 
 
 class PatchWatchDialog(QDialog):
-    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_FORMS, TAB_STORAGE, TAB_PATHS, TAB_HIST, \
-        TAB_SETTINGS = range(11)
+    TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
+        TAB_HIST, TAB_SETTINGS = range(12)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -2998,6 +3013,8 @@ class PatchWatchDialog(QDialog):
 
         self.tabs.addTab(self._build_load(), tr('Load order'))
 
+        self.tabs.addTab(self._build_updates(), tr('Updates'))
+
         # ---- Forms --------------------------------------------------------------------
         ow = QWidget()
         ol = QVBoxLayout(ow)
@@ -3286,7 +3303,7 @@ class PatchWatchDialog(QDialog):
         if UI_SAVE[0]:
             UI_SAVE[0]()
         engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
         self._fill_tab(self.tabs.currentIndex())
 
     def _mod_menu(self, tree, pos):
@@ -4855,8 +4872,219 @@ class PatchWatchDialog(QDialog):
             self._fill_configs(build=True)
         elif i == self.TAB_LOAD:
             self.load_scan()
+        elif i == self.TAB_UPDATES:
+            self.updates_scan()
         elif i == self.TAB_FORMS:
             self._forms_scan()
+
+    # ================================================================ Updates
+    def _build_updates(self):
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.addWidget(self._intro(
+            tr('<b>Is the file you have still the current one?</b> This goes by the file, not by the version number: that one is '
+               'typed by hand on Nexus, and often wrong. Nexus is only asked when you press <b>Check now</b>, and nothing is downloaded or installed.')))
+        row = QHBoxLayout()
+        self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
+                                tips=(tr('Files that are outdated or gone, and the ones that might be.'), tr('Every mod that came from Nexus.')))
+        row.addLayout(self.ushow)
+        row.addWidget(QLabel(tr('  Search:')))
+        self.usearch = self._search(lambda: self._fill_updates(), tr('mod…'))
+        row.addWidget(self.usearch, 1)
+        self.u_check = QPushButton(tr('Check now'))
+        self.u_check.clicked.connect(lambda: self._ask_nexus())
+        row.addWidget(self.u_check)
+        lay.addLayout(row)
+        self.upd = make_tree([tr('Mod'), tr('Yours'), tr('Uploaded'), tr('Status'), tr('In short'), tr('Checked')], chip_cols=(3,), stretch=(0, 4),
+                             name='updates', mins={1: 80, 2: 90, 3: 160, 5: 110})
+        self.upd.setRootIsDecorated(False)
+        self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
+        self.upd.itemDoubleClicked.connect(lambda it, c: self._update_page())
+        self.u_text = QTextBrowser()
+        sp = QSplitter()
+        sp.addWidget(self.upd)
+        sp.addWidget(self.u_text)
+        sp.setSizes([840, 330])
+        lay.addWidget(sp, 1)
+        self.u_note = QLabel()
+        self.u_note.setWordWrap(True)
+        self.u_one = QPushButton(tr('Check this one'))
+        self.u_one.setToolTip(tr('Ask Nexus about the selected mod now'))
+        self.u_one.clicked.connect(lambda: self._ask_nexus(one=True))
+        self.u_skip = QPushButton(tr('Leave it as it is'))
+        self.u_skip.setToolTip(tr('Takes it off this list until something newer is out. Click again to undo'))
+        self.u_skip.clicked.connect(self._update_skip)
+        self.u_page = QPushButton(tr('Open files page'))
+        self.u_page.setToolTip(tr('Opens the mod\'s files on Nexus, in your browser'))
+        self.u_page.clicked.connect(self._update_page)
+        lay.addLayout(self._bar(self.u_note, self.u_one, self.u_skip, self.u_page))
+        return w
+
+    def updates_scan(self):
+        self._stale.discard(self.TAB_UPDATES)
+        if getattr(self, '_upd_running', False):
+            self._upd_again = True
+            return
+        self._upd_running = True
+        if not getattr(self, '_upd_rows', None):
+            self.u_note.setText(tr('⏳ Reading which files you have…'))
+        ctx = self.p._context()
+
+        def done(rows):
+            self._upd_running = False
+            if rows is not None:
+                self._upd_rows = rows
+            self._fill_updates()
+            if getattr(self, '_upd_again', False):
+                self._upd_again = False
+                self.updates_scan()
+        self.p.run_bg(lambda: updates.read(ctx), done)
+
+    def _update_short(self, r):
+        s = r['state']
+        if s == 'got':
+            v = r['got']['version'] or r['got']['name']
+            return tr('{version} is in your downloads', version=v) + (tr(', but isn\'t for your game version') if r['got']['fits'] == 'bad' else '')
+        if s == 'old':
+            return tr('Has a DLL: check that the new one is for your game version') if r['dll'] else tr('There\'s a newer file on its page')
+        if s == 'maybe':
+            return tr('Its page says {version}', version=r['page'])
+        if s == 'ok' and r['page'] and r['page'] != r['version']:
+            return tr('Its page says {version}, but your file is current', version=r['page'])
+        return ''
+
+    @staticmethod
+    def _day(t):
+        return time.strftime('%Y-%m-%d', time.localtime(t)) if t else '—'
+
+    @staticmethod
+    def _ago(t):
+        if not t:
+            return tr('never')
+        h = max(0, int((time.time() - t) / 3600))
+        return tr('just now') if h < 1 else tr('{n} hour{s} ago', n=h, s='s' * (h != 1)) if h < 48 else tr('{n} days ago', n=h // 24)
+
+    def _fill_updates(self):
+        rows, q = getattr(self, '_upd_rows', None), self.usearch.text().strip().lower()
+        if rows is None:
+            return
+        ans = self.p.answers
+        for r in rows:
+            updates.judge(r, ans.get(r))
+            r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
+        look = [r for r in rows if r['shown'] in updates.TO_LOOK_AT]
+        cur = self.upd.currentItem()
+        keep, pick, t = cur.text(0) if cur is not None else None, None, self.upd
+        with bulk(t):
+            t.clear()
+            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look):
+                if q and q not in r['mod'].lower():
+                    continue
+                it = QTreeWidgetItem([r['mod'], r['version'], self._day(r['date']), '', self._update_short(r), self._ago(r['checked'])])
+                it.setData(0, MOD_ROLE, r)
+                set_chip(it, 3, UPDATE_CHIP[r['shown']])
+                it.setToolTip(4, self._update_short(r))
+                t.addTopLevelItem(it)
+                if r['mod'] == keep:
+                    pick = it
+            if t.topLevelItemCount():
+                t.setCurrentItem(pick or t.topLevelItem(0))
+        self.tabs.setTabText(self.TAB_UPDATES, tr('Updates') + (f' ({len(look)})' if look else ''))
+        self._update_note()
+        self._update_details()
+
+    def _update_note(self, end=''):
+        a, rows = getattr(self, '_asker', None), getattr(self, '_upd_rows', None) or []
+        busy = a is not None and a.running()
+        left = len(updates.due(rows))
+        self.u_check.setText(tr('Stop') if busy else tr('Check now'))
+        self.u_check.setToolTip(tr('Stops asking. The answers so far are kept') if busy else
+                                tr('Asks Nexus about up to {n} files, the ones that were checked longest ago first. It has a limit per hour, '
+                                   'so with many mods you press this a few times.', n=updates.PER_PRESS))
+        if busy:
+            self.u_note.setText(tr('⏳ Asking Nexus: {done} of {total}', done=a.done, total=a.total))
+        else:
+            self.u_note.setText(end or (tr('{n} mods from Nexus · {left} not checked in the last 12 hours', n=len(rows), left=left) if rows else
+                                        tr('No mods from Nexus found.')))
+
+    def _update_cur(self):
+        it = self.upd.currentItem()
+        return it.data(0, MOD_ROLE) if it is not None else None
+
+    def _update_details(self):
+        r, e = self._update_cur(), html.escape
+        self.u_page.setEnabled(bool(r))
+        self.u_one.setEnabled(bool(r and r['fid']))
+        self.u_skip.setEnabled(bool(r and r['state'] in updates.TO_LOOK_AT))
+        self.u_skip.setText(tr('Show it again') if r and r['shown'] == 'skipped' else tr('Leave it as it is'))
+        if not r:
+            self.u_text.setHtml('' if self.usearch.text().strip() or not getattr(self, '_upd_rows', None) else
+                                tr('<p><b>Nothing to look at.</b></p><p>As far as Nexus was asked, every file you have is still current.</p>'))
+            return
+        lab, bg, fg, tip = UPDATE_CHIP[r['shown']]
+        out = [f'<p><b>{e(r["mod"])}</b><br><span style="background:{bg};color:{fg}">&nbsp;{e(lab)}&nbsp;</span></p><p>{e(tip)}</p>']
+        if r['got'] and r['state'] == 'got':
+            g = r['got']
+            out.append(tr('<p><b>In your downloads:</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(g['name']), version=e(g['version'] or '—'), day=self._day(g['date'])))
+            out.append({'ok': tr('<p>✓ It has a DLL that fits your game version ({game}).</p>', game=e(self.p._game_version())),
+                        'bad': tr('<p style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Don\'t install this one.</p>', game=e(self.p._game_version()))}.get(g['fits'], '')
+                       + (tr('<p>To install it, double-click it in MO2\'s Downloads list. Your installer choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
+        elif r['state'] == 'old' and r['dll']:
+            out.append(tr('<p><b>Careful:</b> this mod has a DLL. The newer file may be for a newer game than yours ({game}). Read its files page '
+                          'first: some authors keep the one you need under Old files on purpose.</p>', game=e(self.p._game_version())))
+        out.append(tr('<p><b>What you have</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(r['name']), version=e(r['version'] or '—'), day=self._day(r['date'])))
+        page = tr('<p><b>What its page says</b><br>Version {version}', version=e(r['page'] or '—'))
+        if r['page_date']:
+            page += '<br>' + tr('Last changed {day}, as far as MO2 knows', day=self._day(r['page_date']))
+        out.append(page + '</p>')
+        out.append('<p style="color:#8a8a8a">' + (tr('Nexus was asked {ago} by this plugin.', ago=self._ago(r['checked'])) if r['by'] == 'us' else
+                                                  tr('Nexus was asked {ago} by MO2.', ago=self._ago(r['checked'])) if r['checked'] else
+                                                  tr('Nexus wasn\'t asked yet.')) + '</p>')
+        self.u_text.setHtml(''.join(out))
+
+    def _update_page(self):
+        r = self._update_cur()
+        if r:
+            QDesktopServices.openUrl(QUrl(updates.link(r)))
+
+    def _update_skip(self):
+        r = self._update_cur()
+        if r:
+            self.p.answers.skip(r, r['shown'] != 'skipped')
+            self._fill_updates()
+
+    # NOTE: The only place that contacts Nexus for this tab, and only after a click.
+    # More: docs/how-it-was-made/updates.md#asking-nexus
+    def _ask_nexus(self, one=False):
+        a = getattr(self, '_asker', None)
+        if a is not None and a.running():
+            return a.stop() if not one else None
+        rows = getattr(self, '_upd_rows', None) or []
+        cur = self._update_cur()
+        todo = ([cur] if cur and cur['fid'] else []) if one else updates.due(rows)[:updates.PER_PRESS]
+        if not todo:
+            return self._update_note(tr('Everything was checked in the last 12 hours. Use Check this one to ask about a mod again.'))
+        try:
+            self._asker = a = updates.Asker(self.p._org, self.p.answers, self._update_note, self._asked)
+            a.start(todo)
+        except Exception as e:
+            self._asker = None
+            crashlog.log('Error connecting to Nexus through MO2', traceback.format_exc())
+            return self._update_note(tr('This MO2 doesn\'t let plugins ask Nexus: {e}', e=e))
+
+    def _asked(self):
+        a = self._asker
+        self._fill_updates()
+        left = len(updates.due(self._upd_rows or []))
+        if a.stopped == 'quiet':
+            end = tr('⚠ Nexus stopped answering after {n} file{s}. Check that you\'re signed in (MO2 → Settings → Nexus). If you are, this '
+                     'hour\'s limit may be used up: try again later.', n=a.done, s='s' * (a.done != 1))
+        elif a.stopped == 'error':
+            end = tr('⚠ Something went wrong while reading Nexus\'s answer. It\'s in the crash log.')
+        else:
+            end = tr('✓ Checked {n} file{s}.', n=a.done, s='s' * (a.done != 1)) + (tr(' {left} more to go: press Check now again.', left=left) if left else '')
+        self._update_note(end)
 
     # ================================================================ Load order
     def _build_load(self):
@@ -6113,7 +6341,7 @@ class PatchWatchDialog(QDialog):
         if gen != getattr(self, '_seen_gen', None):
             self._seen_gen = gen
             self._overrides_done = False
-        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_FORMS}
+        self._stale = {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CHECKS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
         if gen != getattr(self, '_cfg_gen', None):
             self._cfg_built = False
         todo = [r for r in self.p._rows if r['status'] == engine.STATUS_TODO]

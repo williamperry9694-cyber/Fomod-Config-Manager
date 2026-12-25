@@ -1,0 +1,356 @@
+"""Updates tab: is the file you installed still the current one on Nexus?
+
+It goes by the file, not by the version number: MO2's "newest version" is a number from the mod's page, and authors don't
+always keep it right. Nexus is asked through MO2's own connection, one file at a time, and only when you press the button.
+"""
+import datetime
+import json
+import os
+import re
+import shutil
+import time
+
+from PyQt6.QtCore import QObject, QTimer
+
+from . import crashlog
+from . import engine
+
+OLD, REMOVED, ARCHIVED = 4, 6, 7                    # where Nexus files a file: 1 main, 2 update, 3 optional, 5 miscellaneous
+SKSE = '30379'                                      # has to match the game's version, so it's never called outdated
+ORDER = ['old', 'gone', 'got', 'maybe', 'unchecked', 'cant', 'skse', 'ok']
+TO_LOOK_AT = ('old', 'gone', 'got', 'maybe')
+AT_ONCE = 3                                         # questions at the same time
+PER_PRESS = 80                                      # Nexus has a limit per hour, and MO2 needs some of it too
+FRESH = 12 * 3600
+PATIENCE = 45
+
+
+# ------------------------------------------------------------------- small readers
+def ini(path):
+    """{section: {key: value}} of a meta file, keys in lower case. Only what's needed here."""
+    out, part = {}, ''
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                line = line.rstrip('\r\n')
+                if line.startswith('['):
+                    part = line.strip('[]').lower()
+                elif '=' in line:
+                    k, v = line.split('=', 1)
+                    out.setdefault(part, {}).setdefault(k.strip().lower(), v.strip().strip('"'))
+    except OSError:
+        pass
+    return out
+
+
+def name_date(name):
+    """When a file was uploaded, from its name: both ways Nexus has written it. Seconds, or 0."""
+    m = re.search(r'(\d{4})-(\d\d)-(\d\d)T(\d\d)-(\d\d)Z', name)
+    try:
+        if m:
+            return int(datetime.datetime(*map(int, m.groups()), tzinfo=datetime.timezone.utc).timestamp())
+    except ValueError:
+        return 0
+    m = re.search(r'-(1[2-9]\d{8})(?:\s*\(\d+\))?\.\w{2,4}$', name)
+    return int(m[1]) if m else 0
+
+
+def iso(text):
+    try:
+        return int(datetime.datetime.fromisoformat((text or '')[:19]).replace(tzinfo=datetime.timezone.utc).timestamp())
+    except ValueError:
+        return 0
+
+
+def key(name):
+    """The name of a file without its version, to see if two files are the same thing: 'Lux (main) 7.1' -> 'lux main'."""
+    s = re.sub(r'\.(zip|7z|rar)$', '', name or '', flags=re.I)
+    s = re.sub(r'(?i)\bv(?:er(?:sion)?)?[ ._]?(?=\d)|\d+(?:[._]\d+)*[a-z]?\b', ' ', s)
+    return ' '.join(re.findall(r'[^\W\d_]+', s.lower()))
+
+
+def newer(a, b):
+    """Is version a higher than b? Only for plain numbers: anything else can't be compared (None)."""
+    x, y = ([int(n) for n in v.split('.')] if re.fullmatch(r'\d+(\.\d+)*', v or '') else None for v in (a, b))
+    if not x or not y or max(x[0], y[0]) > 1900:    # a date as a version
+        return None
+    n = max(len(x), len(y))
+    return x + [0] * (n - len(x)) > y + [0] * (n - len(y))
+
+
+# ------------------------------------------------------------------- what you have
+# NOTE: Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here.
+# More: docs/how-it-was-made/updates.md#going-by-the-file
+def read(ctx):
+    """[{mod, game, id, fid, file, name, version, date, ...}] for every mod from Nexus. Slow: runs in the background."""
+    down, by_file = {}, {}
+    if os.path.isdir(ctx.downloads_path):
+        for n in os.listdir(ctx.downloads_path):
+            if not n.lower().endswith('.meta') or not os.path.isfile(os.path.join(ctx.downloads_path, n[:-5])):
+                continue
+            g = ini(os.path.join(ctx.downloads_path, n)).get('general', {})
+            if not (g.get('fileid') or '').isdigit() or g.get('removed') == 'true':
+                continue
+            d = {'file': n[:-5], 'fid': int(g['fileid']), 'name': g.get('name') or n[:-5], 'version': g.get('version', ''),
+                 'date': name_date(n[:-5])}
+            down.setdefault(g.get('modid', ''), []).append(d)
+            by_file[n[:-5].lower()] = d
+    out = []
+    for mod in ctx.mods:
+        m = ini(os.path.join(ctx.mods_path, mod, 'meta.ini'))
+        g = m.get('general', {})
+        mid = g.get('modid', '')
+        if not mid.isdigit() or mid == '0':
+            continue
+        arch = os.path.basename((g.get('installationfile') or '').replace('\\', '/'))
+        mine = by_file.get(arch.lower())
+        fids = [int(v) for k, v in m.get('installedfiles', {}).items() if k.endswith('\\fileid') and v.isdigit() and v != '0']
+        fid = mine['fid'] if mine else fids[0] if fids else 0
+        r = {'mod': mod, 'game': g.get('gamename') or '', 'id': mid, 'fid': fid, 'file': arch,
+             'name': mine['name'] if mine else re.sub(rf'[- ]{mid}[- ].*$', '', arch) or mod, 'version': g.get('version', ''),
+             'date': name_date(arch), 'on': mod in ctx.enabled_mods, 'page_version': g.get('newestversion', ''),
+             'page_date': iso(g.get('nexuslastmodified')), 'cat': int(g['nexusfilestatus']) if (g.get('nexusfilestatus') or '').isdigit() else 0,
+             'asked': iso(g.get('lastnexusquery')), 'dll': has_dll(os.path.join(ctx.mods_path, mod))}
+        # a newer download of the same thing: same page, same name without the version, uploaded later (numbers only go up)
+        same = [d for d in down.get(mid, []) if fid and d['fid'] > max([fid] + fids) and key(d['name']) == key(r['name'])]
+        r['got'] = max(same, key=lambda d: d['fid']) if same else None
+        if r['got']:
+            r['got']['fits'] = fits(os.path.join(ctx.downloads_path, r['got']['file']), ctx.game_version)
+        out.append(r)
+    return out
+
+
+def has_dll(folder):
+    try:
+        for a in os.listdir(folder):
+            if a.lower() == 'skse':
+                for b in os.listdir(os.path.join(folder, a)):
+                    if b.lower() == 'plugins':
+                        return any(x.lower().endswith('.dll') for x in os.listdir(os.path.join(folder, a, b)))
+    except OSError:
+        pass
+    return False
+
+
+# NOTE: Unpacks only the DLLs of a download, and reads from them which game versions they're for.
+# More: docs/how-it-was-made/updates.md#does-it-fit-your-game
+def fits(archive, game_version):
+    """'ok', 'bad', or '' if it has no DLL or can't be told. One DLL that fits is enough: installers often have several."""
+    tmp = None
+    try:
+        tools = engine.find_extractors()
+        names = engine.read_moduleconfig_sized(archive, tools)[2]
+        dlls = [n for n in names if n.lower().endswith('.dll') and 'plugins' in n.lower().replace('\\', '/').split('/')[:-1]][:12]
+        if not dlls or not game_version:
+            return ''
+        tmp, got = engine.extract_members(archive, dlls, tools, 'to see if its DLL fits your game version')
+        said = [engine.dll_verdict(engine.skse_plugin_info(p), game_version) for p in got.values()]
+        return 'ok' if 'ok' in said else 'bad' if 'bad' in said else ''
+    except Exception:
+        return ''
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------------- the verdict
+# NOTE: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof.
+# More: docs/how-it-was-made/updates.md#the-four-questions
+def judge(r, said=None):
+    """Adds 'state' and 'checked' (seconds, 0 = never). said = what Nexus answered about this file, if it was asked."""
+    said = said if said and said.get('fid') == r['fid'] else None
+    if said and said['time'] >= r['asked']:
+        cat, r['checked'], r['by'] = said['cat'], said['time'], 'us'
+        r['date'] = said.get('date') or r['date']
+        page = said.get('page_version') or r['page_version']
+    else:
+        cat, r['checked'], r['by'], page = r['cat'], r['asked'] if r['cat'] else 0, 'mo2', r['page_version']
+    r['page'] = page
+    r['higher'] = newer(page, r['version'])
+    if r['id'] == SKSE:
+        r['state'] = 'skse'
+    elif r['got']:
+        r['state'] = 'got'
+    elif cat == OLD:
+        r['state'] = 'old'
+    elif cat in (REMOVED, ARCHIVED):
+        r['state'] = 'gone'
+    elif not r['fid']:
+        r['state'] = 'cant'
+    elif not r['checked']:
+        r['state'] = 'unchecked'
+    elif r['higher'] and not (r['date'] and r['page_date'] and r['page_date'] - r['date'] < 86400):
+        r['state'] = 'maybe'                            # the page says more, and it changed after your file went up
+    else:
+        r['state'] = 'ok'
+    return r
+
+
+def sort(rows):
+    return sorted(rows, key=lambda r: (ORDER.index(r['state']), r['mod'].lower()))
+
+
+def link(r):
+    game = {'skyrimse': 'skyrimspecialedition', 'skyrim': 'skyrim', 'skyrimvr': 'skyrimspecialedition',
+            'enderalse': 'enderalspecialedition'}.get(r['game'].lower() or 'skyrimse', r['game'].lower())
+    return f'https://www.nexusmods.com/{game}/mods/{r["id"]}?tab=files'
+
+
+# ------------------------------------------------------------------- what Nexus said
+class Answers:
+    """What Nexus answered about each file, and when. Kept, so the same question isn't asked again."""
+
+    def __init__(self, data, inst):
+        self.path = os.path.join(data, f'updates - {inst}.json')
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                self.items = json.load(f)
+        except (OSError, ValueError):
+            self.items = {}
+        self.skips = self.items.pop('skipped', {})
+
+    def get(self, r):
+        return self.items.get(f'{r["game"]}/{r["id"]}/{r["fid"]}')
+
+    def put(self, r, answer):
+        self.items[f'{r["game"]}/{r["id"]}/{r["fid"]}'] = dict(answer, fid=r['fid'], time=int(time.time()))
+
+    @staticmethod
+    def _sign(r):
+        return [r['fid'], r['page'], r['got']['fid'] if r['got'] else 0]
+
+    def skipped(self, r):
+        """You said to leave it, and nothing newer came out since."""
+        return self.skips.get(f'{r["game"]}/{r["id"]}/{r["name"]}') == self._sign(r)
+
+    def skip(self, r, on):
+        k = f'{r["game"]}/{r["id"]}/{r["name"]}'
+        if on:
+            self.skips[k] = self._sign(r)
+        else:
+            self.skips.pop(k, None)
+        self.save()
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(dict(self.items, skipped=self.skips), f, ensure_ascii=False)
+        os.replace(self.path + '.tmp', self.path)
+        engine.act('write', self.path, f'Saved what Nexus said about {len(self.items)} files')
+
+
+def due(rows, now=None):
+    """The mods to ask about, longest ago first."""
+    now = now or time.time()
+    return sorted((r for r in rows if r['fid'] and r['id'] != SKSE and now - r['checked'] > FRESH),
+                  key=lambda r: (r['checked'], r['mod'].lower()))
+
+
+def understand(res):
+    """The parts of Nexus's answer that are used, or None if it isn't an answer about a file."""
+    try:
+        res = dict(res)
+        cat = int(res.get('category_id') or 0)
+        name = str(res.get('category_name') or '').upper()
+        cat = {'OLD_VERSION': OLD, 'REMOVED': REMOVED, 'DELETED': REMOVED, 'ARCHIVED': ARCHIVED}.get(name, cat)
+        if not cat:
+            return None
+        return {'cat': cat, 'version': str(res.get('version') or ''), 'page_version': str(res.get('mod_version') or ''),
+                'date': int(res.get('uploaded_timestamp') or 0), 'name': str(res.get('name') or '')}
+    except (TypeError, ValueError):
+        return None
+
+
+# NOTE: Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also
+# give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it.
+# More: docs/how-it-was-made/updates.md#asking-nexus
+class Asker(QObject):
+    def __init__(self, org, answers, on_step, on_end):
+        super().__init__()
+        self.answers, self.on_step, self.on_end = answers, on_step, on_end
+        self.todo, self.out, self.done, self.total, self.bad, self.stopped = [], {}, 0, 0, 0, ''
+        self.bridge = org.createNexusBridge()
+        self.bridge.fileInfoAvailable.connect(self._answer)
+        self.bridge.requestFailed.connect(self._failed)
+        self.clock = QTimer(self)
+        self.clock.setInterval(1000)
+        self.clock.timeout.connect(self._tick)
+
+    def running(self):
+        return bool(self.out or self.todo)
+
+    def start(self, rows):
+        if self.running() or not rows:
+            return
+        self.todo, self.done, self.total, self.bad, self.stopped = list(rows), 0, len(rows), 0, ''
+        engine.act('read', 'nexusmods.com', f'Asking about {len(rows)} files (only their numbers are sent)')
+        self.clock.start()
+        self._next()
+
+    def stop(self, why='you'):
+        self.todo, self.out, self.stopped = [], {}, why
+        self._end()
+
+    def _next(self):
+        while self.todo and len(self.out) < AT_ONCE:
+            r = self.todo.pop(0)
+            self.out[(int(r['id']), r['fid'])] = (r, time.time())
+            self.bridge.requestFileInfo(r['game'] or 'SkyrimSE', int(r['id']), r['fid'], '')
+        self.on_step()
+        if not self.running():
+            self._end()
+
+    def _end(self):
+        if self.clock.isActive():
+            self.clock.stop()
+            if self.done:
+                self.answers.save()
+            self.on_end()
+
+    def _take(self, mod_id, file_id):
+        got = self.out.pop((int(mod_id), int(file_id)), None)
+        return got[0] if got else None
+
+    def _answer(self, _game, mod_id, file_id, _user, result):
+        try:
+            r = self._take(mod_id, file_id)
+            if r is None:
+                return
+            a = understand(result)
+            if a:
+                self.answers.put(r, a)
+                self.done, self.bad = self.done + 1, 0
+            else:
+                self.bad += 1
+            self._go_on()
+        except Exception as e:
+            crashlog.log('Error reading an answer from Nexus', repr(e))
+            self.stop('error')
+
+    def _failed(self, _game, mod_id, file_id, _user, code, _message):
+        try:
+            r = self._take(mod_id, file_id)
+            if r is None:
+                return
+            if int(code) in (203, 404):                 # it's not there any more
+                self.answers.put(r, {'cat': REMOVED})
+                self.done, self.bad = self.done + 1, 0
+            else:
+                self.bad += 1
+            self._go_on()
+        except Exception as e:
+            crashlog.log('Error reading an answer from Nexus', repr(e))
+            self.stop('error')
+
+    def _tick(self):
+        late = [k for k, (r, t) in self.out.items() if time.time() - t > PATIENCE]
+        for k in late:
+            del self.out[k]
+            self.bad += 1
+        if late:
+            self._go_on()
+
+    def _go_on(self):
+        if self.bad >= AT_ONCE:                         # nobody's answering: not signed in, offline, or over the limit
+            return self.stop('quiet')
+        self._next()

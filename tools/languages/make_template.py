@@ -21,13 +21,13 @@ PARTS = {'installer': 'Installer', 'finder': 'Installer: finding a missing mod',
          'entry': 'Badges and buttons in MO2', 'editor': 'Config editor', 'detect': 'Config files', 'creator': 'Make a FOMOD',
          'forms': 'Forms tab', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
          'crashcatch': 'Messages and reports', 'report': 'Messages and reports', 'engine': 'Patches: reasons and names'}
-MAIN = [(r'settings|language|set_|_set$|defaults|version', 'Settings tab'), (r'path|tool|edited_data', 'Paths tab'),
+MAIN = [(r'update|asked|ask_nexus|_ago', 'Updates tab'), (r'settings|language|set_|_set$|defaults|version', 'Settings tab'), (r'path|tool|edited_data', 'Paths tab'),
         (r'pref|choice|used|physics|contents', 'Preferences tab'), (r'cfg|config|copy|copies|detect|edits?$|external|compare', 'Config files tab'),
         (r'load|sort_|loot|moves|order', 'Load order tab'), (r'form', 'Forms tab'), (r'mem|storage|activity|DayPicker', 'Storage tab'),
         (r'check|kid', 'Mod checks tab'), (r'Conflicts', 'Conflicts window'),
         (r'reinstall|patch|swap|merge|revert|change|ask|after', 'Changes to a mod')]
 ORDER = ['Installer', 'Installer: what files do', 'Installer: finding a missing mod', 'Main window', 'Patches: reasons and names', 'Changes to a mod',
-         'Preferences tab', 'Config files tab', 'Config files', 'Config editor', 'Conflicts window', 'Mod checks tab', 'Load order tab', 'Forms tab',
+         'Preferences tab', 'Config files tab', 'Config files', 'Config editor', 'Conflicts window', 'Mod checks tab', 'Load order tab', 'Updates tab', 'Forms tab',
          'Storage tab', 'Settings tab', 'Paths tab', 'Badges and buttons in MO2', 'Messages and reports', 'Make a FOMOD']
 
 
@@ -44,7 +44,7 @@ def from_variables():
             'Preferences tab': [c.elts[0].value for c in cats.elts] + ['Other', 'BodySlide', 'CBPC physics', 'SMP physics', 'Skeleton', 'Animations'],
             'Load order tab': ['First start of the day', 'Before sorting', 'Before going back'],
             'Storage tab': ['Column widths', 'Installer index', 'Edited files check', 'Last scan results', 'History', 'Activity log', 'Crash log',
-                            'favourite', 'write'],
+                            'favourite', 'write', 'What Nexus said'],
             'Config editor': ['original (first backup)', "original (from the mod's download)", 'before your edit', 'before putting your copy back', 'your copy until now',
                               'Found in the folder', 'Before opening in an external program'],
             'Installer': ['inactive', 'missing']}
