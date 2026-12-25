@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 30 · 🔵 Better: 25 · 🟠 Fix: 10
+🟢 New: 30 · 🔵 Better: 27 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -248,6 +248,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Unavailable](unavailable.md) | Options on top, patches below, and the mod search on the whole right side. An empty list folds down | The lists were narrow, and the search was squeezed in below them |
 | Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Preferences](preferences.md) | The same layout: your choices, the replaced files below, and a panel that explains the choice | Six columns that were too narrow to read, and nine buttons |
 | Dec&nbsp;25,&nbsp;08:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Hold Shift and drag to select every line you pass. While Shift is held, nothing opens. Right-click works for several lines | Selecting many lines took many clicks, and one could open or switch something by accident |
+| Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Make a FOMOD (experimental)](make-a-fomod.md) | The FOMOD maker has its own page, with your saved projects on top | It was in the right-click menu of a mod it had nothing to do with |
+| Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | The experimental pages have their own part of the menu | So you can see at once what is still being tested |
 
 [↑ Navigator](#timeline)
 

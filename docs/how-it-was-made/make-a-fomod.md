@@ -5,7 +5,7 @@
 | ← [Patch-only changes, with undo](patch-only-changes.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Preferences](preferences.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [From mod to installer](#from-mod-to-installer) · [What the zip looks like](#what-the-zip-looks-like) · [Mistakes it catches](#mistakes-it-catches) · [Being careful with other people's work](#being-careful-with-other-peoples-work) · [Why it's experimental](#why-its-experimental) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Its own page](#its-own-page) · [From mod to installer](#from-mod-to-installer) · [What the zip looks like](#what-the-zip-looks-like) · [Mistakes it catches](#mistakes-it-catches) · [Being careful with other people's work](#being-careful-with-other-peoples-work) · [Why it's experimental](#why-its-experimental) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -23,6 +23,12 @@
 ## The idea
 
 IAmJustANeromalHuman asked for a way to make your own FOMODs. Normally that means writing XML, or using a tool with forms that look nothing like the result. The installer window was already there, so the editor uses the same layout: pages with dots, groups, options, pictures. What you see is what players get.
+
+## Its own page
+
+It started as two lines in the right-click menu of a mod. The second one, "from another mod", had nothing to do with the mod you clicked, and opened a small box with every mod in one long list.
+
+Now the FOMOD maker is a page. The projects you're working on are on top, with the date you last saved them, and all your mods are below. **Make a FOMOD from this mod** is still in the right-click menu, because there it does fit.
 
 ## From mod to installer
 
@@ -85,11 +91,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;22,&nbsp;21:06](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0fc27d5?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | An editor laid out like the installer, with preview and packing | Asked for by IAmJustANeromalHuman |
+| Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The FOMOD maker has its own page, with your saved projects on top | It was in the right-click menu of a mod it had nothing to do with |
 
 <!-- /timeline -->
 

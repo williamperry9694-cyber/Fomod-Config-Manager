@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -59,6 +59,10 @@ Every column name and button says what it does when you hover over it. Long tool
 
 **Tags have small ones.** The first version had the tag's name, what it means and what a click does. That covered the text behind it, and the name was already on the tag. Now it's only the meaning, in small text. The mouse turns into a hand if you can click the tag.
 
+## The experimental pages
+
+The form 43 converter and the FOMOD maker have their own part of the menu, with a line above it, and they're a bit further in. One heading says that they're experimental, instead of the same small word under each of them.
+
 ## Right-click
 
 A right-click used to open the same menu everywhere. Now it depends on what's under the mouse: a mod, a plugin, a config file, an option, a label, or an empty spot. It only shows what you can do with that one thing, and for several selected mods, what you can do with all of them.
@@ -109,7 +113,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-13 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+14 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -126,6 +130,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Right-click menus that fit what you clicked | One long menu for everything |
 | Dec&nbsp;25,&nbsp;07:57 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A right-click on a tag shows only what fits that tag. The list of all tags is a step further | It opened a list of 17 tags every time |
 | Dec&nbsp;25,&nbsp;08:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Hold Shift and drag to select every line you pass. While Shift is held, nothing opens. Right-click works for several lines | Selecting many lines took many clicks, and one could open or switch something by accident |
+| Dec&nbsp;25,&nbsp;14:25 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The experimental pages have their own part of the menu | So you can see at once what is still being tested |
 
 <!-- /timeline -->
 

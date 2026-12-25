@@ -23,7 +23,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [FOMODs](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 25, 07:31 | [19 changes](fomods-tab.md#timeline) |
 | [Unavailable](unavailable.md) | the options you can't use yet, and what they need. Planned for the next version | Dec 25, 07:31 → Dec 25, 08:02 | [2 changes](unavailable.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 25, 00:23 | [7 changes](patch-only-changes.md#timeline) |
-| [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 | [1 change](make-a-fomod.md#timeline) |
+| [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 → Dec 25, 14:25 | [2 changes](make-a-fomod.md#timeline) |
 
 ### Settings and files
 
@@ -53,7 +53,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [Mods: your whole list](mods-page.md) | every mod with its tags and MO2 categories. Planned for the next version | Dec 25, 04:37 → Dec 25, 07:31 | [2 changes](mods-page.md#timeline) |
 | [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 07:57 | [3 changes](tags.md#timeline) |
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
-| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 08:15 | [13 changes](window.md#timeline) |
+| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 14:25 | [14 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 03:23 | [7 changes](speed.md#timeline) |
 
 <!-- /navigator -->

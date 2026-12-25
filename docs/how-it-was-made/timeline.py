@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -216,6 +216,8 @@ BUILDS = [
  ('unavailable', '25 08:02', 'Better', 'Options on top, patches below, and the mod search on the whole right side. An empty list folds down', 'The lists were narrow, and the search was squeezed in below them', '3f27317'),
  ('preferences', '25 08:02', 'Better', 'The same layout: your choices, the replaced files below, and a panel that explains the choice', 'Six columns that were too narrow to read, and nine buttons', '3f27317'),
  ('window', '25 08:15', 'New', 'Hold Shift and drag to select every line you pass. While Shift is held, nothing opens. Right-click works for several lines', 'Selecting many lines took many clicks, and one could open or switch something by accident', '8aa9bc9'),
+ ('make-a-fomod', '25 14:25', 'Better', 'The FOMOD maker has its own page, with your saved projects on top', 'It was in the right-click menu of a mod it had nothing to do with', '2cb08a4'),
+ ('window', '25 14:25', 'Better', 'The experimental pages have their own part of the menu', 'So you can see at once what is still being tested', '2cb08a4'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
