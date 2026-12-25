@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 38 · 🔵 Better: 33 · 🟠 Fix: 12
+🟢 New: 38 · 🔵 Better: 33 · 🟠 Fix: 13
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -266,6 +266,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;15:36 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Tags](tags.md) | Please Define on the Mods page asks in a panel next to the list | A click took you to another page, and you had to find your way back for the next mod |
 | Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The window can be minimized, maximized and full screen (F11) | It only had a close button |
 | Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Columns with tags grow back when the window gets bigger | After the window had been narrow once, tags stayed cut off |
+| Dec&nbsp;25,&nbsp;15:47 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Mods: your whole list](mods-page.md) | Fill them in: gives mods the category they have on Nexus | The steps for doing it in Mod Organizer were followed, and nothing happened |
 
 [↑ Navigator](#timeline)
 
