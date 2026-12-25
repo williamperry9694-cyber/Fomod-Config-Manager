@@ -387,8 +387,34 @@ class FomodsPage:
                 self._do_part(menu, mod, st)
         menu.show_at(self.fmods, pos)
 
+    def _define_html(self, r):
+        """In the panel: the answers to pick from. The buttons under them only work once you picked one."""
+        key = (r['installer'], r['group'], r['option'])
+        got = self._define_pick[1] if getattr(self, '_define_pick', (None, None))[0] == key else None
+        answers = ' &nbsp; '.join(f'<a href="define:{v}" style="text-decoration:none; color:{"#ffffff" if v == got else "#e8a04a"}">{"●" if v == got else "○"}&nbsp;<b>{x.replace(" ", "&nbsp;")}</b></a>'
+                                  for v, x in self.DEFINE)
+
+        def button(href, text, color):
+            text = '&nbsp;' * 4 + text.replace(' ', '&nbsp;') + '&nbsp;' * 4
+            return f'<td bgcolor="{color if got else "#3c3c40"}" style="padding:6px 0px">' + (
+                f'<a href="{href}" style="text-decoration:none; color:#ffffff"><b>{text}</b></a>' if got else f'<span style="color:#8a8a8f"><b>{text}</b></span>') + '</td>'
+        return (f'<p>{answers}</p><table cellspacing="0" cellpadding="0" style="margin-top:8px; margin-bottom:4px"><tr>' + button('set', tr('Set'), look.accent()) + '<td>&nbsp;&nbsp;</td>'
+                + button('setreport', tr('Set and report'), tags.style('info')[1]) + '</tr></table>'
+                + '<p style="color:#9b9b9b">' + (tr('Reporting opens a page on GitHub that\'s filled in. It helps the plugin get this right for everyone.') if got else tr('Pick an answer first.')) + '</p>')
+
+    def _define_set(self, r, report):
+        key = (r['installer'], r['group'], r['option'])
+        pick, self._define_pick = getattr(self, '_define_pick', (None, None)), (None, None)
+        if pick[0] != key:
+            return
+        self.give_tag(r, pick[1])
+        if report:
+            from .installer import report_tags
+            k = engine.override_key(*key)
+            report_tags(self, [x for x in self.p._store.pending_reports() if engine.override_key(x['mod'], x['group'], x['option']) == k])
+
     # NOTE: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin
-    # gets it right for everyone.
+    # gets it right for everyone. In the panel it's one step: "Set", or "Set and report". Only this option is reported then.
     # More: docs/how-it-was-made/tags.md#please-define
     def define(self, r, what):
         self.give_tag(r, what)
@@ -449,7 +475,7 @@ class FomodsPage:
         t = [f'<p><b>{e(r["option"])}</b><br>' + grey.format(tr('in {mod}', mod=e(r['installer']))) + '</p>',
              f'<p><b style="color:{head[0]}">{head[1]}</b><br>{e(m.why_text(r))}</p>']
         if k == engine.STATUS_INFO:
-            t.append('<p>' + ' &nbsp;·&nbsp; '.join(f'<a href="define:{v}"><b>{x}</b></a>' for v, x in self.DEFINE) + '</p>')
+            t.append(self._define_html(r))
         if k == engine.STATUS_WAIT:
             links = [x for x in (self.p.finder().html(d) for d in (r.get('missing') or [])[:6]) if x]
             if links:
@@ -516,7 +542,10 @@ class FomodsPage:
             if c is not None:
                 self.p.revert_change(mod, c)
         elif a.startswith('define:') and r:
-            self.define(r, a[7:])
+            self._define_pick = ((r['installer'], r['group'], r['option']), a[7:])
+            self._fom_details()
+        elif a in ('set', 'setreport') and r:
+            self._define_set(r, a == 'setreport')
         elif a == 'tag' and r:
             self._opt_row_menu(self.fopts, self.fopts.visualItemRect(self.fopts.currentItem()).bottomLeft() + QPoint(20, 0), self.fopts.currentItem())
         elif a == 'report':
