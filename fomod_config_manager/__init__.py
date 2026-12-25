@@ -49,6 +49,7 @@ from . import fomodpage
 from . import modspage
 from . import unavailpage
 from . import configpage
+from . import prefpage
 from . import ties
 from . import lang
 from . import tags
@@ -2118,7 +2119,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'mods': [tr('The mod. [+] shows its plugins and config files'), tr('ON and OFF switch the mod. Square: standard tags. Round: MO2 categories')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('Hold the mouse over a tag to see what it means')], 'un_mods': [tr('Your FOMOD, or the file that\'s missing (set above)'), tr('Real choices you can\'t pick yet'), tr('Patches for mods you don\'t have')], 'un_opt': [tr('The option in the installer'), tr('What it needs')], 'un_patch': [tr('What the patch is for'), tr('What it needs')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Whether the game uses your pick"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_tree': [tr('The mod, and its config files. [+] shows them'), tr('Square: standard tags. Paper label: your own labels')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load_order': [tr('Its place, as in MO2\'s plugin list'), tr('Click a padlock to lock a plugin: LOOT can\'t change what it wins or loses against then'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'mods': [tr('The mod. [+] shows its plugins and config files'), tr('ON and OFF switch the mod. Square: standard tags. Round: MO2 categories')], 'fom_mods': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('What it needs, or how many of its patches are installed')], 'fom_opts': [tr('The installer option'), tr('The mod this option patches'), tr('Hold the mouse over a tag to see what it means')], 'un_mods': [tr('Your FOMOD, or the file that\'s missing (set above)'), tr('Real choices you can\'t pick yet'), tr('Patches for mods you don\'t have')], 'un_opt': [tr('The option in the installer'), tr('What it needs')], 'un_patch': [tr('What the patch is for'), tr('What it needs')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_picks': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("Whether the game uses your pick")], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_tree': [tr('The mod, and its config files. [+] shows them'), tr('Square: standard tags. Paper label: your own labels')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2471,6 +2472,21 @@ class HiddenDots(QObject):
             self.dots.append(d)
 
 
+def fold_empty(split, lists):
+    """Two lists above each other, [(tree, heading)]: an empty one folds down to its heading, so the other gets the space.
+    The sizes you dragged come back when both have something."""
+    if all(t.isVisibleTo(t.parentWidget()) for t, _h in lists):
+        split._pw_sizes = split.sizes()
+    full = [bool(t.topLevelItemCount()) for t, _h in lists]
+    if not any(full):
+        full = [True] * len(lists)
+    for (t, head), on in zip(lists, full):
+        t.setVisible(on)
+        t.parentWidget().setMaximumHeight(16777215 if on else head.sizeHint().height())
+    if all(full) and any(getattr(split, '_pw_sizes', ())):
+        split.setSizes(split._pw_sizes)
+
+
 def set_chip(item, col, style, tip=None):
     item.setData(col, CHIP_ROLE, tuple(style[:3]))
     item.setToolTip(col, tip if tip is not None else style[3])
@@ -2671,7 +2687,7 @@ def why_text(r):
     return STATUS_STYLE.get(st, ('', '', '', ''))[3]
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, QDialog):
+class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
         TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS = range(14)
 
@@ -2700,73 +2716,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
         self.tabs.addTab(self._build_unavailable(), tr('Unavailable'))       # in unavailpage.py
 
-        # ---- Preferences -----------------------------------------------------------
-        pw = QWidget()
-        pl = QVBoxLayout(pw)
-        pl.addWidget(self._intro(tr('The choices you made that <b>aren\'t patches</b>: armor replacers, body, texture size, '
-                                    'physics presets… Pick a mod on the left; select a choice to see its files below. '
-                                    '<b>Replaced</b> = a mod later in your list replaces your pick.')))
-        row = QHBoxLayout()
-        row.addWidget(QLabel(tr('Search:')))
-        self.psearch = self._search(lambda: self._fill_prefs(), tr('mod, group or option…'))
-        row.addWidget(self.psearch, 2)
-        row.addWidget(QLabel(tr('  Show:')))
-        self.pshow = toggle_row([tr('All'), tr('Replaced only')], lambda i: self._fill_prefs(),
-                                 tips=(tr('Show every preference choice.'), tr('Show only choices that a mod lower in your list replaces.')))
-        row.addLayout(self.pshow)
-        row.addWidget(QLabel(tr('  List by:')))
-        self.pgroup = toggle_row([tr('Mod'), tr('Category')], lambda i: self._fill_prefs(),
-                                  tips=(tr('List by the mod the choice belongs to.'), tr('List by kind of choice: armor, body, textures, physics…')))
-        row.addLayout(self.pgroup)
-        row.addStretch(1)
-        pl.addLayout(row)
-        self.pmods = self._left(['☆', tr('Mod'), tr('Choices'), '⚠'], 'pref_left', mins={0: 26, 2: 60, 3: 40})
-        self.prefs = make_tree([tr('Page → group'), tr('You picked'), tr('Other options'), tr('Used by'), tr('Status'), tr('Actual file')],
-                               chip_cols=(3, 4), stretch=(0, 1, 2, 5), name='pref_right', mins={3: 115, 4: 175})
-        self.prefs.setRootIsDecorated(False)
-        self.pfiles = make_tree([tr('File'), tr('Yours (loses)'), tr('Actual (loads in game)')], stretch=(0, 1, 2), name='pref_files')
-        self.pfiles.setRootIsDecorated(False)
-        self.pmods.currentItemChanged.connect(lambda c, p_: self._fill_pref_choices())
-        self.prefs.currentItemChanged.connect(lambda c, p_: self._fill_pref_files())
-        self.pfiles.currentItemChanged.connect(lambda c, p_: self._pref_buttons())
-        pl.addWidget(self._pane(self.pmods, self.prefs, self.pfiles), 1)
-        self.p_note = QLabel()
-        self.pb_view = QPushButton(tr('View yours'))
-        self.pb_view.setToolTip(tr('Your copy of the selected file (the one that loses), read-only'))
-        self.pb_view.clicked.connect(lambda: self._pf() and self.view_file(self._pf()['mine'], self._pf()['w']['mine']))
-        self.pb_edit = QPushButton(tr('Edit actual'))
-        self.pb_edit.setToolTip(tr('Edit the copy that actually loads (backed up first)'))
-        self.pb_edit.clicked.connect(lambda: self._pf() and self._edit_path(self._pf()['actual']))
-        self.pb_cmp = QPushButton(tr('Compare'))
-        self.pb_cmp.setToolTip(tr('Show your copy and the copy that loads side by side, with the differences marked'))
-        self.pb_cmp.clicked.connect(lambda: self._pf() and self.compare_files(self._pf()['mine'], self._pf()['actual'],
-                                                                              self._pf()['w']))
-        self.pb_folder = QPushButton(tr('Open folder'))
-        self.pb_folder.setToolTip(tr('Open the folder of the copy that loads in Explorer'))
-        self.pb_folder.clicked.connect(lambda: self._pf() and self._open_path(self._pf()['actual'], folder=True))
-        self.pb_body = QPushButton(tr('Open BodySlide'))
-        self.pb_body.setToolTip(tr('Start BodySlide through MO2; the option name is copied to the clipboard'))
-        self.pb_body.clicked.connect(self._pref_bodyslide)
-        self.pb_cfg = QPushButton(tr('Edit config'))
-        self.pb_cfg.setToolTip(tr('Open the physics/config file the game uses'))
-        self.pb_cfg.clicked.connect(self._pref_edit_config)
-        self.pb_conf = QPushButton(tr('Conflicts…'))
-        self.pb_conf.setToolTip(tr('Every copy of this choice\'s files, which one loads, and ways to resolve it'))
-        self.pb_conf.clicked.connect(self._pref_conflicts)
-        self.pb_set = QPushButton(tr('Set my choice…'))
-        self.pb_set.setToolTip(tr('Tell the plugin which option you picked when it can\'t work it out. '
-                                  'Only the saved record changes; no files are touched.'))
-        tags.button(self.prefs, 4, CHIP_ROLE, lambda it: (self.pb_set if (it.data(0, MOD_ROLE) or {}).get('st') == 'unknown' else self.pb_conf).click(),
-                    lambda it: (it.data(0, MOD_ROLE) or {}).get('st') in ('unknown', 'overridden', 'physics_over'))
-        self.pb_set.clicked.connect(self._pref_set_choice)
-        self.prefs.itemDoubleClicked.connect(lambda it, c: self._pref_conflicts())
-        self.pb_change = QPushButton(tr('Change choices'))
-        self.pb_change.setToolTip(tr('Reopen this mod\'s installer with your choices restored'))
-        self.pb_change.clicked.connect(lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True))
-        tags.button_menu(self.prefs, (self.pb_conf, self.pb_set, self.pb_change, self.pb_cmp, self.pb_view, self.pb_edit, self.pb_body, self.pb_cfg, self.pb_folder))
-        pl.addLayout(self._bar(self.p_note, self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder,
-                               self.pb_body, self.pb_cfg, self.pb_conf, self.pb_set, self.pb_change))
-        self.tabs.addTab(pw, tr('Preferences'))
+        self.tabs.addTab(self._build_prefs(), tr('Preferences'))              # in prefpage.py
 
         self.tabs.addTab(self._build_configs(), tr('Config files'))           # in configpage.py
 
@@ -3343,142 +3293,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         it = self.prefs.currentItem()
         r = it.data(0, MOD_ROLE) if it is not None else None
         return r if isinstance(r, dict) else None
-
-    def _fill_pref_choices(self):
-        k = self._sel(self.pmods)
-        items = getattr(self, '_pref_groups', {}).get(k, []) if k else []
-        by_cat = self.pgroup.grp.checkedId() == 1
-        OVER = ('overridden', 'physics_over')
-        with bulk(self.prefs):
-            t = self.prefs
-            t.clear()
-            for mod, g, st in sorted(items, key=lambda e: (e[2] not in OVER, e[0].lower(), e[1]['step'].lower(),
-                                                           e[1]['group'].lower())):
-                gname = f'{g["step"]} → {g["group"]}' if g['step'] and g['step'] != g['group'] else g['group']
-                if by_cat:
-                    gname = f'{mod}: {gname}'
-                others = [c['option'] for c in g['choices'] if c['option'] not in g['picked']]
-                picked = ', '.join(g['picked']) or (tr('(none)') if st == 'notchosen' else '?')
-                wins = g.get('winners') or []
-                real = [w for w in wins if not w['expected']]
-                if wins:
-                    by = {}
-                    for w in wins:
-                        by[w['winner']] = by.get(w['winner'], 0) + 1
-                    actual = '; '.join(tr('{n} file{s} from {m}', n=n, s="s" * (n != 1), m=m) for m, n in by.items())
-                    if not real:
-                        actual += tr(' (expected)')
-                elif g['picked']:
-                    actual = tr('yours loads')
-                else:
-                    actual = '—'
-                it = QTreeWidgetItem([gname, ('● ' if g['picked'] else '') + picked,
-                                      ', '.join('○ ' + o for o in others), '', '', actual])
-                it.setData(0, MOD_ROLE, {'mod': mod, 'g': g, 'st': st})
-                if g['how'] in ('files', 'size') and g['picked']:
-                    f = QFont(it.font(1))
-                    f.setItalic(True)
-                    it.setFont(1, f)
-                    it.setToolTip(1, tr('No saved choices for this mod: worked out from ')
-                                  + (tr('the sizes of the files it installed.') if g['how'] == 'size'
-                                     else tr('the files it installed.')))
-                descs = {c['option']: c.get('desc') for c in g['choices']}
-                pd = '\n\n'.join(f'{o}: {descs[o]}' for o in g['picked'] if descs.get(o))
-                if pd and g['how'] == 'record':
-                    it.setToolTip(1, pd[:800])
-                od = '\n\n'.join(f'{o}: {descs[o]}' for o in others if descs.get(o))
-                it.setToolTip(2, od[:800] or ', '.join(others))
-                it.setToolTip(0, tr('Mod: {mod}\nInstaller page: {step}\nGroup: {group} ({get})\nCategory: {category}', mod=mod, step=g["step"], group=g["group"], get=engine.GROUP_TYPES.get(g["gtype"], g["gtype"]), category=tr(g["category"])))
-                ub = g.get('used_by')
-                users = g.get('used_mods') or []
-                if ub or users:
-                    base = USED_BY_STYLE.get(ub) or (tr('Needs'), '#5a6b7d', '#ffffff', '')
-                    why = engine.FRAMEWORK_NEEDS.get(ub, '')
-                    if g.get('used_missing'):
-                        set_chip(it, 3, (tr('{base} · not installed!', base=base[0]), '#c0392b', '#ffffff'),
-                                 tr('{base}\n\nNothing in your load order reads these files: install {why}.', base=base[3], why=why))
-                    else:
-                        label = base[0] + (' · ' + users[0] + (f' +{len(users) - 1}' if len(users) > 1 else '')
-                                           if users else '')
-                        tip = (base[3] + '\n\n' if base[3] else '') + (tr('Read by:\n') + '\n'.join(
-                            f'• {u}' for u in users) if users else tr('Read by: (not checked yet)'))
-                        if ub == 'Skeleton':
-                            tip += tr('\n\nA skeleton is used by everything animated; the animation engine rebuilds ' \
-                                      'behaviours against it.')
-                        set_chip(it, 3, (label, base[1], base[2]), tip)
-                tip = PREF_STYLE[st][3]
-                if st in OVER:
-                    tip = tr('Your pick is being replaced by:\n') + '\n'.join(
-                        tr('• {m} (loads later): {fs}{what}', m=m, fs=", ".join(fs[:3]), what="…" if len(fs) > 3 else "")
-                        for m, fs in g['overridden'].items())
-                elif st == 'expected':
-                    tip = PREF_STYLE[st][3] + '\n' + '\n'.join(f'• {m}' for m in g['expected'])
-                if st.startswith('physics'):
-                    tip = (tr('Picked: ') + (', '.join(g['picked']) if g['picked'] else
-                                         tr('can\'t tell from the files'))) + '\n\n' + tip
-                set_chip(it, 4, PREF_STYLE[st], tip)
-                if wins:
-                    it.setToolTip(5, '\n'.join(tr('{real}: {winner} wins', real=w["real"], winner=w["winner"])
-                                               + (tr(' (expected)') if w['expected'] else '') for w in wins[:12])
-                                  + tr('\n\nDouble-click (or Conflicts…) for every copy and ways to resolve it.'))
-                elif g['picked']:
-                    it.setToolTip(5, tr('Double-click (or Conflicts…) to see every copy of these files.'))
-                t.addTopLevelItem(it)
-            if t.currentItem() is None and items:
-                t.setCurrentItem(t.topLevelItem(0))
-        self.p_note.setText(tr('{k}: {n} choice{s}', k=k, n=len(items), s="s" * (len(items) != 1)) if k else '')
-        self._fill_pref_files()
-
-    def _fill_pref_files(self):
-        r = self._pref_cur()
-        wins = (r['g'].get('winners') or []) if r else []
-        mods_path = self.p._org.modsPath()
-        with bulk(self.pfiles):
-            t = self.pfiles
-            t.clear()
-            for w in wins:
-                mine = os.path.join(mods_path, w['mine'], *w['mine_real'].split('/'))
-                act_ = os.path.join(mods_path, w['winner'], *w['real'].split('/'))
-                it = QTreeWidgetItem([w['real'], f'{w["mine"]}  ✗', f'{w["winner"]}  ✓'
-                                      + (tr('  (expected)') if w['expected'] else '')])
-                it.setData(0, MOD_ROLE, {'mine': mine, 'actual': act_, 'w': w, 'used': r['g'].get('used_by')})
-                it.setToolTip(1, mine)
-                it.setToolTip(2, act_)
-                it.setForeground(1, QBrush(QColor('#e07b1a')))
-                it.setForeground(2, QBrush(QColor('#888888' if w['expected'] else '#3c9a4a')))
-                t.addTopLevelItem(it)
-            if not wins:
-                e = QTreeWidgetItem([tr('No other mod replaces this choice\'s files.') if r else
-                                     tr('Select a choice above to see its files.')])
-                e.setFlags(Qt.ItemFlag.NoItemFlags)
-                t.addTopLevelItem(e)
-                e.setFirstColumnSpanned(True)
-            elif t.currentItem() is None:
-                t.setCurrentItem(t.topLevelItem(0))
-        self._pref_buttons()
-
-    def _pf(self):
-        it = self.pfiles.currentItem()
-        d = it.data(0, MOD_ROLE) if it is not None else None
-        return d if isinstance(d, dict) else None
-
-    def _pref_buttons(self):
-        r, f = self._pref_cur(), self._pf()
-        text = bool(f and f['actual'].lower().endswith(engine.CONFIG_EXTS))
-        self.pb_view.setEnabled(text)
-        self.pb_edit.setEnabled(text)
-        self.pb_cmp.setEnabled(bool(f))
-        self.pb_folder.setEnabled(bool(f))
-        ub = r['g'].get('used_by') if r else None
-        self.pb_body.setEnabled(ub == 'BodySlide')
-        self.pb_cfg.setEnabled(bool(ub and ub.endswith('physics')))
-        self.pb_change.setEnabled(bool(self._pref_mod()))
-        self.pb_conf.setEnabled(bool(r and r['g']['picked']))
-        self.pb_set.setEnabled(bool(r and r['g']['gtype'] in engine.SINGLE and len(r['g']['choices']) > 1))
-        if r and r['st'] == 'unknown':
-            self.pb_set.setText(tr('Set my choice… ⚠'))
-        else:
-            self.pb_set.setText(tr('Set my choice…'))
 
     def _pref_conflicts(self):
         r = self._pref_cur()

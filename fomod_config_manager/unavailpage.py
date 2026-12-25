@@ -7,8 +7,8 @@ import sys
 
 from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtGui import QBrush, QColor, QDesktopServices
-from PyQt6.QtWidgets import (QAbstractItemView, QColorDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QSplitter,
-                             QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QAbstractItemView, QColorDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QSplitter,
+                             QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import engine, look
 from .lang import tr
@@ -147,10 +147,7 @@ class UnavailablePage:
         row.addStretch(1)
         ll.addLayout(row)
 
-        right = QWidget()
-        rl = QVBoxLayout(right)
-        rl.setContentsMargins(0, 0, 0, 0)
-        two = QSplitter()
+        two = QSplitter(Qt.Orientation.Vertical)                # options on top, patches below
         self.nopts, self.nheads = [], []
         for title, tint in ((tr('Options'), '#5a4510'), (tr('Patches'), '#3a3a3d')):
             box = QWidget()
@@ -170,12 +167,13 @@ class UnavailablePage:
             two.addWidget(box)
             self.nopts.append(t)
             self.nheads.append((head, title))
-        rl.addWidget(two, 1)
+        two.setSizes([300, 400])
+        two.setChildrenCollapsible(False)
+        self.n_two = two
 
-        found = QFrame()
-        found.setObjectName('tagbox')
-        found.setStyleSheet('QFrame#tagbox { border: 1px solid rgba(128, 128, 128, 90); }')
+        found = QWidget()
         fl = QVBoxLayout(found)
+        fl.setContentsMargins(0, 0, 0, 0)
         fl.addWidget(QLabel(tr('<b>Mod search</b>')))
         self.n_what = QLineEdit()
         self.n_what.setClearButtonEnabled(True)
@@ -186,28 +184,22 @@ class UnavailablePage:
         self._un_type.setInterval(250)
         self._un_type.timeout.connect(self._un_find)
         fl.addWidget(self.n_what)
-        self.n_text = QLabel()
-        self.n_text.setWordWrap(True)
-        self.n_text.setMinimumHeight(86)
-        self.n_text.setAlignment(Qt.AlignmentFlag.AlignTop)
-        fl.addWidget(self.n_text)
-        row = QHBoxLayout()
+        self.n_text = QTextBrowser()
+        self.n_text.setOpenLinks(False)
+        fl.addWidget(self.n_text, 1)
         self.n_go = look.style(QPushButton(tr('Open its page')), 'main')
         self.n_go.clicked.connect(self._un_go)
         self.n_web = QPushButton(tr('Search the web'))
         self.n_web.setToolTip(tr('Look for this file on the web'))
         self.n_web.clicked.connect(self._un_web)
-        row.addWidget(self.n_go)
-        row.addWidget(self.n_web)
-        row.addStretch(1)
-        fl.addLayout(row)
-        rl.addWidget(found)
+        fl.addWidget(self.n_go)
+        fl.addWidget(self.n_web)
+        found.setMinimumWidth(250)
         sp = QSplitter()
-        sp.addWidget(left)
-        sp.addWidget(right)
-        sp.setStretchFactor(0, 0)
-        sp.setStretchFactor(1, 1)
-        sp.setSizes([390, 800])
+        for x, size, grow in ((left, 390, 0), (two, 440, 1), (found, 330, 0)):
+            sp.addWidget(x)
+            sp.setStretchFactor(sp.count() - 1, grow)
+        sp.setSizes([390, 440, 330])
         lay.addWidget(sp, 1)
         self.n_note = QLabel()
         lay.addWidget(self.n_note)
@@ -327,6 +319,7 @@ class UnavailablePage:
                     if want == self._un_key(r):
                         pick = (t, x)
                 t.addTopLevelItems(out)
+        m.fold_empty(self.n_two, [(t, head) for t, (head, _t) in zip(self.nopts, self.nheads)])
         if pick is None:
             pick = next(((t, t.topLevelItem(0)) for t in self.nopts if t.topLevelItemCount()), None)
         for t in self.nopts:
@@ -363,7 +356,7 @@ class UnavailablePage:
         self.n_web.setVisible(bool(what))
         self.n_go.setVisible(False)
         if not what:
-            self.n_text.setText(tr('Type the name of a file, or click something above.'))
+            self.n_text.setHtml(tr('Type the name of a file, or click something on the left.'))
             return
         f = self.p.finder()
         r = f.find(what) if f is not None else None
@@ -374,7 +367,7 @@ class UnavailablePage:
             said = r['text'] or (tr('not in your mods, not in your downloads') if r['kind'] == 'loot' else '')
             if r['kind'] == 'loot':
                 said += tr(' · named by LOOT\'s list')
-            out.append(f'<b style="font-size:large">{"" if r["sure"] else e(tr("Probably "))}{e(r["name"])}</b>' + (f' &nbsp;<span style="color:#a9a9ad">{e(said)}</span>' if said else ''))
+            out.append(f'<b style="font-size:large">{"" if r["sure"] else e(tr("Probably "))}{e(r["name"])}</b>' + (f'<br><span style="color:#a9a9ad">{e(said)}</span>' if said else ''))
             if r['url']:
                 self.n_go.setText(tr('Open its page'))
                 self.n_go.setVisible(True)
@@ -386,12 +379,17 @@ class UnavailablePage:
             o, p = sum(not x for _r, x in need), sum(x for _r, x in need)
             parts = ([tr('{n} options', n=o) if o != 1 else tr('1 option')] if o else []) + ([tr('{n} patches', n=p) if p != 1 else tr('1 patch')] if p else [])
             mods = list(dict.fromkeys(r['installer'] for r, _p in need))
-            out.append(tr('Needed by <b>{what}</b> in {n} of your FOMODs:', what=tr(' and ').join(parts), n=len(mods))
-                       + f' <span style="color:#a9a9ad">{e(", ".join(mods[:6]))}{e(tr(" and {n} more", n=len(mods) - 6)) if len(mods) > 6 else ""}</span>')
+            out.append(tr('Needed by <b>{what}</b> in {n} of your FOMODs:', what=tr(' and ').join(parts), n=len(mods)))
+            for x in mods[:12]:
+                names = [r['option'] for r, _p in need if r['installer'] == x]
+                out.append(f'<b>{e(x)}</b><br><span style="color:#a9a9ad">' + '<br>'.join('&nbsp;&nbsp;' + e(n) for n in names[:8])
+                           + (f'<br>&nbsp;&nbsp;{tr("and {n} more", n=len(names) - 8)}' if len(names) > 8 else '') + '</span>')
+            if len(mods) > 12:
+                out.append(tr('and {n} more', n=len(mods) - 12))
             more = sum(len(missing_of(r)) > 1 for r, _p in need)
             if more:
                 out.append('<span style="color:#a9a9ad">' + (tr('{n} of them also need something else.', n=more) if more != 1 else tr('One of them also needs something else.')) + '</span>')
-        self.n_text.setText('<br>'.join(out))
+        self.n_text.setHtml(''.join(f'<p>{x}</p>' for x in out))
 
     def _mod_is_off(self, mod):
         import mobase
