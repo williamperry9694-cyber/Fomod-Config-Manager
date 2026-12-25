@@ -625,6 +625,7 @@ class ConfigPage:
         except OSError as e:
             QMessageBox.warning(self, tr('Labels'), tr('It couldn\'t be saved: {e}', e=e))
         self._fill_configs()
+        self._y_count()
 
     def _label_new(self, rows=()):
         L, d = self._labels(), LabelDialog(self, self._labels())

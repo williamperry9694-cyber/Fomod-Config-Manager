@@ -67,9 +67,9 @@ def sheet(color):
 QFrame#menu {{ background: rgba(0, 0, 0, 70); border: none; }}
 QFrame#menu QFrame#line {{ background: rgba(128, 128, 128, 130); border: none; }}
 QFrame#menu QLabel {{ background: transparent; border: none; }}
-QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 40px; }}
+QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 36px; }}
 QFrame#menu QPushButton[big="true"] {{ font-size: {big:g}pt; font-weight: bold; }}
-QFrame#menu QPushButton[small="true"] {{ min-height: 30px; color: {_soft(text)}; }}
+QFrame#menu QPushButton[small="true"] {{ min-height: 28px; color: {_soft(text)}; }}
 QFrame#menu QPushButton:hover, QFrame#menu QPushButton:focus {{ background: rgba(255, 255, 255, 22); }}
 QFrame#menu QPushButton:checked, QFrame#menu QPushButton:checked:hover {{ background: {color}; color: {on}; font-weight: bold; }}
 QPushButton[main="true"] {{ background: {color}; color: {on}; border: none; border-radius: 6px; font-weight: bold; padding: 6px 16px; min-height: 22px; }}
@@ -118,8 +118,9 @@ class Tabs(QTabWidget):
 # NOTE: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right.
 # More: docs/how-it-was-made/window.md#the-new-look
 class Menu(QFrame):
-    def __init__(self, tabs, often, seldom, numbers, icon, testing=()):
-        """often, seldom: the pages, in order. numbers: the pages whose number is worth showing. testing: the experimental ones, in a part of their own"""
+    def __init__(self, tabs, often, seldom, numbers, icon, testing=(), own=()):
+        """often, seldom: the pages, in order. numbers: the pages whose number is worth showing. testing: the experimental ones, in a part of their own.
+        own: what you made yourself, also in a part of its own"""
         super().__init__()
         self.setObjectName('menu')
         self.setFixedWidth(196)
@@ -140,8 +141,13 @@ class Menu(QFrame):
         self.group.setExclusive(True)
         for i in often:
             lay.addWidget(self._button(i))
+        if own:
+            lay.addSpacing(5)
+            lay.addLayout(self._line())
+            for i in own:
+                lay.addWidget(self._button(i))
         if testing:
-            lay.addSpacing(6)
+            lay.addSpacing(5)
             lay.addLayout(self._line())
             head = QLabel(tr('Experimental'))
             head.setStyleSheet(f'background: transparent; font-weight: normal; font-size: 8pt; color: {EXPERIMENTAL}; padding-left: 12px')
