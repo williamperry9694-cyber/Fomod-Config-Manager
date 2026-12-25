@@ -89,7 +89,7 @@ It then names the newest one that's known to be for your game. "You have it" is 
 
 ## Asking Nexus
 
-Nothing is asked until you press **Check now** or **Check this one**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
+Nothing is asked until you press **Check now** or **Check again**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
 
 Nexus has a limit per hour. So it asks about up to 80 files each time, the ones that were checked longest ago first, and skips what was checked in the last 12 hours. If Nexus stops answering, it stops too.
 

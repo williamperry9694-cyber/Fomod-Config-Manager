@@ -1,0 +1,199 @@
+"""How the window looks: the menu on the left, and the few buttons and labels with a style of their own.
+
+Everything else keeps the look of your MO2 theme. The accent color comes from that theme too.
+"""
+import os
+import re
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
+
+from .lang import tr
+
+FALLBACK = '#cc6600'
+WARN = '#f0c04a'
+
+
+# NOTE: The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu.
+# More: docs/how-it-was-made/window.md#the-new-look
+def accent(app=None):
+    app = app or QApplication.instance()
+    sheet = app.styleSheet() if app is not None else ''
+    if sheet.startswith('file:///'):                    # MO2 only gives Qt the place of the file
+        try:
+            path = sheet[8:] if re.match(r'file:///[A-Za-z]:', sheet) else sheet[7:]
+            with open(os.path.normpath(path), encoding='utf-8', errors='replace') as f:
+                sheet = f.read()
+        except OSError:
+            sheet = ''
+    for m in re.finditer(r'([^{}]*::item[^{}]*:selected[^{}]*)\{([^{}]*)\}', re.sub(r'/\*.*?\*/', '', sheet, flags=re.S)):
+        c = re.search(r'background(?:-color)?\s*:\s*(#[0-9a-fA-F]{6}|#[0-9a-fA-F]{3})\b', m[2])
+        if c and ':disabled' not in m[1]:
+            return c[1] if len(c[1]) == 7 else '#' + ''.join(x * 2 for x in c[1][1:])
+    return FALLBACK
+
+
+def _bright(c):
+    r, g, b = (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return .2126 * r ** 2.2 + .7152 * g ** 2.2 + .0722 * b ** 2.2
+
+
+def readable(c):
+    """Black or white: what can be read on this color."""
+    return '#ffffff' if 1.05 / (_bright(c) + .05) >= 3 else '#101010'
+
+
+def text_color():
+    """The color normal text has in this theme. Buttons often have another one, meant for the theme's own button color."""
+    x = QLabel('x')
+    x.ensurePolished()
+    return x.palette().color(x.foregroundRole()).name()
+
+
+def _soft(c):
+    """The same color, a bit closer to grey"""
+    return '#' + ''.join(f'{(int(c[i:i + 2], 16) * 7 + 128 * 3) // 10:02x}' for i in (1, 3, 5))
+
+
+def sheet(color):
+    on, text = readable(color), text_color()
+    return f'''
+QFrame#menu {{ background: rgba(0, 0, 0, 70); border: none; }}
+QFrame#menu QLabel {{ background: transparent; border: none; }}
+QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 40px; }}
+QFrame#menu QPushButton[small="true"] {{ min-height: 30px; color: {_soft(text)}; }}
+QFrame#menu QPushButton:hover, QFrame#menu QPushButton:focus {{ background: rgba(255, 255, 255, 22); }}
+QFrame#menu QPushButton:checked, QFrame#menu QPushButton:checked:hover {{ background: {color}; color: {on}; font-weight: bold; }}
+QPushButton[main="true"] {{ background: {color}; color: {on}; border: none; border-radius: 6px; font-weight: bold; padding: 6px 16px; min-height: 22px; }}
+QPushButton[main="true"]:hover, QPushButton[main="true"]:focus {{ background: {color}; border: 1px solid {on}; padding: 5px 15px; }}
+QPushButton[main="true"]:disabled {{ background: rgba(128, 128, 128, 60); color: #8a8a8a; }}
+QPushButton[quiet="true"] {{ background: transparent; color: {text}; border: 1px solid #6a6d73; border-radius: 6px; padding: 5px 12px; min-height: 20px; }}
+QPushButton[quiet="true"]:hover, QPushButton[quiet="true"]:focus {{ border-color: {color}; }}
+QPushButton[quiet="true"]:disabled {{ border-color: #45474b; color: #7a7a7a; }}
+QPushButton[pill="true"] {{ background: transparent; color: {text}; border: 1px solid #6a6d73; border-radius: 13px; padding: 2px 14px; min-height: 20px; }}
+QPushButton[pill="true"]:hover, QPushButton[pill="true"]:focus {{ border-color: {color}; }}
+QPushButton[pill="true"]:checked, QPushButton[pill="true"]:checked:hover {{ background: #ececec; color: #1f2023; border-color: #ececec; font-weight: bold; }}
+QLabel[title="true"] {{ font-size: 17pt; font-weight: bold; }}
+'''
+
+
+def style(widget, kind):
+    """kind: 'main' (one per page), 'quiet', 'pill' or 'title'"""
+    widget.setProperty(kind, True)
+    return widget
+
+
+class Tabs(QTabWidget):
+    """The pages. The menu on the left shows them, so their own tab bar is hidden."""
+
+    def __init__(self):
+        super().__init__()
+        self.menu = None
+        self.setDocumentMode(True)
+        self.tabBar().hide()
+
+    def setTabText(self, i, text):
+        super().setTabText(i, text)
+        if self.menu is not None:
+            self.menu.say(i, text)
+
+
+# NOTE: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right.
+# More: docs/how-it-was-made/window.md#the-new-look
+class Menu(QFrame):
+    def __init__(self, tabs, often, seldom, numbers, icon):
+        """often, seldom: the pages, in order. numbers: the pages whose number is worth showing."""
+        super().__init__()
+        self.setObjectName('menu')
+        self.setFixedWidth(196)
+        self.on, self.soft = readable(accent()), _soft(text_color())
+        self.tabs, self.numbers, self.buttons, self.badges = tabs, numbers, {}, {}
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(8, 12, 8, 8)
+        lay.setSpacing(2)
+        head = QHBoxLayout()
+        head.setContentsMargins(8, 0, 0, 10)
+        pic = QLabel()
+        pic.setPixmap(icon.pixmap(28, 28))
+        head.addWidget(pic)
+        head.addWidget(QLabel('<b>Fomod &amp;<br>Config Manager</b>'), 1)
+        lay.addLayout(head)
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        for i in often:
+            lay.addWidget(self._button(i))
+        lay.addStretch(1)
+        rest = QLabel(tr('Used less often'))
+        rest.setStyleSheet(f'color: {self.soft}')
+        rest.setContentsMargins(12, 0, 0, 2)
+        lay.addWidget(rest)
+        for i in seldom:
+            lay.addWidget(self._button(i, True))
+        tabs.menu = self
+        for i in self.buttons:
+            self.say(i, tabs.tabText(i))
+        tabs.currentChanged.connect(self._now)
+        self._now(tabs.currentIndex())
+
+    def _button(self, i, small=False):
+        b = QPushButton()
+        b.setCheckable(True)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
+        if small:
+            b.setProperty('small', True)
+        row = QHBoxLayout(b)
+        row.setContentsMargins(0, 0, 12, 0)
+        row.addStretch(1)
+        n = QLabel()
+        n.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        row.addWidget(n)
+        self.group.addButton(b, i)
+        self.buttons[i], self.badges[i] = b, n
+        b.clicked.connect(lambda _=False: (self.tabs.tabBarClicked.emit(i), self.tabs.setCurrentIndex(i)))
+        return b
+
+    def say(self, i, text):
+        """'FOMODs (73) · 1 need patch' -> FOMODs, 1 in yellow. 'Updates (14)' -> Updates, 14."""
+        if i not in self.buttons:
+            return
+        b, n = self.buttons[i], self.badges[i]
+        b.setText(re.split(r' \(| ·', text)[0].replace('&', '&&'))
+        found, warn = re.findall(r'\d+', text), '⚠' in text or ('·' in text and i in self.numbers)
+        num = (found[-1] if warn else found[0]) if found and (warn or i in self.numbers) else ''
+        n.setText('' if num == '0' else num)
+        n.setProperty('warn', warn)
+        b.setToolTip(text)
+        self._color(i)
+
+    def _color(self, i):
+        n, on = self.badges[i], self.buttons[i].isChecked()
+        n.setStyleSheet('background: transparent; color: ' + (self.on if on else WARN if n.property('warn') else self.soft))
+
+    def _now(self, i):
+        if i in self.buttons:
+            self.buttons[i].setChecked(True)
+        for k in self.buttons:
+            self._color(k)
+
+
+class Side(QScrollArea):
+    """The text next to a list. It scrolls when the window is too small for all of it."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setWidget(page)
+        for x in (page, self.viewport()):
+            x.setAutoFillBackground(False)
+
+    # NOTE: Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other.
+    # More: docs/how-it-was-made/window.md#the-new-look
+    def fit(self):
+        page = self.widget()
+        page.setMinimumHeight(page.layout().heightForWidth(self.viewport().width()))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit()

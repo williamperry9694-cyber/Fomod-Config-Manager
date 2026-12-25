@@ -24,6 +24,21 @@
 
 The tabs show long lists. On one real mod list that was about 60 FOMODs, 1,900 patch options and 400 config files. If you can't read a name without dragging something first, the rest doesn't matter much.
 
+## The new look
+
+The window had twelve tabs in one row, and the row was full. Five of them are used all the time, the others now and then. So the tabs became a menu on the left: the five on top, the others small at the bottom. The numbers that used to be in the tabs' names are on the right of the menu, and they're yellow when something needs you.
+
+The pages change one at a time, so that each one can be tried before the next. **Updates** was first:
+
+- One colored button per page: the one you most likely came for.
+- The list says what to do ("Update", "Ready to install", "Have a look") instead of only what's wrong.
+- The button next to a mod does what makes sense for that mod: install the file you already downloaded, or open the right file on Nexus.
+- The long explanation at the top is now a tooltip on the title.
+
+The colors come from your Mod Organizer theme: the menu uses the color that theme gives to a selected line.
+
+One thing went wrong on the way. Qt doesn't count how high wrapped text gets, so in a small window two texts were drawn over each other. Now the height is worked out first, and the side scrolls if it doesn't fit.
+
 ## Dragging a column
 
 This took five builds, because "share the space" can mean many things:

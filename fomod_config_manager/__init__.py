@@ -37,6 +37,7 @@ from . import loadorder
 from . import patcher
 from . import updates
 from . import nexuskey
+from . import look
 from . import lang
 from .lang import tr
 
@@ -1878,17 +1879,18 @@ LOAD_CHIP = {
     'loot': (tr('Better lower'), '#d4a017', '#1a1400', tr('LOOT\'s list says it should load after a plugin that\'s below it.')),
     'ok': ('OK', '#3c9a4a', '#ffffff', tr('Everything it needs loads before it.')),
     'off': (tr('Turned off'), '#6b6b6b', '#ffffff', tr('Not active, so its place doesn\'t matter.'))}
-UPDATE_CHIP = {
-    'old': (tr('Outdated'), '#d4a017', '#1a1400', tr('Nexus lists your file under Old files. There\'s a newer one.')),
-    'gone': (tr('Not on Nexus'), '#c0392b', '#ffffff', tr('Your file was removed or archived. The page may say why.')),
-    'got': (tr('Newer one downloaded'), '#2f6fb0', '#ffffff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
-    'maybe': (tr('Maybe'), '#8e5cc4', '#ffffff', tr('The mod\'s page has a higher version, but your file is still listed as current. Often it\'s for another file on that page.')),
-    'other': (tr('Not for your game'), '#2a7f86', '#ffffff', tr('There\'s a newer version, but it\'s not for your game version. Yours is the right one.')),
-    'ok': (tr('Up to date'), '#3c9a4a', '#ffffff', tr('Your file is still a current one on Nexus.')),
-    'unchecked': (tr('Not checked'), '#7d7d7d', '#ffffff', tr('Nexus wasn\'t asked about this file yet.')),
-    'cant': (tr('Can\'t check'), '#6b6b6b', '#ffffff', tr('Mod Organizer didn\'t save which file this came from.')),
-    'skse': (tr('Leave it'), '#6b6b6b', '#ffffff', tr('SKSE has to match your game version exactly, so a newer one isn\'t better.')),
-    'skipped': (tr('Left as it is'), '#6b6b6b', '#ffffff', tr('You chose to leave this one. It comes back when something newer is out.'))}
+# state -> (what to do, color, what it means)
+UPDATE_DO = {
+    'old': (tr('Update'), '#f0c04a', tr('Nexus lists your file under Old files. There\'s a newer one.')),
+    'gone': (tr('Not on Nexus any more'), '#ff8a80', tr('Your file was removed or archived. The page may say why.')),
+    'got': (tr('Ready to install'), '#7db8ff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
+    'maybe': (tr('Have a look'), '#c9a3f0', tr('The mod\'s page has a higher version, but your file is still listed as current. Often it\'s for another file on that page.')),
+    'other': (tr('Not for your game'), '#a4a7ad', tr('There\'s a newer version, but it\'s not for your game version. Yours is the right one.')),
+    'ok': (tr('Up to date'), '#7ddc8a', tr('Your file is still a current one on Nexus.')),
+    'unchecked': (tr('Not checked yet'), '', tr('Nexus wasn\'t asked about this file yet.')),
+    'cant': (tr('Can\'t check'), '', tr('Mod Organizer didn\'t save which file this came from.')),
+    'skse': (tr('Leave it'), '', tr('SKSE has to match your game version exactly, so a newer one isn\'t better.')),
+    'skipped': (tr('Left as it is'), '', tr('You chose to leave this one. It comes back when something newer is out.'))}
 CHECK_OK = ('OK', '#3c9a4a', '#ffffff', tr('Check passed.'))
 CHECK_BAD = (tr('Problem'), '#c0392b', '#ffffff', tr('Check failed. See "What to do".'))
 
@@ -2150,7 +2152,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have. Only shown: it isn\'t used to decide'), tr('When the file you have was put on Nexus'), tr('Whether your file is still current'), tr('In a few words. Select the mod to read more'), tr('When Nexus was last asked about this file, by this plugin or by MO2')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_list': [tr('What is remembered. Tick it to clear it'), tr('On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)'), tr('When it last changed'), tr('Its size on disk')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_list': [tr('What is remembered. Tick it to clear it'), tr('On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)'), tr('When it last changed'), tr('Its size on disk')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -2720,8 +2722,11 @@ class PatchWatchDialog(QDialog):
                 favs.append(m)
         lay = QVBoxLayout(self)
         lay.addWidget(self._build_why())
-        self.tabs = QTabWidget()
-        lay.addWidget(self.tabs)
+        self.tabs = look.Tabs()
+        self._middle = QHBoxLayout()                    # the menu goes in front once all pages are there
+        self._middle.setSpacing(8)
+        self._middle.addWidget(self.tabs, 1)
+        lay.addLayout(self._middle, 1)
 
         # ---- FOMODs ------------------------------------------------------------
         fw = QWidget()
@@ -3190,8 +3195,13 @@ class PatchWatchDialog(QDialog):
         # ---- Settings
         self.tabs.addTab(self._build_settings(), tr('Settings'))
         self.tabs.currentChanged.connect(self._tab_changed)
+        self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_LOAD, self.TAB_UPDATES),
+                              (self.TAB_ALL, self.TAB_CHECKS, self.TAB_FORMS, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
+                              (self.TAB_FOMODS, self.TAB_UPDATES), entry.icon())
+        self._middle.insertWidget(0, self.menu)
+        self.setStyleSheet(look.sheet(look.accent()))
 
-        btns = QHBoxLayout()
+        btns, seldom = QHBoxLayout(), []
         b = QPushButton(tr('Full rescan'))
         b.setToolTip(tr('Re-read every mod\'s files and every installer from scratch (runs in the background).\n'
                         'Use it after changing mod files outside MO2. Installs, reinstalls and removals\n'
@@ -3201,7 +3211,7 @@ class PatchWatchDialog(QDialog):
         b = QPushButton(tr('Ignore selected…'))
         b.setToolTip(tr('Skip the selected patch option(s) from now on (FOMODs or All patch options tab).'))
         b.clicked.connect(self._ignore)
-        btns.addWidget(b)
+        seldom.append(b)
         b = QPushButton(tr('Report an issue…'))
         b.setToolTip(tr('Open a new issue on GitHub with the current tab and selection filled in (also copied to the '
                         'clipboard). For a wrong patch tag, right-click the option instead.'))
@@ -3211,11 +3221,20 @@ class PatchWatchDialog(QDialog):
         b.setToolTip(tr('Open the list of errors this plugin ran into, newest first. "Report an issue…" adds the '
                         'newest one by itself if it just happened. Your Windows user name is left out.'))
         b.clicked.connect(self._open_crash_log)
-        btns.addWidget(b)
+        seldom.append(b)
         b = QPushButton(tr('Open history file'))
         b.setToolTip(tr('Open the history file: a log of every install, reinstall and choice change'))
         b.clicked.connect(lambda: os.startfile(self.p._history.path) if os.path.exists(self.p._history.path) else None)
-        btns.addWidget(b)
+        seldom.append(b)
+        more, menu = QPushButton(tr('More')), QMenu(self)
+        more.setToolTip(tr('Ignore an option, or open the crash log or the history file'))
+        menu.setToolTipsVisible(True)
+        for x in seldom:                                # the buttons stay, the menu presses them
+            x.setParent(self)
+            x.hide()
+            menu.addAction(x.text(), x.click).setToolTip(x.toolTip())
+        more.setMenu(menu)
+        btns.addWidget(more)
         btns.addStretch()
         self.status = QLabel()
         btns.addWidget(self.status)
@@ -5004,25 +5023,29 @@ class PatchWatchDialog(QDialog):
     def _build_updates(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(self._intro(
-            tr('<b>Is the file you have still the current one?</b> This goes by the file, not by the version number: that one is '
-               'typed by hand on Nexus, and often wrong. Nexus is only asked when you press <b>Check now</b>, and nothing is downloaded or installed.')
-            + (tr(' With your own key, a mod is also checked when you select it.') if nexuskey.offered() else '')))
+        lay.setSpacing(10)
         row = QHBoxLayout()
-        self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
-                                tips=(tr('Files that are outdated or gone, the ones that might be, and newer ones that aren\'t for your game version.'), tr('Every mod that came from Nexus.')))
-        row.addLayout(self.ushow)
-        row.addWidget(QLabel(tr('  Search:')))
-        self.usearch = self._search(lambda: self._fill_updates(), tr('mod…'))
-        row.addWidget(self.usearch, 1)
-        self.u_check = QPushButton(tr('Check now'))
+        title = look.style(QLabel(tr('Updates')), 'title')
+        title.setToolTip(tr('Is the file you have still the current one? This goes by the file, not by the version number: that one is typed by hand '
+                            'on Nexus, and often wrong. Nothing is downloaded by itself.'))
+        row.addWidget(title, 1)
+        self.usearch = self._search(lambda: self._fill_updates(), tr('Search mods'))
+        self.usearch.setFixedWidth(230)
+        row.addWidget(self.usearch)
+        self.u_check = look.style(QPushButton(tr('Check now')), 'main')
         self.u_check.clicked.connect(lambda: self._ask_nexus())
         row.addWidget(self.u_check)
         lay.addLayout(row)
-        self.upd = make_tree([tr('Mod'), tr('Yours'), tr('Uploaded'), tr('Status'), tr('In short'), tr('Checked')], chip_cols=(3,), stretch=(0, 4),
-                             name='updates', mins={1: 80, 2: 90, 3: 160, 5: 110})
+        self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
+                                tips=(tr('Files that are outdated or gone, the ones that might be, and newer ones that aren\'t for your game version.'), tr('Every mod that came from Nexus.')))
+        for b in self.ushow.grp.buttons():
+            look.style(b, 'pill')
+        self.ushow.addStretch()
+        lay.addLayout(self.ushow)
+        self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], stretch=(0,), name='updates', mins={1: 160, 2: 170})
         self.upd.setRootIsDecorated(False)
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.upd.setStyleSheet('QTreeView::item { padding: 5px 4px; }')
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_page())
         # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
@@ -5047,39 +5070,41 @@ class PatchWatchDialog(QDialog):
         for x in (self.u_top, self.u_vers_head, self.u_vers, self.u_text):
             sl.addWidget(x)
         sl.addStretch(1)
-        side = QScrollArea()
-        side.setWidgetResizable(True)
-        side.setFrameShape(QFrame.Shape.NoFrame)
-        side.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        side.setWidget(page)
-        for x in (page, side.viewport()):
-            x.setAutoFillBackground(False)
+        side = self.u_side = look.Side(page)
         self.u_timer = QTimer(self)                     # so that going through the list quickly doesn't ask about every mod
         self.u_timer.setSingleShot(True)
         self.u_timer.setInterval(600)
         self.u_timer.timeout.connect(self._ask_selected)
         self._asked_by_itself = set()
         sp = QSplitter()
+        right, rl = QWidget(), QVBoxLayout()
+        right.setLayout(rl)
+        rl.setContentsMargins(4, 0, 0, 0)
+        rl.addWidget(side, 1)
         sp.addWidget(self.upd)
-        sp.addWidget(side)
-        sp.setSizes([840, 330])
+        sp.addWidget(right)
+        sp.setSizes([640, 370])
         lay.addWidget(sp, 1)
         self.u_note = QLabel()
         self.u_note.setWordWrap(True)
-        self.u_one = QPushButton(tr('Check this one'))
+        self.u_one = look.style(QPushButton(tr('Check again')), 'quiet')
         self.u_one.setToolTip(tr('Ask Nexus about the selected mod now'))
         self.u_one.clicked.connect(lambda: self._ask_nexus(one=True))
-        self.u_skip = QPushButton(tr('Leave it as it is'))
+        self.u_skip = look.style(QPushButton(tr('Leave it as it is')), 'quiet')
         self.u_skip.setToolTip(tr('Takes it off this list until something newer is out. Click again to undo'))
         self.u_skip.clicked.connect(self._update_skip)
-        self.u_undo = QPushButton(tr('Undo update'))
+        self.u_undo = look.style(QPushButton(tr('Undo update')), 'quiet')
         self.u_undo.setToolTip(tr('Puts back the files and the version from before the last "Only what changed" or "Replace everything"'))
         self.u_undo.clicked.connect(self._update_undo)
         self.u_undo.hide()
-        self.u_page = QPushButton(tr('Open files page'))
-        self.u_page.setToolTip(tr('Opens the mod\'s files on Nexus, in your browser'))
-        self.u_page.clicked.connect(self._update_page)
-        lay.addLayout(self._bar(self.u_note, self.u_undo, self.u_one, self.u_skip, self.u_page))
+        self.u_page = look.style(QPushButton(), 'main')         # what it says and does depends on the mod
+        self.u_page.clicked.connect(self._update_go)
+        rl.addWidget(self.u_page)
+        two = QHBoxLayout()
+        for b in (self.u_one, self.u_skip, self.u_undo):
+            two.addWidget(b, 1)
+        rl.addLayout(two)
+        lay.addWidget(self.u_note)
         return w
 
     def updates_scan(self):
@@ -5161,11 +5186,14 @@ class PatchWatchDialog(QDialog):
             for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']):
                 if q and q not in r['mod'].lower():
                     continue
-                it = QTreeWidgetItem([r['mod'], r['version'], self._day(r['date']), '', self._update_short(r),
-                                      tr('MO2 says so') if not r['checked'] and r['state'] != 'unchecked' and r['cat'] else self._ago(r['checked'])])
+                lab, color, tip = UPDATE_DO[r['shown']]
+                it = QTreeWidgetItem([r['mod'], self._update_change(r), lab])
                 it.setData(0, MOD_ROLE, r)
-                set_chip(it, 3, UPDATE_CHIP[r['shown']])
-                it.setToolTip(4, self._update_short(r))
+                if color:
+                    it.setForeground(2, QBrush(QColor(color)))
+                asked = tr('MO2 says so') if not r['checked'] and r['state'] != 'unchecked' and r['cat'] else self._ago(r['checked'])
+                it.setToolTip(1, tr('Yours was uploaded {day}', day=self._day(r['date'])))
+                it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked))
                 t.addTopLevelItem(it)
                 if r['mod'] == keep:
                     pick = it
@@ -5174,6 +5202,14 @@ class PatchWatchDialog(QDialog):
         self.tabs.setTabText(self.TAB_UPDATES, tr('Updates') + (f' ({len(look)})' if look else ''))
         self._update_note()
         self._update_details()
+
+    def _update_change(self, r):
+        """'4.2.9 → 4.3.3': yours, and the one to get"""
+        mine, f = self._short_ver(r['version']), r['got'] or r['best'] or r['next']
+        new = self._short_ver(f['version'] if f else r['page'])
+        if r['state'] == 'other':
+            return tr('{mine} ({new} is out)', mine=mine, new=new)
+        return f'{mine} → {new}' if r['state'] in ('got', 'old', 'maybe') and new not in (mine, '—') else mine
 
     def _update_note(self, end=''):
         a, rows = getattr(self, '_asker', None), getattr(self, '_upd_rows', None) or []
@@ -5199,7 +5235,8 @@ class PatchWatchDialog(QDialog):
 
     def _update_details(self):
         r, e = self._update_cur(), html.escape
-        self.u_page.setEnabled(bool(r))
+        for b in (self.u_page, self.u_one, self.u_skip):
+            b.setVisible(bool(r))
         self.u_undo.setVisible(bool(r and self.p.last_update(r['mod'])))
         self.u_one.setEnabled(bool(r and r['fid']))
         self.u_skip.setEnabled(bool(r and r['state'] in updates.TO_LOOK_AT))
@@ -5211,12 +5248,19 @@ class PatchWatchDialog(QDialog):
             self.u_top.setText('' if self.usearch.text().strip() or not getattr(self, '_upd_rows', None) else
                                 tr('<p><b>Nothing to look at.</b></p><p>As far as Nexus was asked, every file you have is still current.</p>'))
             return
-        lab, bg, fg, tip = UPDATE_CHIP[r['shown']]
-        if r['shown'] == 'maybe' and r['next']:
+        lab, color, tip = UPDATE_DO[r['shown']]
+        ver = lambda f: self._short_ver(f['version'])
+        if r['shown'] == 'got':
+            tip = (tr('{version} is downloaded, but it isn\'t for your game version.', version=ver(r['got'])) if r['got']['fits'] == 'bad' else
+                   tr('{version} is downloaded, but not installed yet.', version=ver(r['got'])))
+        elif r['shown'] in ('old', 'maybe') and r['best']:
+            tip = tr('{version} is the newest one for your game. You have {mine}.', version=ver(r['best']), mine=self._short_ver(r['version']))
+        elif r['shown'] == 'maybe' and r['next']:
             tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
-        elif r['shown'] == 'other' and r['best'] is None and r['next']:
-            tip = tr('There\'s a newer file, but it\'s not for your game version. Yours is the right one.')
-        out = [f'<p><b>{e(r["mod"])}</b><br><span style="background:{bg};color:{fg}">&nbsp;{e(lab)}&nbsp;</span></p><p>{e(tip)}</p>']
+        elif r['shown'] == 'other':
+            tip = tr('There\'s a new update ({version}), but it\'s not for your game version. Yours is the right one.', version=ver(r['got'] or r['next']) if r['got'] or r['next'] else self._short_ver(r['page']))
+        out = [f'<p><span style="font-size:x-large"><b>{e(r["mod"])}</b></span></p><p>{e(tip)}</p>']
+        self._update_main(r)
         self.u_vers.show()
         self.u_top.setText(out[0] + self._update_game(r))
         self.u_vers_head.setText(tr('<b>Which version is for which game</b>'))
@@ -5232,7 +5276,7 @@ class PatchWatchDialog(QDialog):
             out.append(tr('<p><b>In your downloads:</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(g['name']), version=e(g['version'] or '—'), day=self._day(g['date'])))
             out.append({'ok': tr('<p>✓ It has a DLL that fits your game version ({game}).</p>', game=e(self._my_game())),
                         'bad': tr('<p style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Don\'t install this one.</p>', game=e(self._my_game()))}.get(g['fits'], '')
-                       + (tr('<p>To install it, double-click it in MO2\'s Downloads list. Your installer choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
+                       + (tr('<p>If it has an installer, your choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
         elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no':
             out.append(tr('<p><b>Careful:</b> the new one may be for a newer game than yours ({game}). Read its page first.</p>', game=e(self._my_game())))
         if r['state'] in ('old', 'maybe') and r['next']:
@@ -5247,6 +5291,7 @@ class PatchWatchDialog(QDialog):
                           tr('<b>Its page:</b> {version}', version=e(self._short_ver(r['page']))))
         out.append(page + ('' if r['state'] == 'other' else '<br>' + tr('<a style="color:#6cb6ff" href="{link}">Open its files on Nexus</a>', link=updates.link(r))) + '</p>')
         self.u_text.setText(''.join(out))
+        self.u_side.fit()
 
     # NOTE: With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours.
     # More: docs/how-it-was-made/updates.md#your-own-nexus-key
@@ -5311,7 +5356,9 @@ class PatchWatchDialog(QDialog):
                     tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         best = next((k for k, x in enumerate(r['by_game']) if x[2]), None)
         # "you have the newest one" only if it's known that every higher one is for another game version
-        if best is not None and r['by_game'][best][0] != mine:
+        if r['best'] and r['shown'] in ('old', 'maybe'):
+            pass                                        # that's at the top already
+        elif best is not None and r['by_game'][best][0] != mine:
             out += tr('<p>{version} is the newest one known to be for your game.</p>', version=e(r['by_game'][best][0]))
         elif r['state'] != 'other' and best and all(x[2] is False for x in r['by_game'][:best]):
             out += tr('<p>{version} is the newest one known to be for your game. You have it.</p>', version=e(mine))
@@ -5320,6 +5367,36 @@ class PatchWatchDialog(QDialog):
         elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no' and not r['builds']:
             out += tr('<p>Yours works with several game versions, so the new one may too. Read its page first.</p>')
         return out
+
+    def _update_main(self, r):
+        """The one button that does what makes sense for this mod."""
+        f, ready = r['best'] or r['next'], r['state'] == 'got' and r['got']['fits'] != 'bad'
+        if ready:
+            text, tip = tr('Install {version}', version=self._short_ver(r['got']['version'])), tr('Installs the file from your downloads. You\'re asked how first')
+        elif f and r['state'] in ('old', 'maybe'):
+            text, tip = tr('Get {version} on Nexus', version=self._short_ver(f['version'])), tr('Opens this file on Nexus, in your browser')
+        else:
+            text, tip = tr('Open its files on Nexus'), tr('Opens the mod\'s files on Nexus, in your browser')
+        self.u_page.setText(text)
+        self.u_page.setToolTip(tip)
+        main = ready or r['state'] in ('old', 'maybe')
+        if self.u_page.property('main') != main:        # nothing to do: not a colored button
+            self.u_page.setProperty('main', main)
+            self.u_page.setProperty('quiet', not main)
+            self.u_page.style().unpolish(self.u_page)
+            self.u_page.style().polish(self.u_page)
+
+    def _update_go(self):
+        r = self._update_cur()
+        if not r:
+            return
+        if r['state'] == 'got' and r['got']['fits'] != 'bad':
+            path = os.path.join(self.p._org.downloadsPath(), r['got']['file'])
+            if os.path.exists(path):
+                self.p._org.installMod(path, r['mod'])
+                SHARED.pop('applied', None)
+                return self.updates_scan()
+        QDesktopServices.openUrl(QUrl(updates.link(r, (r['best'] or r['next']) if r['state'] in ('old', 'maybe') else None)))
 
     def _update_page(self):
         r = self._update_cur()
