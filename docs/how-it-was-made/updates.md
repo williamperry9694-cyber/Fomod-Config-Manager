@@ -109,7 +109,9 @@ A downloaded file that isn't for your game is never used for an update. The plug
 2. If none does, the newest one on Nexus that its author says is for your game.
 3. If there's none either, yours stays, and the mod says "Not for your game".
 
-It's also checked right after the Update button downloaded it, before anything is installed. If it fails, nothing changes in the mod. The file stays in your downloads, and you can still install it yourself from Mod Organizer's list.
+It's also checked right after the Update button downloaded it, before anything is installed. If it fails, a line says so, and it goes on with the version that works: from your downloads, or else from Nexus. That's the only time a second download starts from one click, and only for a file whose author says it's for your game. If there's no such version, nothing changes in the mod.
+
+The mod's own page shows it too, in yellow: **Compatibility check failed**, and which version is used instead. The failed file stays in your downloads, and you can still install it yourself from Mod Organizer's list.
 
 At first only the very newest download was looked at. An older one that did work was passed over.
 
@@ -204,6 +206,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
 | [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
 | [Fill it in yourself](#fill-it-in-yourself) | `told` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. |
+| [Only the version that works](#only-the-version-that-works) | `PatchWatchDialog._after_failed` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. |
 | [One main file](#one-main-file) | `one_main` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
@@ -222,7 +225,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-16 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+17 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -242,6 +245,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A downloaded file says itself which game version it is for | It was already read from the file, but the list still asked you |
 | Dec&nbsp;25,&nbsp;15:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Send report, when a file says it is not for your game | The next person can then see it before downloading |
 | Dec&nbsp;25,&nbsp;15:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
+| Dec&nbsp;25,&nbsp;15:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It says that the compatibility check failed, and goes on with the version that works | You have to know why you get another version than the newest |
 
 <!-- /timeline -->
 
