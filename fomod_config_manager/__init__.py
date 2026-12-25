@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget, QFileDialog)
 
-from . import backups, crashcatch, crashlog
+from . import backups, crashcatch, crashlog, sweep
 from . import detect
 from . import engine
 from . import entry
@@ -2948,6 +2948,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         crashcatch.watch(self, tr('the main window'))
         wrap_tips(self)
         self.tabs.tabBarClicked.connect(lambda i: crashcatch.step(f'Clicked the {self.tabs.tabText(i)} tab'))
+        sweep.everywhere(self)
 
 
     def changeEvent(self, e):
@@ -3069,16 +3070,17 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def _toggle_fav(self, item):
         mod = item.data(0, MOD_ROLE) if item is not None else None
-        if not isinstance(mod, str):
-            return
+        if isinstance(mod, str):
+            self._toggle_favs([mod])
+
+    def _toggle_favs(self, mods):
         favs = UI_STATE.setdefault('favorites', [])
-        if mod in favs:
-            favs.remove(mod)
-        else:
-            favs.append(mod)
+        for mod in mods:
+            favs.remove(mod) if mod in favs else favs.append(mod)
         if UI_SAVE[0]:
             UI_SAVE[0]()
-        engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
+        for mod in mods:
+            engine.act('write', self.p._ui_path, f'{"Added" if mod in favs else "Removed"} favourite: {mod}')
         self._stale = {self.TAB_FOMODS, self.TAB_MODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD, self.TAB_UPDATES, self.TAB_FORMS}
         self._fill_tab(self.tabs.currentIndex())
 
@@ -3089,6 +3091,14 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             return
         if tree is self.fmods and tags.chip_at(tree, pos, 2, CHIP_ROLE) is not None:
             return self._fom_mod_menu(mod, pos)
+        many = [n for n in (x.data(0, MOD_ROLE) for x in tree.selectedItems()) if isinstance(n, str)]
+        if len(many) > 1 and mod in many:
+            menu, favs = tags.Menu(self), UI_STATE.get('favorites', [])
+            for on, text in ((True, tr('Add {n} mods to favourites')), (False, tr('Remove {n} mods from favourites'))):
+                some = [n for n in many if (n in favs) != on]
+                if some:
+                    menu.add(text.format(n=len(some)), lambda some=some: self._toggle_favs(some))
+            return menu.show_at(tree, pos)
         m = look.NoteMenu(self)
         fav = mod in UI_STATE.get('favorites', [])
         a_fav = m.addAction(tr('Remove from favourites') if fav else tr('Add to favourites'))
@@ -3189,7 +3199,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         kind = report.open_issue(self.p._org, tab, kind, subject, [('Selected', sel or '(nothing)')])
         self.status.setText(report.done_text(kind))
 
-    def give_tag(self, r, val, auto=None, page=None):
+    def give_tag(self, r, val, auto=None, page=None, scan=True):
         """Your tag for an option (None: let the plugin decide again). Remembered, and kept for a report."""
         from . import community
         mod, group, option = r['installer'], r['group'], r['option']
@@ -3203,7 +3213,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             f'{engine.TAG_NAMES.get(auto, auto)} → {engine.TAG_NAMES.get(val, val)}' if val else tr('back to the plugin\'s pick'))])
         self.status.setText(tr('Tag changed. Your tag changes are listed on the next installer summary page, '
                                'where you can report them on GitHub in one go.'))
-        self.p._rescan_async(changed=[mod])
+        if scan:
+            self.p._rescan_async(changed=[mod])
 
     def _skip_from(self, tree):
         keys = {it.data(0, KEY_ROLE) for it in tree.selectedItems()}
@@ -4289,7 +4300,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         rl.addWidget(self.u_update)
         self.u_page = look.style(QPushButton(), 'quiet')
         self.u_page.clicked.connect(self._update_page)
-        tags.button_menu(self.upd, (self.u_update, self.u_page, self.u_one, self.u_skip, self.u_undo))
+        tags.button_menu(self.upd, (self.u_update, self.u_page, self.u_one, self.u_skip, self.u_undo), self._update_many)
         rl.addWidget(self.u_page)
         two = QHBoxLayout()
         for b in (self.u_one, self.u_skip, self.u_undo):
@@ -4657,6 +4668,13 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         c = self.p.last_update(r['mod']) if r else None
         if c:
             self.p.revert_change(r['mod'], c)
+
+    def _update_many(self, menu, lines):
+        rows = [r for r in (it.data(0, MOD_ROLE) for it in lines) if isinstance(r, dict)]
+        for skip, text in ((True, tr('Leave {n} mods as they are')), (False, tr('Put {n} mods back on the list'))):
+            some = [r for r in rows if (r['shown'] == 'skipped') != skip]
+            if some:
+                menu.add(text.format(n=len(some)), lambda some=some, skip=skip: ([self.p.answers.skip(r, skip) for r in some], self._fill_updates()))
 
     def _update_skip(self):
         r = self._update_cur()
@@ -6308,6 +6326,7 @@ class ConflictsDialog(QDialog):
         self.head.setText(tr('<b>{mod}</b> · {step} → {group} · your pick: <b>{picked}</b><br>Each file lists every mod that has a '
                              'copy, lowest priority first. The <span style="color:#3c9a4a"><b>last one loads</b></span> in game.', mod=html.escape(mod), step=html.escape(g["step"]), group=html.escape(g["group"]), picked=html.escape(picked)))
         self.fill()
+        sweep.everywhere(self)
 
     # ---- data
     def _files(self):

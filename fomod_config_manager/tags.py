@@ -389,14 +389,17 @@ class Menu(QMenu):
             self.acts[got]()
 
 
-def button_menu(tree, buttons):
-    """Right-click a line: the buttons next to the list that work for it"""
+def button_menu(tree, buttons, many=None):
+    """Right-click a line: the buttons next to the list that work for it. many(menu, lines): what's in it for several selected lines"""
     def show(pos):
         it = tree.itemAt(pos)
         if it is None or not it.flags() & Qt.ItemFlag.ItemIsSelectable:
             return
+        m, picked = Menu(tree), tree.selectedItems()
+        if many is not None and it.isSelected() and len(picked) > 1:
+            many(m, picked)
+            return m.show_at(tree, pos)
         tree.setCurrentItem(it)
-        m = Menu(tree)
         for b in buttons:
             if not b.isHidden() and b.isEnabled() and b.text():
                 m.add(b.text().replace('&&', '&'), b.click)

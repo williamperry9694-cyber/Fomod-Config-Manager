@@ -285,6 +285,10 @@ class FomodsPage:
         if not isinstance(r, dict):
             return
         menu, mod, st = tags.Menu(self), r['installer'], r['status']
+        many = [x for x in (y.data(0, m.MOD_ROLE) for y in tree.selectedItems()) if isinstance(x, dict)]
+        if item is None and len(many) > 1 and r in many:
+            self._many_part(menu, many)
+            return menu.show_at(tree, pos)
         if item is not None:
             self._wrong_part(menu, menu, r)
             return menu.show_at(tree, pos)
@@ -295,7 +299,7 @@ class FomodsPage:
         if st == engine.STATUS_WAIT:
             menu.acts.update({a: (lambda p=p: ins.open_find(p)) for a, p in ins.add_find_actions(menu, r.get('missing') or []).items()})
         if st == engine.STATUS_IGNORED:
-            menu.add(tr('Stop ignoring it'), lambda: self._unignore(r))
+            menu.add(tr('Stop ignoring it'), lambda: self._unignore([r]))
         elif st == engine.STATUS_TODO or st == engine.STATUS_INFO and not on_tag:
             menu.add(tr('Ignore it'), lambda: self._ignore_keys({it.data(0, m.KEY_ROLE)}))
         if not menu.isEmpty():
@@ -311,6 +315,25 @@ class FomodsPage:
             if url:
                 menu.add(tr('Open its Nexus page'), lambda: QDesktopServices.openUrl(QUrl(url)))
         menu.show_at(tree, pos)
+
+    def _many_part(self, menu, rows):
+        """Several selected options"""
+        from . import installer as ins
+
+        def give(v):
+            for r in rows:
+                self.give_tag(r, v, scan=False)
+            self.p._rescan_async(changed=list(dict.fromkeys(r['installer'] for r in rows)))
+        off = [r for r in rows if r['status'] == engine.STATUS_IGNORED]
+        on = [r for r in rows if r['status'] != engine.STATUS_IGNORED]
+        if on:
+            menu.add(tr('Ignore {n} options', n=len(on)), lambda: self._ignore_keys({(r['installer'], r['group'], r['option']) for r in on}))
+        if off:
+            menu.add(tr('Stop ignoring {n} options', n=len(off)), lambda: self._unignore(off))
+        sub = menu.addMenu(tr('Give {n} options a tag', n=len(rows)))
+        menu.acts.update({a: (lambda v=v: give(v)) for a, v in ins.fill_tag_menu(sub, None).items()})
+        sub.addSeparator()
+        menu.add(tr('Let the plugin decide again'), lambda: give(None), sub)
 
     def _do_part(self, menu, mod, st):
         """What the tag asks for: put the patches in, or take them out"""
@@ -348,12 +371,13 @@ class FomodsPage:
             to.addSeparator()
             menu.add(tr('Let the plugin decide again'), lambda: self.give_tag(r, None, auto, page), to)
 
-    def _unignore(self, r):
-        if self.p._store.remove_ignore(r['installer'], r['option']):
-            self.p._history.add(tr('Not ignored any more'), [f'{r["installer"]} · "{r["option"]}"'])
-            self.refresh(rescan=True)
-        else:                                                   # ignored with a tag, not with the list
-            self.give_tag(r, None)
+    def _unignore(self, rows):
+        for r in rows:
+            if self.p._store.remove_ignore(r['installer'], r['option']):
+                self.p._history.add(tr('Not ignored any more'), [f'{r["installer"]} · "{r["option"]}"'])
+            else:                                               # ignored with a tag, not with the list
+                self.give_tag(r, None, scan=False)
+        self.refresh(rescan=True)
 
     def _fom_mod_menu(self, mod, pos):
         """Right-click on "1 needed" next to a mod"""

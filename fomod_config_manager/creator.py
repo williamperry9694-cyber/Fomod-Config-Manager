@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog,
                              QPushButton, QSplitter, QStackedWidget, QTextEdit, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
-from . import crashcatch, engine
+from . import crashcatch, engine, sweep
 from . import fomod as fm
 from .lang import tr
 
@@ -229,6 +229,7 @@ class CreatorDialog(QDialog):
         crashcatch.watch(self, tr('Make a FOMOD'))
         from .installer import wrap_tips
         wrap_tips(self)
+        sweep.everywhere(self)
 
     # ---- data
     def _scan_files(self):

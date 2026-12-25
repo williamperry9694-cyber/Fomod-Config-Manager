@@ -13,7 +13,7 @@ from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QS
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import backups, crashcatch, engine
+from . import backups, crashcatch, engine, sweep
 from .detect import ORIGINAL, decode
 from .lang import tr
 
@@ -717,6 +717,7 @@ class EditorDialog(QDialog):
         crashcatch.watch(self, tr('the config editor'))
         from .installer import wrap_tips
         wrap_tips(self)
+        sweep.everywhere(self)
 
     # ---------------------------------------------------------------- the original, and changes as you type
     def _original(self):

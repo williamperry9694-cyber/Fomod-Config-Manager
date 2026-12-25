@@ -16,7 +16,7 @@ from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar, QPushButton, QSplitter, QStackedWidget, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from . import backups, crashcatch, crashlog, editor, engine, look, merging, updates
+from . import backups, crashcatch, crashlog, editor, engine, look, merging, updates, sweep
 from .lang import tr
 
 DATA = {'meshes', 'textures', 'scripts', 'source', 'sound', 'music', 'interface', 'skse', 'seq', 'strings', 'video', 'shaders', 'shadersfx',
@@ -803,6 +803,7 @@ class CheckDialog(QDialog):
         crashcatch.watch(self, tr('the list of your changes'))
         from .installer import wrap_tips
         wrap_tips(self)
+        sweep.everywhere(self)
 
     @staticmethod
     def _line(r):
