@@ -56,10 +56,12 @@ def _soft(c):
 
 def sheet(color):
     on, text = readable(color), text_color()
+    big = max(QApplication.font().pointSizeF(), 9) + 1.5         # the pages you work in, a bit bigger than the rest
     return f'''
 QFrame#menu {{ background: rgba(0, 0, 0, 70); border: none; }}
 QFrame#menu QLabel {{ background: transparent; border: none; }}
 QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 40px; }}
+QFrame#menu QPushButton[big="true"] {{ font-size: {big:g}pt; font-weight: bold; }}
 QFrame#menu QPushButton[small="true"] {{ min-height: 30px; color: {_soft(text)}; }}
 QFrame#menu QPushButton:hover, QFrame#menu QPushButton:focus {{ background: rgba(255, 255, 255, 22); }}
 QFrame#menu QPushButton:checked, QFrame#menu QPushButton:checked:hover {{ background: {color}; color: {on}; font-weight: bold; }}
@@ -143,8 +145,7 @@ class Menu(QFrame):
         b = QPushButton()
         b.setCheckable(True)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
-        if small:
-            b.setProperty('small', True)
+        b.setProperty('small' if small else 'big', True)
         row = QHBoxLayout(b)
         row.setContentsMargins(0, 0, 12, 0)
         row.addStretch(1)
