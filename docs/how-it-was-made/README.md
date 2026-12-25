@@ -39,7 +39,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 |---|---|---|---|
 | [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
 | [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 | [1 change](load-order.md#timeline) |
-| [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 17:56 → Dec 24, 19:42 | [7 changes](updates.md#timeline) |
+| [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 17:56 → Dec 24, 21:17 | [8 changes](updates.md#timeline) |
 | [Only what changed](updating.md) | updating a mod without installing all of it again. Planned for the next version | Dec 24, 19:55 | [1 change](updating.md#timeline) |
 | [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 23, 13:24 | [3 changes](wrong-tags.md#timeline) |
 | [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 23, 22:17 | [7 changes](storage.md#timeline) |
@@ -50,7 +50,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 23, 22:06 | [8 changes](badges.md#timeline) |
-| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 24, 19:42 | [9 changes](window.md#timeline) |
+| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 24, 21:17 | [10 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 24, 20:34 | [5 changes](speed.md#timeline) |
 
 <!-- /navigator -->

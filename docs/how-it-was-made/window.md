@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -71,6 +71,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
+| [The new look](#the-new-look) | `accent` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. |
+|  | `Menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. |
+|  | `Side.fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. |
 | [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
 | [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2382-L2436)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
 | [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
@@ -83,7 +86,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -96,6 +99,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;14:22](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7dc98f5?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Hide columns. A dot marks where one is hidden | Not everyone needs every column, and a hidden one shouldn't be lost |
 | [Dec&nbsp;24,&nbsp;16:07](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d2b2ad2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
 | Dec&nbsp;24,&nbsp;19:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Moving a window was choppy while mods were read in the background | Reported by the user |
+| Dec&nbsp;24,&nbsp;21:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A menu on the left instead of twelve tabs, in the color of your theme | The row of tabs was full |
 
 <!-- /timeline -->
 
@@ -369,6 +373,8 @@ class _TipWrap(QObject):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
+
+The parts in `look.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
