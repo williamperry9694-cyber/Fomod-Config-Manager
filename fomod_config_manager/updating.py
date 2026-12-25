@@ -14,7 +14,7 @@ import zlib
 import mobase
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor
-from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from . import crashcatch, crashlog, editor, engine, look, merging, updates
 from .lang import tr
@@ -170,6 +170,111 @@ def compare(mdir, new, old, step=lambda done, total: None, edited=()):
 
 
 # ------------------------------------------------------------------- the question
+SHOWN = merging.TEXT + ('.hlsl', '.hlsli', '.glsl', '.fx', '.fxh', '.psc', '.pas', '.lua', '.md', '.csv', '.html', '.css', '.js', '.slot', '.jslot')
+RED, BLUE = (200, 50, 50, 105), (50, 120, 230, 125)
+
+
+# NOTE: A line is yours if it's different from the file the old version came with. Everything else that's different is the update's.
+# More: docs/how-it-was-made/updating.md#seeing-whats-changing
+def colors(now, new, old=None):
+    """Which lines to color: ({line of now: 'mine' or 'update'}, {line of new: …}, blocks). old = None: nothing is known to be yours."""
+    a, c, o = ((x or '').split('\n') for x in (now, new, now if old is None else old))
+    mine = {j for t, _i1, _i2, j1, j2 in editor.line_changes(o, a) if t != 'equal' for j in range(j1, j2)}
+    theirs = {j for t, _i1, _i2, j1, j2 in editor.line_changes(o, c) if t != 'equal' for j in range(j1, j2)}
+    blocks, left, right = editor.line_changes(a, c), {}, {}
+    for t, i1, i2, j1, j2 in blocks:
+        if t != 'equal':
+            left.update((i, 'mine' if i in mine else 'update') for i in range(i1, i2))
+            right.update((j, 'update' if j in theirs else 'mine') for j in range(j1, j2))
+    return left, right, blocks
+
+
+class Sides(QWidget):
+    """The whole file twice: how you have it now, and how the update has it. They scroll together."""
+
+    def __init__(self, left, right):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(4)
+        sp, self.ed, self._blocks, self._busy = QSplitter(), [], [], False
+        for text in (left, right):
+            w = QWidget()
+            wl = QVBoxLayout(w)
+            wl.setContentsMargins(0, 0, 0, 0)
+            wl.addWidget(QLabel(f'<b>{html.escape(text)}</b>'))
+            e = editor.CodeEdit()
+            e.setReadOnly(True)
+            e.setLineWrapMode(e.LineWrapMode.NoWrap)
+            wl.addWidget(e, 1)
+            self.ed.append(e)
+            sp.addWidget(w)
+        sp.setSizes([500, 500])
+        sp.setChildrenCollapsible(False)
+        lay.addWidget(sp, 1)
+        row = QHBoxLayout()
+        self.key = QLabel()
+        self.key.setToolTip(tr('Red: what the update changes. Blue: what you changed yourself, compared with the file the mod came with'))
+        row.addWidget(self.key, 1)
+        self.b_prev, self.b_next = look.style(QPushButton(tr('Previous')), 'quiet'), look.style(QPushButton(tr('Next change')), 'quiet')
+        self.b_prev.setToolTip(tr('Go to the change before this one'))
+        self.b_next.setToolTip(tr('Go to the change after this one'))
+        self.b_prev.clicked.connect(lambda: self.go(-1))
+        self.b_next.clicked.connect(lambda: self.go(1))
+        self.key.setMinimumWidth(1)
+        for x in (self.b_prev, self.b_next):
+            x.setMinimumWidth(x.fontMetrics().horizontalAdvance(x.text()) + 32)
+            row.addWidget(x)
+        lay.addLayout(row)
+        a, b = self.ed
+        a.verticalScrollBar().valueChanged.connect(lambda _: self._sync(0))
+        b.verticalScrollBar().valueChanged.connect(lambda _: self._sync(1))
+        a.horizontalScrollBar().valueChanged.connect(b.horizontalScrollBar().setValue)
+        b.horizontalScrollBar().valueChanged.connect(a.horizontalScrollBar().setValue)
+
+    def show_texts(self, now, new, old=None):
+        """None: there's no such file on that side."""
+        left, right, self._blocks = colors(now, new, old)
+        if now is None or new is None:                  # all of it is new, or goes away
+            left, right = ({i: 'update' for i in range(len((x or '').split('\n')))} if x else {} for x in (now, new))
+        self._busy = True
+        for e, text, marks, none in zip(self.ed, (now, new), (left, right), (tr('(you don\'t have this file yet)'), tr('(the new version doesn\'t have this file)'))):
+            e.setPlainText(none if text is None else text)
+            editor.mark_lines(e, {i: QColor(*(BLUE if k == 'mine' else RED)) for i, k in marks.items()} if text is not None else {})
+        self._busy = False
+        self.at = -1
+        self.stops = [(i1, j1) for t, i1, _i2, j1, _j2 in self._blocks if t != 'equal']
+        chip = lambda c, t: f'<span style="background:rgb({c[0]},{c[1]},{c[2]})">&nbsp;&nbsp;&nbsp;</span> {t}'
+        both = list(left.values()) + list(right.values())
+        parts = ([chip(RED, tr('Changed by the update'))] if 'update' in both else []) + ([chip(BLUE, tr('Your changes'))] if 'mine' in both else [])
+        self.key.setText(' &nbsp;&nbsp; '.join(parts) or tr('Both are exactly the same.'))
+        for b in (self.b_prev, self.b_next):
+            b.setEnabled(bool(self.stops) and now is not None and new is not None)
+        if self.b_next.isEnabled():
+            self.go(1)
+
+    def go(self, step):
+        self.at = (self.at + step) % len(self.stops) if self.at >= 0 else 0
+        self._busy = True
+        for e, line in zip(self.ed, self.stops[self.at]):
+            e.verticalScrollBar().setValue(max(0, line - 4))
+        self._busy = False
+
+    def _sync(self, k):
+        """The same part of the file next to each other."""
+        if self._busy:
+            return
+        mine, other = ((1, 3), (3, 1))[k]
+        n = to = self.ed[k].verticalScrollBar().value()
+        for b in self._blocks:
+            if b[mine] <= n < b[mine + 1]:
+                to = b[other] + min(n - b[mine], max(0, b[other + 1] - b[other] - 1))
+                break
+        self._busy = True
+        self.ed[1 - k].verticalScrollBar().setValue(to)
+        self._busy = False
+
+
 class _Tile(QPushButton):
     """A number with a word under it. A click shows those files."""
 
@@ -192,8 +297,8 @@ class _Tile(QPushButton):
 class UpdateDialog(QDialog):
     MERGE, UPDATE, FRESH, BOTH, MO2 = 20, 21, 22, 23, 24
 
-    def __init__(self, parent, info, work, game, peek=None):
-        """peek(paths) -> {path, lower case: (the text now, the new text)}, for settings files. Slow too.
+    def __init__(self, parent, info, work, game, peek=None, mdir=None):
+        """peek(paths) -> {path, lower case: (the text now, the update's, the one the mod came with)}, None for a file that isn't there. Slow too.
         work(step) -> (what compare() says, does it fit: 'ok' / 'bad' / '', is the old download known). It runs in the background."""
         super().__init__(parent)
         self.res, self._box, self._step = None, {}, (0, 0)
@@ -210,7 +315,7 @@ class UpdateDialog(QDialog):
         top = QHBoxLayout()
         top.addWidget(head, 1)
         self.see = look.style(QPushButton(tr('See what\'s changing')), 'quiet')
-        self.see.setToolTip(tr('Lists every file, by what happens to it. For a settings file, it also shows which lines are different'))
+        self.see.setToolTip(tr('Lists every file, by what happens to it. A text file is shown as you have it now, next to the one from the update'))
         self.see.setCheckable(True)
         self.see.setEnabled(False)
         self.see.toggled.connect(self._show)
@@ -271,7 +376,7 @@ class UpdateDialog(QDialog):
         self.both = f'{mod} {b}'
         self.txt[self.BOTH].setText(tr('Makes a new mod: "{name}". The old one stays as it is.', name=e(self.both)))
         lay.addLayout(grid)
-        self.peek, self._texts, self._peeker = peek, None, None
+        self.peek, self._texts, self._peeker, self.mdir = peek, None, None, mdir
         self.panel = QWidget()
         pl = QVBoxLayout(self.panel)
         pl.setContentsMargins(0, 0, 0, 0)
@@ -280,12 +385,21 @@ class UpdateDialog(QDialog):
         self.tree.setHeaderHidden(True)
         self.tree.currentItemChanged.connect(lambda _a, _b: self._lines())
         two.addWidget(self.tree)
-        self.diff = QTextBrowser()
-        two.addWidget(self.diff)
-        two.setSizes([430, 430])
+        self.pages = QStackedWidget()
+        self.note = QLabel()
+        self.note.setWordWrap(True)
+        self.note.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.note.setContentsMargins(12, 10, 12, 0)
+        self.note.setStyleSheet('color: #a4a7ad')
+        self.pages.addWidget(self.note)
+        self.sides = Sides(tr('Current copy'), tr('Update ({version})', version=b))
+        self.pages.addWidget(self.sides)
+        two.addWidget(self.pages)
+        two.setSizes([300, 900])
+        two.setStretchFactor(1, 1)
         two.setChildrenCollapsible(False)
         pl.addWidget(two, 1)
-        self.panel.setMinimumHeight(260)
+        self.panel.setMinimumHeight(300)
         self.panel.hide()
         lay.addWidget(self.panel, 1)
         foot = QHBoxLayout()
@@ -409,7 +523,7 @@ class UpdateDialog(QDialog):
         self.panel.setVisible(on)
         self.see.setText(tr('Hide what\'s changing') if on else tr('See what\'s changing'))
         if on and self._peeker is None and self.peek is not None:
-            rels = [p for p in self.res['yours'] + self.res['changed'] + self.res['added'] if merging.can(p)]
+            rels = [p for k in ('yours', 'kept', 'changed', 'added', 'gone', 'extra') for p in self.res[k] if p.lower().endswith(SHOWN)]
             self._peeker = threading.Thread(target=self._read, args=(rels,), daemon=True)
             self._peeker.start()
             self._wait = QTimer(self)
@@ -417,7 +531,11 @@ class UpdateDialog(QDialog):
             self._wait.start(150)
         self._lines()
         if on:
-            self.resize(max(self.width(), 980), self.sizeHint().height() + 120)
+            room = self.screen().availableGeometry()
+            self.resize(min(room.width() - 40, max(self.width(), 1240)), min(room.height() - 60, self.sizeHint().height() + 180))
+            over = self.frameGeometry().right() - room.right(), self.frameGeometry().bottom() - room.bottom()
+            if max(over) > 0:                           # keep it on the screen
+                self.move(max(room.left(), self.x() - max(0, over[0])), max(room.top(), self.y() - max(0, over[1])))
         else:
             self.adjustSize()
 
@@ -438,21 +556,30 @@ class UpdateDialog(QDialog):
     def _lines(self):
         it = self.tree.currentItem()
         p = it.text(0) if it is not None and it.parent() is not None else None
-        grey = lambda t: f'<p style="color:#a4a7ad">{t}</p>'
+        def say(t):
+            self.note.setText(t)
+            self.pages.setCurrentWidget(self.note)
         if p is None:
-            return self.diff.setHtml(grey(tr('Select a file. For a settings file, the lines that are different are shown here.')))
-        kind = it.parent().data(0, Qt.ItemDataRole.UserRole)
-        if kind not in ('changed', 'yours', 'added'):
-            return self.diff.setHtml(grey({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'),
-                                           'kept': tr('The update doesn\'t change this file. It stays as you have it.')}.get(kind, tr('This file didn\'t come with the mod. Only "Replace everything" takes it out.'))))
-        if not merging.can(p):
-            return self.diff.setHtml(grey(tr('A new file.') if kind == 'added' else tr('This file is different in the new version. It isn\'t a text file, so there are no lines to show.')))
-        if self._texts is None:
-            return self.diff.setHtml(grey(tr('⏳ Reading the settings files…')))
-        got = self._texts.get(p.lower())
+            return say(tr('Select a file. A text file is shown twice: your current copy on the left, and the update on the right.'))
+        kind, k = it.parent().data(0, Qt.ItemDataRole.UserRole), p.lower()
+        if not k.endswith(SHOWN):
+            return say({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'), 'added': tr('A new file.'),
+                        'kept': tr('The update doesn\'t change this file. It stays as you have it.'), 'extra': tr('This file didn\'t come with the mod. Only "Replace everything" takes it out.')}.get(
+                            kind, tr('This file is different in the new version. It isn\'t a text file, so it can\'t be shown.')))
+        if kind == 'same':
+            try:
+                now = editor.read_text(os.path.join(self.mdir, *p.split('/')))[0]
+            except (OSError, TypeError):
+                return say(tr('Exactly the same in the new version.'))
+            got = (now, now, now)
+        elif self._texts is None:
+            return say(tr('⏳ Reading the files…'))
+        else:
+            got = self._texts.get(k)
         if got is None:
-            return self.diff.setHtml(grey(tr('This file couldn\'t be read.')))
-        self.diff.setHtml(editor.diff_html(got[0], got[1], tr('now'), tr('the new version')))
+            return say(tr('This file couldn\'t be read, or it\'s too big to show.'))
+        self.sides.show_texts(*got)
+        self.pages.setCurrentWidget(self.sides)
 
 
 # ------------------------------------------------------------------- putting your changes back
@@ -628,17 +755,29 @@ def ask(plugin, info, files, archive, parent, tool):
         res = compare(mdir, new, old, step, tool._edited_files(info['mod']))
         return res, updates.fits(archive, gv), old is not None
     def peek(rels):
-        tmp, got = engine.extract_members(archive, [new[p.lower()][0] for p in rels], tools, 'to show what an update changes')
+        """The texts, for "See what's changing"."""
+        from_new = [new[p.lower()][0] for p in rels if p.lower() in new]
+        from_old = [was[p.lower()][0] for p in rels if p.lower() in was and p.lower() in {x.lower() for x in dlg.res['yours'] + dlg.res['kept']}]
+        ta, a = engine.extract_members(archive, from_new, tools, 'to show what an update changes') if from_new else (None, {})
+        tb, b = engine.extract_members(oldp, from_old, tools, 'to show what you changed') if from_old else (None, {})
+
+        def text(path):
+            return editor.read_text(path)[0] if path and os.path.isfile(path) and os.path.getsize(path) < 2_000_000 else None
         out = {}
         try:
             for p in rels:
-                full, f = os.path.join(mdir, *p.split('/')), got.get(new[p.lower()][0])
-                if f and os.path.getsize(f) < 2_000_000:
-                    out[p.lower()] = (editor.read_text(full)[0] if os.path.isfile(full) else '', editor.read_text(f)[0])
+                k = p.lower()
+                full, up = os.path.join(mdir, *p.split('/')), a.get(new[k][0]) if k in new else None
+                now, then = text(full), text(up)
+                if (now is None and os.path.isfile(full)) or (then is None and k in new):
+                    continue                            # too big, or it couldn't be unpacked
+                out[k] = (now, then, text(b.get(was[k][0])) if k in was else None)
         finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+            for x in (ta, tb):
+                if x:
+                    shutil.rmtree(x, ignore_errors=True)
         return out
-    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)), peek)
+    dlg = UpdateDialog(parent, info, work, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(gv)), peek, mdir)
     dlg.setWindowModality(Qt.WindowModality.ApplicationModal)
     QTimer.singleShot(0, lambda: (dlg.raise_(), dlg.activateWindow()))
     pick = dlg.exec()

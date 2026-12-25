@@ -37,7 +37,7 @@ Mods with a FOMOD installer already had **Swap** for this. This does the same fo
 
 The first version of this window had four big numbers, three buttons, a tick and a list. A design with even more in it was turned down, because it had too many ifs and ands. Then it went one step too far: buttons that didn't apply were hidden, so the window looked different every time. Now all four are always there. One that doesn't apply is grey, and says why.
 
-**See what's changing** lists every file, by what happens to it. For a settings file, it also shows the lines that are different. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
+**See what's changing** lists every file, by what happens to it. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
 ## Is it an update?
 
@@ -60,6 +60,15 @@ It compares the version you had, the new one, and what's in the mod now. Archive
 | Never came with the mod | | not touched |
 
 If the old download is gone, it can't tell what you changed yourself. It says so, takes nothing out, and still keeps the files you edited in the config editor.
+
+## Seeing what's changing
+
+A click on a text file shows all of it, twice: your current copy on the left, and the update on the right. They scroll together, and **Next change** jumps to the next difference.
+
+- **Red** is what the update changes.
+- **Blue** is what you changed yourself.
+
+The two files alone can't tell who changed a line. So there's a third one behind it: the file as the old version came with it. If your line is different from that, it's yours.
 
 ## Putting your changes back
 
