@@ -1,6 +1,6 @@
 """Hold Shift and drag over a list: every line you pass is selected. It's the same for all the lists of the plugin."""
 from PyQt6.QtCore import QEvent, QItemSelection, QItemSelectionModel, QObject, QPersistentModelIndex, QPoint, Qt, QTimer
-from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QListView, QTreeView
+from PyQt6.QtWidgets import QAbstractItemView, QApplication, QComboBox, QListView, QTreeView
 
 EDGE = 24                       # this close to the top or bottom, the list scrolls by itself
 HEADS = (Qt.ItemDataRole.UserRole + 1, Qt.ItemDataRole.UserRole + 82)       # GROUP_ROLE and SEP_ROLE: headings, which aren't selected
@@ -8,7 +8,8 @@ _FLAG = QItemSelectionModel.SelectionFlag
 
 
 # NOTE: While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is
-# dragged by accident. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again.
+# dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too.
+# Going back lets lines go again.
 # More: docs/how-it-was-made/window.md#shift-and-drag
 class Sweep(QObject):
     """The mouse, for one list."""
@@ -16,6 +17,7 @@ class Sweep(QObject):
     def __init__(self, view):
         super().__init__(view)
         self.view, self.first, self.last, self.anchor, self.live, self.moved, self.at, self.before = view, None, None, None, False, False, None, None
+        self.still = self.over = False                  # a drag without Shift, and what's left of one after Shift was let go
         self.roll = QTimer(self)
         self.roll.setInterval(35)
         self.roll.timeout.connect(self._scroll)
@@ -33,17 +35,28 @@ class Sweep(QObject):
                 if not ev.buttons() & Qt.MouseButton.LeftButton:            # let go outside the window
                     self._end()
                     return True
+                if not ev.modifiers() & Qt.KeyboardModifier.ShiftModifier:  # Shift was let go: it stops right here
+                    self._end()
+                    self.over = True
+                    return True
                 self.at = ev.position().toPoint()
                 self._over()
             elif t == QEvent.Type.MouseButtonRelease and ev.button() == Qt.MouseButton.LeftButton:
                 self._end()
             return True
-        if t == QEvent.Type.MouseMove or ev.button() != Qt.MouseButton.LeftButton:
+        if t == QEvent.Type.MouseMove:                                      # without Shift, dragging selects nothing
+            return bool(ev.buttons() & Qt.MouseButton.LeftButton and (self.still or self.over))
+        if ev.button() != Qt.MouseButton.LeftButton:
             return False
+        if t == QEvent.Type.MouseButtonRelease and self.over:
+            self.over = False
+            return True
+        self.over = False
         ix = self.view.indexAt(ev.position().toPoint())
         if not ev.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             if t == QEvent.Type.MouseButtonPress:
                 self.anchor = QPersistentModelIndex(ix.siblingAtColumn(0)) if ix.isValid() else None
+                self.still = not (self.view.dragEnabled() and ix.isValid())             # lists where you can move lines still do that
             return False
         if t != QEvent.Type.MouseButtonRelease and ix.isValid() and self.view.selectionMode() != QAbstractItemView.SelectionMode.NoSelection:
             self._start(ix, ev)
@@ -108,6 +121,8 @@ class Sweep(QObject):
         self._pick(_index(self.first), ix)
 
     def _scroll(self):
+        if not QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier:
+            return
         y, h, bar = self.at.y(), self.view.viewport().height(), self.view.verticalScrollBar()
         step = -1 if y < EDGE else 1 if y > h - EDGE else 0
         if step and self.moved:
