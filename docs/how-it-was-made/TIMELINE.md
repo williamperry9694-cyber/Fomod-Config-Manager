@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 19 · 🔵 Better: 8 · 🟠 Fix: 9
+🟢 New: 19 · 🔵 Better: 9 · 🟠 Fix: 9
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -219,6 +219,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;00:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Only what changed](updating.md) | A mod you updated stays in the list for a week, with Undo update. The question says that you can undo it | The undo button left the list together with the mod |
 | Dec&nbsp;25,&nbsp;00:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Patch-only changes, with undo](patch-only-changes.md) | A "Make a backup" box in every question that makes one, and a setting for how it starts | Some people would rather save the space |
 | Dec&nbsp;25,&nbsp;00:36 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Only what changed](updating.md) | An updated mod still said "Ready to install". Mod Organizer's note named the old download | Found with the first real update |
+| Dec&nbsp;25,&nbsp;00:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | "What it remembers" is its own page now: Memory and Backups | Nobody looks for their backups under Storage |
 
 [↑ Navigator](#timeline)
 
