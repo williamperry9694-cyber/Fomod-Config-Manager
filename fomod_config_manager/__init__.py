@@ -358,6 +358,14 @@ class PatchWatch(mobase.IPluginTool):
         else:
             d._stale.add(d.TAB_UPDATES)
 
+    def update_failed(self, mod, version):
+        """What Update downloaded isn't for this game version. It isn't installed: look for the version that does work."""
+        self._history.add(tr('Compatibility check failed'), [tr('{mod} {version} isn\'t for your game version. It wasn\'t installed', mod=mod, version=version)])
+        if self._dialog is not None:
+            self._dialog.after_failed = (mod, version, time.time())
+        self._say_updates(tr('⚠ Compatibility check failed: {mod} {version} isn\'t for your game. Looking for the version that works…', mod=mod, version=version))
+        self._new_downloads()
+
     def install_update(self, path, mod):
         """MO2 installs it. The question about what changed, or the installer, comes by itself."""
         self._org.installMod(path, mod)
@@ -4326,6 +4334,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             if getattr(self, '_upd_again', False):
                 self._upd_again = False
                 self.updates_scan()
+            elif rows is not None:
+                self._after_failed()
         ans, n = self.p.answers, len(self.p.answers.fits)
 
         def work():
@@ -4431,6 +4441,28 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             return tr('{mine} ({new} is out)', mine=mine, new=new)
         return f'{mine} → {new}' if r['state'] in ('got', 'old', 'maybe') and new not in (mine, '—') else mine
 
+    after_failed = None                                 # (mod, version, when): what Update downloaded didn't pass the check
+
+    # NOTE: You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works,
+    # but only if the file itself or its author says that it does. Otherwise yours stays.
+    # More: docs/how-it-was-made/updates.md#only-the-version-that-works
+    def _after_failed(self):
+        mod, version, when = self.after_failed or ('', '', 0)
+        self.after_failed = None
+        r = next((r for r in self._upd_rows if r['mod'] == mod), None)
+        if not r:
+            return
+        f, here = self._update_target(r)
+        if f and (f.get('fits') == 'ok' if here else f.get('fit') == 'yes') and time.time() - when < 120:
+            if here:
+                self.p.getter.install(os.path.join(self.p._org.downloadsPath(), f['file']), mod)
+            elif not self.p.getter.start(r, f):
+                return
+            self.say_updates(tr('⚠ Compatibility check failed for {mod} {version}. Using the working version instead: {new}.', mod=mod, version=version, new=self._short_ver(f['version'])))
+            self._fill_updates()
+        else:
+            self.say_updates(tr('⚠ Compatibility check failed for {mod} {version}. No newer version is known to work, so yours stays: {mine}.', mod=mod, version=version, mine=self._short_ver(r['version'])))
+
     def say_updates(self, text):
         self._upd_said = (text, time.time() + 40)       # stays for a while, also when the list is read again
         self.u_note.setText(text)
@@ -4488,9 +4520,13 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
         elif r['shown'] == 'other':
             tip = tr('There\'s a new update ({version}), but it\'s not for your game version. Yours is the right one.', version=ver(r['got'] or r['next']) if r['got'] or r['next'] else self._short_ver(r['page']))
-        if r['failed'] and self._update_target(r)[0]:
-            tip += ' ' + tr('Not used, because it isn\'t for your game: {version}.', version=', '.join(ver(d) for d in r['failed']))
         out = [f'<p><span style="font-size:x-large"><b>{e(r["mod"])}</b></span></p><p>{e(tip)}</p>']
+        if r['failed'] and r['shown'] != 'done':
+            f = self._update_target(r)[0]
+            out[0] += '<p style="color:#f0c04a"><b>' + e(tr('⚠ Compatibility check failed: {version}', version=', '.join(ver(d) for d in r['failed']))) + '</b><br>' + e(
+                tr('Using the working version: {version}', version=ver(f)) if f and (f.get('fits') == 'ok' or f.get('fit') == 'yes') else
+                tr('Not used. {version} may work, but that isn\'t known', version=ver(f)) if f else
+                tr('No newer version is known to work, so yours stays: {version}', version=self._short_ver(r['version']))) + '</p>'
         self._update_main(r)
         self.u_vers.show()
         game = self._update_game(r)
@@ -4596,12 +4632,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         elif r['says']:
             rows.append((tr('Your file'), e(r['says'][0])))
         higher = r['state'] in ('old', 'maybe', 'other', 'got')
-        if r['got'] and r['got']['fits'] == 'bad' and r['best']:
+        if r['failed'] and r['best'] and not (r['got'] and r['got']['fits'] != 'bad'):
             rows += [(tr('The newest one'), bad + tr('doesn\'t fit')), (e(self._short_ver(r['best']['version'])), good + e(', '.join(updates.names(' '.join(r['best']['says']))) or tr('fits')))]
         elif r['got'] and r['got']['fits']:
             rows.append((tr('The new one'), good + tr('fits') if r['got']['fits'] == 'ok' else bad + tr('doesn\'t fit')))
         elif higher and r['new_fits'] == 'no':
-            rows.append((tr('The new one'), bad + e(', '.join(r['new_builds']))))
+            rows.append((tr('The new one'), bad + (e(', '.join(r['new_builds'])) or tr('doesn\'t fit'))))
         elif higher and r['new_fits'] == 'yes' and r['next'] and r['next']['fit'] == 'yes':
             rows.append((tr('The new one'), good + e(', '.join(r['new_builds']))))
         elif higher and (r['fits'] or r['new_fits']):
@@ -4660,7 +4696,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         """(the newer file, True if it's in your downloads already), or (None, False) if there's nothing to update to"""
         if r['state'] == 'got' and r['got']['fits'] != 'bad':
             return r['got'], True
-        return (r['best'] or r['next'], False) if r['state'] in ('old', 'maybe') else (None, False)
+        f = (r['best'] or r['next']) if r['state'] in ('old', 'maybe') else None
+        return (None if f and any(d['fid'] == f['fid'] for d in r['failed']) else f, False)
 
     def _update_main(self, r):
         """Update, if there's something to update to. And the mod's page on Nexus."""

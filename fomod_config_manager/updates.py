@@ -286,7 +286,7 @@ def read(ctx, known=None):
         known = {} if known is None else known
         for d in sorted(same, key=lambda d: -d['fid']):     # the newest one that isn't made for another game version
             p = os.path.join(ctx.downloads_path, d['file'])
-            k = f'{d["file"]}|{os.path.getsize(p)}|{ctx.game_version}'
+            k = fit_key(p, ctx.game_version)
             if k not in known:                          # unpacking it is slow, and the answer stays the same
                 known[k] = fits(p, ctx.game_version)
             d['fits'] = known[k]
@@ -295,6 +295,8 @@ def read(ctx, known=None):
                 break
             r['failed'].append(d)
         r['got'] = r['got'] or (r['failed'] or [None])[0]
+        # files with another name on the same page that failed before: look() knows if they were meant to replace yours
+        r['page_failed'] = [dict(d, fits='bad') for d in down.get(mid, []) if d not in same and known.get(fit_key(os.path.join(ctx.downloads_path, d['file']), ctx.game_version)) == 'bad']
         out.append(r)
     engine.act('read', ctx.mods_path, f'Updates: read which files {len(out)} mods came from. Took {time.perf_counter() - t0:.1f} s')
     return out
@@ -310,6 +312,13 @@ def has_dll(folder):
     except OSError:
         pass
     return False
+
+
+def fit_key(path, game_version):
+    try:
+        return f'{os.path.basename(path)}|{os.path.getsize(path)}|{game_version}'
+    except OSError:
+        return ''
 
 
 # NOTE: Unpacks only the DLLs of a download, and reads from them which game versions they're for.
@@ -367,6 +376,8 @@ def look(r, got):
         grew = bool(more)
     mine = key(files[r['fid']]['name'] if r['fid'] in files else r['name'])
     r['family'] = [f for f in got['files'] if f['fid'] in line or key(f['name']) == mine]
+    ids = {f['fid'] for f in r['family']} - {d['fid'] for d in r.get('failed') or ()}
+    r['failed'] = (r.get('failed') or []) + [d for d in r.get('page_failed') or () if d['fid'] in ids and d['fid'] > r['fid']]
     later = [dict(f) for f in r['family'] if f['fid'] > r['fid'] and f['cat'] not in (REMOVED, ARCHIVED)]
     if r['listed']['cat'] not in (OLD, REMOVED, ARCHIVED):      # yours is current: only a higher version is news, unless the author said it replaces yours
         said = {f['fid'] for f in chain}

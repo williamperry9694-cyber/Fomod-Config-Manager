@@ -779,7 +779,6 @@
    "⏳ MO2 is downloading {mod}. When it's done, you're asked how to install it.": "",
    "⚠ The download of {mod} didn't start. Nexus only allows this for Premium members: use the Nexus button instead.": "",
    "⚠ The download failed. You can try it again in MO2's Downloads list.": "",
-   "✗ {mod} {version} isn't for your game version, so it wasn't installed. Yours stays as it is.": "",
    "Update {mod}": "",
    "✓ It's for your game version ({game}).": "",
    "✗ It isn't for your game version ({game}).": "",
@@ -1194,6 +1193,8 @@
    "installed": "",
    "still not installed": "",
    "Reinstalled: {installer} {ver}": "",
+   "⚠ Compatibility check failed for {mod} {version}. Using the working version instead: {new}.": "",
+   "⚠ Compatibility check failed for {mod} {version}. No newer version is known to work, so yours stays: {mine}.": "",
    "Full reinstall": "",
    "Windows won't let the plugin change this file:\n{normpath}\n\nIt may be open in the game, xEdit, BodySlide or another tool. Close it and try again. ({strerror})": "",
    "{n} file(s) could not be read from the download, e.g. {missing}": ""
@@ -1837,6 +1838,9 @@
    "Nexus has a category for every mod, and MO2 can use those. You only have to do this once:\n\n1. In MO2, open the filters next to your mod list and press \"Edit...\" there.\n2. Press \"Refresh from Nexus\", then \"Import Nexus Cats\", and choose to merge. Press OK.\n3. Press the button with the arrow above your mod list, and choose \"Auto assign categories\".\n\nMO2 warns you that it replaces the categories a mod already has. When it's done, open this page again.": ""
   },
   "Updates tab": {
+   "Compatibility check failed": "",
+   "{mod} {version} isn't for your game version. It wasn't installed": "",
+   "⚠ Compatibility check failed: {mod} {version} isn't for your game. Looking for the version that works…": "",
    "Undo: Updates page → select the mod → Undo update.": "",
    "Is the file you have still the current one? This goes by the file, not by the version number: that one is typed by hand on Nexus, and often wrong. Nothing is downloaded by itself.": "",
    "Search mods": "",
@@ -1894,7 +1898,10 @@
    "Without a backup, so it can't be undone.": "",
    "There's a newer file on the same page. Yours is still listed as current too.": "",
    "There's a new update ({version}), but it's not for your game version. Yours is the right one.": "",
-   "Not used, because it isn't for your game: {version}.": "",
+   "⚠ Compatibility check failed: {version}": "",
+   "Using the working version: {version}": "",
+   "Not used. {version} may work, but that isn't known": "",
+   "No newer version is known to work, so yours stays: {version}": "",
    "Mods with a DLL only work with the game version they're made for.\n✓ fits your game, ✗ doesn't. The plugin looks inside the file you have, and reads what the author wrote about the new one.": "",
    "<b>Which version is for which game</b>": "",
    "<p style=\"color:#8a8a8a\">⏳ Asking Nexus for all versions…</p>": "",

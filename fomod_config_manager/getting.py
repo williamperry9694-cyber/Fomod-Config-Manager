@@ -107,12 +107,16 @@ class Getter:
         """Before it's installed: is it for your game version? If not, it stays in your downloads and nothing changes."""
         def done(fit):
             if fit == 'bad':
-                self.say(tr('✗ {mod} {version} isn\'t for your game version, so it wasn\'t installed. Yours stays as it is.', mod=w['mod'], version=w['version']))
-                self.changed()
+                self.tool.update_failed(w['mod'], w['version'])
             else:
                 self.install(path, w['mod'])
         game = str(self.tool._game_version())
-        self.tool.run_bg(lambda: updates.fits(path, game), done)
+
+        def work():
+            fit = updates.fits(path, game)
+            self.tool.answers.fits[updates.fit_key(path, game)] = fit       # so the page doesn't have to unpack it again
+            return fit
+        self.tool.run_bg(work, done)
 
     def install(self, path, mod):
         self.ready.append((path, mod))
