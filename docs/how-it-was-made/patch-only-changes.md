@@ -5,7 +5,7 @@
 | ← [FOMODs tab and All patch options](fomods-tab.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Make a FOMOD (experimental)](make-a-fomod.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Installing twice on paper](#installing-twice-on-paper) · [Swap, Merge and Rename](#swap-merge-and-rename) · [Undo](#undo) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Installing twice on paper](#installing-twice-on-paper) · [Swap, Merge and Rename](#swap-merge-and-rename) · [Undo](#undo) · [Without a backup](#without-a-backup) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -103,6 +103,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L244-L294)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
 |  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L299-L306)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
 |  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L311-L332)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
+| [Without a backup](#without-a-backup) | `box` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>backups.py</sub> | Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that question. Settings has the lasting switch: it decides how the boxes start. |
 | [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L179-L193)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
 |  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L209-L215)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
 
@@ -112,7 +113,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -122,6 +123,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;22:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/284130d?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | Remove unneeded patches, with Revert | The other half of adding them |
 | [Dec&nbsp;23,&nbsp;08:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9463f1e) | 🟠&nbsp;Fix | [2.1](TIMELINE.md#21-getting-the-tags-right) | Swap failed with "Permission denied". Downloads weren't marked as installed | Reported by darkphoenixff4 and BoinkDonk |
 | [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Each change opens up to show its files | "3 files changed" makes you ask which ones |
+| Dec&nbsp;25,&nbsp;00:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A "Make a backup" box in every question that makes one, and a setting for how it starts | Some people would rather save the space |
 
 <!-- /timeline -->
 
@@ -628,6 +630,8 @@ def revert(mod_dir, mod, change, changes):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py)
 
 </details>
+
+The parts in `backups.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

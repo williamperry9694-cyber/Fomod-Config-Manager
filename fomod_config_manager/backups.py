@@ -1,7 +1,5 @@
 """The tick box "Make a backup", for every question that makes one."""
-# NOTE: Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that
-# question. Settings has the lasting switch: it decides how the boxes start.
-# More: docs/how-it-was-made/patch-only-changes.md#without-a-backup
+
 from PyQt6.QtWidgets import QCheckBox, QMessageBox
 
 from .lang import tr
@@ -10,6 +8,9 @@ SETTING = 'make_backups'
 STARTS = [lambda: True]         # the plugin puts its setting here
 
 
+# NOTE: Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that
+# question. Settings has the lasting switch: it decides how the boxes start.
+# More: docs/how-it-was-made/patch-only-changes.md#without-a-backup
 def box(parent=None):
     b = QCheckBox(tr('Make a backup'), parent)
     b.setChecked(bool(STARTS[0]()))
