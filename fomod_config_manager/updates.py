@@ -207,7 +207,8 @@ def one_main(r, got):
     f, mine = main[0], _plain(r['version'])
     best = _plain(r['best']['version']) if r.get('best') else None        # an older file can be the newest one for your game
     v = _plain(f['version'])
-    rows = [x for x in r['by_game'] if x[0] and x[0] in (v, best) or x[3] == 'mine']
+    tried = {_plain(d['version']) for d in [r.get('got')] + (r.get('failed') or []) if d}
+    rows = [x for x in r['by_game'] if x[0] and (x[0] in (v, best) or x[0] in tried) or x[3] == 'mine']
     if not any(x[0] == v for x in rows):                # it has another name than yours, so it isn't in that list
         text = ' '.join(f['says'])
         rows.insert(0, (v or f['name'], ', '.join(names(text)), True if engine.fits_version(text, r['game_version']) else False if too_new(text, r['game_version']) else None,
@@ -281,14 +282,19 @@ def read(ctx, known=None):
             r['cat'], r['asked'] = mine['cat'] or r['cat'], 0
         # a newer download of the same thing: same page, same name without the version, uploaded later (numbers only go up)
         same = [d for d in down.get(mid, []) if fid and d['fid'] > (max([fid] + fids) if fid in fids else fid) and key(d['name']) == key(r['name'])]
-        r['got'] = max(same, key=lambda d: d['fid']) if same else None
-        if r['got']:
-            p = os.path.join(ctx.downloads_path, r['got']['file'])
-            k = f'{r["got"]["file"]}|{os.path.getsize(p)}|{ctx.game_version}'
-            known = {} if known is None else known
+        r['got'], r['failed'] = None, []
+        known = {} if known is None else known
+        for d in sorted(same, key=lambda d: -d['fid']):     # the newest one that isn't made for another game version
+            p = os.path.join(ctx.downloads_path, d['file'])
+            k = f'{d["file"]}|{os.path.getsize(p)}|{ctx.game_version}'
             if k not in known:                          # unpacking it is slow, and the answer stays the same
                 known[k] = fits(p, ctx.game_version)
-            r['got']['fits'] = known[k]
+            d['fits'] = known[k]
+            if d['fits'] != 'bad':
+                r['got'] = d
+                break
+            r['failed'].append(d)
+        r['got'] = r['got'] or (r['failed'] or [None])[0]
         out.append(r)
     engine.act('read', ctx.mods_path, f'Updates: read which files {len(out)} mods came from. Took {time.perf_counter() - t0:.1f} s')
     return out
@@ -376,6 +382,8 @@ def look(r, got):
 
 def file_fit(f, r):
     """Does what the author wrote about this file say it's for your game version? 'yes' / 'no' / ''"""
+    if any(d['fid'] == f['fid'] for d in r.get('failed') or ()):
+        return 'no'                                     # you have it, and the file itself says so
     text = '. '.join(f['says'])
     if not text or not r['game_version']:
         return ''
@@ -434,6 +442,8 @@ def judge(r, said=None, page_said=None, files=None, yours=None):
     n = r['next']
     if n and n['fit']:                                  # what's written about the file itself counts before the page
         r['new_fits'], r['new_says'], r['new_builds'] = n['fit'], '. '.join(n['says'])[:240], names(' '.join(n['says']))
+    if n and any(d['fid'] == n['fid'] for d in r.get('failed') or ()):
+        r['new_says'], r['new_builds'] = '', []         # its author was wrong about it, so don't repeat that
     r['new_mine'] = _plain((n or {}).get('version') or page) in yours
     if r['id'] == SKSE:
         r['state'] = 'skse'
@@ -453,12 +463,19 @@ def judge(r, said=None, page_said=None, files=None, yours=None):
         r['state'] = 'maybe'                            # the page says more, and it changed after your file went up
     else:
         r['state'] = 'ok'
+    if r['state'] == 'got' and r['got']['fits'] == 'bad' and r['best']:
+        r['state'] = 'old'                              # what you downloaded doesn't work, but Nexus has one that does
     # Yours is right for your game and the newer one isn't: nothing to do. A page's word only counts if your DLL is made for
     # exactly your version, because then the author makes one file per game version.
     if r['fits'] == 'ok' and (r['got']['fits'] == 'bad' if r['state'] == 'got' else
                               r['state'] in ('old', 'maybe') and (r['builds'] or n) and r['new_fits'] == 'no' and not r['best']):
         r['state'] = 'other'
     return r
+
+
+def tested(r, v):
+    """The download of this version, if the file itself was looked at: its 'fits' is 'ok' or 'bad'"""
+    return next((d for d in [r.get('got')] + (r.get('failed') or []) if d and d.get('fits') and _plain(d['version']) == v), None)
 
 
 def ask_page(r):

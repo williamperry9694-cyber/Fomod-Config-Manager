@@ -4423,7 +4423,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def _update_change(self, r):
         """'4.2.9 → 4.3.3': yours, and the one to get"""
-        mine, f = self._short_ver(r['version']), r['got'] or r['best'] or r['next']
+        mine, f = self._short_ver(r['version']), (r['best'] if r['state'] == 'old' else None) or r['got'] or r['best'] or r['next']
         if r['shown'] == 'done':
             return f'{self._short_ver(r["updated"]["meta"]["version"])} → {mine}'
         new = self._short_ver(f['version'] if f else r['page'])
@@ -4488,6 +4488,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
         elif r['shown'] == 'other':
             tip = tr('There\'s a new update ({version}), but it\'s not for your game version. Yours is the right one.', version=ver(r['got'] or r['next']) if r['got'] or r['next'] else self._short_ver(r['page']))
+        if r['failed'] and self._update_target(r)[0]:
+            tip += ' ' + tr('Not used, because it isn\'t for your game: {version}.', version=', '.join(ver(d) for d in r['failed']))
         out = [f'<p><span style="font-size:x-large"><b>{e(r["mod"])}</b></span></p><p>{e(tip)}</p>']
         self._update_main(r)
         self.u_vers.show()
@@ -4566,7 +4568,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         r = self._update_cur()
         if not r:
             return
-        got = r['got'] if r['got'] and r['got']['fits'] == 'bad' and v == updates._plain(r['got']['version']) else None
+        got = updates.tested(r, v)
+        got = got if got and got['fits'] == 'bad' else None
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             builds = updates.builds_in(os.path.join(self.p._org.downloadsPath(), got['file'])) if got else r['builds']
@@ -4593,7 +4596,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         elif r['says']:
             rows.append((tr('Your file'), e(r['says'][0])))
         higher = r['state'] in ('old', 'maybe', 'other', 'got')
-        if r['got'] and r['got']['fits']:
+        if r['got'] and r['got']['fits'] == 'bad' and r['best']:
+            rows += [(tr('The newest one'), bad + tr('doesn\'t fit')), (e(self._short_ver(r['best']['version'])), good + e(', '.join(updates.names(' '.join(r['best']['says']))) or tr('fits')))]
+        elif r['got'] and r['got']['fits']:
             rows.append((tr('The new one'), good + tr('fits') if r['got']['fits'] == 'ok' else bad + tr('doesn\'t fit')))
         elif higher and r['new_fits'] == 'no':
             rows.append((tr('The new one'), bad + e(', '.join(r['new_builds']))))
@@ -4619,9 +4624,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             note = tr('you said, <a style="color:#e8a04a" href="ver:{v}">change it</a>', v=e(v)) if v in own else tr('reported by others') if v in said else tr('yours') if where == 'mine' else tr('in your downloads') if where == 'file' else ''
             what = (good if ok else bad if ok is False else '') + e(names) if names else good + tr('several versions') if where == 'mine' and r['fits'] == 'ok' else (
                 f'<a href="ver:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tags.name("info")}&nbsp;&nbsp;</b></a>' if re.match(r'\d', v or '') else grey.format(tr('not written down')))
-            if r['got'] and r['got']['fits'] and where != 'mine' and v == updates._plain(r['got']['version']):       # the file itself knows best
-                what, note = good + tr('for your game') if r['got']['fits'] == 'ok' else bad + tr('not for your game'), tr('read from the file')
-            if v and v not in known and (where == 'mine' and r['fits'] == 'bad' or where != 'mine' and r['got'] and r['got']['fits'] == 'bad' and v == updates._plain(r['got']['version'])):
+            file = updates.tested(r, v) if where != 'mine' else None
+            if file:                                    # the file itself knows best
+                what, note = good + tr('for your game') if file['fits'] == 'ok' else bad + tr('not for your game'), tr('read from the file')
+            if v and v not in known and (where == 'mine' and r['fits'] == 'bad' or file and file['fits'] == 'bad'):
                 note = tr('report opened, <a style="color:#e8a04a" href="rep:{v}">open it again</a>', v=e(v)) if v in sent else (
                     f'<a href="rep:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tr("Send report")}&nbsp;&nbsp;</b></a>')
             rows.append(f'<tr><td>{e(v if "." in v or not v.isdigit() else v + ".0")}&nbsp;&nbsp;</td><td>{what}</td><td>&nbsp;&nbsp;{grey.format(note)}</td></tr>')

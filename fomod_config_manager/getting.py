@@ -94,7 +94,7 @@ class Getter:
                 w = self.wanted.get(fid)
                 if w and g.get('modid') == w['id']:
                     self.wanted.pop(fid)
-                    self.ready.append((os.path.join(path, n[:-5]), w['mod']))
+                    self.test(os.path.join(path, n[:-5]), w)
                     found = True
                 if not self.wanted:
                     break
@@ -102,6 +102,17 @@ class Getter:
             QTimer.singleShot(1000, lambda: self.look(tries - 1))
         self.changed()
         self.next()
+
+    def test(self, path, w):
+        """Before it's installed: is it for your game version? If not, it stays in your downloads and nothing changes."""
+        def done(fit):
+            if fit == 'bad':
+                self.say(tr('✗ {mod} {version} isn\'t for your game version, so it wasn\'t installed. Yours stays as it is.', mod=w['mod'], version=w['version']))
+                self.changed()
+            else:
+                self.install(path, w['mod'])
+        game = str(self.tool._game_version())
+        self.tool.run_bg(lambda: updates.fits(path, game), done)
 
     def install(self, path, mod):
         self.ready.append((path, mod))
