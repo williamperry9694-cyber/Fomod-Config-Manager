@@ -21,7 +21,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 23, 23:09 | [20 changes](installer.md#timeline) |
 | [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 → Dec 23, 23:01 | [2 changes](missing-mod.md#timeline) |
 | [FOMODs](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 25, 07:31 | [19 changes](fomods-tab.md#timeline) |
-| [Unavailable](unavailable.md) | the options you can't use yet, and what they need. Planned for the next version | Dec 25, 07:31 | [1 change](unavailable.md#timeline) |
+| [Unavailable](unavailable.md) | the options you can't use yet, and what they need. Planned for the next version | Dec 25, 07:31 → Dec 25, 08:02 | [2 changes](unavailable.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 25, 00:23 | [7 changes](patch-only-changes.md#timeline) |
 | [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 | [1 change](make-a-fomod.md#timeline) |
 
@@ -29,7 +29,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
-| [Preferences](preferences.md) | what you picked, and what the game really loads | Dec 22, 14:25 → Dec 25, 07:31 | [5 changes](preferences.md#timeline) |
+| [Preferences](preferences.md) | what you picked, and what the game really loads | Dec 22, 14:25 → Dec 25, 08:02 | [6 changes](preferences.md#timeline) |
 | [Config files](config-files.md) | finding settings, what they affect, and what you edited | Dec 22, 15:20 → Dec 25, 07:31 | [8 changes](config-files.md#timeline) |
 | [Built-in config editor](config-editor.md) | an editor built around its history | Dec 22, 15:20 → Dec 23, 17:28 | [4 changes](config-editor.md#timeline) |
 | [Paths: every folder in one place](paths.md) | asking instead of guessing | Dec 22, 17:46 → Dec 22, 17:55 | [3 changes](paths.md#timeline) |

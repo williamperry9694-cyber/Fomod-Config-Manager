@@ -5,7 +5,7 @@
 | ← [Make a FOMOD (experimental)](make-a-fomod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Config files](config-files.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Which option did you pick?](#which-option-did-you-pick) · [Which copy does the game load?](#which-copy-does-the-game-load) · [Used by](#used-by) · [Changing the winner](#changing-the-winner) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The page](#the-page) · [Which option did you pick?](#which-option-did-you-pick) · [Which copy does the game load?](#which-copy-does-the-game-load) · [Used by](#used-by) · [Changing the winner](#changing-the-winner) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -27,6 +27,14 @@ Picking "2K textures" doesn't mean you see them. Another mod lower in your list 
 ![The Preferences tab, with an overridden choice and its files](../images/preferences.png)
 
 *The finished tab. At the bottom: your copy of each file, and the one the game loads.*
+
+## The page
+
+The first page had one table with six columns, a second table below it, and a row of nine buttons. Most columns were too narrow to read, so the real answer was in the tooltips.
+
+Now it's built like the FOMODs page: your mods, then what you picked, then a panel that explains the selected choice. The other options, who uses the files and what the game loads are written out there. The files that were replaced are below your choices. If there are none, that list folds down to its heading.
+
+Only the buttons that can do something are shown, and the one that makes the most sense is orange.
 
 ## Which option did you pick?
 
@@ -68,6 +76,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
+| [The page](#the-page) | `PrefPage._pref_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>prefpage.py</sub> | What used to be in six columns and their tooltips: what you picked, what else there was, who reads it, and what the game loads. |
 | [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
 |  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
 |  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
@@ -86,7 +95,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -95,6 +104,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The conflicts window, and Used by | Seeing a problem isn't much use if you can't fix it there |
 | [Dec&nbsp;23,&nbsp;18:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cd5d5cd?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Opening Preferences before the first scan no longer logs an error | It asked for a mod list that wasn't there yet |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Replaced instead of Overridden, and no legend | The same word on every page |
+| Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The same layout: your choices, the replaced files below, and a panel that explains the choice | Six columns that were too narrow to read, and nine buttons |
 
 <!-- /timeline -->
 
@@ -539,6 +549,8 @@ def copies(self, f, mods_path):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
+
+The parts in `prefpage.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

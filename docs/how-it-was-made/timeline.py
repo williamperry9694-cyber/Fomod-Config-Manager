@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -213,6 +213,8 @@ BUILDS = [
  ('preferences', '25 07:31', 'Better', 'Replaced instead of Overridden, and no legend', 'The same word on every page', 'dbaa337'),
  ('window', '25 07:57', 'Better', 'A right-click on a tag shows only what fits that tag. The list of all tags is a step further', 'It opened a list of 17 tags every time', 'c9906c3'),
  ('tags', '25 07:57', 'Better', 'Smaller tooltips on tags, with only the meaning', 'They covered the text behind them', 'c9906c3'),
+ ('unavailable', '25 08:02', 'Better', 'Options on top, patches below, and the mod search on the whole right side. An empty list folds down', 'The lists were narrow, and the search was squeezed in below them', '3f27317'),
+ ('preferences', '25 08:02', 'Better', 'The same layout: your choices, the replaced files below, and a panel that explains the choice', 'Six columns that were too narrow to read, and nine buttons', '3f27317'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

@@ -30,13 +30,15 @@ So it only shows options that wait for a file you don't have. When you install t
 
 ## Option or patch?
 
-A patch only makes sense once you have the other mod. An option can be a reason to get one. So they have a list each, next to each other.
+A patch only makes sense once you have the other mod. An option can be a reason to get one. So they have a list each.
 
 Installers don't say which is which. An option counts as a patch if it's called one, or if it comes from a mod with at least 25 options that wait for other mods, because that's a patch collection.
 
+Options are on top and patches are below. The first version had them next to each other, with the search squeezed in under both. Most FOMODs only have patches waiting, so an empty list folds down to its heading, and the other one gets the space.
+
 ## By mod or by file
 
-**By your FOMODs** shows what each of your mods can't give you yet. **By missing file** turns it around: pick a file, and see everything it would open up. The search finds the mod that file is from, the same way the installer does it.
+**By your FOMODs** shows what each of your mods can't give you yet. **By missing file** turns it around: pick a file, and see everything it would open up. The panel on the right searches for the mod that file is from, the same way the installer does it, and lists what you'd get with it.
 
 ## Separators
 
@@ -59,11 +61,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Unavailable page replaces All patch options: options and patches apart, with your own separators | The FOMODs page already shows what you can use. This shows what you're missing |
+| Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Options on top, patches below, and the mod search on the whole right side. An empty list folds down | The lists were narrow, and the search was squeezed in below them |
 
 <!-- /timeline -->
 
