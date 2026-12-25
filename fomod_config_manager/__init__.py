@@ -38,6 +38,7 @@ from . import patcher
 from . import updates
 from . import nexuskey
 from . import look
+from . import modnotes
 from . import getting
 from . import lang
 from .lang import tr
@@ -116,6 +117,7 @@ class PatchWatch(mobase.IPluginTool):
         self._known_todo = set()
         self._busy = False
         self._ready = False
+        self._fixed_notes = set()
         self._scan_thread = None
         self._scan_again = False
         self._waiters = []
@@ -1436,13 +1438,7 @@ class PatchWatch(mobase.IPluginTool):
             QMessageBox.warning(parent, kind, tr("Couldn't {kind}:\n{e}", kind=kind.lower(), e=e))
             return False
         self._save_record(mod, new_rec)
-        m = self._org.modList().getMod(mod)
-        for fn, val in (('setVersion', version), ('setInstallationFile', archive)):
-            try:
-                if val and m is not None and hasattr(m, fn):
-                    getattr(m, fn)(mobase.VersionInfo(val) if fn == 'setVersion' else val)
-            except Exception:
-                pass
+        self._now_from(mod, change, version, archive)
         if change is None:
             self._history.add(f'{kind}: {mod}', list(lines) + [tr('Nothing to change: all {same} files already match.', same=same)])
             QMessageBox.information(parent, kind, tr('{mod} already has these exact files. Nothing changed.', mod=mod))
@@ -1572,7 +1568,7 @@ class PatchWatch(mobase.IPluginTool):
             items = self._changes.list(mod)
             items[-1]['meta'] = {'version': info['before'], 'file': info['old'], 'to': info['version']}
             self._changes.save(mod, items)
-        self._set_meta(mod, info['version'], archive)
+        self._now_from(mod, change, info['version'], archive)
         change = change or {'added': [], 'replaced': [], 'removed': [], 'plugins': []}
 
         def listing(sign, items):
@@ -1593,20 +1589,38 @@ class PatchWatch(mobase.IPluginTool):
         self._check_window.show()
         self.refresh_edited([mod])
 
-    def _set_meta(self, mod, version, archive):
-        m = self._org.modList().getMod(mod)
-        for fn, val in (('setVersion', version), ('setInstallationFile', archive)):
-            try:
-                if val and m is not None:
-                    getattr(m, fn)(mobase.VersionInfo(val) if fn == 'setVersion' else val)
-            except Exception as e:
-                crashlog.log('Error saving the new version of a mod', repr(e))
+    def _now_from(self, mod, change, version, archive):
+        """The mod's files come from this download now. What MO2 knew before is kept with the change, for undoing it."""
+        if not archive:
+            return
+        if change is not None:
+            items = self._changes.list(mod)
+            if items and items[-1].get('id') == change['id']:
+                items[-1]['notes'] = modnotes.read(self._org, mod)
+                self._changes.save(mod, items)
+        modnotes.set_file(self._org, mod, version, archive)
 
-    def last_update(self, mod):
-        """The change that Undo update would undo, or None."""
+    # NOTE: The mod has the new version, but MO2's note still names the old download. Then the note is set right.
+    # More: docs/how-it-was-made/updating.md#mod-organizers-own-notes
+    def fix_notes(self, rows):
+        """True if a note was wrong and is right now, so the rows have to be read again."""
+        fixed = []
+        for r in rows:
+            c = next((c for c in reversed(self._changes.list(r['mod'])) if c.get('meta')), None) if r['got'] and r['mod'] not in self._fixed_notes else None
+            if c and not c.get('reverted') and c['meta']['file'].lower() == r['file'].lower() and c['meta'].get('to') and \
+                    updates._plain(c['meta']['to']) == updates._plain(r['version']) == updates._plain(r['got']['version']):
+                self._fixed_notes.add(r['mod'])
+                if modnotes.set_file(self._org, r['mod'], r['version'], os.path.join(self._org.downloadsPath(), r['got']['file'])):
+                    fixed.append(r['mod'])
+        if fixed:
+            self._org.refresh(True)
+        return bool(fixed)
+
+    def last_update(self, mod, undo=True):
+        """The change that Undo update would undo, or None. Without `undo`: the last update, also if it can't be undone."""
         items = self._changes.list(mod)
         for i in range(len(items) - 1, -1, -1):
-            if items[i].get('kind') == 'full' or items[i].get('nobackup'):
+            if items[i].get('kind') == 'full' or items[i].get('nobackup') and undo:
                 return None
             if items[i].get('meta') and not items[i].get('reverted'):
                 return items[i]
@@ -1662,19 +1676,21 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add(tr('Revert failed: {mod}', mod=mod), [str(e)])
             QMessageBox.warning(parent, tr('Revert change'), tr("Couldn't revert:\n{e}", e=e))
             return
+        self._save_record(mod, rec)
         for c in todo:
-            if c.get('meta'):
+            if c.get('notes'):
+                modnotes.put_back(self._org, mod, c['notes'])
+            elif c.get('meta'):                         # from before the notes were kept
                 old = os.path.join(self._org.downloadsPath(), c['meta']['file'])
-                self._set_meta(mod, c['meta']['version'], old if os.path.exists(old) else c['meta']['file'])
+                modnotes.set_file(self._org, mod, c['meta']['version'], old if os.path.exists(old) else c['meta']['file'])
             for t in [rel for _t, rel in next(iter(self.edited_files(mod).values()), [])] if c.get('meta') else []:
                 bk = cfg_editor.Backups(self._data_dir, mod, t)
                 if any(e.get('note', '').startswith(cfg_editor.UPDATE) for e in bk.index()):
                     bk.undone(os.path.join(mdir, *t.split('/')), mod, t)
-        self._save_record(mod, rec)
         self._history.add(tr('Reverted: {mod}', mod=mod), [tr('↩ {time}: {label} (removed {n} added file(s), restored {n2} from backup)', time=c["time"], label=c["label"], n=len(c.get("added", [])), n2=len(c.get("replaced", [])) + len(c.get("removed", []))) for c in todo]
                           + [tr('Your choices from before the change were restored.')])
         self._after_patch(mod, plugins, on=False)
-        if any(c.get('meta') for c in todo):
+        if any(c.get('meta') or c.get('notes') for c in todo):
             self._new_downloads()                       # the Updates page shows the old version again
 
     def reinstall(self, installer, prefs=False):
@@ -1974,7 +1990,7 @@ LOAD_CHIP = {
     'off': (tr('Turned off'), '#6b6b6b', '#ffffff', tr('Not active, so its place doesn\'t matter.'))}
 # state -> (what to do, color, what it means)
 UPDATE_DO = {
-    'done': (tr('Updated'), '#7ddc8a', tr('You updated this one. "Undo update" on the right puts the old version back.')),
+    'done': (tr('Updated'), '#7ddc8a', tr('You updated this one in the last week.')),
     'old': (tr('Update'), '#f0c04a', tr('Nexus lists your file under Old files. There\'s a newer one.')),
     'gone': (tr('Not on Nexus any more'), '#ff8a80', tr('Your file was removed or archived. The page may say why.')),
     'got': (tr('Ready to install'), '#7db8ff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
@@ -5294,6 +5310,8 @@ class PatchWatchDialog(QDialog):
             self._upd_running = False
             if rows is not None:
                 self._upd_rows = rows
+                if self.p.fix_notes(rows):
+                    self._upd_again = True
             self._fill_updates()
             if getattr(self, '_upd_again', False):
                 self._upd_again = False
@@ -5352,7 +5370,7 @@ class PatchWatchDialog(QDialog):
             updates.judge(r, ans.get(r), ans.page(r), ans.files(r))
             r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
         # what you updated in the last week stays in the list, so that undoing it is right there
-        new = {m.lower(): c for m in self.p._changes.mods() for c in [self.p.last_update(m)] if c and c.get('time', '') >= time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))}
+        new = {m.lower(): c for m in self.p._changes.mods() for c in [self.p.last_update(m, undo=False)] if c and c.get('time', '') >= time.strftime('%Y-%m-%d', time.localtime(time.time() - 7 * 86400))}
         for r in rows:
             r['updated'] = new.get(r['mod'].lower())
             if r['updated'] and updates._plain(r['updated']['meta'].get('to') or r['version']) != updates._plain(r['version']):
@@ -5451,7 +5469,8 @@ class PatchWatchDialog(QDialog):
         elif r['shown'] in ('old', 'maybe') and r['best']:
             tip = tr('{version} is the newest one for your game. You have {mine}.', version=ver(r['best']), mine=self._short_ver(r['version']))
         elif r['shown'] == 'done':
-            tip = tr('You updated it from {old} to {new} ({time}). You can still undo that.', old=self._short_ver(r['updated']['meta']['version']), new=self._short_ver(r['version']), time=r['updated']['time'][:16])
+            tip = tr('You updated it from {old} to {new} ({time}).', old=self._short_ver(r['updated']['meta']['version']), new=self._short_ver(r['version']), time=r['updated']['time'][:16]) + ' ' + (
+                tr('You can still undo that.') if self.p.last_update(r['mod']) else tr('Without a backup, so it can\'t be undone.'))
         elif r['shown'] == 'maybe' and r['next']:
             tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
         elif r['shown'] == 'other':

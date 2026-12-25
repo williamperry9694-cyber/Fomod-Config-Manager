@@ -98,6 +98,20 @@ Everything that's replaced or taken out is backed up first, also with **Replace 
 
 The question says so before you choose. And a mod you updated stays in the list for a week, as **Updated**, with the undo button next to it. At first it left the list right away, because there was nothing to do any more, and the button left with it. Mod Organizer's own question makes no backup, so that one can't be undone.
 
+## Mod Organizer's own notes
+
+Mod Organizer keeps a note with each mod: its version, and which download and file number it came from. The Updates page goes by that file number.
+
+The first real update went in fine, but the page still said "Ready to install". A plugin can change the version in that note, but not the file. The function I used for it doesn't exist for plugins. My tests passed, because my stand-in for Mod Organizer did have it. Swap had the same gap, without an error.
+
+So the file and its number are now written into the mod's `meta.ini`:
+
+1. Mod Organizer keeps these notes in memory and writes them all at once, so it's made to save first.
+2. Then the lines about the file are changed, and nothing else.
+3. The refresh right after makes Mod Organizer read them again.
+
+What the note said before is kept with the change, so undoing an update puts it back too. If a note still names the old download after an update, the Updates page sets it right. The stand-in now works the way Mod Organizer's own code does.
+
 ## What went wrong first
 
 - **Still called outdated.** Mod Organizer only writes down which file a mod came from during its own install. So right after an update, the Updates tab still saw the old file. Now it goes by the download the mod says it came from.
