@@ -39,7 +39,7 @@ The first version of this window had four big numbers, three buttons, a tick and
 
 **See what's changing** shows any file as you have it now, next to the one from the update. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
-![Updating a mod, step by step](../images/update-steps.png)
+![Updating a mod, step by step](../images/update-a-mod.png)
 
 ## Is it an update?
 
