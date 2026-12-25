@@ -4263,10 +4263,10 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.u_vers.setFixedHeight(8 * (line + 6) + 14)
         self.u_vers.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.u_vers.setStyleSheet('QTextBrowser { border: 1px solid #6a6a6a; border-radius: 4px; }')
-        color = tags.style('info')[1]
-        self.u_wrong = QPushButton(tr('Report an issue'))
+        self.u_wrong = QPushButton('(' + tr('Report an issue') + ')')
         self.u_wrong.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.u_wrong.setStyleSheet(f'QPushButton {{ background: {color}; color: #ffffff; border: 1px solid {color}; border-radius: 3px; font-weight: bold; padding: 1px 8px; min-height: 0; }} QPushButton:hover, QPushButton:focus {{ border-color: #ffffff; }}')
+        self.u_wrong.setStyleSheet('QPushButton { background: transparent; color: #c79bf2; border: none; font-size: 8pt; padding: 0 2px; min-height: 0; min-width: 0; }'
+                                   'QPushButton:hover, QPushButton:focus { text-decoration: underline; }')
         self.u_wrong.setToolTip(tr('Is one of these versions wrong, or something else here? Fill in what it should be, and report it'))
         self.u_wrong.clicked.connect(self._report_wrong)
         for x in (self.u_top, self.u_vers_head, self.u_vers, self.u_wrong, self.u_text):
