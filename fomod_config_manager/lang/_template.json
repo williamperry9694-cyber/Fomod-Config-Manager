@@ -1084,6 +1084,7 @@
    "Changes how the mod itself works, not a patch for another mod. Your choice.": "",
    "Can't be detected: the mod it's for has no plugin. Tick it yourself if you have that mod.": "",
    "Only needs {mod}'s own plugins ({deps}): an optional extra, not a patch for another mod.": "",
+   "The text says it's for another mod, but the installer doesn't check if you have that one.": "",
    "The installer says: \"{caution}\" Tick it only if that fits you.": "",
    "You marked this as a patch you need.": "",
    "The community marked this as a patch.": "",

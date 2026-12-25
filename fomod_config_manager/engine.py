@@ -268,6 +268,18 @@ VERSIONY = re.compile(r"\b(?:lite|light|full|performance|quality|potato|esl|esp-
 STANDALONE = re.compile(r"\bstandalone\s+(?:version|variant|mod|plugin|esp)\b|\bworks\s+as\s+a\s+standalone\b", re.I)
 
 
+# NOTE: An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own
+# plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about.
+# More: docs/how-it-was-made/fomods-tab.md#an-extra-or-a-patch
+FOR_ANOTHER = re.compile(r"(?<!not )(?<!n't )\b(?:patch(?:es)?|compatib\w+|support)\s+(?:\w+\s+)?(?:for|with|between)\b", re.I)
+
+
+def own_extra(o):
+    """Is it an extra of the mod itself, going by what its author wrote? Only for options that need nothing but the mod's own plugins"""
+    name = f"{o['group']} / {o['option']}"
+    return not FOR_ANOTHER.search(o.get('desc', '')) and not re.search(r'\b(?:patch(?:es)?|compatib\w*|support)\b', name, re.I)
+
+
 # Option names that read as an action on the mod itself ("Enable Sheathed Dodge", "Forward dodge scurry fix").
 SETTINGY = re.compile(r'^\W*(?:enable|disable|allow|remove|cancel|hide|show|toggle|reduce|increase|prevent|old version)\b'
                       r'|\b(?:fix|tweak|setting)(?:es|s)?\W*$', re.I)
@@ -1765,8 +1777,11 @@ class Scanner:
                     if o['deps'] and MANUAL.search(o.get('desc', '')):
                         row['reason'] = (tr('Can\'t be detected: the mod it\'s for has no plugin. '
                                             'Tick it yourself if you have that mod.'))
-                    elif o['deps']:
+                    elif o['deps'] and own_extra(o):
+                        row['status'] = STATUS_SETTING
                         row['reason'] = (tr("Only needs {mod}'s own plugins ({deps}): an optional extra, not a patch for another mod.", mod=mod, deps=", ".join(o["deps"])))
+                    elif o['deps']:
+                        row['reason'] = tr('The text says it\'s for another mod, but the installer doesn\'t check if you have that one.')
                 elif all(ctx.is_active(d) for d in o['deps']):
                     single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
                     only_base = all(is_always_active(d) for d in outside)
