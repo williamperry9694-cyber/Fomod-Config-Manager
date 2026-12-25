@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -173,6 +173,7 @@ BUILDS = [
  ('window', '24 21:17', 'New', 'A menu on the left instead of twelve tabs, in the color of your theme', 'The row of tabs was full', '8b4bc14'),
  ('updates', '24 21:17', 'Better', 'The page says what to do with each mod, and one button does it', 'First page of the new look', '8b4bc14'),
  ('badges', '24 21:49', 'New', 'The F and the pencil can be in the Flags column', 'They say something about a mod, like Mod Organizer\'s own flags', 'b3bc6e3'),
+ ('badges', '24 22:01', 'Fix', 'Folded separators show the icons of the mods inside', 'In a folded list there was nothing to see', 'db0145a'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
