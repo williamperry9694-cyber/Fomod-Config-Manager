@@ -5047,7 +5047,7 @@ class PatchWatchDialog(QDialog):
                           'first: some authors keep the one you need under Old files on purpose.</p>', game=e(self.p._game_version())))
         out.append(self._update_game(r))
         out.append(tr('<p><b>What you have</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(r['name']), version=e(r['version'] or '—'), day=self._day(r['date'])))
-        page = tr('<p><b>What its page says</b><br>Version {version}', version=e(r['page'] or '—'))
+        page = tr('<p><b>What its page says</b><br>Version {version}', version=e(self._short_ver(r['page'])))
         if r['page_date']:
             page += '<br>' + tr('Last changed {day}, as far as MO2 knows', day=self._day(r['page_date']))
         out.append(page + '<br>' + tr('<a style="color:#6cb6ff" href="{link}">Open its files on Nexus</a>', link=updates.link(r)) + '</p>')
@@ -5079,6 +5079,17 @@ class PatchWatchDialog(QDialog):
             f'<tr><td>{a}:&nbsp;</td><td>{b}</td></tr>' for a, b in [(tr('Your game'), e(mine))] + rows) + '</table>'
         if higher and r['new_says']:
             out += tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says']))
+        if len(r['by_game']) > 1 or (r['by_game'] and higher):
+            out += tr('<p><b>Which version is for which game</b></p>') + '<table cellpadding="2">' + ''.join(
+                f'<tr><td>{e(v if "." in v else v + ".0")}&nbsp;</td><td>{good if ok else bad if ok is False else ""}{e(names)}</td><td style="color:#8a8a8a">&nbsp;{note}</td></tr>'
+                for v, names, ok, where in r['by_game'][:8]
+                for note in [tr('yours') if v == updates._plain(r['version']) else tr('in your downloads') if where == 'file' else '']) + '</table>'
+            best = next((v for v, _n, ok, _w in r['by_game'] if ok), None)
+            if best:
+                out += (tr('<p>{version} is the newest one known to be for your game. You have it.</p>', version=e(best)) if best == updates._plain(r['version']) else
+                        tr('<p>{version} is the newest one known to be for your game.</p>', version=e(best)))
+        elif higher and r['dll'] and r['new_fits'] != 'no':
+            out += tr('<p>Neither its page nor your downloads say which version is for which game. The files page may.</p>')
         if r['state'] == 'other':
             out += tr('<p>You don\'t have to do anything. If you update your game later, or want it anyway: <a style="color:#6cb6ff" href="{link}">get it on Nexus</a>.</p>', link=updates.link(r))
         elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no':

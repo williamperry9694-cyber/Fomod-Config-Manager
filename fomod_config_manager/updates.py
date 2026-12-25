@@ -81,9 +81,11 @@ def newer(a, b):
 
 # ------------------------------------------------------------------- game versions
 # Builds that exist, so a mod's own "1.5.0" isn't taken for one. "1.61170" is how some authors type 1.6.1170.
-BUILD = r'1\.(?:5\.(?:[1-9]\d|3)|6\.(?:3[1-9]\d|[4-9]\d\d|1[01]\d\d)|7\.(?:99|[1-9]\d\d)|[567]\.(?:x+|\*))'
+BUILD = r'1\.(?:5\.[1-9]\d|6\.(?:3[1-9]\d|[4-9]\d\d|1[01]\d\d)|7\.(?:99|[1-9]\d\d)|[567]\.(?:x+|\*))'
 GAME = re.compile(r'(?<![\d.])v?(' + BUILD + r')(?:\.0)?(?![\d]|\.\d)', re.I)
 ONLY = re.compile(r'\b(?:compatible|works?|supports?|made|built|for)\b[^.;]{0,20}\bonly\b|\bonly\b[^.;]{0,20}\b(?:compatible|works?|supports?|for|with)\b', re.I)
+
+ADDED = re.compile(r'\b(?:add(?:s|ed)?|also|initial|experimental|beta)\b', re.I)        # "Added 1.7.x support": the older ones may still work
 
 
 def game_lines(text):
@@ -108,12 +110,49 @@ def page_fit(lines, version, game_version):
     said = []
     for line in lines or ():
         m = re.match(r'\W*(?:version\s*)?v?(\d+(?:\.\d+)*)\b(?!\.\d)', line, re.I)
-        log = m and want and re.sub(r'(?:\.0)+$', '', m[1]) == want
+        log = m and want and re.sub(r'(?:\.0)+$', '', m[1]) == want and not ADDED.search(line)
         if log or (ONLY.search(line) and not re.search(r'\b(?:if|not only)\b', line, re.I)):
             fit = 'yes' if engine.fits_version(line, game_version) else 'no'
-            said.append((fit, line, list(dict.fromkeys(GAME.findall(line)))))
+            said.append((fit, line, names(line)))
     # one line that takes in your version is enough to not say "no"
     return next((s for s in said if s[0] == 'yes'), said[0] if said else ('', '', []))
+
+
+def names(text):
+    """The game versions a text names: ['1.5.97', '1.6.1130+']"""
+    out = [m[1] + ('+' if re.match(engine._UP, text[m.end():], re.I) else '') for m in GAME.finditer(text)]
+    return list(dict.fromkeys(out))
+
+
+def _plain(v):
+    return re.sub(r'(?:\.0)+$', '', v or '')
+
+
+# NOTE: Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote
+# about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely.
+# More: docs/how-it-was-made/updates.md#which-version-is-for-which-game
+def by_game(r, lines):
+    """[(version, 'which game versions', fits: True / False / None, where: 'page' / 'file' / 'dll')], highest version first."""
+    out = {}
+    for line in lines or ():
+        m = re.match(r'\W*(?:version\s*)?v?(\d+(?:\.\d+)+)\b(?!\.\w)(.*)', line, re.I)
+        if not m or len(line) > 160 or not re.search(r'\b(?:runtime|support|compatib|for|game|skyrim)', m[2], re.I):
+            continue
+        named = names(m[2])
+        if named and _plain(m[1]) not in out:
+            fits = engine.fits_version(m[2], r['game_version'])
+            out[_plain(m[1])] = (', '.join(named), True if fits else None if ADDED.search(m[2]) else False, 'page')
+    for f in r['files']:
+        text = ' '.join(f['says'])
+        if text and f['version']:
+            fits = engine.fits_version(text, r['game_version'])
+            out[_plain(f['version'])] = (', '.join(names(text)), True if fits else None, 'file')
+    if r['builds']:
+        out[_plain(r['version'])] = (', '.join(r['builds']), r['fits'] == 'ok', 'dll')
+
+    def high(v):
+        return [int(n) for n in re.findall(r'\d+', v)]
+    return [(v,) + out[v] for v in sorted(out, key=high, reverse=True)]
 
 
 def own_dlls(folder, game_version):
@@ -170,6 +209,8 @@ def read(ctx):
              'page_date': iso(g.get('nexuslastmodified')), 'cat': int(g['nexusfilestatus']) if (g.get('nexusfilestatus') or '').isdigit() else 0,
              'asked': iso(g.get('lastnexusquery')), 'dll': has_dll(os.path.join(ctx.mods_path, mod)),
              'says': mine['says'] if mine else [], 'lines': game_lines(g.get('nexusdescription')), 'game_version': ctx.game_version}
+        # files of the same thing you downloaded, for what their author says about game versions
+        r['files'] = [d for d in down.get(mid, []) if d is mine or key(d['name']) == key(r['name'])]
         r['fits'], r['builds'] = own_dlls(os.path.join(ctx.mods_path, mod), ctx.game_version) if r['dll'] else ('', [])
         # a newer download of the same thing: same page, same name without the version, uploaded later (numbers only go up)
         same = [d for d in down.get(mid, []) if fid and d['fid'] > max([fid] + fids) and key(d['name']) == key(r['name'])]
@@ -223,12 +264,14 @@ def judge(r, said=None, page_said=None):
     if said and said['time'] >= r['asked']:
         cat, r['checked'], r['by'] = said['cat'], said['time'], 'us'
         r['date'] = said.get('date') or r['date']
-        page = said.get('page_version') or r['page_version']
     else:
-        cat, r['checked'], r['by'], page = r['cat'], r['asked'] if r['cat'] else 0, 'mo2', r['page_version']
+        cat, r['checked'], r['by'] = r['cat'], r['asked'] if r['cat'] else 0, 'mo2'
+    # the answer about a file has a "mod_version" too, but that's the file's own: only the page knows the page's version
+    page = page_said['version'] if page_said and page_said.get('version') and page_said['time'] >= r['asked'] else r['page_version']
     r['page'] = page
     r['higher'] = newer(page, r['version'])
     lines = page_said['lines'] if page_said else r['lines']
+    r['by_game'] = by_game(r, lines)
     r['new_fits'], r['new_says'], r['new_builds'] = page_fit(lines, page, r['game_version'])
     if r['id'] == SKSE:
         r['state'] = 'skse'
@@ -288,8 +331,8 @@ class Answers:
     def page(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/page')
 
-    def put_page(self, r, lines):
-        self.items[f'{r["game"]}/{r["id"]}/page'] = {'lines': lines, 'time': int(time.time())}
+    def put_page(self, r, lines, version):
+        self.items[f'{r["game"]}/{r["id"]}/page'] = {'lines': lines, 'version': version, 'time': int(time.time())}
 
     def put(self, r, answer):
         self.items[f'{r["game"]}/{r["id"]}/{r["fid"]}'] = dict(answer, fid=r['fid'], time=int(time.time()))
@@ -334,7 +377,7 @@ def understand(res):
         cat = {'OLD_VERSION': OLD, 'REMOVED': REMOVED, 'DELETED': REMOVED, 'ARCHIVED': ARCHIVED}.get(name, cat)
         if not cat:
             return None
-        return {'cat': cat, 'version': str(res.get('version') or ''), 'page_version': str(res.get('mod_version') or ''),
+        return {'cat': cat, 'version': str(res.get('version') or ''),
                 'date': int(res.get('uploaded_timestamp') or 0), 'name': str(res.get('name') or '')}
     except (TypeError, ValueError):
         return None
@@ -405,7 +448,7 @@ class Asker(QObject):
                 return
             res = dict(result)
             if res.get('description'):
-                self.answers.put_page(r, game_lines(str(res['description'])))
+                self.answers.put_page(r, game_lines(str(res['description'])), str(res.get('version') or ''))
             self._go_on()
         except Exception as e:
             crashlog.log('Error reading an answer from Nexus', repr(e))
