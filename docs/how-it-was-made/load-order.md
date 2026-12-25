@@ -79,6 +79,8 @@ A plugin that's off can be turned on from here, or several at once. It stays whe
 
 What a plugin turns on is only turned on in Mod Organizer's memory. It took reading Mod Organizer's own code to see that. The same small nudge as for the order makes it save. Patches that are switched on after installing had the same gap.
 
+When you turn one on, it leaves this group for its place further down. The list goes there with it and selects it, so you see where it ended up.
+
 ## Dragging
 
 You can drag plugins up and down, into **Turned off**, and out of it again. The list moves while you drag, so you see the new order and the new numbers before you let go. MO2 only gets it when you let go, and Esc puts it back.
@@ -96,6 +98,8 @@ The first plan was the drag and drop that comes with Qt, but that one only draws
 Click a padlock and LOOT can't change what that plugin wins or loses against any more. Locked plugins are also listed at the top of the page, to find them by. A click there jumps to the plugin's real place. Locks are kept for each profile.
 
 The game's own files have a grey padlock that's always closed. The game loads them in a fixed order, and nobody can change that. They had no padlock at first, but an empty column looked like something was missing.
+
+The Creation Club files are together in one line that you can fold open. There are more than 70 of them, and there's nothing you can change about them, so they only pushed your own plugins down. If one of them does have a problem, it's still at the top, under Problems.
 
 **What it's tied to.** The first version kept the plugin's number. But a number says nothing once everything around it moves. What matters is which plugins change the same things, like the same sword or the same room, because then the lower one wins. So a locked plugin is tied to the last one above it that it needs, or that changes the same things. That's its anchor.
 
@@ -132,7 +136,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`find_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L263-L283)<br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
 |  | [`run_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L308-L318)<br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
 | [What really moved](#what-really-moved) | [`moves`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L134-L153)<br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
-| [Turned off](#turned-off) | `PatchWatchDialog._load_turn_on` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Turns plugins on where they are. If one needs something that's off or missing, you're asked first. |
+| [Turned off](#turned-off) | `PatchWatchDialog._load_follow` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it. That waits until MO2 says it's on, because the list can be filled a few times before that. |
+|  | `PatchWatchDialog._load_turn_on` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Turns plugins on where they are. If one needs something that's off or missing, you're asked first. |
 |  | `needs` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. |
 | [Dragging](#dragging) | `PatchWatchDialog._load_change` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. |
 |  | `PatchWatchDialog.drag_over` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. |
@@ -156,7 +161,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -167,6 +172,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;03:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A locked plugin stays behind the plugin that matters to it, not at a number | A number says nothing when everything around it moves |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Turn a plugin on or off with a click on its tag | The tag already said whether it was on |
 | Dec&nbsp;25,&nbsp;14:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The game's own plugins have a grey padlock | The empty column looked like something was missing |
+| Dec&nbsp;25,&nbsp;14:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Creation Club plugins are together in one line that folds open | There are more than 70, and nothing about them can be changed |
 
 <!-- /timeline -->
 
@@ -257,7 +263,7 @@ def _load_sort(self):
     QTimer.singleShot(400, lambda: self._load_sorted(plugins, saved, wrong, loadorder.loot_errors(args, since)))
 ```
 
-Not out yet: `PatchWatchDialog._load_ties`, `PatchWatchDialog._load_click`, `PatchWatchDialog._load_turn_on`, `PatchWatchDialog._load_change`, `PatchWatchDialog.drag_over`. The code shows up here with the next update.
+Not out yet: `PatchWatchDialog._load_ties`, `PatchWatchDialog._load_follow`, `PatchWatchDialog._load_click`, `PatchWatchDialog._load_turn_on`, `PatchWatchDialog._load_change`, `PatchWatchDialog.drag_over`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
