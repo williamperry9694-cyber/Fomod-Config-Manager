@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -86,6 +86,12 @@ Some authors write it down, version by version. The tab collects that in a small
 The list has its own box: always in the same spot and eight lines high, and it scrolls if there are more. Every version that's known of is in it. If nobody wrote down which game it's for, it says so.
 
 It then names the newest one that's known to be for your game. "You have it" is only added if every higher version is known to be for another game version. Few pages have such a list: on a real list of 76 mods with a DLL, only this one had it for every version. The best place is the files page itself, where each file has its own description, but Mod Organizer can't safely give a plugin that list (see "What went wrong first").
+
+## One main file
+
+On the first real list, 175 of 231 pages had a single main file. A list of every old version there looks like a choice that isn't one. So the box says "This mod has only one main file", with that file and yours.
+
+One case needs a third line: the main file is for a newer game, and an older file on the same page is the newest one for yours. A test caught that.
 
 ## Asking Nexus
 

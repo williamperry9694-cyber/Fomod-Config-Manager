@@ -1747,6 +1747,7 @@
    "yours": "",
    "in your downloads": "",
    "not written down": "",
+   "<p>This mod has only one main file.</p>": "",
    "<p>Its author says: <i>{line}</i></p>": "",
    "<p>Its page says: <i>{line}</i></p>": "",
    "<p>{version} is the newest one known to be for your game.</p>": "",

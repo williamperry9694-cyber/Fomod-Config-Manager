@@ -16,7 +16,7 @@ from PyQt6.QtCore import QObject, QTimer
 from . import crashlog
 from . import engine
 
-OLD, REMOVED, ARCHIVED = 4, 6, 7                    # where Nexus files a file: 1 main, 2 update, 3 optional, 5 miscellaneous
+MAIN, OLD, REMOVED, ARCHIVED = 1, 4, 6, 7                    # where Nexus files a file: 1 main, 2 update, 3 optional, 5 miscellaneous
 SKSE = '30379'                                      # has to match the game's version, so it's never called outdated
 ORDER = ['old', 'gone', 'got', 'maybe', 'other', 'unchecked', 'cant', 'skse', 'ok']
 TO_LOOK_AT = ('old', 'gone', 'got', 'maybe')
@@ -193,6 +193,26 @@ def by_game(r, lines):
     def high(v):
         return [int(n) for n in re.findall(r'\d+', v)]
     return [(v,) + row for v in sorted(out, key=high, reverse=True) for row in out[v]]
+
+
+# NOTE: Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it.
+# More: docs/how-it-was-made/updates.md#one-main-file
+def one_main(r, got):
+    """The lines of by_game() that matter if the page has a single main file: that one, yours, and
+    the newest one for your game. None if it has more, or if
+    nobody asked Nexus for the list yet."""
+    main = [f for f in (got or {}).get('files', []) if f['cat'] == MAIN]
+    if len(main) != 1:
+        return None
+    f, mine = main[0], _plain(r['version'])
+    best = _plain(r['best']['version']) if r.get('best') else None        # an older file can be the newest one for your game
+    v = _plain(f['version'])
+    rows = [x for x in r['by_game'] if x[0] and x[0] in (v, best) or x[3] == 'mine']
+    if not any(x[0] == v for x in rows):                # it has another name than yours, so it isn't in that list
+        text = ' '.join(f['says'])
+        rows.insert(0, (v or f['name'], ', '.join(names(text)), True if engine.fits_version(text, r['game_version']) else False if too_new(text, r['game_version']) else None,
+                        'mine' if v and v == mine else 'list'))
+    return rows
 
 
 def own_dlls(folder, game_version):

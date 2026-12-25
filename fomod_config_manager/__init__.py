@@ -5344,7 +5344,7 @@ class PatchWatchDialog(QDialog):
         self.u_vers_head.setText(tr('<b>Which version is for which game</b>'))
         a, todo = getattr(self, '_asker', None), self._to_ask(r)
         busy = todo or (isinstance(a, nexuskey.Lists) and a.running() and not self.p.answers.files(r))
-        self.u_vers.setHtml(self._update_versions(r) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
+        self.u_vers.setHtml(self._update_versions(r, updates.one_main(r, self.p.answers.files(r))) + (tr('<p style="color:#8a8a8a">⏳ Asking Nexus for all versions…</p>') if busy else
                                                         '' if self.p.answers.files(r) else tr('<p style="color:#8a8a8a">There may be more: these are the ones known on this PC.</p>')))
         if todo:
             self.u_timer.start()
@@ -5413,16 +5413,16 @@ class PatchWatchDialog(QDialog):
         return out
 
     @staticmethod
-    def _update_versions(r):
-        """The box with every version that's known of."""
+    def _update_versions(r, one=None):
+        """The box with every version that's known of. one = only these, because the page has a single main file"""
         e, good, bad = html.escape, '<span style="color:#7ddc8a">✓</span> ', '<span style="color:#ff7b72">✗</span> '
         grey = '<span style="color:#8a8a8a">{}</span>'
         rows = []
-        for v, names, ok, where in r['by_game']:
+        for v, names, ok, where in one or r['by_game']:
             note = tr('yours') if where == 'mine' else tr('in your downloads') if where == 'file' else ''
             what = (good if ok else bad if ok is False else '') + e(names) if names else good + tr('several versions') if where == 'mine' and r['fits'] == 'ok' else grey.format(tr('not written down'))
             rows.append(f'<tr><td>{e(v if "." in v or not v.isdigit() else v + ".0")}&nbsp;&nbsp;</td><td>{what}</td><td>&nbsp;&nbsp;{grey.format(note)}</td></tr>')
-        return '<table cellpadding="2">' + ''.join(rows) + '</table>'
+        return (tr('<p>This mod has only one main file.</p>') if one else '') + '<table cellpadding="2">' + ''.join(rows) + '</table>'
 
     @staticmethod
     def _update_so(r):
