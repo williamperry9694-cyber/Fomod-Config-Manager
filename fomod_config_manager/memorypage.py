@@ -174,7 +174,7 @@ class MemoryPage(QWidget):
         self.split.addWidget(self._half(self.right, None, self.search))
         self.split.setStretchFactor(0, 1)
         self.split.setStretchFactor(1, 2)
-        self.split.setSizes([350, 670])
+        self.split.setSizes([390, 630])
         lay.addWidget(self.split, 1)
 
     @staticmethod
@@ -200,6 +200,7 @@ class MemoryPage(QWidget):
     def opened(self):
         """The page is opened: measure again."""
         self._scan = None
+        self.b_release.setMinimumWidth(self.b_release.sizeHint().width())        # never narrower than its text
         self.fill()
 
     def fill(self):
