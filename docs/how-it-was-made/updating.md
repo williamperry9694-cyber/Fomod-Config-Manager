@@ -90,7 +90,7 @@ One change so far. A time with a link opens the code of that build on GitHub. Bu
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| Dec&nbsp;24,&nbsp;22:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Asks if you only want what changed when you install a newer version of a mod | Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same |
+| Dec&nbsp;24,&nbsp;19:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Asks if you only want what changed when you install a newer version of a mod | Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same |
 
 <!-- /timeline -->
 
