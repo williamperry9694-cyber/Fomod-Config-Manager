@@ -6,7 +6,8 @@ import os
 import re
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
 FALLBACK = '#cc6600'
 WARN = '#f0c04a'
@@ -208,6 +209,36 @@ class Menu(QFrame):
             self.buttons[i].setChecked(True)
         for k in self.buttons:
             self._color(k)
+
+
+class NoteMenu(QMenu):
+    """A right-click menu where a line can have a small orange note on the right. Qt draws a line in one color, so the note
+    is painted on top, in room that's kept free for it."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._notes = []
+
+    def _small(self):
+        f = QFont(self.font())
+        f.setBold(False)
+        f.setPointSizeF(max(self.font().pointSizeF(), 9) - 1)
+        return f
+
+    def add_noted(self, text, note):
+        room = QFontMetrics(self._small()).horizontalAdvance(note) + 10
+        a = self.addAction(text + '\t' + '\u00a0' * (room // max(1, self.fontMetrics().horizontalAdvance('\u00a0')) + 1))
+        self._notes.append((a, note))
+        return a
+
+    def paintEvent(self, ev):
+        super().paintEvent(ev)
+        p = QPainter(self)
+        p.setFont(self._small())
+        p.setPen(QColor(EXPERIMENTAL))
+        for a, note in self._notes:
+            p.drawText(self.actionGeometry(a).adjusted(0, 0, -12, 0), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, note)
+        p.end()
 
 
 class Side(QScrollArea):

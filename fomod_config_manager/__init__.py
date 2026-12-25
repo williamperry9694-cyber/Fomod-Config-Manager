@@ -3492,7 +3492,7 @@ class PatchWatchDialog(QDialog):
         mod = it.data(0, MOD_ROLE) if it is not None else None
         if not isinstance(mod, str):
             return
-        m = QMenu(self)
+        m = look.NoteMenu(self)
         fav = mod in UI_STATE.get('favorites', [])
         a_fav = m.addAction(tr('Remove from favourites') if fav else tr('Add to favourites'))
         is_mod = os.path.isdir(os.path.join(self.p._org.modsPath(), mod))
@@ -3500,8 +3500,8 @@ class PatchWatchDialog(QDialog):
         a_cfg = m.addAction(tr('Show config files')) if is_mod else None
         a_dir = m.addAction(tr('Open mod folder')) if is_mod else None
         m.addSeparator()
-        a_mk = m.addAction(tr('Make a FOMOD from this mod…')) if is_mod else None
-        a_mk2 = m.addAction(tr('Make a FOMOD from another mod…'))
+        a_mk = m.add_noted(tr('Make a FOMOD from this mod…'), tr('(experimental)')) if is_mod else None
+        a_mk2 = m.add_noted(tr('Make a FOMOD from another mod…'), tr('(experimental)'))
         a = m.exec(tree.viewport().mapToGlobal(pos))
         if a is None:
             return
