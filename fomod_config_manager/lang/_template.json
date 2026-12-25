@@ -1587,8 +1587,8 @@
   "Load order tab": {
    "{saved} (last session)": "",
    "<b>Is anything loading in the wrong place?</b> Checked again whenever you install a mod, or turn on or move a plugin. It only looks: nothing moves until you press <b>Sort with LOOT</b>. To move a plugin yourself, drag it in MO2's list.": "",
-   "Only plugins that load in the wrong place, or miss something they need.": "",
    "Every plugin, in load order. Plugins that are turned off and problems are on top.": "",
+   "Only plugins that load in the wrong place, or miss something they need.": "",
    "Sort with LOOT…": "",
    "Saves your order, lets LOOT sort, and shows what moved. You then keep it or put yours back.": "",
    "Turn on": "",

@@ -5587,9 +5587,9 @@ class PatchWatchDialog(QDialog):
             tr('<b>Is anything loading in the wrong place?</b> Checked again whenever you install a mod, or turn on or move a plugin. '
                'It only looks: nothing moves until you press <b>Sort with LOOT</b>. To move a plugin yourself, drag it in MO2\'s list.')))
         row = QHBoxLayout()
-        self.lshow = toggle_row([tr('Problems'), tr('All plugins')], lambda i: self._fill_load(),
-                                tips=(tr('Only plugins that load in the wrong place, or miss something they need.'),
-                                      tr('Every plugin, in load order. Plugins that are turned off and problems are on top.')))
+        self.lshow = toggle_row([tr('All plugins'), tr('Problems')], lambda i: self._fill_load(),
+                                tips=(tr('Every plugin, in load order. Plugins that are turned off and problems are on top.'),
+                                      tr('Only plugins that load in the wrong place, or miss something they need.')))
         row.addLayout(self.lshow)
         row.addWidget(QLabel(tr('  Search:')))
         self.lsearch = self._search(lambda: self._fill_load(), tr('plugin or mod…'))
@@ -5702,7 +5702,7 @@ class PatchWatchDialog(QDialog):
 
     def _fill_load(self):
         rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
-        bad, everything = loadorder.problems(rows), self.lshow.grp.checkedId() == 1
+        bad, everything = loadorder.problems(rows), self.lshow.grp.checkedId() == 0
         cur = self.load.currentItem()
         keep, pick, t = cur.text(1) if cur is not None else None, None, self.load
         shown = [r for r in (rows if everything else bad) if not q or q in r['name'].lower() or q in r['mod'].lower()]
