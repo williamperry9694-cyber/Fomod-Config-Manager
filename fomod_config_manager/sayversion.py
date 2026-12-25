@@ -141,7 +141,7 @@ class WrongVersion(SayVersion):
 
     def bottom(self, lay):
         self.more = QLineEdit()
-        self.more.setPlaceholderText(tr('What\'s wrong, or where does it say so?'))
+        self.more.setPlaceholderText(tr('Note: what\'s wrong, or where does it say so?'))
         self.more.textChanged.connect(self._look)
         lay.addWidget(self.more)
         self.which.currentIndexChanged.connect(self._other_one)
@@ -164,10 +164,13 @@ class WrongVersion(SayVersion):
         if self.more is None:
             return
         picked, file = self.picked(), self.row()[2]
-        self.b_report.setEnabled(True)                  # a report never needs a tick: something else can be wrong
+        note = any(c.isalnum() for c in self.more.text())
+        self.b_report.setEnabled(note)                  # no tick needed, something else can be wrong. But no empty reports
         self.b_set.setEnabled(self.b_set.isEnabled() and bool(self.version) and not file)
         self.b_report.setText(tr('Set and report') if self.b_set.isEnabled() else tr('Send report'))
-        if not self.version or not (picked or self.other.text().strip()):
+        if not note:
+            self.note.setText((tr('"Set" keeps your answer for you.') + ' ' if self.b_set.isEnabled() else '') + tr('To report it, write a short note first: what\'s wrong, or where it says so.'))
+        elif not self.version or not (picked or self.other.text().strip()):
             self.note.setText(tr('Reporting opens a page on GitHub that\'s filled in. You can add more there before you send it.'))
         elif file and picked:
             self.note.setText(tr('This was read from the file itself, so your answer isn\'t used here. You can report it.'))
