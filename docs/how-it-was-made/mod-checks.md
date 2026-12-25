@@ -69,7 +69,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Section | Code | What happens there |
 |---|---|---|
 | [The four checks](#the-four-checks) | [`plugin_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1256-L1261)<br><sub>engine.py</sub> | Every plugin starts with a list of the files it needs. This reads just that part. |
-|  | [`skse_plugin_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1284-L1329)<br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
+|  | `_DLLS` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
 |  | [`dll_verdict`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1334-L1343)<br><sub>engine.py</sub> | Compares that block with your game version: fine, made for another one, or too old to say. |
 |  | [`move_kid_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1961-L1990)<br><sub>engine.py</sub> | KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. |
 | [Details](#details) | [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4059-L4062)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
@@ -122,7 +122,7 @@ def _find_missing(self):
 
 </details>
 
-<details><summary><code>engine.py</code> (6 parts)</summary>
+<details><summary><code>engine.py</code> (5 parts)</summary>
 
 **`plugin_masters`**: Every plugin starts with a list of the files it needs. This reads just that part. [Lines 1256 to 1261](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1256-L1261)
 
@@ -133,57 +133,6 @@ def plugin_masters(path):
             return masters_from_bytes(f.read(24 + 65536))
     except Exception:
         return []
-```
-
-**`skse_plugin_info`**: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. [Lines 1284 to 1329](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1284-L1329)
-
-```python
-def skse_plugin_info(path):
-    """Read the SKSEPlugin_Version export of a DLL. Returns dict or None (not an SKSE plugin)."""
-    try:
-        with open(path, 'rb') as f:
-            d = f.read()
-        pe = struct.unpack_from('<I', d, 0x3C)[0]
-        if d[pe:pe + 4] != b'PE\0\0':
-            return None
-        nsec = struct.unpack_from('<H', d, pe + 6)[0]
-        optsize = struct.unpack_from('<H', d, pe + 20)[0]
-        opt = pe + 24
-        if struct.unpack_from('<H', d, opt)[0] != 0x20B:
-            return None
-        exp_rva = struct.unpack_from('<I', d, opt + 112)[0]
-        secs = []
-        for i in range(nsec):
-            s = opt + optsize + i * 40
-            vsize, va, rsize, rptr = struct.unpack_from('<IIII', d, s + 8)
-            secs.append((va, max(vsize, rsize), rptr))
-
-        def off(rva):
-            for va, sz, rp in secs:
-                if va <= rva < va + sz:
-                    return rva - va + rp
-            raise ValueError('rva')
-        if not exp_rva:
-            return {'legacy': True}
-        e = off(exp_rva)
-        nfun, nnames, afun, anames, aord = struct.unpack_from('<IIIII', d, e + 20)
-        names = {}
-        for i in range(nnames):
-            nrva = struct.unpack_from('<I', d, off(anames) + 4 * i)[0]
-            n = d[off(nrva):off(nrva) + 64].split(b'\0')[0].decode('ascii', 'replace')
-            ordi = struct.unpack_from('<H', d, off(aord) + 2 * i)[0]
-            names[n] = struct.unpack_from('<I', d, off(afun) + 4 * ordi)[0]
-        if 'SKSEPlugin_Version' not in names:
-            return {'legacy': 'SKSEPlugin_Query' in names} if 'SKSEPlugin_Load' in names else None
-        b = off(names['SKSEPlugin_Version'])
-        name = d[b + 8:b + 264].split(b'\0')[0].decode('utf-8', 'replace')
-        vie, vi = struct.unpack_from('<II', d, b + 8 + 256 + 256 + 252)
-        comp = [c for c in struct.unpack_from('<16I', d, b + 8 + 256 + 256 + 252 + 8) if c]
-        rv = lambda v: f'{v >> 24 & 0xff}.{v >> 16 & 0xff}.{v >> 4 & 0xfff}'
-        return {'legacy': False, 'name': name, 'indep': vi, 'indep_ex': vie,
-                'compat': [rv(c) for c in comp]}
-    except Exception:
-        return None
 ```
 
 **`dll_verdict`**: Compares that block with your game version: fine, made for another one, or too old to say. [Lines 1334 to 1343](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1334-L1343)
@@ -306,6 +255,8 @@ def move_kid_file(path):
     rel = os.path.relpath(folder, root).replace('/', '\\')
     return {'file': name, 'from': '' if rel == '.' else rel, 'to': 'KeywordItemDistributor', 'note': note}
 ```
+
+Not out yet: `_DLLS`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 

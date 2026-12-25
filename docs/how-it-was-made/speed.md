@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -53,8 +53,34 @@ The last row made a big difference while building this. Every better rule for "i
 - Zip files store a checksum of each file, so many comparisons need no unpacking.
 - Archives over about 1.2 GB that aren't zips are skipped, because reading them can take very long. Their choices are saved the next time you install them.
 
+## The first pass
+
+Before redesigning the windows, everything that runs behind them was measured, on a copy of a real setup: 277 mods with 135,508 files.
+
+The slow part wasn't the disk. To get a file's place inside its mod, the plugin asked for the full path of every file, twice: over 285,000 times. Building the path while going through the folders needs none of that.
+
+| | Before | After |
+|---|---|---|
+| Scan, with everything read again | 445 ms | 230 ms |
+| Finding config files | 880 ms | 320 ms |
+| Updates tab | 290 ms | 50 ms |
+| Which mod overrides which | 330 ms | 150 ms |
+| Mod checks | 250 ms | 110 ms |
+| Longest freeze while scanning | 69 ms | 26 ms |
+
+That's on a fast Linux machine. Windows takes several times longer for the same, mostly because those path questions are slower there.
+
+What else changed:
+
+- **DLLs** were read completely to look at one small block: 237 MB in that setup. Now only that block is read.
+- **A newer download** was unpacked at every start to see if it fits the game. The answer is remembered now.
+- **Saving the results** paused the window for a moment. It's written in one go now.
+
+To be sure that faster didn't mean different, the results of every part were saved before and compared after: 2,120 patch options, 915 config files and 234 mods were the same.
+
 ## What went wrong first
 
+- **A shortcut too many.** Mod checks used the file list from the last scan. After fixing a KID file, that list was old, so the check went wrong. The tests caught it, and checks look at the real folder again.
 The installer used to stall when you changed pages. The cause wasn't the reading: each coloured tag had a style of its own, and the window had to work them all out again. With one shared style, the stall was gone.
 
 <!-- code -->
@@ -72,6 +98,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
 |  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L608-L652)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
+| [The first pass](#the-first-pass) | `walk` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything else in a scan together. |
 
 <!-- /code -->
 
@@ -79,7 +106,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub.
+5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -87,6 +114,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;22,&nbsp;15:20 | 🔵&nbsp;Better | [2.0](TIMELINE.md#20-its-own-installer) | Results are saved, scans run in the background, and tabs load when you open them | The window should open right away |
 | [Dec&nbsp;22,&nbsp;21:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/695601c?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | A progress bar for scans in the background | So you know that something is still running |
 | [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/122a0a4) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | New rules run on the saved installers, without opening the downloads | The rules changed several times that evening |
+| Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
 
 <!-- /timeline -->
 
@@ -360,6 +388,8 @@ def index_archive(self, path):
         self._dirty = True
     return self.store.cache[key]
 ```
+
+Not out yet: `walk`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 

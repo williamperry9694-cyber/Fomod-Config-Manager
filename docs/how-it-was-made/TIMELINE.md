@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 12 · 🔵 Better: 4 · 🟠 Fix: 5
+🟢 New: 12 · 🔵 Better: 5 · 🟠 Fix: 5
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -204,6 +204,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;19:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Updates](updates.md) | With a key, the versions of the mod you select are asked for by themselves | It wasn't clear that Check now was needed first |
 | Dec&nbsp;24,&nbsp;19:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Moving a window was choppy while mods were read in the background | Reported by the user |
 | Dec&nbsp;24,&nbsp;19:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Only what changed](updating.md) | Asks if you only want what changed when you install a newer version of a mod | Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same |
+| Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
 
 [↑ Navigator](#timeline)
 

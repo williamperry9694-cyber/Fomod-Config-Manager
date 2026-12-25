@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -169,6 +169,7 @@ BUILDS = [
  ('updates', '24 19:42', 'Better', 'With a key, the versions of the mod you select are asked for by themselves', 'It wasn\'t clear that Check now was needed first', 'afa988f'),
  ('window', '24 19:42', 'Fix', 'Moving a window was choppy while mods were read in the background', 'Reported by the user', 'afa988f'),
  ('updating', '24 19:55', 'New', 'Asks if you only want what changed when you install a newer version of a mod', 'Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same', 'fe93967'),
+ ('speed', '24 20:34', 'Better', 'First speed pass: the work in the background is 2 to 6 times faster', 'Before the windows are redesigned', 'a633175'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
