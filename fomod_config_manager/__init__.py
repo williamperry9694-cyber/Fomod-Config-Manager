@@ -434,9 +434,10 @@ class PatchWatch(mobase.IPluginTool):
                     'fomods': getattr(self._scanner, 'fomods', {}),
                     'prefs': getattr(self._scanner, 'prefs', {}),
                     'check_rows': self._check_rows, 'check_label': self._check_label}
+            text = json.dumps(data, separators=(',', ':'), default=list)
             tmp = self._results_path + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
-                json.dump(data, f, separators=(',', ':'), default=list)
+                f.write(text)
             os.replace(tmp, self._results_path)
             engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
                                                      'so the window opens instantly next start')
@@ -5099,7 +5100,14 @@ class PatchWatchDialog(QDialog):
             if getattr(self, '_upd_again', False):
                 self._upd_again = False
                 self.updates_scan()
-        self.p.run_bg(lambda: updates.read(ctx), done)
+        ans, n = self.p.answers, len(self.p.answers.fits)
+
+        def work():
+            rows = updates.read(ctx, ans.fits)
+            if len(ans.fits) != n:
+                ans.save()
+            return rows
+        self.p.run_bg(work, done)
 
     def _update_short(self, r):
         s = r['state']

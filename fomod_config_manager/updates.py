@@ -90,10 +90,14 @@ ADDED = re.compile(r'\b(?:add(?:s|ed)?|also|initial|experimental|beta)\b', re.I)
 
 def game_lines(text):
     """The lines of a mod's page (or a file's description) that name a game version, as plain text."""
+    if not text or not re.search(r'1\.[567]', text) and '1.6' not in text:
+        return []
     s = re.sub(r'\\r|\\n|<\s*(?:br|li|p)\b[^>\n]*>|\[\*\]', '\n', text or '')
     s = re.sub(r'\[/?[a-z*][^\]\n]{0,300}\]|</?[a-z][^>\n]{0,300}>', '', s, flags=re.I)
     out = []
     for line in s.split('\n'):
+        if '1.5' not in line and '1.6' not in line and '1.7' not in line:
+            continue
         line = re.sub(r'(?<![\d.])1\.6(1130|1170|1179)(?!\d)', r'1.6.\1', html.unescape(line).replace('\ufeff', ''))
         line = re.sub(r'(?<![\d.])(1\.[5-7]\.\d{2,4})\.0(?![\d.])', r'\1', line)
         line = re.sub(r'\s+', ' ', line.replace('\\"', '"')).strip(' "')
@@ -191,12 +195,16 @@ def own_dlls(folder, game_version):
 # ------------------------------------------------------------------- what you have
 # NOTE: Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here.
 # More: docs/how-it-was-made/updates.md#going-by-the-file
-def read(ctx):
-    """[{mod, game, id, fid, file, name, version, date, ...}] for every mod from Nexus. Slow: runs in the background."""
+def read(ctx, known=None):
+    """[{mod, game, id, fid, file, name, version, date, ...}] for every mod from Nexus. Slow: runs in the background.
+    known = answers about downloads that were unpacked before: {name|size|game version: what fits() said}"""
+    t0 = time.perf_counter()
     down, by_file = {}, {}
     if os.path.isdir(ctx.downloads_path):
-        for n in os.listdir(ctx.downloads_path):
-            if not n.lower().endswith('.meta') or not os.path.isfile(os.path.join(ctx.downloads_path, n[:-5])):
+        there = os.listdir(ctx.downloads_path)
+        here = set(there)
+        for n in there:
+            if not n.lower().endswith('.meta') or n[:-5] not in here:
                 continue
             g = ini(os.path.join(ctx.downloads_path, n)).get('general', {})
             if not (g.get('fileid') or '').isdigit() or g.get('removed') == 'true':
@@ -232,8 +240,14 @@ def read(ctx):
         same = [d for d in down.get(mid, []) if fid and d['fid'] > (max([fid] + fids) if fid in fids else fid) and key(d['name']) == key(r['name'])]
         r['got'] = max(same, key=lambda d: d['fid']) if same else None
         if r['got']:
-            r['got']['fits'] = fits(os.path.join(ctx.downloads_path, r['got']['file']), ctx.game_version)
+            p = os.path.join(ctx.downloads_path, r['got']['file'])
+            k = f'{r["got"]["file"]}|{os.path.getsize(p)}|{ctx.game_version}'
+            known = {} if known is None else known
+            if k not in known:                          # unpacking it is slow, and the answer stays the same
+                known[k] = fits(p, ctx.game_version)
+            r['got']['fits'] = known[k]
         out.append(r)
+    engine.act('read', ctx.mods_path, f'Updates: read which files {len(out)} mods came from. Took {time.perf_counter() - t0:.1f} s')
     return out
 
 
@@ -394,6 +408,7 @@ class Answers:
         except (OSError, ValueError):
             self.items = {}
         self.skips = self.items.pop('skipped', {})
+        self.fits = self.items.pop('fits', {})
 
     def get(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/{r["fid"]}')
@@ -432,7 +447,7 @@ class Answers:
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump(dict(self.items, skipped=self.skips), f, ensure_ascii=False)
+            json.dump(dict(self.items, skipped=self.skips, fits=self.fits), f, ensure_ascii=False)
         os.replace(self.path + '.tmp', self.path)
         engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 

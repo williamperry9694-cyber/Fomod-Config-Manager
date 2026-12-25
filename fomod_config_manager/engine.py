@@ -5,6 +5,7 @@ remembers what you chose, checks new installs, and keeps a readable history.
 """
 import datetime
 import json
+import mmap
 import os
 import re
 import shutil
@@ -152,8 +153,34 @@ def guess_category(*names):
 
 def norm(p):
     p = (p or '').replace('\\', '/').strip()
+    if '/.' not in p and '//' not in p and p[:1] != '.':         # nearly always: nothing to clean up
+        return p.strip('/').lower()
     p = re.sub(r'(^|/)\.(?=/|$)', '', p)
     return re.sub(r'/+', '/', p).strip('/').lower()
+
+
+# NOTE: Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything
+# else in a scan together.
+# More: docs/how-it-was-made/speed.md#the-first-pass
+def walk(base):
+    """Like os.walk, but gives (folder inside base with '/' at the end or '', [folder names], [file names])."""
+    todo = [('', base)]
+    while todo:
+        rel, full = todo.pop()
+        ds, fs, go = [], [], []
+        try:
+            with os.scandir(full) as it:
+                for e in it:
+                    if e.is_dir():
+                        ds.append(e.name)
+                        if not e.is_symlink():
+                            go.append((f'{rel}{e.name}/', e.path))
+                    else:
+                        fs.append(e.name)
+        except OSError:
+            continue
+        yield rel, ds, fs
+        todo += reversed(go)
 
 
 def is_always_active(plugin):
@@ -318,7 +345,7 @@ class Store:
     def save_cache(self):
         tmp = self.cache_path + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump(self.cache, f, separators=(',', ':'))
+            f.write(json.dumps(self.cache, separators=(',', ':')))         # in one go: much faster than json.dump
         act('write', self.cache_path, f'Saved installer index ({len(self.cache)} archives)')
         os.replace(tmp, self.cache_path)
 
@@ -1281,11 +1308,26 @@ def masters_from_bytes(b):
 
 # NOTE: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs.
 # More: docs/how-it-was-made/mod-checks.md#the-four-checks
+_DLLS = {}                       # path -> (size and date, what it says)
+
+
 def skse_plugin_info(path):
     """Read the SKSEPlugin_Version export of a DLL. Returns dict or None (not an SKSE plugin)."""
     try:
-        with open(path, 'rb') as f:
-            d = f.read()
+        st = os.stat(path)
+        sig = (st.st_size, st.st_mtime_ns)
+        if _DLLS.get(path, (0,))[0] == sig:
+            return _DLLS[path][1]
+        with open(path, 'rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as d:      # only reads the parts it needs
+            info = _plugin_block(d)
+    except (OSError, ValueError):
+        return None
+    _DLLS[path] = (sig, info)
+    return info
+
+
+def _plugin_block(d):
+    try:
         pe = struct.unpack_from('<I', d, 0x3C)[0]
         if d[pe:pe + 4] != b'PE\0\0':
             return None
@@ -1388,14 +1430,14 @@ class Scanner:
         if mod not in self._walk:
             base = os.path.join(mods_path, mod)
             s, case = set(), {}
-            for r, ds, fs in os.walk(base):
+            for r, ds, fs in walk(base):
                 for x in fs + ds:
-                    rel = os.path.relpath(os.path.join(r, x), base).replace('\\', '/')
+                    rel = r + x
                     n = norm(rel)
                     s.add(n)
                     case[n] = rel
+            self._cases[mod] = case                     # first: another thread may look as soon as the other one is there
             self._walk[mod] = s
-            self._cases[mod] = case
             self.walked += 1
         return self._walk[mod]
 
@@ -1490,6 +1532,7 @@ class Scanner:
     # NOTE: Asks every installer you own again: with the mods you have now, is there a patch in here you need?
     # More: docs/how-it-was-made/fomods-tab.md#how-a-scan-works
     def scan(self, ctx):
+        t0 = time.perf_counter()
         ign = self.store.ignores()
         rows, problems = [], []
         walked0, n_meta = self.walked, 0
@@ -1560,6 +1603,7 @@ class Scanner:
                         shippers.setdefault(x.split('/')[-1].lower(), set()).update(
                             d.strip().lower() for d in oo['deps'])
             mine = []
+            own = {p for p, m in ctx.origin.items() if m == mod} | shipped       # this mod's own plugins
             for o in options:
                 o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
                 k = (o['group'].lower(), o['option'].lower())
@@ -1571,7 +1615,6 @@ class Scanner:
                                   if oo['group'].lower() == k[0] and oo is not o
                                   and installed.get((oo['group'].lower(), oo['option'].lower()))]}
                 igm = next((r for m, opt, r in ign if m == mod.lower() and opt in (k[1], '*', k[0])), None)
-                own = {p for p, m in ctx.origin.items() if m == mod} | shipped
                 outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline
                            and not same_family(mod, d, ctx.origin.get(d.lower()))]
                 g = gmap.get(((o.get('step') or '').lower(), k[0]))
@@ -1664,7 +1707,7 @@ class Scanner:
                     r['auto_status'] = r['status']
         self.save_if_dirty()
         act('read', ctx.mods_path, f'Scan: read {n_meta} meta.ini files; file lists of {self.walked - walked0} '
-                                   f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods')
+                                   f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods. Took {time.perf_counter() - t0:.1f} s')
         io_seen('read', ctx.downloads_path)
         # same option name repeated in several groups (e.g. per-NPC pages): keep one row
         seen, out = set(), []
@@ -1761,7 +1804,7 @@ class Scanner:
             owner = {}
             for i, m in enumerate(order):
                 for f in self._files(ctx.mods_path, m):
-                    if '.' in f.split('/')[-1] and not f.startswith('fomod/') and f != 'meta.ini':
+                    if '.' in f[f.rfind('/') + 1:] and not f.startswith('fomod/') and f != 'meta.ini':
                         owner.setdefault(f, []).append(i)
             self._ov_key, self._ov_owner = key, owner
         self._ov_order = order
@@ -1770,9 +1813,10 @@ class Scanner:
         generated = {i for i, m in enumerate(order) if GENERATED.search(m)}
         fw = {}
         for kind, marks in FRAMEWORKS.items():
-            hit = set()
+            hit, ends = set(), tuple('/' + mk for mk in marks)
+            starts = tuple(mk for mk in marks if mk.endswith('/'))
             for f, idx in owner.items():
-                if any(f == mk or (mk.endswith('/') and f.startswith(mk)) or f.endswith('/' + mk) for mk in marks):
+                if f.endswith(ends) or f.startswith(starts) or f in marks:
                     hit.update(order[i] for i in idx)
             fw[kind] = sorted(hit, key=lambda m: pos[m])
         fw['Skeleton'] = fw['Animations']
@@ -1860,17 +1904,22 @@ def check_mod_facts(ctx, mod):
     """(slow part) Read what the checks need from one mod's folder: plugins + masters, DLL verdicts, KID files."""
     base = os.path.join(ctx.mods_path, mod)
     facts = {'plugins': {}, 'kid_bad': [], 'kid_ok': 0, 'dll': []}
-    for r, ds, fs in os.walk(base):
-        rel = norm(os.path.relpath(r, base))
-        for f in fs:
+    ends, todo = PLUGIN_EXTS + ('.dll', '_kid.ini'), {}
+    for x in [r + f for r, _ds, fs in walk(base) for f in fs]:
+        if x.lower().endswith(ends):
+            r, _, f = x.rpartition('/')
+            todo.setdefault(r, []).append(f)
+    for r, fs in sorted(todo.items()):
+        rel = norm(r)
+        for f in sorted(fs):
             fl = f.lower()
-            full = os.path.join(r, f)
+            full = os.path.join(base, *(r.split('/') if r else ()), f)
             if fl.endswith('_kid.ini'):
                 if 'keyworditemdistributor' not in rel.split('/'):
                     facts['kid_bad'].append(full)
                 else:
                     facts['kid_ok'] += 1
-            elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
+            elif fl.endswith(PLUGIN_EXTS) and rel == '' and os.path.isfile(full):
                 facts['plugins'][f] = [full, plugin_masters(full)]
             elif fl.endswith('.dll') and 'skse/plugins' in rel:
                 info = skse_plugin_info(full)
@@ -1933,14 +1982,14 @@ def check_mod(ctx, mod):
     out = []
     base = os.path.join(ctx.mods_path, mod)
     known = ctx.plugins | {p.lower() for p in BASE_PLUGINS}
-    for r, ds, fs in os.walk(base):
-        rel = norm(os.path.relpath(r, base))
+    for r, ds, fs in walk(base):
+        rel = norm(r)
         for f in fs:
             fl = f.lower()
-            full = os.path.join(r, f)
+            full = os.path.join(base, *r.split('/')[:-1], f)
             if fl.endswith('_kid.ini') and 'keyworditemdistributor' not in rel.split('/'):
                 out.append(('kid', tr('{f} is outside KeywordItemDistributor\\ - KID 5 will not read it', f=f), full))
-            elif fl.endswith(PLUGIN_EXTS) and rel in ('', '.'):
+            elif fl.endswith(PLUGIN_EXTS) and rel == '':
                 mine = {x.lower() for x in fs if x.lower().endswith(PLUGIN_EXTS)}
                 miss = [m for m in plugin_masters(full)
                         if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
@@ -2270,15 +2319,16 @@ class ConfigIndex:
     # NOTE: Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it.
     # More: docs/how-it-was-made/config-files.md#what-does-a-file-affect
     def build(self, ctx, scanner, overwrite_path=None):
+        t0 = time.perf_counter()
         order = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
         pos = {m: i for i, m in enumerate(order)}
         files = {m: scanner._files(ctx.mods_path, m) for m in order}
         cases = {m: scanner._cases.get(m, {}) for m in order}
         if overwrite_path and os.path.isdir(overwrite_path):
             s, case = set(), {}
-            for r, ds, fs in os.walk(overwrite_path):
+            for r, ds, fs in walk(overwrite_path):
                 for x in fs:
-                    rel = os.path.relpath(os.path.join(r, x), overwrite_path).replace('\\', '/')
+                    rel = r + x
                     s.add(norm(rel))
                     case[norm(rel)] = rel
             files['Overwrite'] = s
@@ -2301,25 +2351,23 @@ class ConfigIndex:
             name = f.split('/')[-1]
             return DISTRIBUTOR.search(name) or f.startswith('mcm/settings/') or \
                 (f.startswith('skse/plugins/') and f.count('/') == 2)
-        for m, fs in files.items():
+        cfg = {m: [f for f in fs if f.endswith(CONFIG_EXTS) and _is_config(f)] for m, fs in files.items()}
+        for m, fs in cfg.items():
             cnt = {}
             for f in fs:
-                if _is_config(f) and not exempt(f):
+                if not exempt(f):
                     k = tree_key(f)
                     cnt[k] = cnt.get(k, 0) + 1
             packs.update((m, k) for k, n in cnt.items() if n > DATA_PACK)
-        is_cfg = lambda m, f: _is_config(f) and (exempt(f) or (m, tree_key(f)) not in packs)
-        for m, fs in files.items():
+        cfg = {m: [f for f in fs if exempt(f) or (m, tree_key(f)) not in packs] for m, fs in cfg.items()}
+        for m, fs in cfg.items():
             for f in fs:
-                if is_cfg(m, f):
-                    owner.setdefault(f, []).append(m)
+                owner.setdefault(f, []).append(m)
         origin = {k.lower(): v for k, v in ctx.origin.items()}
         out = []
-        for m, fs in files.items():
+        for m, fs in cfg.items():
             base = overwrite_path if m == 'Overwrite' else os.path.join(ctx.mods_path, m)
             for f in sorted(fs):
-                if not is_cfg(m, f):
-                    continue
                 real = cases.get(m, {}).get(f, f)
                 parts = real.split('/')
                 name = parts[-1]
@@ -2359,6 +2407,7 @@ class ConfigIndex:
                             'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
                             'section': config_section(real), 'type': config_type(real, files.get(m, ())),
                             'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
+        act('read', ctx.mods_path, f'Config files: looked through {sum(map(len, files.values()))} files. Took {time.perf_counter() - t0:.1f} s')
         return out
 
 
