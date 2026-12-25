@@ -129,18 +129,13 @@ class Menu(QFrame):
         head.addWidget(pic)
         head.addWidget(QLabel('<b>Fomod &amp;<br>Config Manager</b>'), 1)
         lay.addLayout(head)
-        line = QFrame()
-        line.setObjectName('line')
-        line.setFixedHeight(1)
-        inset = QHBoxLayout()
-        inset.setContentsMargins(12, 0, 12, 8)
-        inset.addWidget(line)
-        lay.addLayout(inset)
+        lay.addLayout(self._line())
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
         for i in often:
             lay.addWidget(self._button(i))
         lay.addStretch(1)
+        lay.addLayout(self._line())
         for i in seldom:
             lay.addWidget(self._button(i, True))
         tabs.menu = self
@@ -148,6 +143,17 @@ class Menu(QFrame):
             self.say(i, tabs.tabText(i))
         tabs.currentChanged.connect(self._now)
         self._now(tabs.currentIndex())
+
+    @staticmethod
+    def _line():
+        """A thin line, in from both sides, with some room under it."""
+        line = QFrame()
+        line.setObjectName('line')
+        line.setFixedHeight(1)
+        row = QHBoxLayout()
+        row.setContentsMargins(12, 0, 12, 8)
+        row.addWidget(line)
+        return row
 
     def _button(self, i, small=False):
         b = QPushButton()
