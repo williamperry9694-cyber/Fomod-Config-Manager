@@ -36,6 +36,7 @@ from . import forms
 from . import loadorder
 from . import patcher
 from . import updates
+from . import nexuskey
 from . import lang
 from .lang import tr
 
@@ -4468,6 +4469,36 @@ class PatchWatchDialog(QDialog):
         self.set_lang_note.setStyleSheet('color: #8a8a8a')
         self.set_lang_note.setTextFormat(Qt.TextFormat.RichText)
         lay.addWidget(self.set_lang_note)
+        if nexuskey.offered():
+            head(tr('Your Nexus key (optional)'))
+            row = QHBoxLayout()
+            self.key_box = QLineEdit()
+            self.key_box.setEchoMode(QLineEdit.EchoMode.Password)
+            self.key_box.setMaximumWidth(320)
+            self.key_box.setToolTip(tr('Paste the key here. It\'s hidden, and can\'t be shown again after you save it'))
+            self.key_box.returnPressed.connect(self._save_key)
+            row.addWidget(self.key_box)
+            self.key_save = QPushButton(tr('Save key'))
+            self.key_save.setToolTip(tr('Checks the key with Nexus, then keeps it in Windows\' Credential Manager'))
+            self.key_save.clicked.connect(self._save_key)
+            self.key_remove = QPushButton(tr('Remove key'))
+            self.key_remove.setToolTip(tr('Deletes the key from this PC. To cancel the key itself, do that on Nexus'))
+            self.key_remove.clicked.connect(self._remove_key)
+            b = QPushButton(tr('Get a key…'))
+            b.setToolTip(tr('Opens the API keys page of your Nexus account, in your browser. The personal key is at the bottom'))
+            b.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(nexuskey.KEYS_PAGE)))
+            for x in (self.key_save, self.key_remove, b):
+                row.addWidget(x)
+            row.addStretch()
+            lay.addLayout(row)
+            self.key_note = QLabel()
+            n = QLabel(tr('With it, the Updates tab sees all files of a mod: which one replaces yours, and which one is for your game version. '
+                          'A key gives access to your Nexus account, so keep it to yourself. It\'s kept by Windows, not in a file, and only sent to Nexus.'))
+            for x in (self.key_note, n):
+                x.setWordWrap(True)
+                x.setContentsMargins(24, 0, 0, 4)
+                lay.addWidget(x)
+            n.setStyleSheet('color: #8a8a8a')
         head(tr('Opening by itself'))
         tick(me, 'popup_on_change', tr('Open this window when a new patch or a problem turns up'),
              tr('After you install a mod or turn a plugin on. A line at the top says why it opened. When this is off, '
@@ -4561,8 +4592,46 @@ class PatchWatchDialog(QDialog):
                               + tr(' (restart MO2 to see it)'))
         self.p._history.add(tr('Changed a setting'), [f'{tr("Language")}: {self.set_lang.currentText()}'])
 
+    def _key_state(self, note=''):
+        have = bool(nexuskey.load())
+        self.key_remove.setEnabled(have)
+        self.key_box.setPlaceholderText(tr('A key is saved. Paste a new one to replace it') if have else tr('Paste your personal API key'))
+        self.key_note.setText(note or (tr('✓ A key is saved') if have else tr('No key saved. The Updates tab works without it too.')))
+
+    # NOTE: The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied.
+    # More: docs/how-it-was-made/updates.md#your-own-nexus-key
+    def _save_key(self):
+        key = nexuskey.clean(self.key_box.text())
+        self.key_box.clear()
+        if not key:
+            return self._key_state(tr('⚠ That doesn\'t look like a key. Copy the whole thing from Nexus and paste it here.'))
+        self.key_save.setEnabled(False)
+        self.key_note.setText(tr('⏳ Checking it with Nexus…'))
+        self._key_client = nexuskey.Client(key, '.'.join(map(str, VERSION)))
+
+        def then(code, name):
+            self.key_save.setEnabled(True)
+            if code == 200:
+                if nexuskey.save(key):
+                    self.p._history.add(tr('Saved your Nexus key'), [tr('It\'s in Windows\' Credential Manager, not in a file.')])
+                    self._key_state(tr('✓ Saved. Signed in as {name}. Now press Check now on the Updates tab.', name=html.escape(name)))
+                else:
+                    self._key_state(tr('⚠ The key works, but Windows didn\'t save it. It\'s used until you close MO2.'))
+            elif code == 401:
+                self._key_state(tr('⚠ Nexus doesn\'t accept this key. Not saved.'))
+            else:
+                self._key_state(tr('⚠ Couldn\'t reach Nexus, so the key wasn\'t saved. Try again later.'))
+        self._key_client.who(then)
+
+    def _remove_key(self):
+        nexuskey.save('')
+        self.p._history.add(tr('Removed your Nexus key'), [])
+        self._key_state(tr('Removed from this PC. To cancel the key itself, press Get a key… and do that on Nexus.'))
+
     def _fill_settings(self):
         self._fill_language()
+        if nexuskey.offered():
+            self._key_state()
         for (plugin, key), c in self._set_boxes.items():
             c.setChecked(self._get(plugin, key))
         own = str(self.p._setting('game_version') or '')
@@ -4950,7 +5019,11 @@ class PatchWatchDialog(QDialog):
             v = r['got']['version'] or r['got']['name']
             return tr('{version} is in your downloads', version=v) + (tr(', but isn\'t for your game version') if r['got']['fits'] == 'bad' else '')
         if s == 'other':
-            return tr('There\'s a new update ({version}), but it\'s not for your game version', version=self._short_ver(r['got']['version'] if r['got'] else r['page']))
+            return tr('There\'s a new update ({version}), but it\'s not for your game version', version=self._short_ver(r['got']['version'] if r['got'] else r['next']['version'] if r['next'] else r['page']))
+        if s in ('old', 'maybe') and r['best']:
+            return tr('{version} is the newest one for your game version', version=self._short_ver(r['best']['version']))
+        if s in ('old', 'maybe') and r['next']:
+            return tr('Newer file: {name} {version}', name=r['next']['name'], version=self._short_ver(r['next']['version']))
         if s == 'old' and r['builds']:
             return tr('Yours is made for {game} only: check the new one first', game=', '.join(r['builds']))
         if s == 'old':
@@ -4982,7 +5055,7 @@ class PatchWatchDialog(QDialog):
             return
         ans = self.p.answers
         for r in rows:
-            updates.judge(r, ans.get(r), ans.page(r))
+            updates.judge(r, ans.get(r), ans.page(r), ans.files(r))
             r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
         look = [r for r in rows if r['shown'] in updates.TO_LOOK_AT]
         cur = self.upd.currentItem()
@@ -5009,16 +5082,20 @@ class PatchWatchDialog(QDialog):
     def _update_note(self, end=''):
         a, rows = getattr(self, '_asker', None), getattr(self, '_upd_rows', None) or []
         busy = a is not None and a.running()
-        left = len(updates.due(rows))
+        key = self._has_key()
+        left = len(updates.due(rows, lists=self.p.answers if key else None))
         self.u_check.setText(tr('Stop') if busy else tr('Check now'))
         self.u_check.setToolTip(tr('Stops asking. The answers so far are kept') if busy else
                                 tr('Asks Nexus about up to {n} files, the ones that were checked longest ago first. It has a limit per hour, '
-                                   'so with many mods you press this a few times.', n=updates.PER_PRESS))
+                                   'so with many mods you press this a few times.', n=nexuskey.PER_PRESS if key else updates.PER_PRESS))
         if busy:
             self.u_note.setText(tr('⏳ Asking Nexus: {done} of {total}', done=a.done, total=a.total))
         else:
-            self.u_note.setText(end or (tr('{n} mods from Nexus · {left} not checked in the last 12 hours', n=len(rows), left=left) if rows else
+            self.u_note.setText(end or (tr('{n} mods from Nexus · {left} to check with your key', n=len(rows), left=left) if rows and key else tr('{n} mods from Nexus · {left} not checked in the last 12 hours', n=len(rows), left=left) if rows else
                                         tr('No mods from Nexus found.')))
+
+    def _has_key(self):
+        return nexuskey.offered() and bool(nexuskey.load())
 
     def _update_cur(self):
         it = self.upd.currentItem()
@@ -5035,6 +5112,10 @@ class PatchWatchDialog(QDialog):
                                 tr('<p><b>Nothing to look at.</b></p><p>As far as Nexus was asked, every file you have is still current.</p>'))
             return
         lab, bg, fg, tip = UPDATE_CHIP[r['shown']]
+        if r['shown'] == 'maybe' and r['next']:
+            tip = tr('There\'s a newer file on the same page. Yours is still listed as current too.')
+        elif r['shown'] == 'other' and r['best'] is None and r['next']:
+            tip = tr('There\'s a newer file, but it\'s not for your game version. Yours is the right one.')
         out = [f'<p><b>{e(r["mod"])}</b><br><span style="background:{bg};color:{fg}">&nbsp;{e(lab)}&nbsp;</span></p><p>{e(tip)}</p>']
         if r['got'] and r['state'] == 'got':
             g = r['got']
@@ -5045,6 +5126,13 @@ class PatchWatchDialog(QDialog):
         elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no':
             out.append(tr('<p><b>Careful:</b> this mod has a DLL. The newer file may be for a newer game than yours ({game}). Read its files page '
                           'first: some authors keep the one you need under Old files on purpose.</p>', game=e(self.p._game_version())))
+        if r['state'] in ('old', 'maybe', 'other') and r['next']:
+            for f, what in ((r['best'], tr('The newest one for your game version')), (r['next'], tr('The newest one') if r['best'] else tr('The newer file'))):
+                if f and not (what == tr('The newest one') and f is r['best']):
+                    out.append(tr('<p><b>{what}:</b><br><a style="color:#6cb6ff" href="{link}">{file}</a><br>{version}, uploaded {day}</p>', what=what, link=html.escape(updates.link(r, f)),
+                                  file=e(f['name']), version=e(self._short_ver(f['version'])), day=self._day(f['date'])))
+            if not r['sure'] and r['state'] != 'other':
+                out.append(tr('<p>It has the same name as yours, but its author didn\'t say that it replaces it. Have a look before you take it.</p>'))
         out.append(self._update_game(r))
         out.append(tr('<p><b>What you have</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(r['name']), version=e(r['version'] or '—'), day=self._day(r['date'])))
         page = tr('<p><b>What its page says</b><br>Version {version}', version=e(self._short_ver(r['page'])))
@@ -5071,6 +5159,8 @@ class PatchWatchDialog(QDialog):
             rows.append((tr('The new one'), good + tr('fits') if r['got']['fits'] == 'ok' else bad + tr('doesn\'t fit')))
         elif higher and r['new_fits'] == 'no':
             rows.append((tr('The new one'), bad + e(', '.join(r['new_builds']))))
+        elif higher and r['new_fits'] == 'yes' and r['next'] and r['next']['fit'] == 'yes':
+            rows.append((tr('The new one'), good + e(', '.join(r['new_builds']))))
         elif higher and (r['fits'] or r['new_fits']):
             rows.append((tr('The new one'), tr('not known: read its page first')))
         if not rows:
@@ -5078,7 +5168,8 @@ class PatchWatchDialog(QDialog):
         out = tr('<p><b>Game version</b></p>') + '<table cellpadding="2">' + ''.join(
             f'<tr><td>{a}:&nbsp;</td><td>{b}</td></tr>' for a, b in [(tr('Your game'), e(mine))] + rows) + '</table>'
         if higher and r['new_says']:
-            out += tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says']))
+            out += (tr('<p>Its author says: <i>{line}</i></p>', line=e(r['new_says'])) if r['next'] and r['next']['fit'] else
+                    tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says'])))
         if len(r['by_game']) > 1 or (r['by_game'] and higher):
             out += tr('<p><b>Which version is for which game</b></p>') + '<table cellpadding="2">' + ''.join(
                 f'<tr><td>{e(v if "." in v else v + ".0")}&nbsp;</td><td>{good if ok else bad if ok is False else ""}{e(names)}</td><td style="color:#8a8a8a">&nbsp;{note}</td></tr>'
@@ -5092,7 +5183,7 @@ class PatchWatchDialog(QDialog):
             out += tr('<p>Neither its page nor your downloads say which version is for which game. The files page may.</p>')
         if r['state'] == 'other':
             out += tr('<p>You don\'t have to do anything. If you update your game later, or want it anyway: <a style="color:#6cb6ff" href="{link}">get it on Nexus</a>.</p>', link=updates.link(r))
-        elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no':
+        elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no' and not r['builds']:
             out += tr('<p>Yours works with several game versions, so the new one may too. Read its page first.</p>')
         return out
 
@@ -5115,11 +5206,15 @@ class PatchWatchDialog(QDialog):
             return a.stop() if not one else None
         rows = getattr(self, '_upd_rows', None) or []
         cur = self._update_cur()
-        todo = ([cur] if cur and cur['fid'] else []) if one else updates.due(rows)[:updates.PER_PRESS]
+        key = nexuskey.load() if nexuskey.offered() else ''
+        todo = ([cur] if cur and cur['fid'] else []) if one else updates.due(rows, lists=self.p.answers)[:nexuskey.PER_PRESS] if key else updates.due(rows)[:updates.PER_PRESS]
         if not todo:
             return self._update_note(tr('Everything was checked in the last 12 hours. Use Check this one to ask about a mod again.'))
         try:
-            self._asker = a = updates.Asker(self.p._org, self.p.answers, self._update_note, self._asked)
+            if key:
+                self._asker = a = nexuskey.Lists(nexuskey.Client(key, '.'.join(map(str, VERSION))), self.p.answers, updates.domain, updates.game_lines, self._update_note, self._asked)
+            else:
+                self._asker = a = updates.Asker(self.p._org, self.p.answers, self._update_note, self._asked)
             a.start(todo)
         except Exception as e:
             self._asker = None
@@ -5129,8 +5224,15 @@ class PatchWatchDialog(QDialog):
     def _asked(self):
         a = self._asker
         self._fill_updates()
-        left = len(updates.due(self._upd_rows or []))
-        if a.stopped == 'quiet':
+        with_key = isinstance(a, nexuskey.Lists)
+        left = len(updates.due(self._upd_rows or [], lists=self.p.answers if with_key else None))
+        if a.stopped == 'key':
+            end = tr('⚠ Nexus doesn\'t accept your key any more. Paste a new one in the Settings tab, or remove it.')
+        elif a.stopped == 'limit':
+            end = tr('⚠ Stopped after {n} mods, because your limit on Nexus is almost used up. The answers so far are kept.', n=a.done)
+        elif a.stopped == 'quiet' and with_key:
+            end = tr('⚠ Nexus stopped answering after {n} mods. Try again later.', n=a.done)
+        elif a.stopped == 'quiet':
             end = tr('⚠ Nexus stopped answering after {n} file{s}. Check that you\'re signed in (MO2 → Settings → Nexus). If you are, this '
                      'hour\'s limit may be used up: try again later.', n=a.done, s='s' * (a.done != 1))
         elif a.stopped == 'error':

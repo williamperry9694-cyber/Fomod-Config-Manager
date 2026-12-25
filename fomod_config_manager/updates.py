@@ -95,6 +95,7 @@ def game_lines(text):
     out = []
     for line in s.split('\n'):
         line = re.sub(r'(?<![\d.])1\.6(1130|1170|1179)(?!\d)', r'1.6.\1', html.unescape(line).replace('\ufeff', ''))
+        line = re.sub(r'(?<![\d.])(1\.[5-7]\.\d{2,4})\.0(?![\d.])', r'\1', line)
         line = re.sub(r'\s+', ' ', line.replace('\\"', '"')).strip(' "')
         if GAME.search(line) and line[:240] not in out:
             out.append(line[:240])
@@ -132,7 +133,7 @@ def _plain(v):
 # about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely.
 # More: docs/how-it-was-made/updates.md#which-version-is-for-which-game
 def by_game(r, lines):
-    """[(version, 'which game versions', fits: True / False / None, where: 'page' / 'file' / 'dll')], highest version first."""
+    """[(version, 'which game versions', fits: True / False / None, where: 'page' / 'list' / 'file' / 'dll')], highest version first."""
     out = {}
     for line in lines or ():
         m = re.match(r'\W*(?:version\s*)?v?(\d+(?:\.\d+)+)\b(?!\.\w)(.*)', line, re.I)
@@ -142,11 +143,12 @@ def by_game(r, lines):
         if named and _plain(m[1]) not in out:
             fits = engine.fits_version(m[2], r['game_version'])
             out[_plain(m[1])] = (', '.join(named), True if fits else None if ADDED.search(m[2]) else False, 'page')
-    for f in r['files']:
+    here = {f['fid'] for f in r['files']}
+    for f in [f for f in reversed(r.get('family') or []) if f['cat'] not in (REMOVED, ARCHIVED) and f['fid'] not in here] + r['files']:
         text = ' '.join(f['says'])
         if text and f['version']:
             fits = engine.fits_version(text, r['game_version'])
-            out[_plain(f['version'])] = (', '.join(names(text)), True if fits else None, 'file')
+            out[_plain(f['version'])] = (', '.join(names(text)), True if fits else None if ADDED.search(text) or not r['builds'] else False, 'file' if f['fid'] in here else 'list')
     if r['builds']:
         out[_plain(r['version'])] = (', '.join(r['builds']), r['fits'] == 'ok', 'dll')
 
@@ -255,13 +257,54 @@ def fits(archive, game_version):
 
 
 # ------------------------------------------------------------------- the verdict
+# NOTE: With the whole list of files, it can say which file replaces yours, and which one is for your game version.
+# More: docs/how-it-was-made/updates.md#your-own-nexus-key
+def look(r, got):
+    """Adds what a page's list of files says: 'next' (what replaces yours) and 'best' (the newest one for your game)."""
+    r['next'] = r['best'] = r['listed'] = None
+    r['family'] = []
+    if not got or not r['fid']:
+        return
+    files = {f['fid']: f for f in got['files']}
+    r['listed'] = files.get(r['fid'], {'cat': REMOVED, 'date': 0, 'says': []})
+    chain, now, after = [], r['fid'], {a: b for a, b in got['after'] if b > a}
+    while now in after:                                 # what the author said replaces it, step by step
+        now = after[now]
+        if now in files:
+            chain.append(files[now])
+    mine = key(files[r['fid']]['name'] if r['fid'] in files else r['name'])
+    r['family'] = [f for f in got['files'] if f in chain or f['fid'] == r['fid'] or key(f['name']) == mine]
+    later = [dict(f) for f in r['family'] if f['fid'] > r['fid'] and f['cat'] not in (REMOVED, ARCHIVED)]
+    current = [f for f in later if f['cat'] != OLD]
+    r['next'] = max(current or later, key=lambda f: f['fid'], default=None)
+    r['sure'] = bool(r['next'] and r['next']['fid'] in {f['fid'] for f in chain})
+    for f in later:
+        f['fit'] = file_fit(f, r)
+    good = [f for f in later if f['fit'] == 'yes']
+    r['best'] = max(good, key=lambda f: f['fid'], default=None)
+
+
+def file_fit(f, r):
+    """Does what the author wrote about this file say it's for your game version? 'yes' / 'no' / ''"""
+    text = '. '.join(f['says'])
+    if not text or not r['game_version']:
+        return ''
+    if engine.fits_version(text, r['game_version']):
+        return 'yes'
+    return 'no' if (r['builds'] or re.search(r'\bonly\b', text, re.I)) and not ADDED.search(text) else ''
+
+
 # NOTE: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof.
 # More: docs/how-it-was-made/updates.md#the-questions
-def judge(r, said=None, page_said=None):
+def judge(r, said=None, page_said=None, files=None):
     """Adds 'state' and 'checked' (seconds, 0 = never). said = what Nexus answered about this file, if it was asked, and
     page_said = what the mod's page said about game versions."""
     said = said if said and said.get('fid') == r['fid'] else None
-    if said and said['time'] >= r['asked']:
+    look(r, files)
+    if files and r['listed'] and files['time'] >= max(r['asked'], said['time'] if said else 0):
+        cat, r['checked'], r['by'] = r['listed']['cat'], files['time'], 'us'
+        r['date'] = r['listed']['date'] or r['date']
+    elif said and said['time'] >= r['asked']:
         cat, r['checked'], r['by'] = said['cat'], said['time'], 'us'
         r['date'] = said.get('date') or r['date']
     else:
@@ -273,6 +316,9 @@ def judge(r, said=None, page_said=None):
     lines = page_said['lines'] if page_said else r['lines']
     r['by_game'] = by_game(r, lines)
     r['new_fits'], r['new_says'], r['new_builds'] = page_fit(lines, page, r['game_version'])
+    n = r['next']
+    if n and n['fit']:                                  # what's written about the file itself counts before the page
+        r['new_fits'], r['new_says'], r['new_builds'] = n['fit'], '. '.join(n['says'])[:240], names(' '.join(n['says']))
     if r['id'] == SKSE:
         r['state'] = 'skse'
     elif r['got']:
@@ -285,6 +331,8 @@ def judge(r, said=None, page_said=None):
         r['state'] = 'cant'
     elif not r['checked']:
         r['state'] = 'unchecked'
+    elif r['listed'] and r['by'] == 'us' and files['time'] == r['checked']:
+        r['state'] = 'old' if n and r['sure'] else 'maybe' if n else 'ok'      # no guessing from the page's version any more
     elif r['higher'] and not (r['date'] and r['page_date'] and r['page_date'] - r['date'] < 86400):
         r['state'] = 'maybe'                            # the page says more, and it changed after your file went up
     else:
@@ -292,7 +340,7 @@ def judge(r, said=None, page_said=None):
     # Yours is right for your game and the newer one isn't: nothing to do. A page's word only counts if your DLL is made for
     # exactly your version, because then the author makes one file per game version.
     if r['fits'] == 'ok' and (r['got']['fits'] == 'bad' if r['state'] == 'got' else
-                              r['state'] in ('old', 'maybe') and r['builds'] and r['new_fits'] == 'no'):
+                              r['state'] in ('old', 'maybe') and (r['builds'] or n) and r['new_fits'] == 'no' and not r['best']):
         r['state'] = 'other'
     return r
 
@@ -306,10 +354,13 @@ def sort(rows):
     return sorted(rows, key=lambda r: (ORDER.index(r['state']), r['mod'].lower()))
 
 
-def link(r):
-    game = {'skyrimse': 'skyrimspecialedition', 'skyrim': 'skyrim', 'skyrimvr': 'skyrimspecialedition',
+def domain(r):
+    return {'skyrimse': 'skyrimspecialedition', 'skyrim': 'skyrim', 'skyrimvr': 'skyrimspecialedition',
             'enderalse': 'enderalspecialedition'}.get(r['game'].lower() or 'skyrimse', r['game'].lower())
-    return f'https://www.nexusmods.com/{game}/mods/{r["id"]}?tab=files'
+
+
+def link(r, f=None):
+    return f'https://www.nexusmods.com/{domain(r)}/mods/{r["id"]}?tab=files' + (f'&file_id={f["fid"]}' if f else '')
 
 
 # ------------------------------------------------------------------- what Nexus said
@@ -327,6 +378,12 @@ class Answers:
 
     def get(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/{r["fid"]}')
+
+    def files(self, r):
+        return self.items.get(f'{r["game"]}/{r["id"]}/files')
+
+    def put_files(self, r, got):
+        self.items[f'{r["game"]}/{r["id"]}/files'] = got
 
     def page(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/page')
@@ -361,9 +418,12 @@ class Answers:
         engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 
 
-def due(rows, now=None):
-    """The mods to ask about, longest ago first."""
+def due(rows, now=None, lists=None):
+    """The mods to ask about, longest ago first. lists = the saved answers, if whole lists of files are asked for."""
     now = now or time.time()
+    if lists is not None:
+        when = {id(r): (lists.files(r) or {}).get('time', 0) for r in rows}
+        return sorted((r for r in rows if r['fid'] and r['id'] != SKSE and now - when[id(r)] > FRESH), key=lambda r: (when[id(r)], r['mod'].lower()))
     return sorted((r for r in rows if r['fid'] and r['id'] != SKSE and now - r['checked'] > FRESH),
                   key=lambda r: (r['checked'], r['mod'].lower()))
 

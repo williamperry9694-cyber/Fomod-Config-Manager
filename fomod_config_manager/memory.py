@@ -56,6 +56,7 @@ MEANS = {
     'favourite': tr('You starred this mod, so it\'s at the top of the lists.'),
     'Installer index': tr('What\'s inside each installer you\'ve downloaded: pages, options and files. It saves reading them all '
                           'again at every start.'),
+    'Your Nexus key': tr('Lets the Updates tab see all files of a mod. Without it, the tab only sees the one you have.'),
     'What Nexus said': tr('Updates tab: whether each file you have is still current on Nexus, and which ones you chose to leave as they are.'),
     'Last scan results': tr('What the last scan found, shown when the window opens while a new scan runs.'),
     'History': tr('The day-by-day list in the History tab.'),
@@ -260,9 +261,12 @@ def items(tool, ui_state, ui_save):
     if edits.seen:
         add('index', 'Edited files check', tr('{n} files compared', n=len(edits.seen)), lambda: (edits.seen.clear(), edits.save()),
             edits.path, _when(edits.path), _size(edits.path) if os.path.exists(edits.path) else 0)
+    from . import nexuskey
+    if nexuskey.offered() and nexuskey.load():
+        add('index', 'Your Nexus key', tr('in Windows\' Credential Manager, not in a file'), lambda: nexuskey.save(''))
     ans = getattr(tool, 'answers', None)
     if ans is not None and (ans.items or ans.skips):
-        add('index', 'What Nexus said', tr('{n} files checked', n=len(ans.items)), lambda: (ans.items.clear(), ans.skips.clear(), ans.save()),
+        add('index', 'What Nexus said', tr('{n} answers', n=len(ans.items)), lambda: (ans.items.clear(), ans.skips.clear(), ans.save()),
             ans.path, _when(ans.path), _size(ans.path) if os.path.exists(ans.path) else 0)
     for name, p, kind, detail in (
             ('Last scan results', tool._results_path, 'index', tr('so the window opens straight away')),
