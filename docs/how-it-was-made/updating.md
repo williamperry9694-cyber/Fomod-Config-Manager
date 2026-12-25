@@ -5,7 +5,7 @@
 | ← [Updates](updates.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Is it an update?](#is-it-an-update) · [Comparing three things](#comparing-three-things) · [Putting your changes back](#putting-your-changes-back) · [Doing it, and undoing it](#doing-it-and-undoing-it) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Is it an update?](#is-it-an-update) · [Comparing three things](#comparing-three-things) · [Seeing what's changing](#seeing-whats-changing) · [Putting your changes back](#putting-your-changes-back) · [Doing it, and undoing it](#doing-it-and-undoing-it) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -110,6 +110,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Is it an update?](#is-it-an-update) | `PatchWatchInstaller._is_update` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Is this download another version of a mod you have? Then the question "only what changed?" comes up. |
 |  | `find` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updating.py</sub> | A download is an update if you have a mod from the same page, made from a file with the same name but another number. |
 | [Comparing three things](#comparing-three-things) | `compare` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updating.py</sub> | Compares three things: the version you had, the new one, and what's in the mod now. What you changed yourself is therefore known, and a file the old version didn't bring is never touched. |
+| [Seeing what's changing](#seeing-whats-changing) | `colors` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updating.py</sub> | A line is yours if it's different from the file the old version came with. Everything else that's different is the update's. |
 | [Putting your changes back](#putting-your-changes-back) | `merge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>merging.py</sub> | Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. |
 |  | `CheckDialog` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updating.py</sub> | Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. |
 | [Doing it, and undoing it](#doing-it-and-undoing-it) | `PatchWatch.update_files` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. |
@@ -120,13 +121,14 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-3 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;24,&nbsp;19:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Asks if you only want what changed when you install a newer version of a mod | Asked by the user. Community Shaders 2.1.2: 298 of 390 files are the same |
 | Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Update + my changes: your settings go into the new version, and you can check them in the editor | Keeping the old file missed new settings, taking the new one lost yours |
 | Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A simpler question, with a button to see what is changing | It had too many ifs and ands |
+| Dec&nbsp;24,&nbsp;23:47 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | See what is changing: your copy and the update side by side, in red and blue | You could only see which files, not what is different in them |
 
 <!-- /timeline -->
 
