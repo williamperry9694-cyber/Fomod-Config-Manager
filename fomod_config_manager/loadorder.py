@@ -297,56 +297,83 @@ class Locks:
         engine.act('write', self.path, f'Locked plugins ({len(self.items[profile])})')
 
 
-# NOTE: LOOT doesn't know about locks, so it sorts everything. After that the locked plugins go back to the place they had, and
-# the others fill the rest in LOOT's order. If a locked plugin needs one that LOOT put lower, that one goes above it.
+# NOTE: What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it
+# that need it or change the same things. The last one above is its anchor.
 # More: docs/how-it-was-made/load-order.md#locked
-def hold(plugins, new, locked):
-    """`plugins` as they were before (from read()), `new` LOOT's order. Returns (the order to use, [locked ones that couldn't stay])."""
+def tied(rows, name, same):
+    """`rows` in load order, `same`: {plugin: how many entries both change differently}. {'above', 'below', 'anchor', 'same', 'needs'}"""
+    k, same = name.lower(), {n.lower(): v for n, v in same.items()}
+    names = [r['name'] for r in rows]
+    at = next(i for i, n in enumerate(names) if n.lower() == k)
+    need = {m.lower() for m in rows[at]['masters']}
+    above = [r['name'] for r in rows[:at] if not fixed(r['name']) and (r['name'].lower() in need or (r['active'] and r['name'].lower() in same))]
+    below = [r['name'] for r in rows[at + 1:] if any(m.lower() == k for m in r['masters']) or (r['active'] and r['name'].lower() in same)]
+    anchor = above[-1] if above else ''
+    return {'above': above, 'below': below, 'anchor': anchor, 'same': same.get(anchor.lower(), 0), 'needs': anchor.lower() in need}
+
+
+# NOTE: LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far
+# from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters
+# stays above, and what was below it and matters stays below.
+# More: docs/how-it-was-made/load-order.md#locked
+def hold(plugins, new, locked, ties):
+    """`plugins` as they were before (from read()), `new` LOOT's order, `ties`: {locked plugin (lower): tied()}.
+    Returns (the order to use, [locked ones that couldn't stay])."""
     by = {p['name'].lower(): p for p in plugins}
-    keep = {n.lower() for n in locked}
-    slot = {i: k for i, k in enumerate(p['name'].lower() for p in plugins) if k in keep}
-    todo = [n.lower() for n in new if n.lower() in by]
-    if not slot or len(todo) != len(plugins) or len(todo) != len(new):
+    old = [p['name'].lower() for p in plugins]
+    todo = [n.lower() for n in new]
+    was, held = {k: i for i, k in enumerate(old)}, [k for k in old if k in {n.lower() for n in locked}]
+    if not held or todo == old or sorted(todo) != sorted(old):
         return list(new), []
     rank = {k: i for i, k in enumerate(todo)}
     top, first = {k for k in todo if fixed(k)}, {k for k in todo if by[k]['first']}
-    needs_ = {}
-    for k in todo:                                      # what has to be above it, by the game's own rules
-        needs_[k] = {m.lower() for m in by[k]['masters'] if m.lower() in by and m.lower() != k}
+    up = {}                                             # what has to be above it, by the game's own rules
+    for k in todo:
+        up[k] = {m.lower() for m in by[k]['masters'] if m.lower() in by and m.lower() != k}
         if k not in top:
-            needs_[k] |= top
+            up[k] |= top
             if k not in first:
-                needs_[k] |= first
-    due = {}                                            # the last place it can have, because a locked one needs it
-    for at in sorted(slot):
-        go = [slot[at]]
-        while go:
-            for m in needs_[go.pop()]:
-                if m not in due and m not in slot.values():
-                    due[m] = at
-                    go.append(m)
-    free = [k for k in todo if k not in slot.values()]
-    out, done = [], set()
-    for at in range(len(todo)):
-        k = slot.get(at)
-        if k is None:
-            urgent = None                               # no room left before a locked one: what it needs goes first
-            for d in sorted({due[x] for x in free if x in due}):
-                if sum(x in due and due[x] <= d for x in free) >= sum(j not in slot for j in range(at, d)):
-                    urgent = d
-                    break
-            can = [x for x in free if needs_[x] <= done]
-            pick = [x for x in can if urgent is not None and due.get(x, len(todo)) <= urgent] or can or free
-            k = min(pick, key=rank.get)
-            free.remove(k)
+                up[k] |= first
+        up[k] = {m for m in up[k] if rank[m] < rank[k]}        # what's wrong already isn't this one's to solve
+    for k in held:                                      # and by the locks
+        up[k] |= {n.lower() for n in ties[k]['above']}
+        for n in ties[k]['below']:
+            up[n.lower()].add(k)
+    # an order that fits all of that, as close to LOOT's as possible. The locked ones come as soon as they can
+    out, done, left = [], set(), sorted(todo, key=lambda k: (0, was[k]) if k in held else (1, rank[k]))
+    while left:
+        k = next((x for x in left if up[x] <= done), None)
+        if k is None:                                   # they contradict each other: let go of one lock, and try again
+            drop = next(x for x in left if x in held) if any(x in held for x in left) else held[-1]
+            order, lost = hold(plugins, new, [n for n in locked if n.lower() != drop], ties)
+            return order, [by[drop]['name']] + lost
+        left.remove(k)
         out.append(k)
         done.add(k)
-    place_ = {k: i for i, k in enumerate(out)}
-    wrong = [(k, m) for k in out for m in needs_[k] if place_[m] > place_[k] and rank[m] < rank[k]]
-    if wrong:                                           # something LOOT got right would break: let go of one lock, and try again
-        held = [x for pair in wrong for x in pair if x in keep] or [slot[max(slot)]]
-        order, lost = hold(plugins, new, [n for n in locked if n.lower() != held[0]])
-        return order, [by[held[0]]['name']] + lost
+    down = {}
+    for k in todo:
+        for m in up[k]:
+            down.setdefault(m, set()).add(k)
+    under = {}
+    for k in held:                                      # everything that has to stay below it, also through others
+        go, seen = [k], set()
+        while go:
+            for x in down.get(go.pop(), ()):
+                if x not in seen:
+                    seen.add(x)
+                    go.append(x)
+        under[k] = seen
+    # now give each locked one its distance to its anchor back, as far as there's room
+    out = [k for k in out if k not in held]
+    for k in held * 4:                                  # more than once: one that moves in above shifts the others by one
+        if k in out:
+            out.remove(k)
+        at = {x: i for i, x in enumerate(out)}
+        anchor = ties[k]['anchor'].lower()
+        want = at[anchor] + was[k] - was[anchor] if anchor in at else was[k]
+        lo = max((at[x] + 1 for x in up[k] if x in at), default=0)
+        hi = min((at[x] for x in under[k] if x in at), default=len(out))
+        out.insert(max(lo, min(want, hi)), k)
     return [by[k]['name'] for k in out], []
 
 

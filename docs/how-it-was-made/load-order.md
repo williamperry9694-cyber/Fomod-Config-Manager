@@ -93,15 +93,21 @@ The first plan was the drag and drop that comes with Qt, but that one only draws
 
 ## Locked
 
-Click a padlock and LOOT can't move that plugin any more. Locked plugins are also listed at the top of the page, to find them by. A click there jumps to the plugin's real place. Locks are kept for each profile.
+Click a padlock and LOOT can't change what that plugin wins or loses against any more. Locked plugins are also listed at the top of the page, to find them by. A click there jumps to the plugin's real place. Locks are kept for each profile.
 
-LOOT knows nothing about these locks, so it sorts everything as usual. After that, the locked plugins go back to the number they had, and the others fill the rest in LOOT's order. A locked plugin can need one that LOOT put lower. Then that one moves up, above the locked one. If a lock would still make a plugin load before something it needs, that lock gives way, and you're told which one.
+**What it's tied to.** The first version kept the plugin's number. But a number says nothing once everything around it moves. What matters is which plugins change the same things, like the same sword or the same room, because then the lower one wins. So a locked plugin is tied to the last one above it that it needs, or that changes the same things. That's its anchor.
 
-It only works when you sort from this page. If you start LOOT yourself, there's nothing that puts them back.
+**When LOOT sorts.** LOOT knows nothing about locks, so it sorts everything as usual. After that, each locked plugin goes back behind its anchor, as far from it as before. If the anchor stayed, it stays. If LOOT moved the anchor, it goes along. Everything it wins against stays above it, and everything that wins against it stays below. Other plugins make room if they have to. If nothing else changes the same things, the plugin keeps its number.
 
-If LOOT's list says a locked plugin should be somewhere else, it isn't counted as a problem, because you chose that place. A plugin it needs that's missing or loads later still is.
+**The same thing, but really different.** Two plugins only count if they say something different about the same entry. At first, almost every plugin seemed tied to almost every other one. The cause was leftovers from the Creation Kit: `Data\Textures` in one and `data\textures` in the other, or random bytes the game never reads. Those are ignored now.
 
-This was checked with 300 random sorts of a real list of 289 plugins, with up to 40 locks. All locks held, and nothing loaded before what it needs.
+**Speed and memory.** This reads every plugin once, 1.1 million entries in the setup it was built with. That takes a few seconds in the background, and only if something is locked. After that, only changed files are read. The first version loaded whole files and used about 270 MB for a moment. Now it only looks at the parts it needs: 12 MB for 24 locked plugins, and 100 MB with the three biggest ones locked.
+
+**What it can't do.** It only works when you sort from this page. If you start LOOT yourself, nothing puts them back. It looks at plugins only, not at textures or meshes: those go by the order in Mod Organizer's left list.
+
+If a lock would make a plugin load before something it needs, that lock gives way, and you're told which one. If LOOT's list says a locked plugin should be somewhere else, it isn't counted as a problem, because you chose that place.
+
+This was checked with 300 made-up sorts of a real list of 289 plugins, with up to 40 locks. All 46,748 pairs that matter stayed the right way around.
 
 ## Going back
 
