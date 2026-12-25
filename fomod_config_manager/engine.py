@@ -211,7 +211,7 @@ def conflict_with(desc, names):
 
 
 _VER = r'v?(1\.[4-9])(?:\.(\d+|x+|\*))?(?!\.?\d)'
-_UP = r'\s*(?:\+|(?:and|or)\s+(?:up|above|newer|later|higher)\b|or\s+any\s+newer\b)'
+_UP = r'\s*(?:\+|(?:and|or)\s+(?:up|above|newer|later|higher|greater)\b|or\s+any\s+newer\b)'
 VER_ONE = re.compile(r'(?<![\d.])' + _VER + '(' + _UP + ')?', re.I)
 VER_RANGE = re.compile(r'(?<![\d.])' + _VER + r'\s*(?:-|–|—|~|to|through|thru|until)\s*' + _VER + '(' + _UP + ')?', re.I)
 VER_NOT = re.compile(r"(?:\b(?:pre|before|below|under|not|no|non|older\s+than|earlier\s+than|except)[\s-]*(?:for\s+)?|<\s*)$", re.I)

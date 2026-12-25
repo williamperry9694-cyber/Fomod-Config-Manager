@@ -1832,6 +1832,7 @@ UPDATE_CHIP = {
     'gone': (tr('Not on Nexus'), '#c0392b', '#ffffff', tr('Your file was removed or archived. The page may say why.')),
     'got': (tr('Newer one downloaded'), '#2f6fb0', '#ffffff', tr('A newer file of this mod is in your downloads, but isn\'t installed.')),
     'maybe': (tr('Maybe'), '#8e5cc4', '#ffffff', tr('The mod\'s page has a higher version, but your file is still listed as current. Often it\'s for another file on that page.')),
+    'other': (tr('Not for your game'), '#2a7f86', '#ffffff', tr('There\'s a newer version, but it\'s not for your game version. Yours is the right one.')),
     'ok': (tr('Up to date'), '#3c9a4a', '#ffffff', tr('Your file is still a current one on Nexus.')),
     'unchecked': (tr('Not checked'), '#7d7d7d', '#ffffff', tr('Nexus wasn\'t asked about this file yet.')),
     'cant': (tr('Can\'t check'), '#6b6b6b', '#ffffff', tr('Mod Organizer didn\'t save which file this came from.')),
@@ -4886,7 +4887,7 @@ class PatchWatchDialog(QDialog):
                'typed by hand on Nexus, and often wrong. Nexus is only asked when you press <b>Check now</b>, and nothing is downloaded or installed.')))
         row = QHBoxLayout()
         self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
-                                tips=(tr('Files that are outdated or gone, and the ones that might be.'), tr('Every mod that came from Nexus.')))
+                                tips=(tr('Files that are outdated or gone, the ones that might be, and newer ones that aren\'t for your game version.'), tr('Every mod that came from Nexus.')))
         row.addLayout(self.ushow)
         row.addWidget(QLabel(tr('  Search:')))
         self.usearch = self._search(lambda: self._fill_updates(), tr('mod…'))
@@ -4902,6 +4903,8 @@ class PatchWatchDialog(QDialog):
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_page())
         self.u_text = QTextBrowser()
+        self.u_text.setOpenLinks(False)
+        self.u_text.anchorClicked.connect(QDesktopServices.openUrl)
         sp = QSplitter()
         sp.addWidget(self.upd)
         sp.addWidget(self.u_text)
@@ -4946,6 +4949,10 @@ class PatchWatchDialog(QDialog):
         if s == 'got':
             v = r['got']['version'] or r['got']['name']
             return tr('{version} is in your downloads', version=v) + (tr(', but isn\'t for your game version') if r['got']['fits'] == 'bad' else '')
+        if s == 'other':
+            return tr('There\'s a new update ({version}), but it\'s not for your game version', version=self._short_ver(r['got']['version'] if r['got'] else r['page']))
+        if s == 'old' and r['builds']:
+            return tr('Yours is made for {game} only: check the new one first', game=', '.join(r['builds']))
         if s == 'old':
             return tr('Has a DLL: check that the new one is for your game version') if r['dll'] else tr('There\'s a newer file on its page')
         if s == 'maybe':
@@ -4953,6 +4960,10 @@ class PatchWatchDialog(QDialog):
         if s == 'ok' and r['page'] and r['page'] != r['version']:
             return tr('Its page says {version}, but your file is current', version=r['page'])
         return ''
+
+    @staticmethod
+    def _short_ver(v):
+        return re.sub(r'(?<=\d)(?:\.0)+$', '', v or '') if (v or '').count('.') > 1 else v or '—'
 
     @staticmethod
     def _day(t):
@@ -4971,17 +4982,18 @@ class PatchWatchDialog(QDialog):
             return
         ans = self.p.answers
         for r in rows:
-            updates.judge(r, ans.get(r))
+            updates.judge(r, ans.get(r), ans.page(r))
             r['shown'] = 'skipped' if r['state'] in updates.TO_LOOK_AT and ans.skipped(r) else r['state']
         look = [r for r in rows if r['shown'] in updates.TO_LOOK_AT]
         cur = self.upd.currentItem()
         keep, pick, t = cur.text(0) if cur is not None else None, None, self.upd
         with bulk(t):
             t.clear()
-            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look):
+            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']):
                 if q and q not in r['mod'].lower():
                     continue
-                it = QTreeWidgetItem([r['mod'], r['version'], self._day(r['date']), '', self._update_short(r), self._ago(r['checked'])])
+                it = QTreeWidgetItem([r['mod'], r['version'], self._day(r['date']), '', self._update_short(r),
+                                      tr('MO2 says so') if not r['checked'] and r['state'] != 'unchecked' and r['cat'] else self._ago(r['checked'])])
                 it.setData(0, MOD_ROLE, r)
                 set_chip(it, 3, UPDATE_CHIP[r['shown']])
                 it.setToolTip(4, self._update_short(r))
@@ -5030,18 +5042,48 @@ class PatchWatchDialog(QDialog):
             out.append({'ok': tr('<p>✓ It has a DLL that fits your game version ({game}).</p>', game=e(self.p._game_version())),
                         'bad': tr('<p style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Don\'t install this one.</p>', game=e(self.p._game_version()))}.get(g['fits'], '')
                        + (tr('<p>To install it, double-click it in MO2\'s Downloads list. Your installer choices are filled in again.</p>') if g['fits'] != 'bad' else ''))
-        elif r['state'] == 'old' and r['dll']:
+        elif r['state'] == 'old' and r['dll'] and r['new_fits'] != 'no':
             out.append(tr('<p><b>Careful:</b> this mod has a DLL. The newer file may be for a newer game than yours ({game}). Read its files page '
                           'first: some authors keep the one you need under Old files on purpose.</p>', game=e(self.p._game_version())))
+        out.append(self._update_game(r))
         out.append(tr('<p><b>What you have</b><br>{file}<br>{version}, uploaded {day}</p>', file=e(r['name']), version=e(r['version'] or '—'), day=self._day(r['date'])))
         page = tr('<p><b>What its page says</b><br>Version {version}', version=e(r['page'] or '—'))
         if r['page_date']:
             page += '<br>' + tr('Last changed {day}, as far as MO2 knows', day=self._day(r['page_date']))
-        out.append(page + '</p>')
+        out.append(page + '<br>' + tr('<a style="color:#6cb6ff" href="{link}">Open its files on Nexus</a>', link=updates.link(r)) + '</p>')
         out.append('<p style="color:#8a8a8a">' + (tr('Nexus was asked {ago} by this plugin.', ago=self._ago(r['checked'])) if r['by'] == 'us' else
                                                   tr('Nexus was asked {ago} by MO2.', ago=self._ago(r['checked'])) if r['checked'] else
-                                                  tr('Nexus wasn\'t asked yet.')) + '</p>')
+                                                  tr('MO2 already knew this. It didn\'t save when it asked.') if r['cat'] else tr('Nexus wasn\'t asked yet.')) + '</p>')
         self.u_text.setHtml(''.join(out))
+
+    # NOTE: Compares three game versions: yours, the one your file is made for, and what's known about the newer file.
+    # More: docs/how-it-was-made/updates.md#does-it-fit-your-game
+    def _update_game(self, r):
+        e, mine = html.escape, re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', str(self.p._game_version()))
+        good, bad = '<span style="color:#7ddc8a">✓</span> ', '<span style="color:#ff7b72">✗</span> '
+        rows = []
+        if r['fits']:
+            rows.append((tr('Your file'), (good if r['fits'] == 'ok' else bad) + (e(', '.join(r['builds'])) if r['builds'] else tr('several versions'))))
+        elif r['says']:
+            rows.append((tr('Your file'), e(r['says'][0])))
+        higher = r['state'] in ('old', 'maybe', 'other', 'got')
+        if r['got'] and r['got']['fits']:
+            rows.append((tr('The new one'), good + tr('fits') if r['got']['fits'] == 'ok' else bad + tr('doesn\'t fit')))
+        elif higher and r['new_fits'] == 'no':
+            rows.append((tr('The new one'), bad + e(', '.join(r['new_builds']))))
+        elif higher and (r['fits'] or r['new_fits']):
+            rows.append((tr('The new one'), tr('not known: read its page first')))
+        if not rows:
+            return ''
+        out = tr('<p><b>Game version</b></p>') + '<table cellpadding="2">' + ''.join(
+            f'<tr><td>{a}:&nbsp;</td><td>{b}</td></tr>' for a, b in [(tr('Your game'), e(mine))] + rows) + '</table>'
+        if higher and r['new_says']:
+            out += tr('<p>Its page says: <i>{line}</i></p>', line=e(r['new_says']))
+        if r['state'] == 'other':
+            out += tr('<p>You don\'t have to do anything. If you update your game later, or want it anyway: <a style="color:#6cb6ff" href="{link}">get it on Nexus</a>.</p>', link=updates.link(r))
+        elif higher and r['fits'] == 'ok' and r['new_fits'] == 'no':
+            out += tr('<p>Yours works with several game versions, so the new one may too. Read its page first.</p>')
+        return out
 
     def _update_page(self):
         r = self._update_cur()

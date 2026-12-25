@@ -4,6 +4,7 @@ It goes by the file, not by the version number: MO2's "newest version" is a numb
 always keep it right. Nexus is asked through MO2's own connection, one file at a time, and only when you press the button.
 """
 import datetime
+import html
 import json
 import os
 import re
@@ -17,7 +18,7 @@ from . import engine
 
 OLD, REMOVED, ARCHIVED = 4, 6, 7                    # where Nexus files a file: 1 main, 2 update, 3 optional, 5 miscellaneous
 SKSE = '30379'                                      # has to match the game's version, so it's never called outdated
-ORDER = ['old', 'gone', 'got', 'maybe', 'unchecked', 'cant', 'skse', 'ok']
+ORDER = ['old', 'gone', 'got', 'maybe', 'other', 'unchecked', 'cant', 'skse', 'ok']
 TO_LOOK_AT = ('old', 'gone', 'got', 'maybe')
 AT_ONCE = 3                                         # questions at the same time
 PER_PRESS = 80                                      # Nexus has a limit per hour, and MO2 needs some of it too
@@ -78,6 +79,63 @@ def newer(a, b):
     return x + [0] * (n - len(x)) > y + [0] * (n - len(y))
 
 
+# ------------------------------------------------------------------- game versions
+# Builds that exist, so a mod's own "1.5.0" isn't taken for one. "1.61170" is how some authors type 1.6.1170.
+BUILD = r'1\.(?:5\.(?:[1-9]\d|3)|6\.(?:3[1-9]\d|[4-9]\d\d|1[01]\d\d)|7\.(?:99|[1-9]\d\d)|[567]\.(?:x+|\*))'
+GAME = re.compile(r'(?<![\d.])v?(' + BUILD + r')(?:\.0)?(?![\d]|\.\d)', re.I)
+ONLY = re.compile(r'\b(?:compatible|works?|supports?|made|built|for)\b[^.;]{0,20}\bonly\b|\bonly\b[^.;]{0,20}\b(?:compatible|works?|supports?|for|with)\b', re.I)
+
+
+def game_lines(text):
+    """The lines of a mod's page (or a file's description) that name a game version, as plain text."""
+    s = re.sub(r'\\r|\\n|<\s*(?:br|li|p)\b[^>\n]*>|\[\*\]', '\n', text or '')
+    s = re.sub(r'\[/?[a-z*][^\]\n]{0,300}\]|</?[a-z][^>\n]{0,300}>', '', s, flags=re.I)
+    out = []
+    for line in s.split('\n'):
+        line = re.sub(r'(?<![\d.])1\.6(1130|1170|1179)(?!\d)', r'1.6.\1', html.unescape(line).replace('\ufeff', ''))
+        line = re.sub(r'\s+', ' ', line.replace('\\"', '"')).strip(' "')
+        if GAME.search(line) and line[:240] not in out:
+            out.append(line[:240])
+    return out[:12]
+
+
+# NOTE: What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence
+# like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof.
+# More: docs/how-it-was-made/updates.md#does-it-fit-your-game
+def page_fit(lines, version, game_version):
+    """('yes' / 'no' / '', the line that says so, the game versions it names)"""
+    want = re.sub(r'(?:\.0)+$', '', version or '')
+    said = []
+    for line in lines or ():
+        m = re.match(r'\W*(?:version\s*)?v?(\d+(?:\.\d+)*)\b(?!\.\d)', line, re.I)
+        log = m and want and re.sub(r'(?:\.0)+$', '', m[1]) == want
+        if log or (ONLY.search(line) and not re.search(r'\b(?:if|not only)\b', line, re.I)):
+            fit = 'yes' if engine.fits_version(line, game_version) else 'no'
+            said.append((fit, line, list(dict.fromkeys(GAME.findall(line)))))
+    # one line that takes in your version is enough to not say "no"
+    return next((s for s in said if s[0] == 'yes'), said[0] if said else ('', '', []))
+
+
+def own_dlls(folder, game_version):
+    """What the installed DLLs are for: ('ok' / 'bad' / '', ['1.6.1170']). An empty list with 'ok' = several game versions."""
+    said, builds = [], []
+    try:
+        for a in os.listdir(folder):
+            if a.lower() == 'skse':
+                for b in os.listdir(os.path.join(folder, a)):
+                    if b.lower() == 'plugins':
+                        for x in os.listdir(os.path.join(folder, a, b)):
+                            info = engine.skse_plugin_info(os.path.join(folder, a, b, x)) if x.lower().endswith('.dll') else None
+                            v = engine.dll_verdict(info, game_version) if game_version else None
+                            if v in ('ok', 'bad'):
+                                said.append(v)
+                                if not info['indep'] & 3:
+                                    builds += [c for c in info['compat'] if c not in builds]
+    except OSError:
+        pass
+    return ('bad' if 'bad' in said else 'ok' if said else ''), builds
+
+
 # ------------------------------------------------------------------- what you have
 # NOTE: Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here.
 # More: docs/how-it-was-made/updates.md#going-by-the-file
@@ -92,7 +150,7 @@ def read(ctx):
             if not (g.get('fileid') or '').isdigit() or g.get('removed') == 'true':
                 continue
             d = {'file': n[:-5], 'fid': int(g['fileid']), 'name': g.get('name') or n[:-5], 'version': g.get('version', ''),
-                 'date': name_date(n[:-5])}
+                 'date': name_date(n[:-5]), 'says': game_lines(g.get('description'))}
             down.setdefault(g.get('modid', ''), []).append(d)
             by_file[n[:-5].lower()] = d
     out = []
@@ -110,7 +168,9 @@ def read(ctx):
              'name': mine['name'] if mine else re.sub(rf'[- ]{mid}[- ].*$', '', arch) or mod, 'version': g.get('version', ''),
              'date': name_date(arch), 'on': mod in ctx.enabled_mods, 'page_version': g.get('newestversion', ''),
              'page_date': iso(g.get('nexuslastmodified')), 'cat': int(g['nexusfilestatus']) if (g.get('nexusfilestatus') or '').isdigit() else 0,
-             'asked': iso(g.get('lastnexusquery')), 'dll': has_dll(os.path.join(ctx.mods_path, mod))}
+             'asked': iso(g.get('lastnexusquery')), 'dll': has_dll(os.path.join(ctx.mods_path, mod)),
+             'says': mine['says'] if mine else [], 'lines': game_lines(g.get('nexusdescription')), 'game_version': ctx.game_version}
+        r['fits'], r['builds'] = own_dlls(os.path.join(ctx.mods_path, mod), ctx.game_version) if r['dll'] else ('', [])
         # a newer download of the same thing: same page, same name without the version, uploaded later (numbers only go up)
         same = [d for d in down.get(mid, []) if fid and d['fid'] > max([fid] + fids) and key(d['name']) == key(r['name'])]
         r['got'] = max(same, key=lambda d: d['fid']) if same else None
@@ -155,9 +215,10 @@ def fits(archive, game_version):
 
 # ------------------------------------------------------------------- the verdict
 # NOTE: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof.
-# More: docs/how-it-was-made/updates.md#the-four-questions
-def judge(r, said=None):
-    """Adds 'state' and 'checked' (seconds, 0 = never). said = what Nexus answered about this file, if it was asked."""
+# More: docs/how-it-was-made/updates.md#the-questions
+def judge(r, said=None, page_said=None):
+    """Adds 'state' and 'checked' (seconds, 0 = never). said = what Nexus answered about this file, if it was asked, and
+    page_said = what the mod's page said about game versions."""
     said = said if said and said.get('fid') == r['fid'] else None
     if said and said['time'] >= r['asked']:
         cat, r['checked'], r['by'] = said['cat'], said['time'], 'us'
@@ -167,6 +228,8 @@ def judge(r, said=None):
         cat, r['checked'], r['by'], page = r['cat'], r['asked'] if r['cat'] else 0, 'mo2', r['page_version']
     r['page'] = page
     r['higher'] = newer(page, r['version'])
+    lines = page_said['lines'] if page_said else r['lines']
+    r['new_fits'], r['new_says'], r['new_builds'] = page_fit(lines, page, r['game_version'])
     if r['id'] == SKSE:
         r['state'] = 'skse'
     elif r['got']:
@@ -183,7 +246,17 @@ def judge(r, said=None):
         r['state'] = 'maybe'                            # the page says more, and it changed after your file went up
     else:
         r['state'] = 'ok'
+    # Yours is right for your game and the newer one isn't: nothing to do. A page's word only counts if your DLL is made for
+    # exactly your version, because then the author makes one file per game version.
+    if r['fits'] == 'ok' and (r['got']['fits'] == 'bad' if r['state'] == 'got' else
+                              r['state'] in ('old', 'maybe') and r['builds'] and r['new_fits'] == 'no'):
+        r['state'] = 'other'
     return r
+
+
+def ask_page(r):
+    """Is it worth asking what the mod's page says about game versions? Only if yours is made for exactly one."""
+    return bool(r['builds'] and r['fits'] == 'ok' and r['state'] in ('old', 'maybe', 'other'))
 
 
 def sort(rows):
@@ -212,6 +285,12 @@ class Answers:
     def get(self, r):
         return self.items.get(f'{r["game"]}/{r["id"]}/{r["fid"]}')
 
+    def page(self, r):
+        return self.items.get(f'{r["game"]}/{r["id"]}/page')
+
+    def put_page(self, r, lines):
+        self.items[f'{r["game"]}/{r["id"]}/page'] = {'lines': lines, 'time': int(time.time())}
+
     def put(self, r, answer):
         self.items[f'{r["game"]}/{r["id"]}/{r["fid"]}'] = dict(answer, fid=r['fid'], time=int(time.time()))
 
@@ -236,7 +315,7 @@ class Answers:
         with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(dict(self.items, skipped=self.skips), f, ensure_ascii=False)
         os.replace(self.path + '.tmp', self.path)
-        engine.act('write', self.path, f'Saved what Nexus said about {len(self.items)} files')
+        engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 
 
 def due(rows, now=None):
@@ -272,6 +351,7 @@ class Asker(QObject):
         self.bridge = org.createNexusBridge()
         self.bridge.fileInfoAvailable.connect(self._answer)
         self.bridge.requestFailed.connect(self._failed)
+        self.bridge.descriptionAvailable.connect(self._page)
         self.clock = QTimer(self)
         self.clock.setInterval(1000)
         self.clock.timeout.connect(self._tick)
@@ -311,6 +391,26 @@ class Asker(QObject):
         got = self.out.pop((int(mod_id), int(file_id)), None)
         return got[0] if got else None
 
+    def _then_page(self, r):
+        """The file is outdated, and yours is made for one game version: what does the page say about the new one?"""
+        judge(r, self.answers.get(r), self.answers.page(r))
+        if ask_page(r):
+            self.out[(int(r['id']), 0)] = (r, time.time())
+            self.bridge.requestDescription(r['game'] or 'SkyrimSE', int(r['id']), '')
+
+    def _page(self, _game, mod_id, _user, result):
+        try:
+            r = self._take(mod_id, 0)
+            if r is None:
+                return
+            res = dict(result)
+            if res.get('description'):
+                self.answers.put_page(r, game_lines(str(res['description'])))
+            self._go_on()
+        except Exception as e:
+            crashlog.log('Error reading an answer from Nexus', repr(e))
+            self.stop('error')
+
     def _answer(self, _game, mod_id, file_id, _user, result):
         try:
             r = self._take(mod_id, file_id)
@@ -320,6 +420,7 @@ class Asker(QObject):
             if a:
                 self.answers.put(r, a)
                 self.done, self.bad = self.done + 1, 0
+                self._then_page(r)
             else:
                 self.bad += 1
             self._go_on()
@@ -332,6 +433,8 @@ class Asker(QObject):
             r = self._take(mod_id, file_id)
             if r is None:
                 return
+            if not int(file_id):                        # only the page's text: the answer about the file is already in
+                return self._go_on()
             if int(code) in (203, 404):                 # it's not there any more
                 self.answers.put(r, {'cat': REMOVED})
                 self.done, self.bad = self.done + 1, 0
