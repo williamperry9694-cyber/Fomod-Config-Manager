@@ -248,7 +248,7 @@ class UpdateDialog(QDialog):
         for i, (code, label, tip) in enumerate((
                 (self.MERGE, tr('Update + my changes'), tr('You can check the result in the editor right after')),
                 (self.UPDATE, tr('Update'), tr('Only touches the files that are different. They\'re backed up first')),
-                (self.FRESH, tr('Start fresh'), tr('Takes out everything in the mod and puts in the new version. The old files are backed up first')),
+                (self.FRESH, tr('Replace everything'), tr('Takes out everything in the mod and puts in the new version. The old files are backed up first')),
                 (self.BOTH, tr('Keep both'), tr('Leaves the mod alone, and installs this one as a new mod')))):
             b_ = look.style(QPushButton(label), 'main' if code == self.UPDATE else 'quiet')
             b_.setMinimumWidth(190)
@@ -267,11 +267,9 @@ class UpdateDialog(QDialog):
             tr('Puts in the new version, and your changes back into it. You can check them in the editor after.') + '<br><span style="color:#a4a7ad">'
             + tr('Works for settings files (ini, json, toml, yaml, xml, txt). Not for textures, meshes or DLLs: there your own file stays. If the update '
                  'changed the same setting, yours is used. A setting that no longer exists is left out.') + '</span>')
-        self.txt[self.FRESH].setText(tr('Puts in the new version. Nothing of yours is kept.'))
+        self.txt[self.FRESH].setText(tr('Clears the mod and installs all files again. Nothing of yours is kept.'))
         self.both = f'{mod} {b}'
-        self.txt[self.BOTH].setText(tr('Installs it as a separate mod: "{name}".', name=e(self.both)))
-        self._visible(self.MERGE, False)
-        self._visible(self.FRESH, False)
+        self.txt[self.BOTH].setText(tr('Makes a new mod: "{name}". The old one stays as it is.', name=e(self.both)))
         lay.addLayout(grid)
         self.peek, self._texts, self._peeker = peek, None, None
         self.panel = QWidget()
@@ -315,9 +313,10 @@ class UpdateDialog(QDialog):
         from .installer import wrap_tips
         wrap_tips(self)
 
-    def _visible(self, code, on):
-        self.btn[code].setVisible(on)
-        self.txt[code].setVisible(on)
+    def _off(self, code, why):
+        """This choice doesn't apply: it stays where it is, in grey, and says why."""
+        self.btn[code].setEnabled(False)
+        self.txt[code].setText(f'<span style="color:#8a8a8a">{html.escape(why)}</span>')
 
     def _poll(self):
         if self._t.is_alive():
@@ -337,12 +336,10 @@ class UpdateDialog(QDialog):
             self.fit.setText('<br>'.join(x for x in (self.fit.text(), tr('<span style="color:#7ddc8a">✓</span> Fits your game version ({game})', game=self._game) if fit == 'ok' else
                              tr('<span style="color:#ff7b72">✗ None of its DLLs fit your game version ({game}). Better not install this one.</span>', game=self._game)) if x))
         self._known = known
-        self._say()
         for b in self.btn.values():
             b.setEnabled(True)
-        if not known:
-            self.btn[self.MERGE].setEnabled(False)
-        first = self.MERGE if not self.btn[self.MERGE].isHidden() and known else self.UPDATE
+        self._say()
+        first = self.MERGE if self.btn[self.MERGE].isEnabled() else self.UPDATE
         for code in (self.MERGE, self.UPDATE):
             look.switch(self.btn[code], 'main' if code == first else 'quiet')
         self.btn[first].setDefault(True)
@@ -376,17 +373,21 @@ class UpdateDialog(QDialog):
         self.said.setText(t)
         self.said.show()
         able = [p for p in r['yours'] if merging.can(p)]
-        self._visible(self.MERGE, bool(able))
-        if able and not self._known:
-            self.txt[self.MERGE].setText(tr('Needs the old download, to see what you changed. It isn\'t in your downloads folder any more.'))
+        if not self._known:
+            self._off(self.MERGE, tr('Needs the old download, to see what you changed. It isn\'t in your downloads folder any more.'))
+        elif not n:
+            self._off(self.MERGE, tr('You haven\'t changed any files in this mod, so there\'s nothing to put back.'))
+        elif not y:
+            self._off(self.MERGE, tr('The update doesn\'t change the files you changed, so there\'s nothing to put back. They stay as you have them.'))
+        elif not able:
+            self._off(self.MERGE, tr('The files you changed aren\'t settings files, so your changes can\'t be put into the new ones.'))
         if not (r['changed'] or r['added'] or r['gone'] or y):
             self.txt[self.UPDATE].setText(tr('Nothing to change: the files are the same. Only the version number is updated.'))
         elif y:
             self.txt[self.UPDATE].setText(tr('Puts in the new version. The files you changed stay as they are, so they can miss new settings.') if able else
                                           tr('Puts in the new version. The files you changed stay as they are.'))
-        self._visible(self.FRESH, bool(n or r['extra'] or not self._known))
         if r['extra']:
-            self.txt[self.FRESH].setText(tr('Puts in the new version. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
+            self.txt[self.FRESH].setText(tr('Clears the mod and installs all files again. Nothing of yours is kept, and {n} file{s} the mod didn\'t come with {are} taken out.', n=len(r['extra']),
                                             s='s' * (len(r['extra']) != 1), are=tr('are') if len(r['extra']) != 1 else tr('is')))
 
     def _jump(self, k):
@@ -443,7 +444,7 @@ class UpdateDialog(QDialog):
         kind = it.parent().data(0, Qt.ItemDataRole.UserRole)
         if kind not in ('changed', 'yours', 'added'):
             return self.diff.setHtml(grey({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'),
-                                           'kept': tr('The update doesn\'t change this file. It stays as you have it.')}.get(kind, tr('This file didn\'t come with the mod. Only "Start fresh" takes it out.'))))
+                                           'kept': tr('The update doesn\'t change this file. It stays as you have it.')}.get(kind, tr('This file didn\'t come with the mod. Only "Replace everything" takes it out.'))))
         if not merging.can(p):
             return self.diff.setHtml(grey(tr('A new file.') if kind == 'added' else tr('This file is different in the new version. It isn\'t a text file, so there are no lines to show.')))
         if self._texts is None:
@@ -671,7 +672,7 @@ def ask(plugin, info, files, archive, parent, tool):
     try:
         put += list(ready)
         ok = tool.update_files(info, {k: (new[k][0], new[k][1]) for k in put}, {p.lower(): p for p in out}, fetch, len(new) - len(put), archive, parent,
-                               {UpdateDialog.MERGE: tr('Update + my changes'), UpdateDialog.UPDATE: tr('Update'), UpdateDialog.FRESH: tr('Update (start fresh)')}[pick], lines)
+                               {UpdateDialog.MERGE: tr('Update + my changes'), UpdateDialog.UPDATE: tr('Update'), UpdateDialog.FRESH: tr('Update (everything)')}[pick], lines)
         if ok and back:
             remember(tool, info, mdir, back)
     finally:

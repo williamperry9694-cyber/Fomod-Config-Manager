@@ -31,11 +31,11 @@ Mods with a FOMOD installer already had **Swap** for this. This does the same fo
 | Button | What it does |
 |---|---|
 | **Update** | Puts in the files that are different or new, and takes out the ones the old version had and the new one doesn't. Files you changed stay as they are |
-| **Update + my changes** | The same, and your changes go into the new version of those files. Only there if the update changes a file that you changed too |
-| **Start fresh** | Clears the mod and installs all files. Nothing of yours is kept |
+| **Update + my changes** | The same, and your changes go into the new version of those files |
+| **Replace everything** | Clears the mod and installs all files. Nothing of yours is kept |
 | **Keep both** | Leaves the mod alone and installs the new one as a separate mod |
 
-The first version of this window had four big numbers, three buttons, a tick and a list. A design with even more in it was turned down, because it had too many ifs and ands. Now it only shows what you need: if you haven't changed anything, there are two buttons.
+The first version of this window had four big numbers, three buttons, a tick and a list. A design with even more in it was turned down, because it had too many ifs and ands. Then it went one step too far: buttons that didn't apply were hidden, so the window looked different every time. Now all four are always there. One that doesn't apply is grey, and says why.
 
 **See what's changing** lists every file, by what happens to it. For a settings file, it also shows the lines that are different. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
@@ -83,7 +83,7 @@ It was tested with 3,000 made-up settings files, shuffled at random. The first t
 
 ## Doing it, and undoing it
 
-Everything that's replaced or taken out is backed up first, also with **Start fresh**. **Undo update** in the Updates tab puts the files and the old version number back.
+Everything that's replaced or taken out is backed up first, also with **Replace everything**. **Undo update** in the Updates tab puts the files and the old version number back.
 
 ## What went wrong first
 
@@ -124,7 +124,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 ## What isn't certain
 
 - If an author renames the file a lot, it isn't seen as an update, and Mod Organizer asks its own question.
-- With **Start fresh**, files that a tool made in the mod's folder are taken out too. The window says how many.
+- With **Replace everything**, files that a tool made in the mod's folder are taken out too. The window says how many.
 
 ---
 
