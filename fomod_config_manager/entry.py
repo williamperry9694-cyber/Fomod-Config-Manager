@@ -142,6 +142,7 @@ class FlagIcons(QWidget):
     def __init__(self, view, tool):
         super().__init__(view)
         self.view, self.tool, self.known, self.asked = view, tool, (set(), set()), False
+        self.drawn = [0, 0, 0]                          # times drawn, and the rows and icons of the last time
         self.col = _column(view, 'Flags', 2)
         self.pics = {'fomod': QIcon(ICON), 'edited': QIcon(EDITED_ICON)}
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -151,6 +152,13 @@ class FlagIcons(QWidget):
         for s in (h.sectionResized, h.sectionMoved, h.geometriesChanged, view.horizontalScrollBar().valueChanged):
             s.connect(self.place)
         self.place()
+        QTimer.singleShot(1000, lambda: (self.place(), self.raise_()))      # once MO2's window has settled
+
+    def note(self):
+        """One line in the activity log, for when somebody doesn't see the icons."""
+        g, (fomod, edited) = self.geometry(), self._mods()
+        engine.act('open', 'MO2 window', f'Flags column: {"shown" if self.isVisible() else "hidden"}, {g.width()}x{g.height()} at {g.x()},{g.y()}. Drawn '
+                   f'{self.drawn[0]} times, last: {self.drawn[2]} icons in {self.drawn[1]} rows. Known: {len(fomod)} FOMODs, {len(edited)} edited')
 
     def place(self, *_a):
         """Exactly over the column, wherever it was moved to."""
@@ -176,15 +184,26 @@ class FlagIcons(QWidget):
             c._load()
         self.update()
 
-    def spans(self, ix):
+    # NOTE: A folded separator shows the icons of everything inside it, like MO2 does with its own.
+    # More: docs/how-it-was-made/badges.md#in-the-flags-column
+    def spans(self, ix, folded=True):
         """{'fomod' or 'edited': (left, right)} in this cell. MO2 puts its flags at 4, 24, 44... if there's room for them."""
-        name = str(ix.sibling(ix.row(), 0).data() or '').lower()
-        kinds = [k for k, key, mods in zip(('fomod', 'edited'), ('content_icon', 'edited_icon'), self._mods()) if name in mods and self.tool._on(key)]
+        first, model = ix.sibling(ix.row(), 0), ix.model()
+        kids = model.rowCount(first)
+        inside = [model.index(i, 0, first) for i in range(kids)] if kids and folded and not self.view.isExpanded(first) else []
+        names = {str(x.data() or '').lower() for x in [first] + inside}
+        kinds = [k for k, key, mods in zip(('fomod', 'edited'), ('content_icon', 'edited_icon'), self._mods())
+                 if not names.isdisjoint(mods) and self.tool._on(key)]
         if not kinds:
             return {}
+        # The tooltip has one line for each of MO2's flags. Notes have their own text in it, in italics. A separator has one line without a flag.
+        flags = set()
+        for x in [ix] + [k.sibling(k.row(), self.col) for k in inside]:
+            for t in str(x.data(Qt.ItemDataRole.ToolTipRole) or '').split('<br>'):
+                if t.strip() and (t.startswith('<i>') or not (kids and x == ix)):
+                    flags.add('note' if t.startswith('<i>') else t)
+        n = len(flags)
         width = self.view.header().sectionSize(self.col)
-        # the tooltip has one line for each of MO2's flags
-        n = len([x for x in str(ix.data(Qt.ItemDataRole.ToolTipRole) or '').split('<br>') if x.strip()])
         start = 4 + n * (min(16, max(1, width // n - 4)) + 4) if n else 4
         size = min(16, (width - start) // len(kinds) - 4)
         if size < 8:                                    # no room left: over the last flags, or they couldn't be seen at all
@@ -199,18 +218,21 @@ class FlagIcons(QWidget):
             left = h.sectionViewportPosition(self.col)
             off = left + v.viewport().x() - self.x()    # not 0 if the column is partly scrolled out
             ix, bottom = v.indexAt(QPoint(max(left, 0) + 1, 1)), self.height()
-            p = QPainter(self)
+            p, rows, icons = QPainter(self), 0, 0
             try:
                 while ix.isValid():
                     ix = ix.sibling(ix.row(), self.col)
                     r = v.visualRect(ix)
                     if r.top() > bottom:
                         break
+                    rows += 1
                     for k, (a, b) in self.spans(ix).items():
+                        icons += 1
                         self.pics[k].paint(p, QRect(off + a, r.top() + (r.height() - (b - a)) // 2, b - a, b - a))
                     ix = v.indexBelow(ix)
             finally:
                 p.end()
+            self.drawn = [self.drawn[0] + 1, rows, icons]
         except Exception as e:
             QTimer.singleShot(0, lambda e=e: _flags_off(self.tool, e))
 
@@ -243,7 +265,7 @@ class _BadgeClick(QObject):
         """{'fomod' or 'edited': (left, right)} for the badges in this cell. Remembered while you stay on the cell."""
         name = str(ix.sibling(ix.row(), 0).data() or '')
         if _state['flags'] is not None:                 # drawn by this plugin, so the place is known
-            return name, _state['flags'].spans(ix)
+            return name, _state['flags'].spans(ix, False)
         cell = self.view.visualRect(ix)
         c = getattr(self.tool, '_content', None)
         ready = c is not None and c._fomod is not None
@@ -364,6 +386,7 @@ def attach(window, tool):
         if view is not None and _state['badge'] is None:
             if tool._on('icons_in_flags'):
                 _state['flags'] = FlagIcons(view, tool)
+                QTimer.singleShot(8000, lambda: _state['flags'] is not None and _state['flags'].note())
             _state['badge'] = _BadgeClick(view, tool)
             view.viewport().installEventFilter(_state['badge'])
             engine.act('open', 'MO2 window', 'F badges can be clicked')

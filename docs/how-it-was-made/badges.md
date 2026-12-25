@@ -67,6 +67,8 @@ Mod Organizer's flags are a fixed list, and plugins can't add to it. So the plug
 
 **Why a layer?** The usual way is to replace what draws each cell. But then Mod Organizer has to ask Python once for every row, each time you scroll, and wait whenever Python is busy reading mods. The layer is asked once for the whole column.
 
+**Folded separators** were forgotten at first. Mod Organizer shows the icons of everything inside a folded separator on its own line. The first build only drew them next to the mods, so in a folded list there was nothing to see. Now a separator shows them too. Clicking them does nothing special, because it isn't clear which mod you'd mean.
+
 If the layer ever fails, it goes away, and the icons are back in the Content column after a restart.
 
 ## A new face
