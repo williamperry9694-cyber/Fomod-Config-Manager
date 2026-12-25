@@ -3203,8 +3203,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                                     'desc': ' '.join((r.get('desc') or '').split())[:500]})
         self.p._history.add(tr('You changed a tag'), [f'{mod} → {group} → {option}: ' + (
             f'{engine.TAG_NAMES.get(auto, auto)} → {engine.TAG_NAMES.get(val, val)}' if val else tr('back to the plugin\'s pick'))])
-        self.status.setText(tr('Tag changed. Your tag changes are listed on the next installer summary page, '
-                               'where you can report them on GitHub in one go.'))
+        self.status.setText(tr('Tag changed. You can report your tags on the page "Tags you set".'))
         if scan:
             self.p._rescan_async(changed=[mod])
 

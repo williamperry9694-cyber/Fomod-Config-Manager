@@ -605,13 +605,13 @@ PAGE_STYLE = ''.join(
 
 # NOTE: Puts all the tags you changed in one report, so ten fixes don't become ten reports.
 # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
-def report_tags(parent=None):
-    """One GitHub issue with every tag change you haven't reported yet."""
+def report_tags(parent=None, items=None):
+    """One GitHub issue with every tag change you haven't reported yet, or with these."""
     import urllib.parse
     from PyQt6.QtCore import QUrl
     from PyQt6.QtGui import QDesktopServices
     store = getattr(SHARED.get('tool'), '_store', None)
-    items = store.pending_reports() if store else []
+    items = items or (store.pending_reports() if store else [])
     if not items:
         return False
     def cell(x):

@@ -462,6 +462,20 @@ class Store:
         except Exception:
             return []
 
+    def tag_reports(self):
+        """(waiting, sent before) for the tags you have set now"""
+        try:
+            with open(self.reports_path, encoding='utf-8') as f:
+                got = json.load(f)
+        except Exception:
+            return [], []
+        ov, last = self.overrides(), {}
+        for r in got:                                   # the last one of an option counts
+            k = override_key(r['mod'], r['group'], r['option'])
+            if ov.get(k) == r.get('yours'):
+                last[k] = r
+        return [r for r in last.values() if not r.get('reported')], [r for r in last.values() if r.get('reported')]
+
     def _save_reports(self, items):
         with open(self.reports_path, 'w', encoding='utf-8') as f:
             json.dump(items, f, indent=1, ensure_ascii=False)

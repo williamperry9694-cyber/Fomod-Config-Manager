@@ -2,12 +2,13 @@
 import html
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from . import engine, look, tags
 from .fomodpage import ui
 from .lang import tr
 
+ASK = tags.style('info')[1]                              # the color of "Please Define": that one asks for help too
 TINTS = {'tag': '#4a2f5c', 'ignored': '#3a3a3d', 'label': '#5a4510'}
 
 
@@ -30,6 +31,20 @@ class YourTagsPage:
         sl.setContentsMargins(0, 0, 0, 0)
         self.y_text = QTextBrowser()
         sl.addWidget(self.y_text, 1)
+        box = QFrame()                                          # why it helps to report them
+        box.setObjectName('ask')
+        box.setStyleSheet(f'QFrame#ask {{ border: 1px solid {ASK}; border-radius: 6px; }} QFrame#ask QLabel {{ border: none; background: transparent; }}')
+        bl = QVBoxLayout(box)
+        self.y_ask = QLabel()
+        self.y_ask.setWordWrap(True)
+        self.y_ask.linkActivated.connect(lambda _u: self._y_report(again=True))
+        bl.addWidget(self.y_ask)
+        sl.addWidget(box)
+        self.y_report = QPushButton()
+        self.y_report.setStyleSheet(f'QPushButton {{ background: {ASK}; color: #ffffff; border: 1px solid {ASK}; border-radius: 6px; font-weight: bold; padding: 6px 16px; min-height: 22px; }}'
+                                    'QPushButton:hover, QPushButton:focus { border-color: #ffffff; } QPushButton:disabled { background: transparent; color: #8a8a8f; border-color: #55555a; }')
+        self.y_report.clicked.connect(lambda: self._y_report())
+        sl.addWidget(self.y_report)
         self.y_go = look.style(QPushButton(tr('Show it')), 'main')
         self.y_go.clicked.connect(lambda: self._y_show())
         self.y_off = QPushButton(tr('Take the tag off'))
@@ -129,10 +144,36 @@ class YourTagsPage:
         QTimer.singleShot(0, lambda: t.currentItem() is not None and t.scrollToItem(t.currentItem()))
         self._y_count(len(every))
         self._y_details()
+        self._y_asks()
 
     def _y_count(self, n=None):
         n = len(self._y_rows()) if n is None else n
         self.tabs.setTabText(self.TAB_YOURS, tr('Tags you set') + (f' ({n})' if n else ''))
+
+    # NOTE: Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about
+    # the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there.
+    # More: docs/how-it-was-made/wrong-tags.md#asking-for-it
+    def _y_asks(self):
+        new, sent = self.p._store.tag_reports()
+        self.y_report.setEnabled(bool(new))
+        self.y_report.setText(tr('Report your set tags ({n})', n=len(new)) if new else tr('Report your set tags'))
+        why = tr('<p><b>Help make the tags better</b></p><p>Your tag only fixes it for <b>you</b>. When you report it, the rule behind it can be fixed for <b>everyone</b>, '
+                 'and other mods that are written the same way get the right tag too.</p>')
+        if new:
+            text = why + tr('<p>It opens a page on GitHub that\'s already filled in: the mod, the option, what the plugin said and what you said. You can read and change '
+                            'all of it. <b>Nothing is sent until you submit it there.</b> You need a free GitHub account.</p>')
+        elif sent:
+            text = why + tr('<p><b style="color:#5fd47a">✓ You reported all of yours. Thank you!</b><br>Didn\'t submit the page? <a style="color:#e8a04a" href="again">Open it again</a></p>')
+        else:
+            text = why + tr('<p>Change a tag that\'s wrong, and you can report it here.</p>')
+        self.y_ask.setText(text)
+
+    def _y_report(self, again=False):
+        from .installer import report_tags
+        new, sent = self.p._store.tag_reports()
+        if report_tags(self, sent if again else new):
+            self.status.setText(tr('The report is open in your browser. It\'s on your clipboard too, in case the page is empty.'))
+        self._y_asks()
 
     def _y_details(self):
         x, e = self._y_cur(), html.escape
@@ -187,7 +228,9 @@ class YourTagsPage:
             elif x['row']:
                 self.give_tag(x['row'], None, scan=False)
             else:
-                store.set_override(*(x['key'].split('|', 2) + ['', ''])[:3], None)
+                names = (x['key'].split('|', 2) + ['', ''])[:3]
+                store.set_override(*names, None)
+                store.queue_report(dict(zip(('mod', 'group', 'option'), names), yours=None))       # nothing to report any more
         if not said:
             return
         if any(x['kind'] == 'label' for x in some):
