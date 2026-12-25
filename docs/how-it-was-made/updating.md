@@ -37,7 +37,7 @@ Mods with a FOMOD installer already had **Swap** for this. This does the same fo
 
 The first version of this window had four big numbers, three buttons, a tick and a list. A design with even more in it was turned down, because it had too many ifs and ands. Then it went one step too far: buttons that didn't apply were hidden, so the window looked different every time. Now all four are always there. One that doesn't apply is grey, and says why.
 
-**See what's changing** lists every file, by what happens to it. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
+**See what's changing** shows any file as you have it now, next to the one from the update. There's also a button for Mod Organizer's own question, and a tick in Settings to turn this off.
 
 ## Is it an update?
 
@@ -63,7 +63,7 @@ If the old download is gone, it can't tell what you changed yourself. It says so
 
 ## Seeing what's changing
 
-A click on a text file shows all of it, twice: your current copy on the left, and the update on the right. They scroll together, and **Next change** jumps to the next difference.
+Pick a file at the top, and all of it is shown twice: your current copy on the left, and the update on the right. They scroll together, and **Next change** jumps to the next difference.
 
 - **Red** is what the update changes.
 - **Blue** is what you changed yourself.

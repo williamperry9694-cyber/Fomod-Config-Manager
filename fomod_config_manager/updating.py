@@ -14,7 +14,7 @@ import zlib
 import mobase
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor
-from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QSplitter, QStackedWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from . import crashcatch, crashlog, editor, engine, look, merging, updates
 from .lang import tr
@@ -315,7 +315,7 @@ class UpdateDialog(QDialog):
         top = QHBoxLayout()
         top.addWidget(head, 1)
         self.see = look.style(QPushButton(tr('See what\'s changing')), 'quiet')
-        self.see.setToolTip(tr('Lists every file, by what happens to it. A text file is shown as you have it now, next to the one from the update'))
+        self.see.setToolTip(tr('Shows your current copy next to the update, file by file'))
         self.see.setCheckable(True)
         self.see.setEnabled(False)
         self.see.toggled.connect(self._show)
@@ -380,11 +380,15 @@ class UpdateDialog(QDialog):
         self.panel = QWidget()
         pl = QVBoxLayout(self.panel)
         pl.setContentsMargins(0, 0, 0, 0)
-        two = QSplitter()
-        self.tree = QTreeWidget()
-        self.tree.setHeaderHidden(True)
-        self.tree.currentItemChanged.connect(lambda _a, _b: self._lines())
-        two.addWidget(self.tree)
+        pl.setSpacing(6)
+        pick = QHBoxLayout()
+        pick.addWidget(QLabel(tr('File:')))
+        self.files = QComboBox()
+        self.files.setMaxVisibleItems(25)
+        self.files.setToolTip(tr('Pick a file. Your own changes come first, then what the update changes'))
+        self.files.currentIndexChanged.connect(lambda _i: self._lines())
+        pick.addWidget(self.files, 1)
+        pl.addLayout(pick)
         self.pages = QStackedWidget()
         self.note = QLabel()
         self.note.setWordWrap(True)
@@ -394,11 +398,7 @@ class UpdateDialog(QDialog):
         self.pages.addWidget(self.note)
         self.sides = Sides(tr('Current copy'), tr('Update ({version})', version=b))
         self.pages.addWidget(self.sides)
-        two.addWidget(self.pages)
-        two.setSizes([300, 900])
-        two.setStretchFactor(1, 1)
-        two.setChildrenCollapsible(False)
-        pl.addWidget(two, 1)
+        pl.addWidget(self.pages, 1)
         self.panel.setMinimumHeight(300)
         self.panel.hide()
         lay.addWidget(self.panel, 1)
@@ -461,15 +461,21 @@ class UpdateDialog(QDialog):
         self.see.setEnabled(True)
         for k, n in (('changed', len(r['changed']) + len(r['yours'])), ('added', len(r['added'])), ('gone', len(r['gone'])), ('same', len(r['same']) + len(r['kept']))):
             self.num[k].number.setText(str(n) if known or k != 'gone' else '?')
+        self.files.blockSignals(True)
         for k, text in (('yours', tr('You changed these, and so does the update')), ('kept', tr('You changed or deleted these. The update doesn\'t')),
                         ('changed', tr('Changed by the update')), ('added', tr('New')), ('gone', tr('Not used any more')),
                         ('extra', tr('Didn\'t come with this mod (yours, or made by a tool)')), ('same', tr('The same'))):
             if r[k]:
-                top = QTreeWidgetItem([f'{text} ({len(r[k])})'])
-                top.setData(0, Qt.ItemDataRole.UserRole, k)
-                top.addChildren([QTreeWidgetItem([p]) for p in sorted(r[k], key=str.lower)])
-                self.tree.addTopLevelItem(top)
-                top.setExpanded(k in ('yours', 'kept') or k in ('changed', 'added') and len(r[k]) <= 100)
+                self.files.addItem(f'{text} ({len(r[k])})')
+                head = self.files.model().item(self.files.count() - 1)
+                head.setEnabled(False)                  # a heading: can't be picked
+                f = head.font()
+                f.setBold(True)
+                head.setFont(f)
+                for p in sorted(r[k], key=lambda p: (not p.lower().endswith(SHOWN), p.lower())):     # the ones that can be shown first
+                    self.files.addItem('    ' + p, (k, p))
+        self.files.setCurrentIndex(1 if self.files.count() > 1 else -1)
+        self.files.blockSignals(False)
         self.adjustSize()
 
     def _say(self):
@@ -510,13 +516,10 @@ class UpdateDialog(QDialog):
             return
         self.see.setChecked(True)
         want = {'changed': ('yours', 'changed'), 'same': ('same', 'kept')}.get(k, (k,))
-        tops = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
-        hits = [t for w in want for t in tops if t.data(0, Qt.ItemDataRole.UserRole) == w]
-        for t in tops:
-            t.setExpanded(t in hits)
-        if hits:
-            self.tree.setCurrentItem(hits[0].child(0))
-            self.tree.scrollToItem(hits[0], QTreeWidget.ScrollHint.PositionAtTop)
+        for w in want:
+            for i in range(self.files.count()):
+                if (self.files.itemData(i) or ('',))[0] == w:
+                    return self.files.setCurrentIndex(i)
 
     def _show(self, on):
         """The files, and the lines that are different in the selected one."""
@@ -554,14 +557,13 @@ class UpdateDialog(QDialog):
         self._lines()
 
     def _lines(self):
-        it = self.tree.currentItem()
-        p = it.text(0) if it is not None and it.parent() is not None else None
+        kind, p = self.files.currentData() or (None, None)
         def say(t):
             self.note.setText(t)
             self.pages.setCurrentWidget(self.note)
         if p is None:
-            return say(tr('Select a file. A text file is shown twice: your current copy on the left, and the update on the right.'))
-        kind, k = it.parent().data(0, Qt.ItemDataRole.UserRole), p.lower()
+            return say(tr('There are no files to show.'))
+        k = p.lower()
         if not k.endswith(SHOWN):
             return say({'gone': tr('The new version doesn\'t have this file. It\'s taken out, and backed up first.'), 'same': tr('Exactly the same in the new version.'), 'added': tr('A new file.'),
                         'kept': tr('The update doesn\'t change this file. It stays as you have it.'), 'extra': tr('This file didn\'t come with the mod. Only "Replace everything" takes it out.')}.get(
