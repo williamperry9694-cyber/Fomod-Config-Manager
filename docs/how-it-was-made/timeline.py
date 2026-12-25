@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -165,6 +165,8 @@ BUILDS = [
  ('updates', '24 19:10', 'Fix', 'A page\'s version was mixed up with the version of your own file', 'Seen in the first real check', 'b4b9539'),
  ('updates', '24 20:00', 'New', 'With your own Nexus key: which file replaces yours, and which one is for your game. For personal use, not in the public plugin', 'Mod Organizer can\'t safely give a plugin the list of files', '40a8fa0'),
  ('updates', '24 20:20', 'Better', 'Which version is for which game: every known version, in a box that stays in place and scrolls', 'The user liked the list and wanted it the same for every mod', 'c70303f'),
+ ('updates', '24 21:00', 'Better', 'With a key, the versions of the mod you select are asked for by themselves', 'It wasn\'t clear that Check now was needed first', 'afa988f'),
+ ('window', '24 21:00', 'Fix', 'Moving a window was choppy while mods were read in the background', 'Reported by the user', 'afa988f'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

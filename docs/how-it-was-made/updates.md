@@ -100,6 +100,7 @@ Nexus has a limit per hour. So it asks about up to 80 files each time, the ones 
 With a key, one question gets the whole list of files on a mod's page. That settles most of what the tab otherwise has to guess:
 
 - **Which file replaces yours.** Authors can say that when they upload a new one. If they didn't, a newer file with the same name is only a "Maybe".
+- **Every version.** They're asked for when you select a mod, once every 12 hours at most. **Check now** does all of them.
 - **Which one is for your game.** It reads what the author wrote about each file, and names the newest one that's for your version, with a link straight to it.
 - **Whether a higher version on the page is about your file.** If there's no newer file of the same name, yours is up to date.
 
@@ -115,6 +116,7 @@ How the key is treated:
 
 - **The version numbers.** The first idea was to clean up Mod Organizer's list: leave out the ones where "newest" is lower. The user pointed out that the number itself is often wrong, so the rest couldn't be trusted either.
 - **The page's date.** 59 pages had changed more than two days after the file was uploaded, but 51 of those files were still current. Authors also change a page to fix a typo.
+- **Choppy windows.** With mods being read in the background, moving a window stuttered. The helper that wraps long tooltips looked at every event in Mod Organizer, and each time it had to wait for the reading. Now it's only attached to what's inside the plugin's windows, so moving one doesn't go through it at all: 36 ms per step became about 5.
 - **Whose version is it?** Nexus's answer about a file has a "mod version" in it. That looked like the version of the page, but it's the file's own. So after a real check, Fuz Ro D'oh's page seemed to say 2.5, and it was called outdated again. The tests didn't notice, because their made-up answers had the same mistake.
 - **The list of files.** Mod Organizer can give a plugin all files of a mod, which would show exactly what replaces yours. But its code for that hands out memory that's already been freed, which can crash it. Asking about one file at a time doesn't use that code.
 
@@ -135,6 +137,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
 | [Your own Nexus key](#your-own-nexus-key) | `PatchWatchDialog._save_key` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
+|  | `PatchWatchDialog._to_ask` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. |
 |  | `load` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
 |  | `Lists` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
 |  | `look` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
@@ -145,7 +148,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -155,6 +158,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A page's version was mixed up with the version of your own file | Seen in the first real check |
 | Dec&nbsp;24,&nbsp;20:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | With your own Nexus key: which file replaces yours, and which one is for your game. For personal use, not in the public plugin | Mod Organizer can't safely give a plugin the list of files |
 | Dec&nbsp;24,&nbsp;20:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Which version is for which game: every known version, in a box that stays in place and scrolls | The user liked the list and wanted it the same for every mod |
+| Dec&nbsp;24,&nbsp;21:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | With a key, the versions of the mod you select are asked for by themselves | It wasn't clear that Check now was needed first |
 
 <!-- /timeline -->
 
