@@ -72,6 +72,19 @@ A page can be out of date, so the tab is careful with it:
 - If a page says the new one *does* fit, you still get told to read it first. PapyrusUtil's page still called 1.6.1170 the newest version of the game after 1.7.104 was out.
 - If the page says nothing, it stays **Outdated**, with a note that yours is made for one version only.
 
+## Which version is for which game
+
+Some authors write it down, version by version. The tab collects that in a small list: from the changelog on the mod's page, from what the author wrote about each file you downloaded, and from the DLL of the one you have. For Fuz Ro D'oh:
+
+| Version | Game | |
+|---|---|---|
+| 2.6 | 1.7.104 | |
+| 2.5 | 1.6.1170 | yours |
+| 2.4 | 1.6.1130 | |
+| 1.7 | 1.5.97 | |
+
+It then names the newest one that's known to be for your game. Few pages have such a list: on a real list of 76 mods with a DLL, only this one had it for every version. The best place is the files page itself, where each file has its own description, but Mod Organizer can't safely give a plugin that list (see "What went wrong first").
+
 ## Asking Nexus
 
 Nothing is asked until you press **Check now** or **Check this one**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
@@ -82,6 +95,7 @@ Nexus has a limit per hour. So it asks about up to 80 files each time, the ones 
 
 - **The version numbers.** The first idea was to clean up Mod Organizer's list: leave out the ones where "newest" is lower. The user pointed out that the number itself is often wrong, so the rest couldn't be trusted either.
 - **The page's date.** 59 pages had changed more than two days after the file was uploaded, but 51 of those files were still current. Authors also change a page to fix a typo.
+- **Whose version is it?** Nexus's answer about a file has a "mod version" in it. That looked like the version of the page, but it's the file's own. So after a real check, Fuz Ro D'oh's page seemed to say 2.5, and it was called outdated again. The tests didn't notice, because their made-up answers had the same mistake.
 - **The list of files.** Mod Organizer can give a plugin all files of a mod, which would show exactly what replaces yours. But its code for that hands out memory that's already been freed, which can crash it. Asking about one file at a time doesn't use that code.
 
 <!-- code -->
