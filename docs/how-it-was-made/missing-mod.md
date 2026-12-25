@@ -74,16 +74,16 @@ It knows what LOOT and your own downloads know. For a rare mod you get a web sea
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Where the answer was](#where-the-answer-was) | [`masterlists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L54-L71)<br><sub>finder.py</sub> | Looks for LOOT's list on this PC. Nothing is downloaded. |
-|  | [`read_masterlist`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L83-L112)<br><sub>finder.py</sub> | Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. |
-| [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L40-L50)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
-|  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L164-L170)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
-|  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L186-L210)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
-| [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L212-L220)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
+| [Where the answer was](#where-the-answer-was) | [`masterlists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L59-L76)<br><sub>finder.py</sub> | Looks for LOOT's list on this PC. Nothing is downloaded. |
+|  | [`read_masterlist`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L101-L129)<br><sub>finder.py</sub> | Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. |
+| [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L43-L53)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
+|  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L183-L189)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
+|  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L207-L231)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
+| [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L235-L243)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
 
 <!-- /code -->
 
@@ -91,12 +91,12 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A missing plugin gets a mod name and a link | "Needs Cloaks.esp" doesn't tell you what to install |
-| Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
+| [Dec&nbsp;23,&nbsp;23:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e888112?short_path=8e1c6a5#diff-8e1c6a54b6d785425ef775838e9290d560c5b1e39d8e8468c303506cdcdbc4f5) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Names in LOOT's list with a # in them, or on several lines, are read right | Found while comparing the small reader with a full one |
 
 <!-- /timeline -->
 
@@ -118,7 +118,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>finder.py</code> (6 parts)</summary>
 
-**`like`**: How much a name looks like the file name. Initials count too. [Lines 40 to 50](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L40-L50)
+**`like`**: How much a name looks like the file name. Initials count too. [Lines 43 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L43-L53)
 
 ```python
 def like(name, plugin):
@@ -134,7 +134,7 @@ def like(name, plugin):
     return difflib.SequenceMatcher(None, a, b).ratio()
 ```
 
-**`masterlists`**: Looks for LOOT's list on this PC. Nothing is downloaded. [Lines 54 to 71](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L54-L71)
+**`masterlists`**: Looks for LOOT's list on this PC. Nothing is downloaded. [Lines 59 to 76](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L59-L76)
 
 ```python
 def masterlists(base='', game='Skyrim Special Edition'):
@@ -157,7 +157,7 @@ def masterlists(base='', game='Skyrim Special Edition'):
     return sorted(set(out), key=lambda p: -os.path.getmtime(p))
 ```
 
-**`read_masterlist`**: Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. [Lines 83 to 112](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L83-L112)
+**`read_masterlist`**: Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. [Lines 101 to 129](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L101-L129)
 
 ```python
 def read_masterlist(path):
@@ -168,8 +168,7 @@ def read_masterlist(path):
     m = re.search(r'(?m)^plugins:', text)
     exact, rx = {}, []
     for b in re.split(r'(?m)^  - (?=name:)', text[m.end():] if m else '')[1:]:
-        head, _, body = b.partition('\n')
-        plug = _unquote(re.sub(r'\s+#.*$', '', head[5:]))
+        plug, body = _name(b)
         u = re.search(r'(?m)^    url:(.*(?:\n(?:      .*|[ \t]*))*)', body)
         if not u:
             continue
@@ -192,7 +191,7 @@ def read_masterlist(path):
     return exact, rx
 ```
 
-**`Finder._from_names`**: If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. [Lines 164 to 170](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L164-L170)
+**`Finder._from_names`**: If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. [Lines 183 to 189](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L183-L189)
 
 ```python
 def _from_names(self, k):
@@ -204,7 +203,7 @@ def _from_names(self, k):
     return best
 ```
 
-**`Finder._find`**: The search itself: your mods, your downloads, LOOT's list, then names used in other installers. [Lines 186 to 210](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L186-L210)
+**`Finder._find`**: The search itself: your mods, your downloads, LOOT's list, then names used in other installers. [Lines 207 to 231](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L207-L231)
 
 ```python
 def _find(self, k, plugin):
@@ -212,17 +211,17 @@ def _find(self, k, plugin):
         m = self.mine[k][0]
         on = m in self.enabled
         return dict(name=m, url='', kind='off', sure=True,
-                    text='you have it, but ' + ('this plugin is turned off' if on else 'the mod is turned off'))
+                    text=tr('you have it, but ') + (tr('this plugin is turned off') if on else tr('the mod is turned off')))
     cc = re.match(r'cc[a-z]{3}sse\d{3}-', k)
     loot = self.exact.get(k) or next((v for r, v in self.rx if r.match(k)), None)
     named = self._from_names(k)
     if cc:
         return dict(name=named[1] if named and named[0] >= 1.6 else _stem(plugin), url='', kind='cc', sure=bool(named),
-                    text='a Creation Club creation (in-game Creations menu)')
+                    text=tr('a Creation Club creation (in-game Creations menu)'))
     if k in self.archives:
         mod, opt = self.archives[k]
         return dict(name=mod, url='', kind='download', sure=True,
-                    text='already in your downloads' + (f', option "{opt}"' if opt else ''))
+                    text=tr('already in your downloads') + (tr(', option "{opt}"', opt=opt) if opt else ''))
     if loot:
         name = _title(loot[0]) or (named[1] if named and named[0] >= 1.8 else '') or _stem(plugin)
         return dict(name=name, url=loot[1], kind='loot', sure=True, text='')
@@ -230,11 +229,11 @@ def _find(self, k, plugin):
     if named and (named[0] >= 1.6 or not sib):
         where = sorted(named[2])
         return dict(name=named[1], url='', kind='named', sure=named[0] >= 1.8,
-                    text=f'that\'s what the {where[0]} installer calls it')
+                    text=tr("that's what the {where} installer calls it", where=where[0]))
     return sib
 ```
 
-**`Finder._sibling`**: You may have the mod already, just another version of it. Then "install it" would be bad advice. [Lines 212 to 220](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py#L212-L220)
+**`Finder._sibling`**: You may have the mod already, just another version of it. Then "install it" would be bad advice. [Lines 235 to 243](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L235-L243)
 
 ```python
 def _sibling(self, k):
@@ -245,10 +244,10 @@ def _sibling(self, k):
         if len(o) >= 5 and s != o and s.startswith(o) and (len(o) >= 10 or not s[len(o)].isalnum()) \
                 and len(s) - len(o) <= 20 and (best is None or len(o) > len(best[0])):
             best = (o, mods[0])
-    return best and dict(name=best[1], url='', kind='sibling', sure=False, text='probably another version of a mod you have')
+    return best and dict(name=best[1], url='', kind='sibling', sure=False, text=tr('probably another version of a mod you have'))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/finder.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py)
 
 </details>
 

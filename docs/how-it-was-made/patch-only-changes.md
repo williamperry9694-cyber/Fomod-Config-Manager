@@ -79,22 +79,22 @@ Each change gets a folder with every file it replaced or removed, and a list of 
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Installing twice on paper](#installing-twice-on-paper) | [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1119-L1205)<br><sub>\_\_init\_\_.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
-|  | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L27-L38)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
-|  | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L46-L50)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
-| [Swap, Merge and Rename](#swap-merge-and-rename) | [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1230-L1236)<br><sub>\_\_init\_\_.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
-|  | [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1238-L1302)<br><sub>\_\_init\_\_.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
-|  | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L269-L341)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
-| [Undo](#undo) | [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1398-L1448)<br><sub>\_\_init\_\_.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
-|  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L236-L286)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
-|  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L289-L296)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
-|  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L299-L320)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
-| [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L174-L188)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
-|  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L202-L208)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
+| [Installing twice on paper](#installing-twice-on-paper) | [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1197-L1283)<br><sub>\_\_init\_\_.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
+|  | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L30-L41)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
+|  | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L51-L55)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
+| [Swap, Merge and Rename](#swap-merge-and-rename) | [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1310-L1316)<br><sub>\_\_init\_\_.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
+|  | [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1321-L1385)<br><sub>\_\_init\_\_.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
+|  | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L276-L347)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
+| [Undo](#undo) | [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1482-L1528)<br><sub>\_\_init\_\_.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
+|  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L244-L294)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
+|  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L299-L306)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
+|  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L311-L332)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
+| [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L179-L193)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
+|  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L209-L215)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
 
 <!-- /code -->
 
@@ -133,7 +133,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>__init__.py</code> (4 parts)</summary>
 
-**`PatchWatch.install_needed`**: Works out the file list with and without the patch, and applies only the difference. [Lines 1119 to 1205](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1119-L1205)
+**`PatchWatch.install_needed`**: Works out the file list with and without the patch, and applies only the difference. [Lines 1197 to 1283](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1197-L1283)
 
 <details><summary>Show all 87 lines</summary>
 
@@ -143,18 +143,18 @@ def install_needed(self, mod, remove=False):
     aren't needed): no reinstall."""
     from .installer import make_env, find_fomod
     parent = self._dialog or self._parentWidget()
-    title = 'Remove unneeded patches' if remove else 'Install needed patches'
+    title = tr('Remove unneeded patches') if remove else tr('Install needed patches')
     rows = [r for r in self._rows if r['installer'] == mod and r['status'] ==
             (engine.STATUS_UNNEEDED if remove else engine.STATUS_TODO)]
     if not rows:
-        QMessageBox.information(parent, title, f'{mod} has no {"unneeded" if remove else "needed"} patches.')
+        QMessageBox.information(parent, title, tr('{mod} has no {what} patches.', mod=mod, what=tr("unneeded") if remove else tr("needed")))
         return
     stuck = [r for r in rows if remove and r.get('gtype') == 'SelectExactlyOne']
     rows = [r for r in rows if r not in stuck]
 
     def fallback(why):
         r = QMessageBox.question(parent, title,
-                                 f'{why}\n\nReinstall {mod} through its installer instead?')
+                                 tr('{why}\n\nReinstall {mod} through its installer instead?', why=why, mod=mod))
         if r == QMessageBox.StandardButton.Yes:
             self.reinstall(mod)
     mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
@@ -163,22 +163,22 @@ def install_needed(self, mod, remove=False):
     if not stuck and not rows:
         return
     if not rows:
-        return fallback('These patches are in "pick one" groups, so one of them has to stay picked: '
+        return fallback(tr('These patches are in "pick one" groups, so one of them has to stay picked: ')
                         + ', '.join(f'"{r["option"]}"' for r in stuck) + '.')
     if not arch:
         QMessageBox.warning(parent, title,
-                            f'The original download for "{mod}" is not in your downloads folder.')
+                            tr('The original download for "{mod}" is not in your downloads folder.', mod=mod))
         return
     rec = SHARED['records'].get(mod) or ((meta.get('choices') or {}).get('rec'))
     if not rec:
-        return fallback('Fomod & Config Manager doesn\'t know what you picked last time.')
+        return fallback(tr('Fomod & Config Manager doesn\'t know what you picked last time.'))
     if patcher.has_unsure(rec):
-        return fallback('Some of your earlier choices for this mod couldn\'t be told apart from its files, '
-                        'so adding files on top could mix versions.')
+        return fallback(tr('Some of your earlier choices for this mod couldn\'t be told apart from its files, '
+                           'so adding files on top could mix versions.'))
     res = self._scanner.index_archive(arch)
     names = [n.replace('\\', '/') for n in (res.get('names') or [])]
     if not res.get('xml') or not names or len(names) >= 20000:
-        return fallback('The download\'s file list isn\'t available.')
+        return fallback(tr('The download\'s file list isn\'t available.'))
     module = fm.parse(res['xml'].encode('utf-8'))
     prefix = find_fomod(names)[0] or ''
     env = make_env(self._org)
@@ -188,20 +188,20 @@ def install_needed(self, mod, remove=False):
     still = patcher.picked_in(new_s, rows)
     got = [r for r in rows if r not in still] if remove else still
     if not got:
-        return fallback('The installer wouldn\'t accept ' + ('taking these patches out' if remove else
-                                                              'these patches') + ' with your other choices.')
+        return fallback(tr('The installer wouldn\'t accept ') + (tr('taking these patches out') if remove else
+                                                              tr('these patches')) + tr(' with your other choices.'))
     new_rec = new_s.record(os.path.basename(arch))
     add, rem = patcher.diff(old_map, patcher.plan_map(new_s, names, prefix))
     skipped = [r['option'] for r in rows if r not in got] + [r['option'] for r in stuck]
-    msg = (f'{"Remove from" if remove else "Add to"} {mod}:\n' + '\n'.join(f'  • {r["option"]}' for r in got)
-           + (f'\n\nNot possible with your other choices: {", ".join(skipped)}' if skipped and not remove else '')
-           + (f'\n\nCan\'t be taken out this way (a "pick one" group, or your other choices need it): '
-              f'{", ".join(skipped)}. Use Open in installer for those.' if skipped and remove else '')
-           + (f'\n\n{len(rem)} file{"s" * (len(rem) != 1)} removed' + (f', {len(add)} added or updated' if add else '')
-              if remove else f'\n\n{len(add)} file{"s" * (len(add) != 1)} added or updated'
-              + (f', {len(rem)} removed' if rem else ''))
-           + '. Nothing else in the mod changes; ' + ('removed files are' if remove else 'anything overwritten is')
-           + ' backed up, and Revert change undoes it.')
+    msg = (f'{tr("Remove from") if remove else tr("Add to")} {mod}:\n' + '\n'.join(f'  • {r["option"]}' for r in got)
+           + (tr('\n\nNot possible with your other choices: {skipped}', skipped=", ".join(skipped)) if skipped and not remove else '')
+           + (tr('\n\nCan\'t be taken out this way (a "pick one" group, or your other choices need it): {skipped}. Use Open '
+                 'in installer for those.', skipped=", ".join(skipped)) if skipped and remove else '')
+           + (tr('\n\n{n} file{s} removed', n=len(rem), s="s" * (len(rem) != 1)) + (tr(', {n} added or updated', n=len(add)) if add else '')
+              if remove else tr('\n\n{n} file{s} added or updated', n=len(add), s="s" * (len(add) != 1))
+              + (tr(', {n} removed', n=len(rem)) if rem else ''))
+           + tr('. Nothing else in the mod changes; ') + (tr('removed files are') if remove else tr('anything overwritten is'))
+           + tr(' backed up, and Revert change undoes it.'))
     answer = self._ask_patch(parent, msg, title)
     if answer == 'open':
         first = got[0]
@@ -218,7 +218,7 @@ def install_needed(self, mod, remove=False):
         return out
     try:
         self.apply_patch_change(mod, add, rem, fetch, rec, new_rec,
-                                ('Removed ' if remove else 'Added ') + ', '.join(f'"{r["option"]}"' for r in got),
+                                (tr('Removed ') if remove else tr('Added ')) + ', '.join(f'"{r["option"]}"' for r in got),
                                 [f'{"➖" if remove else "➕"} "{r["option"]}" ({r["group"]})' for r in got],
                                 len(old_map))
     finally:
@@ -229,7 +229,7 @@ def install_needed(self, mod, remove=False):
 
 </details>
 
-**`PatchWatch._edited_files`**: Files you edited yourself are never replaced silently: you get asked. [Lines 1230 to 1236](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1230-L1236)
+**`PatchWatch._edited_files`**: Files you edited yourself are never replaced silently: you get asked. [Lines 1310 to 1316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1310-L1316)
 
 ```python
 def _edited_files(self, mod):
@@ -241,7 +241,7 @@ def _edited_files(self, mod):
         return set()
 ```
 
-**`PatchWatch.swap_or_merge`**: Swap compares contents and writes only what differs. It never removes a file the old version didn't install. [Lines 1238 to 1302](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1238-L1302)
+**`PatchWatch.swap_or_merge`**: Swap compares contents and writes only what differs. It never removes a file the old version didn't install. [Lines 1321 to 1385](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1321-L1385)
 
 <details><summary>Show all 65 lines</summary>
 
@@ -270,11 +270,11 @@ def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, li
         box = QMessageBox(parent)
         box.setIcon(QMessageBox.Icon.Question)
         box.setWindowTitle(kind)
-        box.setText('You edited these files in the config editor, and the new files are different:\n'
+        box.setText(tr('You edited these files in the config editor, and the new files are different:\n')
                     + '\n'.join(f'  • {c}' for c in clash[:15])
-                    + '\n\nKeep your versions, or take the new ones? (The other copy is backed up either way.)')
-        keep = box.addButton('Keep mine', QMessageBox.ButtonRole.AcceptRole)
-        box.addButton('Take the new ones', QMessageBox.ButtonRole.DestructiveRole)
+                    + tr('\n\nKeep your versions, or take the new ones? (The other copy is backed up either way.)'))
+        keep = box.addButton(tr('Keep mine'), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(tr('Take the new ones'), QMessageBox.ButtonRole.DestructiveRole)
         box.exec()
         if box.clickedButton() is keep:
             low = {c.lower() for c in clash}
@@ -284,8 +284,8 @@ def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, li
         change = patcher.apply(mdir, mod, add, remove, lambda srcs: got, self._changes, kind, prev_rec,
                                new_rec, lines)
     except Exception as e:
-        self._history.add(f'{kind} failed: {mod}', [str(e)])
-        QMessageBox.warning(parent, kind, f'Couldn\'t {kind.lower()}:\n{e}')
+        self._history.add(tr('{kind} failed: {mod}', kind=kind, mod=mod), [str(e)])
+        QMessageBox.warning(parent, kind, tr("Couldn't {kind}:\n{e}", kind=kind.lower(), e=e))
         return False
     self._save_record(mod, new_rec)
     m = self._org.modList().getMod(mod)
@@ -296,26 +296,26 @@ def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, li
         except Exception:
             pass
     if change is None:
-        self._history.add(f'{kind}: {mod}', list(lines) + [f'Nothing to change: all {same} files already match.'])
-        QMessageBox.information(parent, kind, f'{mod} already has these exact files. Nothing changed.')
+        self._history.add(f'{kind}: {mod}', list(lines) + [tr('Nothing to change: all {same} files already match.', same=same)])
+        QMessageBox.information(parent, kind, tr('{mod} already has these exact files. Nothing changed.', mod=mod))
         self._after_patch(mod, [], on=True)
         return True
 
     def listing(sign, items):
-        return [f'{sign} {x}' for x in items[:25]] + ([f'{sign} … and {len(items) - 25} more'] if len(items) > 25 else [])
+        return [f'{sign} {x}' for x in items[:25]] + ([tr('{sign} … and {n} more', sign=sign, n=len(items) - 25)] if len(items) > 25 else [])
     self._history.add(f'{kind}: {mod}' + (f' {version}' if version else ''), list(lines) + [
-        f'{len(change["added"])} added, {len(change["replaced"])} updated (old copies backed up), '
-        f'{len(change["removed"])} removed (backed up), {same} unchanged and left alone. No reinstall.']
+        tr('{n} added, {n2} updated (old copies backed up), {n3} removed (backed up), {same} unchanged and left '
+           'alone. No reinstall.', n=len(change["added"]), n2=len(change["replaced"]), n3=len(change["removed"]), same=same)]
         + listing('➕', change['added']) + listing('↺', change['replaced']) + listing('➖', change['removed'])
-        + ([f'Plugins switched on: {", ".join(change["plugins"])}'] if change['plugins'] else [])
-        + ['Undo: FOMODs tab → Changes to this mod → Revert change.'])
+        + ([tr('Plugins switched on: {plugins}', plugins=", ".join(change["plugins"]))] if change['plugins'] else [])
+        + [tr('Undo: FOMODs tab → Changes to this mod → Revert change.')])
     self._after_patch(mod, change.get('plugins', []), on=True)
     return True
 ```
 
 </details>
 
-**`PatchWatch.revert_change`**: Puts one change back. If something else touched those files since, you're told first. [Lines 1398 to 1448](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L1398-L1448)
+**`PatchWatch.revert_change`**: Puts one change back. If something else touched those files since, you're told first. [Lines 1482 to 1528](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1482-L1528)
 
 ```python
 def revert_change(self, mod, change):
@@ -326,33 +326,31 @@ def revert_change(self, mod, change):
         return
     later = items[ids.index(change['id']) + 1:]
     if any(c.get('kind') == 'full' for c in later):
-        QMessageBox.information(parent, 'Revert change',
-                                'The mod was fully reinstalled after this change, which rewrote its files, '
-                                'so this change can\'t be reverted any more.')
+        QMessageBox.information(parent, tr('Revert change'),
+                                tr('The mod was fully reinstalled after this change, which rewrote its files, '
+                                   'so this change can\'t be reverted any more.'))
         return
     newer = [c for c in later if c.get('kind') == 'patch' and not c.get('reverted')]
     if newer:
-        r = QMessageBox.question(parent, 'Revert change',
-                                 f'{len(newer)} newer change{"s" * (len(newer) != 1)} must be reverted first:\n'
+        r = QMessageBox.question(parent, tr('Revert change'),
+                                 tr('{n} newer change{s} must be reverted first:\n', n=len(newer), s="s" * (len(newer) != 1))
                                  + '\n'.join(f'  • {c["time"]}: {c["label"]}' for c in reversed(newer))
-                                 + '\n\nRevert them all, newest first?')
+                                 + tr('\n\nRevert them all, newest first?'))
         if r != QMessageBox.StandardButton.Yes:
             return
     mdir = os.path.normpath(os.path.join(self._org.modsPath(), mod))
     todo = list(reversed(newer)) + [change]
     touched = [t for c in todo for t in patcher.modified_since(mdir, c)]
     if touched:
-        r = QMessageBox.question(parent, 'Revert change',
-                                 'These files were changed after the patch went in (e.g. in the config editor):\n'
+        r = QMessageBox.question(parent, tr('Revert change'),
+                                 tr('These files were changed after the patch went in (e.g. in the config editor):\n')
                                  + '\n'.join(f'  • {t}' for t in touched[:12])
-                                 + '\n\nRevert anyway? Your later edits to them are lost.')
+                                 + tr('\n\nRevert anyway? Your later edits to them are lost.'))
         if r != QMessageBox.StandardButton.Yes:
             return
     elif not newer and QMessageBox.question(
-            parent, 'Revert change', f'Undo "{change["label"]}" ({change["time"]}) in {mod}?\n\n'
-            f'Removes {len(change.get("added", []))} added file(s), restores '
-            f'{len(change.get("replaced", [])) + len(change.get("removed", []))} backed-up file(s) and your '
-            'earlier choices.') != QMessageBox.StandardButton.Yes:
+            parent, tr('Revert change'), tr('Undo "{label}" ({time}) in {mod}?\n\nRemoves {n} added file(s), restores {n2} backed-up file(s) and your '
+                                        'earlier choices.', label=change["label"], time=change["time"], mod=mod, n=len(change.get("added", [])), n2=len(change.get("replaced", [])) + len(change.get("removed", [])))) != QMessageBox.StandardButton.Yes:
         return
     plugins, rec = [], None
     try:
@@ -360,24 +358,22 @@ def revert_change(self, mod, change):
             rec = patcher.revert(mdir, mod, c, self._changes)
             plugins += c.get('plugins', [])
     except Exception as e:
-        self._history.add(f'Revert failed: {mod}', [str(e)])
-        QMessageBox.warning(parent, 'Revert change', f'Couldn\'t revert:\n{e}')
+        self._history.add(tr('Revert failed: {mod}', mod=mod), [str(e)])
+        QMessageBox.warning(parent, tr('Revert change'), tr("Couldn't revert:\n{e}", e=e))
         return
     self._save_record(mod, rec)
-    self._history.add(f'Reverted: {mod}', [f'↩ {c["time"]}: {c["label"]} (removed {len(c.get("added", []))} added '
-                                           f'file(s), restored {len(c.get("replaced", [])) + len(c.get("removed", []))} '
-                                           'from backup)' for c in todo]
-                      + ['Your choices from before the change were restored.'])
+    self._history.add(tr('Reverted: {mod}', mod=mod), [tr('↩ {time}: {label} (removed {n} added file(s), restored {n2} from backup)', time=c["time"], label=c["label"], n=len(c.get("added", [])), n2=len(c.get("replaced", [])) + len(c.get("removed", []))) for c in todo]
+                      + [tr('Your choices from before the change were restored.')])
     self._after_patch(mod, plugins, on=False)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (2 parts)</summary>
 
-**`mark_download_installed`**: Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. [Lines 174 to 188](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L174-L188)
+**`mark_download_installed`**: Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. [Lines 179 to 193](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L179-L193)
 
 ```python
 def mark_download_installed(archive):
@@ -397,9 +393,9 @@ def mark_download_installed(archive):
         return False
 ```
 
-**`ExistsDialog`**: Shown when the mod is already installed: Swap, Merge or Rename. [Lines 269 to 341](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L269-L341)
+**`ExistsDialog`**: Shown when the mod is already installed: Swap, Merge or Rename. [Lines 276 to 347](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L276-L347)
 
-<details><summary>Show all 73 lines</summary>
+<details><summary>Show all 72 lines</summary>
 
 ```python
 class ExistsDialog(QDialog):
@@ -408,11 +404,10 @@ class ExistsDialog(QDialog):
 
     def __init__(self, parent, mod, n_new, n_remove, can_remove, mods_path, options=()):
         super().__init__(parent)
-        self.setWindowTitle(f'{mod} is already installed')
+        self.setWindowTitle(tr('{mod} is already installed', mod=mod))
         self.mods_path = mods_path
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f'<b>{html.escape(mod)}</b> is already installed. What should the installer do with your '
-                             'choices?'))
+        lay.addWidget(QLabel(tr('<b>{mod}</b> is already installed. What should the installer do with your choices?', mod=html.escape(mod))))
         grid = QGridLayout()
         grid.setColumnStretch(1, 1)
 
@@ -428,33 +423,33 @@ class ExistsDialog(QDialog):
             t.setMinimumHeight(t.heightForWidth(470))
             grid.addWidget(t, r, 1)
             return b
-        rem = (f'removes {n_remove} file{"s" * (n_remove != 1)} only the old version or your old choices had'
-               if can_remove else 'can\'t tell what you had before, so it only adds and updates')
-        self.b_swap = row(0, 'Swap', 'Change only what\'s different; leave everything else in the mod alone',
-                          f'Put in only what changed: checks {n_new} file{"s" * (n_new != 1)} and writes just the '
-                          f'ones that differ; {rem}. Everything else stays. <i>(recommended)</i>', self.SWAP)
-        row(1, 'Merge', 'Copy every file from your choices over the mod; delete nothing',
-            'Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.',
+        rem = (tr('removes {n_remove} file{s} only the old version or your old choices had', n_remove=n_remove, s="s" * (n_remove != 1))
+               if can_remove else tr('can\'t tell what you had before, so it only adds and updates'))
+        self.b_swap = row(0, tr('Swap'), tr('Change only what\'s different; leave everything else in the mod alone'),
+                          tr('Put in only what changed: checks {n_new} file{s} and writes just the ones that differ; {rem}. '
+                             'Everything else stays. <i>(recommended)</i>', n_new=n_new, s="s" * (n_new != 1), rem=rem), self.SWAP)
+        row(1, tr('Merge'), tr('Copy every file from your choices over the mod; delete nothing'),
+            tr('Copy every file from your choices over the mod, overwriting existing ones. Nothing is deleted.'),
             self.MERGE)
         nb = QHBoxLayout()
         free = self._free(f'{mod} (2)')
         opts = [free] + [o for o in options if o.lower() != mod.lower()
                          and not os.path.isdir(os.path.join(mods_path, o))]
-        self.name_box = _name_box(opts, free, 'Name of the new, separate mod. Pick a suggestion or type your own.')
+        self.name_box = _name_box(opts, free, tr('Name of the new, separate mod. Pick a suggestion or type your own.'))
         self.new_name = self.name_box.lineEdit()
-        nb.addWidget(QLabel('Install as a separate mod:'))
+        nb.addWidget(QLabel(tr('Install as a separate mod:')))
         nb.addWidget(self.name_box, 1)
         w = QWidget()
         w.setLayout(nb)
-        rb = QPushButton('Rename')
-        rb.setToolTip('Install as a new, separate mod with the name on the right; the existing mod is not touched')
+        rb = QPushButton(tr('Rename'))
+        rb.setToolTip(tr('Install as a new, separate mod with the name on the right; the existing mod is not touched'))
         rb.setMinimumWidth(90)
         rb.clicked.connect(lambda: self._pick(self.RENAME))
         grid.addWidget(rb, 2, 0)
         grid.addWidget(w, 2, 1)
         lay.addLayout(grid)
-        note = QLabel('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
-                      '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>')
+        note = QLabel(tr('<i>Swap and Merge back up anything they overwrite or remove; the FOMODs tab\'s '
+                         '<b>Revert change</b> undoes them. Close this window (X) to cancel.</i>'))
         note.setWordWrap(True)
         lay.addWidget(note)
         self.b_swap.setDefault(True)
@@ -472,20 +467,20 @@ class ExistsDialog(QDialog):
         if code == self.RENAME:
             n = self.new_name.text().strip()
             if not n or os.path.exists(os.path.join(self.mods_path, n)):
-                QMessageBox.warning(self, 'Rename', 'That name is empty or already taken. Pick another one.')
+                QMessageBox.warning(self, tr('Rename'), tr('That name is empty or already taken. Pick another one.'))
                 return
         self.done(code)
 ```
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>patcher.py</code> (6 parts)</summary>
 
-**`session_from_record`**: Goes through the installer on paper with your saved choices. Nothing is installed. [Lines 27 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L27-L38)
+**`session_from_record`**: Goes through the installer on paper with your saved choices. Nothing is installed. [Lines 30 to 41](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L30-L41)
 
 ```python
 def session_from_record(module, env, rec):
@@ -502,7 +497,7 @@ def session_from_record(module, env, rec):
         done.add(k)
 ```
 
-**`diff`**: Compares two file lists: what to add, and what to remove. [Lines 46 to 50](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L46-L50)
+**`diff`**: Compares two file lists: what to add, and what to remove. [Lines 51 to 55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L51-L55)
 
 ```python
 def diff(old_map, new_map):
@@ -512,7 +507,7 @@ def diff(old_map, new_map):
     return add, remove
 ```
 
-**`_unlock`**: Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". [Lines 202 to 208](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L202-L208)
+**`_unlock`**: Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". [Lines 209 to 215](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L209-L215)
 
 ```python
 def _unlock(path):
@@ -524,7 +519,7 @@ def _unlock(path):
         pass
 ```
 
-**`apply`**: Changes the mod's files, and first keeps a copy of everything it replaces or removes. [Lines 236 to 286](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L236-L286)
+**`apply`**: Changes the mod's files, and first keeps a copy of everything it replaces or removes. [Lines 244 to 294](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L244-L294)
 
 ```python
 def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=()):
@@ -536,7 +531,7 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     got = fetch([src for src, _ in add.values()]) if add else {}
     missing = [src for src, _ in add.values() if not got.get(src) or not os.path.exists(got[src])]
     if missing:
-        raise RuntimeError(f'{len(missing)} file(s) could not be read from the download, e.g. {missing[0]}')
+        raise RuntimeError(tr('{n} file(s) could not be read from the download, e.g. {missing}', n=len(missing), missing=missing[0]))
     change = {'id': cid, 'time': _now(), 'kind': 'patch', 'label': label, 'lines': list(lines),
               'added': [], 'replaced': [], 'removed': [], 'after': {}, 'plugins': [],
               'prev_record': prev_rec, 'new_record': new_rec}
@@ -580,7 +575,7 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     return change
 ```
 
-**`modified_since`**: Did something else change these files after us? Then undoing could throw that away. [Lines 289 to 296](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L289-L296)
+**`modified_since`**: Did something else change these files after us? Then undoing could throw that away. [Lines 299 to 306](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L299-L306)
 
 ```python
 def modified_since(mod_dir, change):
@@ -593,7 +588,7 @@ def modified_since(mod_dir, change):
     return out
 ```
 
-**`revert`**: Puts the old files back, removes the added ones, and brings back your earlier choices. [Lines 299 to 320](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py#L299-L320)
+**`revert`**: Puts the old files back, removes the added ones, and brings back your earlier choices. [Lines 311 to 332](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py#L311-L332)
 
 ```python
 def revert(mod_dir, mod, change, changes):
@@ -620,7 +615,7 @@ def revert(mod_dir, mod, change, changes):
     return change.get('prev_record')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/patcher.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/patcher.py)
 
 </details>
 

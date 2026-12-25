@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'f6e1598', 'a7495fa', '72f6edf', '5f2392a', 'd40b3c4', 'f5ccd34', 'e888112', '0a512bc', 'd2b2ad2'}
+NOT_ONLINE = set()
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),

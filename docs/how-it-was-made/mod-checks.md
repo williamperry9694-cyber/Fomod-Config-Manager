@@ -64,17 +64,17 @@ It can't find a mod that's broken in itself, or two mods that don't get along. F
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The four checks](#the-four-checks) | [`plugin_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1216-L1221)<br><sub>engine.py</sub> | Every plugin starts with a list of the files it needs. This reads just that part. |
-|  | [`skse_plugin_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1242-L1287)<br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
-|  | [`dll_verdict`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1290-L1299)<br><sub>engine.py</sub> | Compares that block with your game version: fine, made for another one, or too old to say. |
-|  | [`move_kid_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1901-L1930)<br><sub>engine.py</sub> | KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. |
-| [Details](#details) | [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3942-L3945)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
-|  | [`check_mod_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1804-L1825)<br><sub>engine.py</sub> | The slow half of a check: read the files. The result is remembered. |
-|  | [`check_rows_from_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1828-L1866)<br><sub>engine.py</sub> | The quick half: judge what was read. It runs again whenever your plugin list changes. |
+| [The four checks](#the-four-checks) | [`plugin_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1256-L1261)<br><sub>engine.py</sub> | Every plugin starts with a list of the files it needs. This reads just that part. |
+|  | [`skse_plugin_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1284-L1329)<br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
+|  | [`dll_verdict`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1334-L1343)<br><sub>engine.py</sub> | Compares that block with your game version: fine, made for another one, or too old to say. |
+|  | [`move_kid_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1961-L1990)<br><sub>engine.py</sub> | KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. |
+| [Details](#details) | [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4059-L4062)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
+|  | [`check_mod_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1859-L1880)<br><sub>engine.py</sub> | The slow half of a check: read the files. The result is remembered. |
+|  | [`check_rows_from_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1885-L1923)<br><sub>engine.py</sub> | The quick half: judge what was read. It runs again whenever your plugin list changes. |
 
 <!-- /code -->
 
@@ -109,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatchDialog._find_missing`**: Gives a missing file a name: which mod it's from, and where to get it. [Lines 3942 to 3945](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3942-L3945)
+**`PatchWatchDialog._find_missing`**: Gives a missing file a name: which mod it's from, and where to get it. [Lines 4059 to 4062](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4059-L4062)
 
 ```python
 def _find_missing(self):
@@ -118,13 +118,13 @@ def _find_missing(self):
         open_find(d)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (6 parts)</summary>
 
-**`plugin_masters`**: Every plugin starts with a list of the files it needs. This reads just that part. [Lines 1216 to 1221](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1216-L1221)
+**`plugin_masters`**: Every plugin starts with a list of the files it needs. This reads just that part. [Lines 1256 to 1261](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1256-L1261)
 
 ```python
 def plugin_masters(path):
@@ -135,7 +135,7 @@ def plugin_masters(path):
         return []
 ```
 
-**`skse_plugin_info`**: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. [Lines 1242 to 1287](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1242-L1287)
+**`skse_plugin_info`**: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. [Lines 1284 to 1329](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1284-L1329)
 
 ```python
 def skse_plugin_info(path):
@@ -186,7 +186,7 @@ def skse_plugin_info(path):
         return None
 ```
 
-**`dll_verdict`**: Compares that block with your game version: fine, made for another one, or too old to say. [Lines 1290 to 1299](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1290-L1299)
+**`dll_verdict`**: Compares that block with your game version: fine, made for another one, or too old to say. [Lines 1334 to 1343](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1334-L1343)
 
 ```python
 def dll_verdict(info, game_version):
@@ -201,7 +201,7 @@ def dll_verdict(info, game_version):
     return 'ok' if gv in info['compat'] else 'bad'
 ```
 
-**`check_mod_facts`**: The slow half of a check: read the files. The result is remembered. [Lines 1804 to 1825](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1804-L1825)
+**`check_mod_facts`**: The slow half of a check: read the files. The result is remembered. [Lines 1859 to 1880](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1859-L1880)
 
 ```python
 def check_mod_facts(ctx, mod):
@@ -228,7 +228,7 @@ def check_mod_facts(ctx, mod):
     return facts
 ```
 
-**`check_rows_from_facts`**: The quick half: judge what was read. It runs again whenever your plugin list changes. [Lines 1828 to 1866](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1828-L1866)
+**`check_rows_from_facts`**: The quick half: judge what was read. It runs again whenever your plugin list changes. [Lines 1885 to 1923](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1885-L1923)
 
 ```python
 def check_rows_from_facts(ctx, mod, facts, problems=()):
@@ -238,41 +238,41 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
     mine = {f.lower() for f in facts['plugins']}
     for full in facts['kid_bad']:
         f = os.path.basename(full)
-        rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=f'{f} is in the wrong folder',
-                         todo='Move it into KeywordItemDistributor\\ (Fix button)'))
+        rows.append(dict(mod=mod, kind='kid', ok=False, data=full, detail=tr('{f} is in the wrong folder', f=f),
+                         todo=tr('Move it into KeywordItemDistributor\\ (Fix button)')))
     for f, (full, masters) in facts['plugins'].items():
         miss = [m for m in masters if m.lower() not in known and m.lower() not in mine and m.lower() not in BASE_PLUGINS]
         if miss:
-            rows.append(dict(mod=mod, kind='master', ok=False, data=full, miss=miss, detail=f'{f} needs {", ".join(miss)}',
-                             todo=f'Install the mod that provides {", ".join(miss)}, or disable {f}'))
+            rows.append(dict(mod=mod, kind='master', ok=False, data=full, miss=miss, detail=tr('{f} needs {miss}', f=f, miss=", ".join(miss)),
+                             todo=tr('Install the mod that provides {miss}, or disable {f}', miss=", ".join(miss), f=f)))
     dll_ok = []
     for f, full, v, any_ver in facts['dll']:
         if v == 'bad':
-            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is built for another game version',
-                             todo=f'Download the file for {ctx.game_version} from the mod page'))
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=tr('{f} is built for another game version', f=f),
+                             todo=tr('Download the file for {game_version} from the mod page', game_version=ctx.game_version)))
         elif v == 'legacy':
-            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=f'{f} is an old-style SKSE plugin',
-                             todo='Look for a newer version of this mod'))
+            rows.append(dict(mod=mod, kind='dll', ok=False, data=full, detail=tr('{f} is an old-style SKSE plugin', f=f),
+                             todo=tr('Look for a newer version of this mod')))
         else:
-            dll_ok.append(f'{f}: {"any version (Address Library)" if any_ver else ctx.game_version}')
+            dll_ok.append(f'{f}: {tr("any version (Address Library)") if any_ver else ctx.game_version}')
     kinds = {r['kind'] for r in rows}
     n_plug, n_kid = len(facts['plugins']), facts['kid_ok']
     if n_plug and 'master' not in kinds:
         rows.append(dict(mod=mod, kind='master', ok=True, data=None, todo='',
-                         detail=f'{n_plug} plugin{"s" * (n_plug != 1)}, all masters present'))
+                         detail=tr('{n_plug} plugin{s}, all masters present', n_plug=n_plug, s="s" * (n_plug != 1))))
     if dll_ok and 'dll' not in kinds:
         rows.append(dict(mod=mod, kind='dll', ok=True, data=None, todo='', detail='; '.join(dll_ok)))
     if n_kid and 'kid' not in kinds:
         rows.append(dict(mod=mod, kind='kid', ok=True, data=None, todo='',
-                         detail=f'{n_kid} KID file{"s" * (n_kid != 1)} in the right folder'))
+                         detail=tr('{n_kid} KID file{s} in the right folder', n_kid=n_kid, s="s" * (n_kid != 1))))
     for m, arch, err in problems:
         if m == mod:
             rows.append(dict(mod=mod, kind='installer', ok=False, data=None, detail=f'{arch}: {err}',
-                             todo='Install 7-Zip, then Rescan (or download the file again)'))
+                             todo=tr('Install 7-Zip, then Rescan (or download the file again)')))
     return rows
 ```
 
-**`move_kid_file`**: KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. [Lines 1901 to 1930](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1901-L1930)
+**`move_kid_file`**: KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. [Lines 1961 to 1990](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1961-L1990)
 
 ```python
 def move_kid_file(path):
@@ -293,13 +293,13 @@ def move_kid_file(path):
             same = f1.read() == f2.read()
         if same:
             os.remove(path)
-            note = 'the same file was already there, so the extra copy was removed'
+            note = tr('the same file was already there, so the extra copy was removed')
         else:
             n = 1
             while os.path.exists(f'{target}.old{n}'):
                 n += 1
             os.rename(target, f'{target}.old{n}')
-            note = f'the file already there was kept as {name}.old{n}'
+            note = tr('the file already there was kept as {name}.old{n}', name=name, n=n)
     if os.path.exists(path):
         shutil.move(path, target)
     act('move', path, f'Moved into {dest} (KID 5 only reads that folder)' + (f'; {note}' if note else ''))
@@ -307,7 +307,7 @@ def move_kid_file(path):
     return {'file': name, 'from': '' if rel == '.' else rel, 'to': 'KeywordItemDistributor', 'note': note}
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
 

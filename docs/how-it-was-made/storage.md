@@ -81,22 +81,22 @@ It was tested by really crashing a program in seven ways, and closing it normall
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1999-L2069)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
-|  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2075-L2079)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
-| [History](#history) | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1938-L1966)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
-| [What it remembers](#what-it-remembers) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L87-L94)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
-|  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L119-L260)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
-| [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
-|  | [`log`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L44-L68)<br><sub>crashlog.py</sub> | Writes an error down, with the last things the plugin did before it. |
-|  | [`_ours`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L78-L83)<br><sub>crashlog.py</sub> | Only errors from this plugin's own code are logged. |
-| [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) | `step` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Writes each click down at once. After a crash it would be too late. |
-|  | `start` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Lets Python itself write down what was running, at the very moment of a crash. |
-|  | `judge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. |
-|  | `last_crash` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>crashcatch.py</sub> | At the next start: reads what was written down, and says something only if it points here. |
+| [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2065-L2135)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
+|  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2143-L2147)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
+| [History](#history) | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2000-L2028)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
+| [What it remembers](#what-it-remembers) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
+|  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
+| [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`log`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L48-L75)<br><sub>crashlog.py</sub> | Writes an error down, with the last things the plugin did before it. |
+|  | [`_ours`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L87-L92)<br><sub>crashlog.py</sub> | Only errors from this plugin's own code are logged. |
+| [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) | [`step`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L45-L53)<br><sub>crashcatch.py</sub> | Writes each click down at once. After a crash it would be too late. |
+|  | [`start`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L83-L98)<br><sub>crashcatch.py</sub> | Lets Python itself write down what was running, at the very moment of a crash. |
+|  | [`judge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L133-L159)<br><sub>crashcatch.py</sub> | Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. |
+|  | [`last_crash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L168-L183)<br><sub>crashcatch.py</sub> | At the next start: reads what was written down, and says something only if it points here. |
 
 <!-- /code -->
 
@@ -104,7 +104,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -114,7 +114,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 | [Dec&nbsp;23,&nbsp;13:32](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/84b89f6?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | What it remembers, with clean-up | If it saves something, you should be able to clear it |
 | [Dec&nbsp;23,&nbsp;13:35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/68d0737?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Plain steps, and a box that says what you'd lose | Clearing something shouldn't be a gamble |
 | [Dec&nbsp;23,&nbsp;13:40](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/18145b9) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Tags fold up by mod and group | Long lists were hard to read |
-| Dec&nbsp;23,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
+| [Dec&nbsp;23,&nbsp;22:17](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f5ccd34?short_path=49b5ea9#diff-49b5ea99a994a2367eb8c0f128224f7e4e74be258b338ec678e299b6a9e305c4) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | If the plugin crashes Mod Organizer, it says so at the next start and helps you report it | A crash leaves nothing in a normal log |
 
 <!-- /timeline -->
 
@@ -134,23 +134,119 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
+<details><summary><code>crashcatch.py</code> (4 parts)</summary>
+
+**`step`**: Writes each click down at once. After a crash it would be too late. [Lines 45 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L45-L53)
+
+```python
+def step(text):
+    """Remember what was just clicked. Written straight away, so a crash can't lose it."""
+    _write(f'{STEP}{time.time():.1f} {" ".join(lang.english(str(text)).split())[:200]}')
+    try:
+        if _state['mine'] and os.fstat(_state['fd']).st_size > BIG:
+            faulthandler.disable()                  # something keeps writing to it: enough
+            _state['mine'] = False
+    except OSError:
+        pass
+```
+
+**`start`**: Lets Python itself write down what was running, at the very moment of a crash. [Lines 83 to 98](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L83-L98)
+
+```python
+def start(folder, inst):
+    """Begin a new record. The old one is gone after this, so read it with last_crash() first."""
+    stop()
+    _state['path'] = os.path.join(folder, f'crash record - {inst}.txt')
+    try:
+        os.makedirs(folder, exist_ok=True)
+        _state['fd'] = os.open(_state['path'], os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_APPEND | getattr(os, 'O_BINARY', 0))
+        _write(f'# started {time.time():.1f}\n# If MO2 crashes, this shows what it was doing. Read at the next start, then started over.')
+        if not faulthandler.is_enabled():           # another plugin may be using it already: leave that alone
+            faulthandler.enable(_state['fd'], all_threads=False)
+            _state['mine'] = True
+        if not _state['quit'] and QCoreApplication.instance() is not None:
+            QCoreApplication.instance().aboutToQuit.connect(_closed)
+            _state['quit'] = True
+    except (OSError, ValueError, RuntimeError):
+        stop()
+```
+
+**`judge`**: Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. [Lines 133 to 159](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L133-L159)
+
+```python
+def judge(text, written, dump):
+    """What a record says: None if MO2 didn't crash or it doesn't point at this plugin. text = the record,
+    written = when it was last changed, dump = (time, path) of MO2's crash file or None."""
+    heads = [m for m in HEAD.finditer(text) if not HARMLESS.match(m[1])]
+    tail = text[heads[-1].start():] if heads else ''
+    if STEP in tail:                                # you went on clicking after it, so that wasn't the crash
+        tail = ''
+    if not dump and (not tail or CLOSED in text):
+        return None
+    when = dump[0] if dump else written
+    steps = [(float(m[1]), m[2]) for m in re.finditer(r'(?m)^' + re.escape(STEP) + r'([\d.]+) (.*)$', text)]
+    recent = [s for s in steps if s[0] <= when + 1][-6:]
+    # the code that was running, newest first. Python's and Qt's own files say nothing about whose code it was
+    m = re.search(r'(?ms)^(?:Current thread|Stack) .*?$(.*?)(?=^\S|\Z)', tail)
+    frames = re.findall(r'File "([^"]+)", line (\d+) in (.+)', m[1]) if m else []
+    plugins = [f for f in frames if re.search(r'[\\/]plugins[\\/](?!plugin_python[\\/])', f[0], re.I) or _ours(f[0])]
+    if plugins:
+        if not _ours(plugins[0][0]):
+            return None                             # another plugin's code
+        file, line, func = plugins[0]
+        at = f'{re.split(PART, file)[-1]}, line {line} ({func.strip()})'
+    elif recent and 0 <= when - recent[-1][0] + 1 <= SOON + 1:
+        at = ''
+    else:
+        return None
+    return {'when': when, 'kind': heads[-1][1].strip() if tail else 'unknown', 'at': at, 'steps': recent,
+            'record': tail.strip(), 'dump': dump[1] if dump else ''}
+```
+
+**`last_crash`**: At the next start: reads what was written down, and says something only if it points here. [Lines 168 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py#L168-L183)
+
+```python
+def last_crash(folder, inst, dumps):
+    """Did MO2 crash last time because of this plugin? Then what's known about it, else None."""
+    if _state['fd'] is not None:
+        return None                                 # MO2 restarted itself without closing
+    p = os.path.join(folder, f'crash record - {inst}.txt')
+    try:
+        written = os.path.getmtime(p)
+        with open(p, encoding='utf-8', errors='replace') as f:
+            text = f.read(BIG * 4)
+        began = float(re.search(r'^# started ([\d.]+)', text)[1])
+    except (OSError, TypeError, ValueError):
+        return None
+    got = judge(text, written, _newest_dump(dumps, began))
+    if got:
+        crashlog.log('MO2 crashed, probably because of this plugin', details(got), just_now=False, before=[])
+    return got
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashcatch.py)
+
+</details>
+
 <details><summary><code>crashlog.py</code> (3 parts)</summary>
 
-**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 24 to 25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)
 
 ```python
 def clean_paths(text):
     return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
 ```
 
-**`log`**: Writes an error down, with the last things the plugin did before it. [Lines 44 to 68](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L44-L68)
+**`log`**: Writes an error down, with the last things the plugin did before it. [Lines 48 to 75](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L48-L75)
 
 ```python
-def log(what, text):
-    """Add an error to the crash log. Never raises: it's called while something else is already going wrong."""
+def log(what, text, just_now=True, before=None):
+    """Add an error to the crash log. Never raises: it's called while something else is already going wrong.
+    just_now=False: it's from an earlier start, so later reports aren't about it. before: use these lines for "Just before that"."""
     try:
         text = clean_paths(text).strip()
-        engine.LAST_ERROR = {'t': time.time(), 'what': what, 'text': text}
+        if just_now:
+            engine.LAST_ERROR = {'t': time.time(), 'what': what, 'text': text}
         if not path():
             return
         with _lock:
@@ -160,8 +256,9 @@ def log(what, text):
             ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))
             entry = [datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S') + f'   {what}',
                      f'Plugin {ver} · Python {sys.version.split()[0]}', '', text]
-            if RECENT:
-                entry += ['', 'Just before that:'] + ['  ' + clean_paths(x) for x in RECENT]
+            before = list(RECENT) if before is None else before
+            if before:
+                entry += ['', 'Just before that:'] + ['  ' + clean_paths(x) for x in before]
             os.makedirs(_state['dir'], exist_ok=True)
             tmp = path() + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
@@ -173,7 +270,7 @@ def log(what, text):
         pass
 ```
 
-**`_ours`**: Only errors from this plugin's own code are logged. [Lines 78 to 83](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L78-L83)
+**`_ours`**: Only errors from this plugin's own code are logged. [Lines 87 to 92](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L87-L92)
 
 ```python
 def _ours(tb):
@@ -184,13 +281,13 @@ def _ours(tb):
     return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (3 parts)</summary>
 
-**`History`**: The history is a plain text file, newest entry first, so you can read it without the plugin. [Lines 1938 to 1966](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1938-L1966)
+**`History`**: The history is a plain text file, newest entry first, so you can read it without the plugin. [Lines 2000 to 2028](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2000-L2028)
 
 ```python
 class History:
@@ -221,10 +318,10 @@ class History:
             with open(self.path, encoding='utf-8') as f:
                 return f.read()
         except Exception:
-            return '*No history yet.*'
+            return tr('*No history yet.*')
 ```
 
-**`Activity`**: The list of every file the plugin touches. Things that happen thousands of times become one line. [Lines 1999 to 2069](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1999-L2069)
+**`Activity`**: The list of every file the plugin touches. Things that happen thousands of times become one line. [Lines 2065 to 2135](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2065-L2135)
 
 <details><summary>Show all 71 lines</summary>
 
@@ -304,7 +401,7 @@ class Activity:
 
 </details>
 
-**`act`**: Everything that reads or writes a file calls this, so the list in the Storage tab is complete. [Lines 2075 to 2079](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L2075-L2079)
+**`act`**: Everything that reads or writes a file calls this, so the list in the Storage tab is complete. [Lines 2143 to 2147](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2143-L2147)
 
 ```python
 def act(action, target, detail=''):
@@ -314,13 +411,13 @@ def act(action, target, detail=''):
         ACTIVITY.log(action, target, detail)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>memory.py</code> (2 parts)</summary>
 
-**`trash`**: Clearing means the recycle bin. If that fails, nothing is deleted. [Lines 87 to 94](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L87-L94)
+**`trash`**: Clearing means the recycle bin. If that fails, nothing is deleted. [Lines 92 to 99](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L92-L99)
 
 ```python
 def trash(path):
@@ -329,13 +426,13 @@ def trash(path):
         return
     r = QFile.moveToTrash(path)
     if not (r[0] if isinstance(r, tuple) else r):
-        raise OSError('Windows couldn\'t move it to the recycle bin')
+        raise OSError(tr('Windows couldn\'t move it to the recycle bin'))
     engine.act('delete', path, 'You cleared it (moved to the recycle bin)')
 ```
 
-**`items`**: Lists everything the plugin has saved, with what you'd lose if you clear it. [Lines 119 to 260](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py#L119-L260)
+**`items`**: Lists everything the plugin has saved, with what you'd lose if you clear it. [Lines 126 to 270](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py#L126-L270)
 
-<details><summary>Show all 142 lines</summary>
+<details><summary>Show all 145 lines</summary>
 
 ```python
 def items(tool, ui_state, ui_save):
@@ -344,7 +441,7 @@ def items(tool, ui_state, ui_save):
 
     def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag=''):
         """under: names of the fold-outs this line sits in, inside its group."""
-        out.append(dict(kind=kind, name=name, detail=detail, remove=remove, path=path, when=when, size=size, under=under, tag=tag))
+        out.append(dict(kind=kind, about=(name, detail), name=tr(name) if kind in ('window', 'index', 'logs') else name, detail=tr(detail), remove=remove, path=path, when=when, size=size, under=under, tag=tag))
 
     def rewrite(path, value):
         with open(path, 'w', encoding='utf-8') as f:
@@ -362,7 +459,7 @@ def items(tool, ui_state, ui_save):
             if c.copy or c.versions:
                 n = len(c.versions)
                 add('copies', f'{m}: {f.replace("__", "/")}', ' + '.join(
-                    (['your copy'] if c.copy else []) + ([f'{n} older version{"s" * (n != 1)}'] if n else [])),
+                    ([tr('your copy')] if c.copy else []) + ([tr('{n} older version{s}', n=n, s="s" * (n != 1))] if n else [])),
                     c.remove, p, _when(p), _size(p))
 
     def forget_choice(mod):
@@ -373,12 +470,12 @@ def items(tool, ui_state, ui_save):
         SHARED['records'].pop(mod, None)
     for mod, rec in sorted(SHARED['records'].items(), key=lambda x: x[0].lower()):
         n = sum(len(g.get('selected') or []) for s in rec.get('steps', []) for g in s.get('groups', []))
-        add('choices', mod, f'{n} option{"s" * (n != 1)} picked', lambda mod=mod: forget_choice(mod),
+        add('choices', mod, tr('{n} option{s} picked', n=n, s="s" * (n != 1)), lambda mod=mod: forget_choice(mod),
             os.path.join(tool._org.modsPath(), mod))
 
     for mod in tool._changes.mods():
         p, n = tool._changes.dir(mod), len(tool._changes.list(mod))
-        add('changes', mod, f'{n} change{"s" * (n != 1)}', lambda p=p: trash(p), p, _when(p), _size(p))
+        add('changes', mod, tr('{n} change{s}', n=n, s="s" * (n != 1)), lambda p=p: trash(p), p, _when(p), _size(p))
 
     def forget_tag(k):
         store.overrides().pop(k, None)
@@ -396,8 +493,8 @@ def items(tool, ui_state, ui_save):
             real[(i, n.strip().lower())] = n.strip()
     for k, v in sorted(store.overrides().items()):
         mod, group, option = (real.get((i, n.strip()), n.strip()) for i, n in enumerate((k.split('|', 2) + ['', ''])[:3]))
-        add('tags', option, f'You set: {engine.TAG_NAMES.get(v, "Needs patch" if v == "patch" else v)}',
-            lambda k=k: forget_tag(k), store.overrides_path, under=(mod, group or 'Options'), tag=v)
+        add('tags', option, tr('You set: {get}', get=engine.TAG_NAMES.get(v, tr("Needs patch") if v == "patch" else v)),
+            lambda k=k: forget_tag(k), store.overrides_path, under=(mod, group or tr('Options')), tag=v)
 
     def forget_ignored(line):
         with open(store.ignore_path, encoding='utf-8') as f:
@@ -412,7 +509,7 @@ def items(tool, ui_state, ui_save):
             for line in f:
                 parts = [x.strip() for x in line.split('|')]
                 if len(parts) >= 2 and not line.lstrip().startswith('#'):
-                    add('ignored', f'{parts[0]} → {"every option" if parts[1] == "*" else parts[1]}',
+                    add('ignored', f'{parts[0]} → {tr("every option") if parts[1] == "*" else parts[1]}',
                         parts[2] if len(parts) > 2 else '', lambda line=line: forget_ignored(line), store.ignore_path)
     except OSError:
         pass
@@ -427,12 +524,12 @@ def items(tool, ui_state, ui_save):
         tool.form_log.forget(x)
     for x in tool.form_log.items:
         p = tool.form_log.folder(x)
-        add('forms', f'{x["mod"]}: {x["name"]}', f'form {x["from"]} → {x["to"]}', lambda x=x: forget_form(x), p, x['time'],
+        add('forms', f'{x["mod"]}: {x["name"]}', tr('form {v_from} → {to}', v_from=x["from"], to=x["to"]), lambda x=x: forget_form(x), p, x['time'],
             _size(p) if os.path.isdir(p) else 0)
 
     edits = tool.edits
     for k, v in sorted(edits.not_mine.items()):
-        add('notmine', f'{v["mod"]}: {v["rel"]}', 'not your edit',
+        add('notmine', f'{v["mod"]}: {v["rel"]}', tr('not your edit'),
             lambda k=k: (edits.not_mine.pop(k, None), edits.seen.pop(k, None), edits.save()), edits.path, v.get('time', ''))
 
     try:
@@ -445,7 +542,7 @@ def items(tool, ui_state, ui_save):
         with open(store.reports_path, encoding='utf-8') as f:
             rewrite(store.reports_path, [x for x in json.load(f) if x != r])
     for r in reports:
-        add('reports', f'{r["mod"]} → {r["option"]}', 'already reported' if r.get('reported') else 'waiting to be reported',
+        add('reports', f'{r["mod"]} → {r["option"]}', tr('already reported') if r.get('reported') else tr('waiting to be reported'),
             lambda r=r: forget_report(r), store.reports_path, r.get('time', ''))
 
     def forget_ui(fn):
@@ -453,11 +550,14 @@ def items(tool, ui_state, ui_save):
         if ui_save[0]:
             ui_save[0]()
     if ui_state.get('columns') or ui_state.get('hidden'):
-        add('window', 'Column widths', f'and hidden columns, in {len(set(ui_state["columns"]) | set(ui_state.get("hidden", {})))} '
-            'tables (seen after a restart)',
+        add('window', 'Column widths', tr('and hidden columns, in {n} tables (seen after a restart)', n=len(set(ui_state["columns"]) | set(ui_state.get("hidden", {})))),
             lambda: forget_ui(lambda: (ui_state['columns'].clear(), ui_state.get('hidden', {}).clear())), tool._ui_path)
     for m in sorted(ui_state.get('favorites', []), key=str.lower):
         add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
+
+    for x in list(tool.orders.items):
+        add('orders', f'{x["time"][:16]} · {tr(x["label"])}', tr('{n} plugins, profile {profile}', n=len(x["order"]), profile=x["profile"]),
+            lambda x=x: (tool.orders.items.remove(x), tool.orders.save()), tool.orders.path, x['time'])
 
     def forget_index():
         kept = {k: v for k, v in store.cache.items() if k == '__expected__'}
@@ -466,16 +566,16 @@ def items(tool, ui_state, ui_save):
         store.save_cache()
     n = len([k for k in store.cache if not k.startswith('__')])
     if n:
-        add('index', 'Installer index', f'{n} downloads read', forget_index, store.cache_path, _when(store.cache_path),
+        add('index', 'Installer index', tr('{n} downloads read', n=n), forget_index, store.cache_path, _when(store.cache_path),
             _size(store.cache_path) if os.path.exists(store.cache_path) else 0)
     if edits.seen:
-        add('index', 'Edited files check', f'{len(edits.seen)} files compared', lambda: (edits.seen.clear(), edits.save()),
+        add('index', 'Edited files check', tr('{n} files compared', n=len(edits.seen)), lambda: (edits.seen.clear(), edits.save()),
             edits.path, _when(edits.path), _size(edits.path) if os.path.exists(edits.path) else 0)
     for name, p, kind, detail in (
-            ('Last scan results', tool._results_path, 'index', 'so the window opens straight away'),
-            ('History', tool._history.path, 'logs', 'installs, changes and fixes'),
-            ('Activity log', tool._activity.path, 'logs', 'every file the plugin read or wrote'),
-            ('Crash log', crashlog.path(), 'logs', 'errors in the plugin')):
+            ('Last scan results', tool._results_path, 'index', tr('so the window opens straight away')),
+            ('History', tool._history.path, 'logs', tr('installs, changes and fixes')),
+            ('Activity log', tool._activity.path, 'logs', tr('every file the plugin read or wrote')),
+            ('Crash log', crashlog.path(), 'logs', tr('errors in the plugin'))):
         if p and os.path.exists(p):
             add(kind, name, detail, lambda p=p: trash(p), p, _when(p), _size(p))
     order = list(KINDS)
@@ -484,11 +584,9 @@ def items(tool, ui_state, ui_save):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/memory.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/memory.py)
 
 </details>
-
-The parts in `crashcatch.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

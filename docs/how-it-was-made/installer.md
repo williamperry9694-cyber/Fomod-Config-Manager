@@ -105,30 +105,30 @@ If an installer can't be read, you get the error and can use Mod Organizer's own
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Reading the installer](#reading-the-installer) | [`Dep.evaluate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L49-L53)<br><sub>fomod.py</sub> | Answers a condition like "only if this plugin is active". Conditions can hold other conditions. |
-|  | [`parse`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L209-L252)<br><sub>fomod.py</sub> | Turns the installer script (ModuleConfig.xml) into pages, groups and options. No window or MO2 needed, so it can be tested alone. |
-|  | [`Session`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L302-L442)<br><sub>fomod.py</sub> | One run through an installer: what's ticked, which pages that shows, and which files it installs. |
-|  | [`Session.is_visible`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L326-L331)<br><sub>fomod.py</sub> | A page can depend on what you ticked before it, so this is asked again after every tick. |
-|  | [`Session.plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L404-L421)<br><sub>fomod.py</sub> | Which files get installed with these ticks, in order. If two options bring the same file, the higher priority wins. |
-| [Remembering your choices](#remembering-your-choices) | [`load_fomodplus_db`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L855-L887)<br><sub>engine.py</sub> | Reads choices that FOMOD Plus saved, if you used it. Only its data is read, none of its code is used. |
-|  | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
-|  | [`previous_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L451-L458)<br><sub>fomod.py</sub> | Turns saved choices back into ticks. They're kept by page and group name, so a newer version may have more pages. |
-|  | [`PatchWatchInstaller.onInstallationEnd`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1863-L1875)<br><sub>installer.py</sub> | Only now is the install really done, so only now are your choices saved in the mod's meta.ini. |
-|  | [`PatchWatchInstaller._install`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1895-L2160)<br><sub>installer.py</sub> | The whole install from start to finish: read the installer, look up your last choices, show the window, hand the files to MO2. |
-| [Giving every option a tag](#giving-every-option-a-tag) | [`wrong_version`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L242-L257)<br><sub>engine.py</sub> | Is this option made for another game version? Understands ranges like "1.5.97-1.6+". |
-|  | [`caution`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L827-L834)<br><sub>engine.py</sub> | Finds the sentence where the author says a patch is old or only for some setups: "Read first". |
-|  | [`covered_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L917-L928)<br><sub>engine.py</sub> | A merged patch can replace several single ones. Those then show as "Covered", not as missing. |
-|  | [`InstallerDialog._auto_tag`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1373-L1449)<br><sub>installer.py</sub> | Decides an option's tag by asking questions in a fixed order. The first one that fits wins. |
-|  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1452-L1509)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Gold means something there needs you. |
-| [What does an option do?](#what-does-an-option-do) | `effects` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>filekinds.py</sub> | Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. |
-| [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L959-L970)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
-|  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1020-L1030)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
-|  | [`InstallerDialog._show_summary`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1725-L1796)<br><sub>installer.py</sub> | The last page: runs the same rules once more, to show what will change before you install. |
-| [If it fails](#if-it-fails) | [`PatchWatchInstaller.install`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1878-L1893)<br><sub>installer.py</sub> | If anything goes wrong in here, you see the error and can use MO2's own installer instead. |
+| [Reading the installer](#reading-the-installer) | [`Dep.evaluate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L53-L57)<br><sub>fomod.py</sub> | Answers a condition like "only if this plugin is active". Conditions can hold other conditions. |
+|  | [`parse`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L216-L259)<br><sub>fomod.py</sub> | Turns the installer script (ModuleConfig.xml) into pages, groups and options. No window or MO2 needed, so it can be tested alone. |
+|  | [`Session`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L311-L456)<br><sub>fomod.py</sub> | One run through an installer: what's ticked, which pages that shows, and which files it installs. |
+|  | [`Session.is_visible`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L337-L342)<br><sub>fomod.py</sub> | A page can depend on what you ticked before it, so this is asked again after every tick. |
+|  | [`Session.plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L418-L435)<br><sub>fomod.py</sub> | Which files get installed with these ticks, in order. If two options bring the same file, the higher priority wins. |
+| [Remembering your choices](#remembering-your-choices) | [`load_fomodplus_db`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L887-L919)<br><sub>engine.py</sub> | Reads choices that FOMOD Plus saved, if you used it. Only its data is read, none of its code is used. |
+|  | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
+|  | [`previous_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L468-L475)<br><sub>fomod.py</sub> | Turns saved choices back into ticks. They're kept by page and group name, so a newer version may have more pages. |
+|  | [`PatchWatchInstaller.onInstallationEnd`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1890-L1902)<br><sub>installer.py</sub> | Only now is the install really done, so only now are your choices saved in the mod's meta.ini. |
+|  | [`PatchWatchInstaller._install`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1926-L2191)<br><sub>installer.py</sub> | The whole install from start to finish: read the installer, look up your last choices, show the window, hand the files to MO2. |
+| [Giving every option a tag](#giving-every-option-a-tag) | [`wrong_version`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L259-L274)<br><sub>engine.py</sub> | Is this option made for another game version? Understands ranges like "1.5.97-1.6+". |
+|  | [`caution`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L857-L864)<br><sub>engine.py</sub> | Finds the sentence where the author says a patch is old or only for some setups: "Read first". |
+|  | [`covered_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L951-L962)<br><sub>engine.py</sub> | A merged patch can replace several single ones. Those then show as "Covered", not as missing. |
+|  | [`InstallerDialog._auto_tag`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1393-L1469)<br><sub>installer.py</sub> | Decides an option's tag by asking questions in a fixed order. The first one that fits wins. |
+|  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Gold means something there needs you. |
+| [What does an option do?](#what-does-an-option-do) | [`effects`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py#L59-L75)<br><sub>filekinds.py</sub> | Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. |
+| [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
+|  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
+|  | [`InstallerDialog._show_summary`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1752-L1821)<br><sub>installer.py</sub> | The last page: runs the same rules once more, to show what will change before you install. |
+| [If it fails](#if-it-fails) | [`PatchWatchInstaller.install`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1907-L1921)<br><sub>installer.py</sub> | If anything goes wrong in here, you see the error and can use MO2's own installer instead. |
 
 <!-- /code -->
 
@@ -136,7 +136,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-20 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+20 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 | [Dec&nbsp;23,&nbsp;08:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9463f1e) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Install as" suggests names, like Mod Organizer does | Reported by darkphoenixff4 |
 | [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The tag "Setting", and version ranges like "1.5.97-1.6+" | A range that includes your version was marked as wrong |
 | [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | No option is ever locked. You're told why it was marked | The author can't know every setup, so it's your decision |
-| Dec&nbsp;23,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
+| [Dec&nbsp;23,&nbsp;23:09](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0a512bc?short_path=a0df75d#diff-a0df75d31c63a8e5d55fc9dd325a064b032b60ced588a0be1bd57f797593ffaf) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
 
 <!-- /timeline -->
 
@@ -181,7 +181,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>engine.py</code> (5 parts)</summary>
 
-**`wrong_version`**: Is this option made for another game version? Understands ranges like "1.5.97-1.6+". [Lines 242 to 257](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L242-L257)
+**`wrong_version`**: Is this option made for another game version? Understands ranges like "1.5.97-1.6+". [Lines 259 to 274](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L259-L274)
 
 ```python
 def wrong_version(option, game_version='', group=''):
@@ -189,7 +189,7 @@ def wrong_version(option, game_version='', group=''):
     version is fine, and what the option itself says counts before what its group is called."""
     for text in (option or '', group or ''):
         if re.search(r'\bVR\s+only\b', text, re.I):
-            return 'VR only'
+            return tr('VR only')
         if fits_version(text, game_version):
             return None
         if text == option and VR_ALONE.fullmatch(text):
@@ -202,7 +202,7 @@ def wrong_version(option, game_version='', group=''):
     return None
 ```
 
-**`caution`**: Finds the sentence where the author says a patch is old or only for some setups: "Read first". [Lines 827 to 834](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L827-L834)
+**`caution`**: Finds the sentence where the author says a patch is old or only for some setups: "Read first". [Lines 857 to 864](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L857-L864)
 
 ```python
 def caution(desc):
@@ -215,7 +215,7 @@ def caution(desc):
     return ''
 ```
 
-**`load_fomodplus_db`**: Reads choices that FOMOD Plus saved, if you used it. Only its data is read, none of its code is used. [Lines 855 to 887](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L855-L887)
+**`load_fomodplus_db`**: Reads choices that FOMOD Plus saved, if you used it. Only its data is read, none of its code is used. [Lines 887 to 919](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L887-L919)
 
 ```python
 def load_fomodplus_db(instance_dir):
@@ -253,7 +253,7 @@ def load_fomodplus_db(instance_dir):
     return out
 ```
 
-**`covered_by`**: A merged patch can replace several single ones. Those then show as "Covered", not as missing. [Lines 917 to 928](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L917-L928)
+**`covered_by`**: A merged patch can replace several single ones. Those then show as "Covered", not as missing. [Lines 951 to 962](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L951-L962)
 
 ```python
 def covered_by(rows):
@@ -270,7 +270,7 @@ def covered_by(rows):
             r['status'], r['covered_by'] = STATUS_ALT, big['option']
 ```
 
-**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1041 to 1104](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)
+**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1077 to 1140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)
 
 <details><summary>Show all 64 lines</summary>
 
@@ -343,13 +343,41 @@ def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
+
+</details>
+
+<details><summary><code>filekinds.py</code> (1 part)</summary>
+
+**`effects`**: Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. [Lines 59 to 75](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py#L59-L75)
+
+```python
+def effects(files):
+    """files: paths inside the mod. [(name, how many, what they do, flag)], most important first."""
+    n, stems = {}, {os.path.splitext(f)[0].lower() for f in files if f.lower().endswith(('.esp', '.esm', '.esl'))}
+    for f in files:
+        p = f.replace('\\', '/').strip('/')
+        k = next((i for i, x in enumerate(KINDS) if x[0].search(p)), None)
+        if k is None:
+            ext = os.path.splitext(p)[1].lower()
+            if ext == '.ini' and '/' not in p:
+                k = (tr('Game settings'), tr('Load with the plugin of the same name.') if p[:-4].lower() in stems else
+                     tr('Settings in the game\'s own format, or for a mod that reads this file.'), '')
+            else:
+                k = (tr('{ext} files', ext=ext or tr("Other")), tr('The installer doesn\'t say what these do, and this plugin doesn\'t know this kind.'), '')
+        n[k] = n.get(k, 0) + 1
+    known = [(KINDS[k][1], c, KINDS[k][2], KINDS[k][3], k) for k, c in n.items() if isinstance(k, int)]
+    other = [(*k[:2], c, k[2]) for k, c in n.items() if not isinstance(k, int)]
+    return [x[:4] for x in sorted(known, key=lambda x: x[4])] + [(a, c, b, f) for a, b, c, f in other]
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py)
 
 </details>
 
 <details><summary><code>fomod.py</code> (6 parts)</summary>
 
-**`Dep.evaluate`**: Answers a condition like "only if this plugin is active". Conditions can hold other conditions. [Lines 49 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L49-L53)
+**`Dep.evaluate`**: Answers a condition like "only if this plugin is active". Conditions can hold other conditions. [Lines 53 to 57](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L53-L57)
 
 ```python
 def evaluate(self, env):
@@ -359,7 +387,7 @@ def evaluate(self, env):
     return all(res) if self.op != 'Or' else any(res)
 ```
 
-**`parse`**: Turns the installer script (ModuleConfig.xml) into pages, groups and options. No window or MO2 needed, so it can be tested alone. [Lines 209 to 252](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L209-L252)
+**`parse`**: Turns the installer script (ModuleConfig.xml) into pages, groups and options. No window or MO2 needed, so it can be tested alone. [Lines 216 to 259](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L216-L259)
 
 ```python
 def parse(raw):
@@ -369,7 +397,7 @@ def parse(raw):
     try:
         root = ET.fromstring(x)
     except ET.ParseError as e:
-        raise ValueError(f'ModuleConfig.xml is not valid XML: {e}')
+        raise ValueError(tr('ModuleConfig.xml is not valid XML: {e}', e=e))
     m = Module()
     m.name = (root.findtext('moduleName') or '').strip()
     img = root.find('moduleImage')
@@ -408,9 +436,9 @@ def parse(raw):
     return m
 ```
 
-**`Session`**: One run through an installer: what's ticked, which pages that shows, and which files it installs. [Lines 302 to 442](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L302-L442)
+**`Session`**: One run through an installer: what's ticked, which pages that shows, and which files it installs. [Lines 311 to 456](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L311-L456)
 
-<details><summary>Show all 141 lines</summary>
+<details><summary>Show all 146 lines</summary>
 
 ```python
 class Session:
@@ -437,6 +465,8 @@ class Session:
                         flags.update(p.flags)
         return flags
 
+    # NOTE: A page can depend on what you ticked before it, so this is asked again after every tick.
+    # More: docs/how-it-was-made/installer.md#reading-the-installer
     def is_visible(self, i, flags=None):
         st = self.m.steps[i]
         if st.visible is None:
@@ -500,7 +530,7 @@ class Session:
             if self.nothing_usable(i, gi, types):
                 continue
             if g.type in ('SelectExactlyOne', 'SelectAtLeastOne') and n == 0 and g.plugins:
-                out.append(f'"{g.name}": pick {"one" if g.type == "SelectExactlyOne" else "at least one"} option')
+                out.append(tr('"{name}": pick {what} option', name=g.name, what=tr("one") if g.type == "SelectExactlyOne" else tr("at least one")))
         return out
 
     def final_flags(self):
@@ -515,6 +545,9 @@ class Session:
                 out.append((st.name, g.name, list(self.sel.get((i, gi), []))))
         return out
 
+    # NOTE: Which files get installed with these ticks, in order. If two options bring the same file, the higher
+    # priority wins.
+    # More: docs/how-it-was-made/installer.md#reading-the-installer
     def plan(self):
         """Ordered FileOps to install (lowest priority first; later ones overwrite)."""
         ops = list(self.m.required)
@@ -558,7 +591,7 @@ class Session:
 
 </details>
 
-**`Session.is_visible`**: A page can depend on what you ticked before it, so this is asked again after every tick. [Lines 326 to 331](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L326-L331)
+**`Session.is_visible`**: A page can depend on what you ticked before it, so this is asked again after every tick. [Lines 337 to 342](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L337-L342)
 
 ```python
 def is_visible(self, i, flags=None):
@@ -569,7 +602,7 @@ def is_visible(self, i, flags=None):
     return st.visible.evaluate(self.env)
 ```
 
-**`Session.plan`**: Which files get installed with these ticks, in order. If two options bring the same file, the higher priority wins. [Lines 404 to 421](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L404-L421)
+**`Session.plan`**: Which files get installed with these ticks, in order. If two options bring the same file, the higher priority wins. [Lines 418 to 435](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L418-L435)
 
 ```python
 def plan(self):
@@ -592,7 +625,7 @@ def plan(self):
     return sorted(ops, key=lambda f: (f.priority, f.order))
 ```
 
-**`previous_from_record`**: Turns saved choices back into ticks. They're kept by page and group name, so a newer version may have more pages. [Lines 451 to 458](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py#L451-L458)
+**`previous_from_record`**: Turns saved choices back into ticks. They're kept by page and group name, so a newer version may have more pages. [Lines 468 to 475](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py#L468-L475)
 
 ```python
 def previous_from_record(rec):
@@ -605,13 +638,13 @@ def previous_from_record(rec):
     return out
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/fomod.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/fomod.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (8 parts)</summary>
 
-**`InstallerDialog._own_risk`**: Options the author marked "not usable" can still be picked. The summary lists them, so you know. [Lines 959 to 970](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L959-L970)
+**`InstallerDialog._own_risk`**: Options the author marked "not usable" can still be picked. The summary lists them, so you know. [Lines 970 to 981](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)
 
 ```python
 def _own_risk(self):
@@ -628,7 +661,7 @@ def _own_risk(self):
     return out
 ```
 
-**`InstallerDialog._everything`**: "Install Everything" brings patches in without ticking them, so they'd look missing without this. [Lines 1020 to 1030](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1020-L1030)
+**`InstallerDialog._everything`**: "Install Everything" brings patches in without ticking them, so they'd look missing without this. [Lines 1033 to 1043](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)
 
 ```python
 def _everything(self, p, picked):
@@ -644,7 +677,7 @@ def _everything(self, p, picked):
     return None
 ```
 
-**`InstallerDialog._auto_tag`**: Decides an option's tag by asking questions in a fixed order. The first one that fits wins. [Lines 1373 to 1449](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1373-L1449)
+**`InstallerDialog._auto_tag`**: Decides an option's tag by asking questions in a fixed order. The first one that fits wins. [Lines 1393 to 1469](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1393-L1469)
 
 <details><summary>Show all 77 lines</summary>
 
@@ -730,7 +763,7 @@ def _auto_tag(self, i, gi, p, sel=None):
 
 </details>
 
-**`InstallerDialog._page_info`**: Adds up the tags on a page for its dot. Gold means something there needs you. [Lines 1452 to 1509](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1452-L1509)
+**`InstallerDialog._page_info`**: Adds up the tags on a page for its dot. Gold means something there needs you. [Lines 1474 to 1530](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)
 
 ```python
 def _page_info(self, i):
@@ -766,36 +799,35 @@ def _page_info(self, i):
         if g.type != 'SelectAll' and (n >= 2 or (n and g.type not in ('SelectExactlyOne',))):
             looks += lk
             choices += ch
-    name = st.name or 'Page'
+    name = st.name or tr('Page')
     self._pi_red = red
     if gold:
         warn = len(gold) - need
-        bits = ([f'{need} patch{"es" * (need != 1)} for mods you have, not installed yet'
-                 + (f' ({nt} ticked: installed when you press Install)' if nt else '')] if need else []) + \
-               ([f'{warn} warning{"s" * (warn != 1)} to read (' + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
+        bits = ([tr('{need} patch{es} for mods you have, not installed yet', need=need, es="es" * (need != 1))
+                 + (tr(' ({nt} ticked: installed when you press Install)', nt=nt) if nt else '')] if need else []) + \
+               ([tr('{warn} warning{s} to read (', warn=warn, s="s" * (warn != 1)) + ', '.join(sorted({TAGS[k][0].lstrip('⚠! ')
                                                                                      for k in gold if k != 'need'})) + ')']
                 if warn else [])
         if red:
-            bits.append(f'{red} ticked patch{"es" * (red != 1)} not needed (purple ring)')
+            bits.append(tr('{red} ticked patch{es} not needed (purple ring)', red=red, es="es" * (red != 1)))
         return 'patch', f'{name}: ' + ' · '.join(bits), len(gold)
     if red:
-        return 'untick', (f'{name}: {red} ticked patch{"es" * (red != 1)} for mods you don\'t have active '
-                          '(you can untick)'), -red
-    done = f' · {patches} patch{"es" * (patches != 1)} ticked ✓' if patches else ''
+        return 'untick', (tr("{name}: {red} ticked patch{es} for mods you don't have active (you can untick)", name=name, red=red, es="es" * (red != 1))), -red
+    done = tr(' · {patches} patch{es} ticked ✓', patches=patches, es="es" * (patches != 1)) if patches else ''
     if looks and looks >= choices:
-        return 'look', f'{name}: {looks} choice{"s" * (looks != 1)} about how things look' + \
-            (f', {choices} other' if choices else '') + done, 0
+        return 'look', tr('{name}: {looks} choice{s} about how things look', name=name, looks=looks, s="s" * (looks != 1)) + \
+            (tr(', {choices} other', choices=choices) if choices else '') + done, 0
     if choices:
-        return 'option', f'{name}: {choices} choice{"s" * (choices != 1)} up to you (settings, versions…)' + \
-            (f', {looks} about looks' if looks else '') + done, 0
+        return 'option', tr('{name}: {choices} choice{s} up to you (settings, versions…)', name=name, choices=choices, s="s" * (choices != 1)) + \
+            (tr(', {looks} about looks', looks=looks) if looks else '') + done, 0
     if patches:
         return 'done', f'{name}{done}', 0
-    return 'plain', f'{name}: nothing to choose', 0
+    return 'plain', tr('{name}: nothing to choose', name=name), 0
 ```
 
-**`InstallerDialog._show_summary`**: The last page: runs the same rules once more, to show what will change before you install. [Lines 1725 to 1796](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1725-L1796)
+**`InstallerDialog._show_summary`**: The last page: runs the same rules once more, to show what will change before you install. [Lines 1752 to 1821](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1752-L1821)
 
-<details><summary>Show all 72 lines</summary>
+<details><summary>Show all 70 lines</summary>
 
 ```python
 def _show_summary(self):
@@ -804,11 +836,11 @@ def _show_summary(self):
         b.setVisible(False)
     self.note.setText('')
     self.b_back.setEnabled(bool(self.order))
-    self.b_next.setText('Close preview' if self.ctx.get('preview') else 'Install')
-    self.step_label.setText('<b>Summary</b>' + (' (preview: nothing is installed)' if self.ctx.get('preview') else ''))
+    self.b_next.setText(tr('Close preview') if self.ctx.get('preview') else tr('Install'))
+    self.step_label.setText(tr('<b>Summary</b>') + (tr(' (preview: nothing is installed)') if self.ctx.get('preview') else ''))
     self._refresh_dots()
     self._set_pix(self.p_img, self.m.image, 220)
-    self.p_text.setHtml('<i>Check your choices on the left, then press <b>Install</b>.</i>')
+    self.p_text.setHtml(tr('<i>Check your choices on the left, then press <b>Install</b>.</i>'))
     QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
     try:
         plan = self.s.plan()
@@ -826,13 +858,13 @@ def _show_summary(self):
             add = [x for x in sel if x.lower() not in pl]
             rem = [x for x in prev if x.lower() not in sl]
             if add or rem:
-                mark = ' <b style="color:#d4a017">changed</b>'
+                mark = tr(' <b style="color:#d4a017">changed</b>')
                 changes.append((st, g, prev, sel))
         rows.append(f'<tr><td>{html.escape(st)}</td><td>{html.escape(g)}</td>'
-                    f'<td>{html.escape(", ".join(sel)) or "<i>none</i>"}{mark}</td></tr>')
-    ch = ''.join(f'<li>{html.escape(g)}: {html.escape(", ".join(p) or "(none)")} → '
-                 f'<b>{html.escape(", ".join(s) or "(none)")}</b></li>' for st, g, p, s in changes)
-    conf = ''.join(f'<li>{html.escape(m)}: {n} file{"s" * (n != 1)} — {"yours wins" if win else "it wins"}</li>'
+                    f'<td>{html.escape(", ".join(sel)) or tr("<i>none</i>")}{mark}</td></tr>')
+    ch = ''.join(f'<li>{html.escape(g)}: {html.escape(", ".join(p) or tr("(none)"))} → '
+                 f'<b>{html.escape(", ".join(s) or tr("(none)"))}</b></li>' for st, g, p, s in changes)
+    conf = ''.join(tr('<li>{m}: {n} file{s} — {what}</li>', m=html.escape(m), n=n, s="s" * (n != 1), what=tr("yours wins") if win else tr("it wins"))
                    for m, n, win in conflicts[:15])
     auto = self.ctx['auto']
     store = getattr(SHARED.get('tool'), '_store', None)
@@ -845,28 +877,26 @@ def _show_summary(self):
         li = ''.join(f'<li>{html.escape(r["mod"])} → {html.escape(r["option"])}: '
                      f'{html.escape(engine.TAG_NAMES.get(r["auto"], r["auto"]))} → '
                      f'<b>{html.escape(engine.TAG_NAMES.get(r["yours"], r["yours"]))}</b></li>' for r in pend)
-        rep = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td>'
-               f'<b>You changed {len(pend)} tag{"s" * (len(pend) != 1)}</b> (not reported yet):<ul>{li}</ul>'
-               f'<a href="fcm:report-tags" style="color:#ffd166"><b>Report these on GitHub</b></a> — one issue with all of them, '
-               f'so the rules get better for everyone. Optional: Install works either way.</td></tr></table>')
+        rep = (tr('<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>You changed {n} tag{s}</b> (not '
+                  'reported yet):<ul>{li}</ul><a href="fcm:report-tags" style="color:#ffd166"><b>Report these on '
+                  'GitHub</b></a> — one issue with all of them, so the rules get better for everyone. Optional: Install '
+                  'works either way.</td></tr></table>', n=len(pend), s="s" * (len(pend) != 1), li=li))
     risk = self._own_risk()
     rk = ''
     if risk:
         li = ''.join(f'<li><b>{html.escape(n)}</b>: {html.escape(why)}'
-                     + (f' It adds {html.escape(", ".join(pl))}: leave that turned off until then, or the game may crash '
-                        'on launch.' if pl else '') + '</li>' for n, why, pl in risk)
-        rk = (f'<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>⚠ Picked although the installer '
-              f'advises against it</b><ul>{li}</ul></td></tr></table>')
+                     + (tr(' It adds {pl}: leave that turned off until then, or the game may crash on launch.', pl=html.escape(", ".join(pl))) if pl else '') + '</li>' for n, why, pl in risk)
+        rk = (tr('<table width="100%" cellpadding=6 style="background:#3a3320"><tr><td><b>⚠ Picked although the installer '
+                 'advises against it</b><ul>{li}</ul></td></tr></table>', li=li))
     self.summary.setHtml(
         rk + rep +
-        f'<h3>Ready to install "{html.escape(self.name_edit.text())}"</h3>'
-        f'<p>{len(files)} files will be installed.'
-        + (f' Selected by "Select needed patches": {html.escape(", ".join(auto))}.' if auto else '') + '</p>'
-        + (f'<p><b>Changed since last time:</b><ul>{ch}</ul></p>' if ch else
-           ('<p>Same choices as last time.</p>' if self.s.previous else ''))
-        + (f'<p><b>Files also provided by other mods:</b><ul>{conf}</ul></p>' if conf else
-           '<p>No file conflicts with your other mods.</p>')
-        + '<p><b>Your choices:</b></p><table border=0 cellspacing=4>'
+        tr('<h3>Ready to install "{name_edit}"</h3><p>{n} files will be installed.', name_edit=html.escape(self.name_edit.text()), n=len(files))
+        + (tr(' Selected by "Select needed patches": {auto}.', auto=html.escape(", ".join(auto))) if auto else '') + '</p>'
+        + (tr('<p><b>Changed since last time:</b><ul>{ch}</ul></p>', ch=ch) if ch else
+           (tr('<p>Same choices as last time.</p>') if self.s.previous else ''))
+        + (tr('<p><b>Files also provided by other mods:</b><ul>{conf}</ul></p>', conf=conf) if conf else
+           tr('<p>No file conflicts with your other mods.</p>'))
+        + tr('<p><b>Your choices:</b></p><table border=0 cellspacing=4>')
         + '<tr><th align=left>Page</th><th align=left>Group</th><th align=left>Selected</th></tr>'
         + ''.join(rows) + '</table>')
     self._summary_changes = changes
@@ -874,7 +904,7 @@ def _show_summary(self):
 
 </details>
 
-**`PatchWatchInstaller.onInstallationEnd`**: Only now is the install really done, so only now are your choices saved in the mod's meta.ini. [Lines 1863 to 1875](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1863-L1875)
+**`PatchWatchInstaller.onInstallationEnd`**: Only now is the install really done, so only now are your choices saved in the mod's meta.ini. [Lines 1890 to 1902](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1890-L1902)
 
 ```python
 def onInstallationEnd(self, result, new_mod):
@@ -888,11 +918,11 @@ def onInstallationEnd(self, result, new_mod):
     except Exception as e:
         tool = SHARED.get('tool')
         if tool:
-            tool._history.add('Fomod & Config Manager Installer: could not save choices', [str(e)])
+            tool._history.add(tr('Fomod & Config Manager Installer: could not save choices'), [str(e)])
     self._pending = None
 ```
 
-**`PatchWatchInstaller.install`**: If anything goes wrong in here, you see the error and can use MO2's own installer instead. [Lines 1878 to 1893](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1878-L1893)
+**`PatchWatchInstaller.install`**: If anything goes wrong in here, you see the error and can use MO2's own installer instead. [Lines 1907 to 1921](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1907-L1921)
 
 ```python
 def install(self, name, tree, version, nexus_id):
@@ -904,16 +934,15 @@ def install(self, name, tree, version, nexus_id):
         msg = f'{e}\n\n{traceback.format_exc()[-1500:]}'
         tool = SHARED.get('tool')
         if tool:
-            tool._history.add(f'Fomod & Config Manager Installer error: {name}', [str(e)])
-        r = QMessageBox.question(self._parentWidget(), 'Fomod & Config Manager Installer',
-                                 f'Fomod & Config Manager couldn\'t run this installer:\n{msg}\n\n'
-                                 'Use MO2\'s normal installer instead?')
+            tool._history.add(tr('Fomod & Config Manager Installer error: {name}', name=name), [str(e)])
+        r = QMessageBox.question(self._parentWidget(), tr('Fomod & Config Manager Installer'),
+                                 tr("Fomod & Config Manager couldn't run this installer:\n{msg}\n\nUse MO2's normal installer instead?", msg=msg))
         if r == QMessageBox.StandardButton.Yes:
             return mobase.InstallResult.NOT_ATTEMPTED
         return mobase.InstallResult.FAILED
 ```
 
-**`PatchWatchInstaller._install`**: The whole install from start to finish: read the installer, look up your last choices, show the window, hand the files to MO2. [Lines 1895 to 2160](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1895-L2160)
+**`PatchWatchInstaller._install`**: The whole install from start to finish: read the installer, look up your last choices, show the window, hand the files to MO2. [Lines 1926 to 2191](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1926-L2191)
 
 <details><summary>Show all 266 lines</summary>
 
@@ -1143,8 +1172,8 @@ def _install(self, name, tree):
                 name.update(ex.new_name.text().strip(), mobase.GuessQuality.USER)
             except Exception:
                 pass
-            tool._history.add(f'Install as a separate mod: {ex.new_name.text().strip()}',
-                              [f'"{target}" is already installed and was left untouched.'])
+            tool._history.add(tr('Install as a separate mod: {new_name}', new_name=ex.new_name.text().strip()),
+                              [tr('"{target}" is already installed and was left untouched.', target=target)])
         elif pick in (ExistsDialog.SWAP, ExistsDialog.MERGE):
             swap = pick == ExistsDialog.SWAP
 
@@ -1153,10 +1182,10 @@ def _install(self, name, tree):
                 got = self._manager().extractFiles([files[x] for x in have], True) if have else []
                 return dict(zip(have, got))
             new_rec = session.record(os.path.basename(self._archive or ''))
-            lines = [f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}'
+            lines = [f'🎨 {g}: {", ".join(p) or tr("(none)")} → {", ".join(s) or tr("(none)")}'
                      for st, g, p, s in getattr(dlg, '_summary_changes', [])]
             ok = tool.swap_or_merge(target, new_map, remove if swap else {}, fetch, prev_rec, new_rec,
-                                    'Swap' if swap else 'Merge', lines, parent=parent,
+                                    tr('Swap') if swap else tr('Merge'), lines, parent=parent,
                                     archive=self._archive, version=getattr(self, '_version', ''))
             if ok:
                 SHARED['applied'] = target
@@ -1175,11 +1204,11 @@ def _install(self, name, tree):
         out.copy(e, tgt, mobase.IFileTree.InsertPolicy.REPLACE)
     rec = session.record(os.path.basename(self._archive or ''))
     self._pending = rec
-    lines = [f'{len(mapping)} files from {len(session.chosen())} choice groups']
+    lines = [tr('{n} files from {n2} choice groups', n=len(mapping), n2=len(session.chosen()))]
     if ctx['auto']:
-        lines.append('Selected by "Select needed patches": ' + ', '.join(f'"{a}"' for a in ctx['auto']))
+        lines.append(tr('Selected by "Select needed patches": ') + ', '.join(f'"{a}"' for a in ctx['auto']))
     for st, g, p, s in getattr(dlg, '_summary_changes', []):
-        lines.append(f'🎨 {g}: {", ".join(p) or "(none)"} → {", ".join(s) or "(none)"}')
+        lines.append(f'🎨 {g}: {", ".join(p) or tr("(none)")} → {", ".join(s) or tr("(none)")}')
     SHARED['last'] = {'mod': new_name or str(name), 'lines': lines, 'record': rec}
     engine.act('write', os.path.join(self._org.modsPath(), new_name or str(name)),
                f'Installer: MO2 installs {len(mapping)} files from {os.path.basename(self._archive or "")}')
@@ -1188,11 +1217,9 @@ def _install(self, name, tree):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
-
-The parts in `filekinds.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

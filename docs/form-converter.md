@@ -18,7 +18,7 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update:** the 0.1 weight for ammo, and the **Report it…** button. The code on GitHub now gives ammo a weight of 0, and has no button yet.
+> **Coming with the next update:** the 0.1 weight for ammo, and the **Report it…** button. They're on GitHub already. Version 2.2 on Nexus gives ammo a weight of 0, and has no button yet.
 
 This page explains what the **Forms** tab does to a plugin, why, and how it was tested. The converter is **experimental**. The code is in [`forms.py`](../fomod_config_manager/forms.py), and the tables it checks against are in [`forms_layout.py`](../fomod_config_manager/forms_layout.py).
 
@@ -160,19 +160,19 @@ The plugin stays in the Forms tab afterwards. **Put original back…** restores 
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [What it changes](#what-it-changes) | [`fix_weapon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L145-L159)<br><sub>forms.py</sub> | Moves a weapon's critical hit data to the new layout. The values stay the same. |
-|  | [`fix_ammo`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L162-L170)<br><sub>forms.py</sub> | Adds the weight that Special Edition's ammo has. |
-| [What it leaves alone, and why](#what-it-leaves-alone-and-why) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L176-L234)<br><sub>forms.py</sub> | Works out everything converting would do, without writing anything. This is what you read first. |
-| [When it says "Won't convert"](#when-it-says-wont-convert) | [`_odd_fields`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L241-L254)<br><sub>forms.py</sub> | If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. |
-| [What happens when you press Convert](#what-happens-when-you-press-convert) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L84-L103)<br><sub>forms.py</sub> | Goes through every entry in the plugin, and checks that everything fits exactly. |
-|  | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L258-L293)<br><sub>forms.py</sub> | Makes the new file in memory. Nothing is written yet. |
-|  | [`verify`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L296-L318)<br><sub>forms.py</sub> | Reads the result back and compares it with the original, entry by entry. |
-|  | [`Log.convert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L415-L475)<br><sub>forms.py</sub> | The real conversion: check, keep the original, write, and check again. |
-|  | [`Log.put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L483-L498)<br><sub>forms.py</sub> | Puts the exact original back, after checking that it's still the same file. |
+| [What it changes](#what-it-changes) | [`fix_weapon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L154-L168)<br><sub>forms.py</sub> | Moves a weapon's critical hit data to the new layout. The values stay the same. |
+|  | [`fix_ammo`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L173-L181)<br><sub>forms.py</sub> | Adds the weight that Special Edition's ammo has. |
+| [What it leaves alone, and why](#what-it-leaves-alone-and-why) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L189-L246)<br><sub>forms.py</sub> | Works out everything converting would do, without writing anything. This is what you read first. |
+| [When it says "Won't convert"](#when-it-says-wont-convert) | [`_odd_fields`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L255-L268)<br><sub>forms.py</sub> | If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. |
+| [What happens when you press Convert](#what-happens-when-you-press-convert) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L91-L110)<br><sub>forms.py</sub> | Goes through every entry in the plugin, and checks that everything fits exactly. |
+|  | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L313-L348)<br><sub>forms.py</sub> | Makes the new file in memory. Nothing is written yet. |
+|  | [`verify`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L353-L374)<br><sub>forms.py</sub> | Reads the result back and compares it with the original, entry by entry. |
+|  | [`Log.convert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L475-L535)<br><sub>forms.py</sub> | The real conversion: check, keep the original, write, and check again. |
+|  | [`Log.put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L545-L560)<br><sub>forms.py</sub> | Puts the exact original back, after checking that it's still the same file. |
 
 <!-- /code -->
 
@@ -180,13 +180,13 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-3 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+3 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | [Dec&nbsp;23,&nbsp;19:10](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/57ba6b0?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | The Forms tab: finds plugins from the 2011 game and converts the ones it safely can | Mod Organizer warns about them, but doesn't say what to do |
-| Dec&nbsp;23,&nbsp;19:24 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
-| Dec&nbsp;23,&nbsp;19:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
+| [Dec&nbsp;23,&nbsp;19:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/f6e1598?short_path=cc3cc4d#diff-cc3cc4d5609420920de8310ccb959b891a62e3856bfbcc7b41b3eaba263af0c5) | 🔵&nbsp;Better | [next](how-it-was-made/TIMELINE.md#next-version) | Converted ammo weighs 0.1 instead of nothing | That's what nearly all of Bethesda's ammo weighs in Special Edition |
+| [Dec&nbsp;23,&nbsp;19:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7495fa?short_path=cc3cc4d#diff-cc3cc4d5609420920de8310ccb959b891a62e3856bfbcc7b41b3eaba263af0c5) | 🟢&nbsp;New | [next](how-it-was-made/TIMELINE.md#next-version) | "Report it…" for plugins it won't convert, with the fields it didn't recognize | So it can be taught new layouts, after each one is checked |
 
 <!-- /timeline -->
 
@@ -212,7 +212,7 @@ Found something wrong? Please [open an issue](https://github.com/williamperry969
 
 <details><summary><code>forms.py</code> (9 parts)</summary>
 
-**`walk`**: Goes through every entry in the plugin, and checks that everything fits exactly. [Lines 84 to 103](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L84-L103)
+**`walk`**: Goes through every entry in the plugin, and checks that everything fits exactly. [Lines 91 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L91-L110)
 
 ```python
 def walk(buf, start=0, end=None, path=()):
@@ -221,23 +221,23 @@ def walk(buf, start=0, end=None, path=()):
     pos = start
     while pos < end:
         if pos + 24 > end:
-            raise CantConvert(f'the file isn\'t put together the way it should be (at byte {pos:,})')
+            raise CantConvert(tr("the file isn't put together the way it should be (at byte {pos:,})", pos=pos))
         sig, size = bytes(buf[pos:pos + 4]), struct.unpack_from('<I', buf, pos + 4)[0]
         if sig == b'GRUP':
             if size < 24 or pos + size > end:
-                raise CantConvert(f'a group in the file has the wrong size (at byte {pos:,})')
+                raise CantConvert(tr('a group in the file has the wrong size (at byte {pos:,})', pos=pos))
             yield from walk(buf, pos + 24, pos + size, path + (pos,))
             pos += size
         else:
             if not all(48 <= c <= 90 or c == 95 for c in sig) or pos + 24 + size > end:
-                raise CantConvert(f'something in the file can\'t be read (at byte {pos:,})')
+                raise CantConvert(tr("something in the file can't be read (at byte {pos:,})", pos=pos))
             r = Rec(buf, pos)
             r.head = path
             yield r
             pos += 24 + size
 ```
 
-**`fix_weapon`**: Moves a weapon's critical hit data to the new layout. The values stay the same. [Lines 145 to 159](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L145-L159)
+**`fix_weapon`**: Moves a weapon's critical hit data to the new layout. The values stay the same. [Lines 154 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L154-L168)
 
 ```python
 def fix_weapon(d, what):
@@ -248,16 +248,16 @@ def fix_weapon(d, what):
         if size == 24:
             return None
         if size != 16:
-            raise CantConvert(f'{what}: its critical hit data has a size nobody uses ({size} bytes)')
+            raise CantConvert(tr('{what}: its critical hit data has a size nobody uses ({size} bytes)', what=what, size=size))
         dmg, u1, mult, flags, effect = struct.unpack_from('<HHfB3xI', d, at)
         new = struct.pack('<HHfB7xI4x', dmg, u1, mult, flags, effect)
-        said = (f'critical damage {dmg}, multiplier {mult:g}, '
-                + (f'effect {effect:08X} kept (the game would have lost it)' if effect else 'no critical effect'))
+        said = (tr('critical damage {dmg}, multiplier {mult:g}, ', dmg=dmg, mult=mult)
+                + (tr('effect {effect:08X} kept (the game would have lost it)', effect=effect) if effect else tr('no critical effect')))
         return d[:at - 2] + struct.pack('<H', 24) + new + d[at + 16:], said
     return None
 ```
 
-**`fix_ammo`**: Adds the weight that Special Edition's ammo has. [Lines 162 to 170](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L162-L170)
+**`fix_ammo`**: Adds the weight that Special Edition's ammo has. [Lines 173 to 181](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L173-L181)
 
 ```python
 def fix_ammo(d, what):
@@ -266,12 +266,12 @@ def fix_ammo(d, what):
             if size == 20:
                 return None
             if size != 16:
-                raise CantConvert(f'{what}: its DATA field has a size nobody uses ({size} bytes)')
-            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + struct.pack('<f', 0) + d[at + 16:], 'weight 0 added'
+                raise CantConvert(tr('{what}: its DATA field has a size nobody uses ({size} bytes)', what=what, size=size))
+            return d[:at - 2] + struct.pack('<H', 20) + d[at:at + 16] + AMMO_WEIGHT + d[at + 16:], tr('weight 0.1 added')
     return None
 ```
 
-**`plan`**: Works out everything converting would do, without writing anything. This is what you read first. [Lines 176 to 234](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L176-L234)
+**`plan`**: Works out everything converting would do, without writing anything. This is what you read first. [Lines 189 to 246](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L189-L246)
 
 ```python
 def plan(path):
@@ -280,11 +280,11 @@ def plan(path):
     it can't be converted, or '')"""
     size = os.path.getsize(path)
     if size > MAX_SIZE:
-        raise CantConvert(f'the file is too big ({size / 1e6:.0f} MB)')
+        raise CantConvert(tr('the file is too big ({size:.0f} MB)', size=size / 1e6))
     with open(path, 'rb') as f:
         buf = f.read()
     if buf[:4] != b'TES4':
-        raise CantConvert('this isn\'t a Skyrim plugin')
+        raise CantConvert(tr('this isn\'t a Skyrim plugin'))
     out = {'path': path, 'size': size, 'md5': hashlib.md5(buf).hexdigest(), 'form': struct.unpack_from('<H', buf, 20)[0],
            'version': header(path)[1], 'kinds': {}, 'old': {}, 'changes': [], 'stop': '', 'entries': 0}
     kinds, old, bad, grows, ofst = collections.Counter(), {}, {}, False, False
@@ -325,36 +325,35 @@ def plan(path):
     if bad and not out['stop']:
         sig, xs = next(iter(bad.items()))
         n = sum(len(v) for v in bad.values())
-        what, it = ('1 entry isn\'t', 'it') if n == 1 else (f'{n:,} entries aren\'t', 'them')
-        out['stop'] = (f'{what} laid out like in Special Edition, so converting could break {it}. '
-                       f'First one: {xs[0][0]} ({xs[0][1]}).')
+        what, it = (tr('1 entry isn\'t'), 'it') if n == 1 else (tr("{n:,} entries aren't", n=n), 'them')
+        out['stop'] = (tr('{what} laid out like in Special Edition, so converting could break {it}. First one: {xs} ({xs2}).', what=what, it=it, xs=xs[0][0], xs2=xs[0][1]))
     if ofst and grows and not out['stop']:
-        out['stop'] = ('The plugin has a world with a position table (OFST), and repairing its weapons would move what the table '
-                       'points at.')
+        out['stop'] = (tr('The plugin has a world with a position table (OFST), and repairing its weapons would move what the table '
+                          'points at.'))
     out['needed'] = out['form'] < NEW or bool(out['changes'])
     return out
 ```
 
-**`_odd_fields`**: If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. [Lines 241 to 254](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L241-L254)
+**`_odd_fields`**: If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. [Lines 255 to 268](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L255-L268)
 
 ```python
 def _odd_fields(sig, d, what):
     """'' if each field has a size that form 44 entries of this kind have too, else which one doesn't."""
     known = LAYOUT.get(sig)
     if known is None:
-        return f'there\'s nothing to compare a {sig} entry with'
+        return tr("there's nothing to compare a {sig} entry with", sig=sig)
     for name, _at, size in fields(d, what):
         if name in TEXT:
             continue
         sizes = known.get(name)
         if sizes is None:
-            return f'field {name} isn\'t in any form 44 entry of this kind'
+            return tr("field {name} isn't in any form 44 entry of this kind", name=name)
         if sizes and size != sizes:
-            return f'field {name} is {size} bytes, in form 44 it\'s {sizes}'
+            return tr("field {name} is {size} bytes, in form 44 it's {sizes}", name=name, size=size, sizes=sizes)
     return ''
 ```
 
-**`build`**: Makes the new file in memory. Nothing is written yet. [Lines 258 to 293](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L258-L293)
+**`build`**: Makes the new file in memory. Nothing is written yet. [Lines 313 to 348](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L313-L348)
 
 ```python
 def build(buf, changes):
@@ -395,18 +394,18 @@ def build(buf, changes):
     return b''.join(out)
 ```
 
-**`verify`**: Reads the result back and compares it with the original, entry by entry. [Lines 296 to 318](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L296-L318)
+**`verify`**: Reads the result back and compares it with the original, entry by entry. [Lines 353 to 374](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L353-L374)
 
 ```python
 def verify(old, new, changes):
     """Read the converted bytes back and compare them with the original, entry by entry. -> [(ok, what was checked)]"""
     todo = {c['pos']: c for c in changes}
     a, b = list(walk(old)), list(walk(new))
-    checks = [(struct.unpack_from('<H', new, 20)[0] >= NEW, f'The header says form {struct.unpack_from("<H", new, 20)[0]}'),
+    checks = [(struct.unpack_from('<H', new, 20)[0] >= NEW, tr('The header says form {unpack_from}', unpack_from=struct.unpack_from("<H", new, 20)[0])),
               (old[:20] == new[:20] and old[22:24 + a[0].size] == new[22:24 + b[0].size],
-               'The rest of the header (author, masters, flags) is identical'),
+               tr('The rest of the header (author, masters, flags) is identical')),
               (len(a) == len(b) and [(x.sig, x.id, x.flags) for x in a] == [(x.sig, x.id, x.flags) for x in b],
-               f'All {len(a) - 1:,} entries are there, in the same order, with the same IDs')]
+               tr('All {n:,} entries are there, in the same order, with the same IDs', n=len(a) - 1))]
     same = fixed = wrong = 0
     for x, y in zip(a[1:], b[1:]):
         if x.pos in todo:
@@ -416,14 +415,13 @@ def verify(old, new, changes):
             same += 1
         else:
             wrong += 1
-    checks.append((not wrong and same + fixed == len(a) - 1, f'{same:,} entries are byte for byte the same as before'))
+    checks.append((not wrong and same + fixed == len(a) - 1, tr('{same:,} entries are byte for byte the same as before', same=same)))
     if changes:
-        checks.append((fixed == len(changes), f'{fixed:,} repaired entr{"y was" if fixed == 1 else "ies were"} read back, and '
-                                              'the values are the same as before'))
+        checks.append((fixed == len(changes), tr('{fixed:,} repaired entr{end} read back, and the values are the same as before', fixed=fixed, end="y was" if fixed == 1 else "ies were")))
     return checks
 ```
 
-**`Log.convert`**: The real conversion: check, keep the original, write, and check again. [Lines 415 to 475](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L415-L475)
+**`Log.convert`**: The real conversion: check, keep the original, write, and check again. [Lines 475 to 535](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L475-L535)
 
 <details><summary>Show all 61 lines</summary>
 
@@ -436,15 +434,15 @@ def convert(self, path, mod, expect_md5=None):
     if p['stop']:
         raise CantConvert(p['stop'])
     if expect_md5 and p['md5'] != expect_md5:
-        raise CantConvert('The file changed since the check. Look at it again before converting.')
+        raise CantConvert(tr('The file changed since the check. Look at it again before converting.'))
     if not p['needed']:
-        raise CantConvert('It doesn\'t need converting.')
+        raise CantConvert(tr('It doesn\'t need converting.'))
     with open(path, 'rb') as f:
         old = f.read()
     new = build(old, p['changes'])
     checks = verify(old, new, p['changes'])
     if not all(ok for ok, _w in checks):
-        raise CantConvert('The converted file didn\'t pass this check, so nothing was changed: '
+        raise CantConvert(tr('The converted file didn\'t pass this check, so nothing was changed: ')
                           + '; '.join(w for ok, w in checks if not ok))
     now = datetime.datetime.now()
     folder = os.path.join(self.root, patcher._safe(mod), f'{name} {now:%Y-%m-%d %H-%M-%S}')
@@ -457,7 +455,7 @@ def convert(self, path, mod, expect_md5=None):
     patcher._put(path, backup)
     with open(backup, 'rb') as f:
         if hashlib.md5(f.read()).hexdigest() != p['md5']:
-            raise CantConvert('The copy of the original isn\'t identical, so nothing was changed.')
+            raise CantConvert(tr('The copy of the original isn\'t identical, so nothing was changed.'))
     engine.act('backup', backup, f'Original of {mod}: {name}, before converting')
     tmp = os.path.join(folder, name + '.new')
     with open(tmp, 'wb') as f:
@@ -467,7 +465,7 @@ def convert(self, path, mod, expect_md5=None):
         with open(path, 'rb') as f:
             written = f.read()
         if written != new:
-            raise RuntimeError('The file in the mod isn\'t what was written.')
+            raise RuntimeError(tr('The file in the mod isn\'t what was written.'))
     except Exception:
         patcher._put(backup, path)                  # as it was
         raise
@@ -476,7 +474,7 @@ def convert(self, path, mod, expect_md5=None):
             os.remove(tmp)
         except OSError:
             pass
-    checks.append((True, 'The file in the mod was read back after saving, and it\'s what was checked'))
+    checks.append((True, tr('The file in the mod was read back after saving, and it\'s what was checked')))
     item = {'mod': mod, 'name': name, 'time': f'{now:%Y-%m-%d %H:%M:%S}', 'from': p['form'], 'to': max(NEW, p['form']),
             'weapons': sum(c['sig'] == 'WEAP' for c in p['changes']), 'ammo': sum(c['sig'] == 'AMMO' for c in p['changes']),
             'entries': p['entries'], 'size': [len(old), len(new)], 'md5': [p['md5'], hashlib.md5(new).hexdigest()],
@@ -493,7 +491,7 @@ def convert(self, path, mod, expect_md5=None):
 
 </details>
 
-**`Log.put_back`**: Puts the exact original back, after checking that it's still the same file. [Lines 483 to 498](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py#L483-L498)
+**`Log.put_back`**: Puts the exact original back, after checking that it's still the same file. [Lines 545 to 560](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py#L545-L560)
 
 ```python
 def put_back(self, item, path):
@@ -503,9 +501,9 @@ def put_back(self, item, path):
         with open(src, 'rb') as f:
             ok = hashlib.md5(f.read()).hexdigest() == item['md5'][0]
     except OSError:
-        raise RuntimeError(f'The copy of the original is gone:\n{src}')
+        raise RuntimeError(tr('The copy of the original is gone:\n{src}', src=src))
     if not ok:
-        raise RuntimeError(f'The copy of the original was changed, so it isn\'t used:\n{src}')
+        raise RuntimeError(tr("The copy of the original was changed, so it isn't used:\n{src}", src=src))
     patcher._put(src, path)
     for x in self.items:                            # the table hands out copies of the entries
         if x['folder'] == item['folder']:
@@ -514,7 +512,7 @@ def put_back(self, item, path):
     engine.act('restore', path, 'Put the plugin\'s original back')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/forms.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/forms.py)
 
 </details>
 

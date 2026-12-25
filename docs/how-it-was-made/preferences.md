@@ -64,21 +64,21 @@ Physics settings do nothing without a mod that reads them. The type of file says
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
-|  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1131-L1213)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
-|  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1678-L1699)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
-| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
-|  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
-|  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
-|  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
-| [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L102-L115)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
-|  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L119-L125)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
-| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
-|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
+| [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
+|  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
+|  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
+| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6425-L6433)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
+|  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L109-L110)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
+|  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1752-L1814)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
+|  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1818-L1831)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
+| [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L115-L128)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
+|  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L134-L140)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
+| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6341-L6376)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
+|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6389-L6421)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
 
 <!-- /code -->
 
@@ -115,7 +115,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>__init__.py</code> (3 parts)</summary>
 
-**`ConflictsDialog.make_mine_win`**: Moves your mod below the other one in MO2's list, so you can see and undo it there. [Lines 5842 to 5877](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5842-L5877)
+**`ConflictsDialog.make_mine_win`**: Moves your mod below the other one in MO2's list, so you can see and undo it there. [Lines 6341 to 6376](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6341-L6376)
 
 ```python
 def make_mine_win(self):
@@ -131,11 +131,11 @@ def make_mine_win(self):
     others = [c['mod'] for c in self._copies() if not c['hidden'] and c['prio'] > mine['prio']
               and c['mod'] != w['mod']]
     r = QMessageBox.question(
-        self, 'Make mine win',
-        f'Move "{self.mod}" from priority {cur} to {target}, just after "{w["mod"]}".\n\n'
-        f'Then your copy of {f} loads. The mods in between move up one place.\n'
-        + (f'\nOther mods with this file between them: {", ".join(others)}' if others else '')
-        + '\n\nThis can change which copy wins for other files too. Move it?',
+        self, tr('Make mine win'),
+        tr('Move "{mod}" from priority {cur} to {target}, just after "{mod2}".\n\nThen your copy of {f} loads. The '
+           'mods in between move up one place.\n', mod=self.mod, cur=cur, target=target, mod2=w["mod"], f=f)
+        + (tr('\nOther mods with this file between them: {others}', others=", ".join(others)) if others else '')
+        + tr('\n\nThis can change which copy wins for other files too. Move it?'),
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
     if r != QMessageBox.StandardButton.Yes:
         return
@@ -146,17 +146,17 @@ def make_mine_win(self):
     else:
         err = ''
     if ok is False:
-        QMessageBox.warning(self, 'Make mine win', f'MO2 didn\'t move the mod. {err}')
+        QMessageBox.warning(self, tr('Make mine win'), tr("MO2 didn't move the mod. {err}", err=err))
         return
     engine.act('write', os.path.join(self.p._org.profilePath(), 'modlist.txt'),
                f'Moved {self.mod} from priority {cur} to {target} (after {w["mod"]})')
-    self.p._history.add('Made a preference win a file conflict',
-                        [f'{self.mod}: priority {cur} → {target}, now loads after {w["mod"]}',
-                         f'File: {f}', f'To undo: move {self.mod} back to priority {cur}'])
+    self.p._history.add(tr('Made a preference win a file conflict'),
+                        [tr('{mod}: priority {cur} → {target}, now loads after {mod2}', mod=self.mod, cur=cur, target=target, mod2=w["mod"]),
+                         tr('File: {f}', f=f), tr('To undo: move {mod} back to priority {cur}', mod=self.mod, cur=cur)])
     self._rescan_then_fill((self._cur()['file'], self.mod))
 ```
 
-**`ConflictsDialog.toggle_hide`**: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. [Lines 5888 to 5920](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5888-L5920)
+**`ConflictsDialog.toggle_hide`**: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. [Lines 6389 to 6421](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6389-L6421)
 
 ```python
 def toggle_hide(self):
@@ -166,25 +166,25 @@ def toggle_hide(self):
     c = d['copy']
     src = c['path']
     dst = src[:-len('.mohidden')] if c['hidden'] else src + '.mohidden'
-    verb = 'Unhide' if c['hidden'] else 'Hide'
+    verb = tr('Unhide') if c['hidden'] else tr('Hide')
     if os.path.exists(dst):
-        QMessageBox.warning(self, verb, f'Can\'t {verb.lower()}: this already exists:\n{dst}')
+        QMessageBox.warning(self, verb, tr("Can't {verb}: this already exists:\n{dst}", verb=verb.lower(), dst=dst))
         return
     if not c['hidden']:
-        r = QMessageBox.question(self, 'Hide this copy',
-                                 f'Hide {c["mod"]}\'s copy of\n{d["file"]}\n\nIt is renamed to .mohidden, the way '
-                                 'MO2\'s own "Hide" does, so the game doesn\'t see it. Unhide puts it back.',
+        r = QMessageBox.question(self, tr('Hide this copy'),
+                                 tr('Hide {mod}\'s copy of\n{file}\n\nIt is renamed to .mohidden, the way MO2\'s own "Hide" does, so the game '
+                                    "doesn't see it. Unhide puts it back.", mod=c["mod"], file=d["file"]),
                                  QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if r != QMessageBox.StandardButton.Yes:
             return
     try:
         os.rename(src, dst)
     except OSError as e:
-        QMessageBox.warning(self, verb, f'Couldn\'t {verb.lower()} it:\n{e}')
+        QMessageBox.warning(self, verb, tr("Couldn't {verb} it:\n{e}", verb=verb.lower(), e=e))
         return
     engine.act('rename', src, f'{verb} → {os.path.basename(dst)}')
-    self.p._history.add(f'{verb} a conflicting file', [f'{c["mod"]}: {c["real"]} → {os.path.basename(dst)}',
-                                                       f'(for {self.mod}: {self.g["group"]})'])
+    self.p._history.add(tr('{verb} a conflicting file', verb=verb), [f'{c["mod"]}: {c["real"]} → {os.path.basename(dst)}',
+                                                       tr('(for {mod}: {group})', mod=self.mod, group=self.g["group"])])
     self.p._scanner.forget(c['mod'])
     try:
         self.p._org.refresh(True)
@@ -194,7 +194,7 @@ def toggle_hide(self):
     self._rescan_then_fill((d['file'], c['mod']))
 ```
 
-**`ConflictsDialog.toggle_expected`**: For replacements you're fine with: they stop showing up as a problem. [Lines 5922 to 5930](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L5922-L5930)
+**`ConflictsDialog.toggle_expected`**: For replacements you're fine with: they stop showing up as a problem. [Lines 6425 to 6433](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6425-L6433)
 
 ```python
 def toggle_expected(self):
@@ -203,25 +203,25 @@ def toggle_expected(self):
         return
     on = not self.sc.is_flagged(self.mod, d['file'])
     self.sc.flag_expected(self.mod, d['file'], on)
-    self.p._history.add('Marked a replaced file as expected' if on else 'Flagging a replaced file again',
+    self.p._history.add(tr('Marked a replaced file as expected') if on else tr('Flagging a replaced file again'),
                         [f'{self.mod}: {self.sc.real_case(self.mod, d["file"])}'])
     self.fill(keep=(d['file'], (d.get('copy') or {}).get('mod')))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (8 parts)</summary>
 
-**`GENERATED`**: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. [Lines 98 to 99](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L98-L99)
+**`GENERATED`**: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. [Lines 109 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L109-L110)
 
 ```python
 GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|parallaxgen|synthesis|xlodgen|'
                        r'overwrite', re.I)
 ```
 
-**`used_by`**: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. [Lines 102 to 115](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L102-L115)
+**`used_by`**: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. [Lines 115 to 128](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L115-L128)
 
 ```python
 def used_by(choices):
@@ -240,7 +240,7 @@ def used_by(choices):
     return None
 ```
 
-**`FRAMEWORKS`**: How a tool is recognized: by a file that only that tool has. [Lines 119 to 125](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L119-L125)
+**`FRAMEWORKS`**: How a tool is recognized: by a file that only that tool has. [Lines 134 to 140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L134-L140)
 
 ```python
 FRAMEWORKS = {
@@ -252,7 +252,7 @@ FRAMEWORKS = {
 }
 ```
 
-**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1041 to 1104](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1041-L1104)
+**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1077 to 1140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)
 
 <details><summary>Show all 64 lines</summary>
 
@@ -325,7 +325,7 @@ def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
 
 </details>
 
-**`resolve_unsure`**: Two options with the same file names: unpack a few files that differ, and compare them with yours. [Lines 1131 to 1213](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1131-L1213)
+**`resolve_unsure`**: Two options with the same file names: unpack a few files that differ, and compare them with yours. [Lines 1169 to 1251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)
 
 <details><summary>Show all 83 lines</summary>
 
@@ -417,7 +417,7 @@ def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
 
 </details>
 
-**`Scanner._by_size`**: Compares file sizes first. That's quick, because the download's file list already has them. [Lines 1678 to 1699](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1678-L1699)
+**`Scanner._by_size`**: Compares file sizes first. That's quick, because the download's file list already has them. [Lines 1726 to 1747](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)
 
 ```python
 def _by_size(self, ctx, mod, cands):
@@ -444,7 +444,7 @@ def _by_size(self, ctx, mod, cands):
     return win[0] if top > 0 and len(win) == 1 else None
 ```
 
-**`Scanner.check_overrides`**: Your pick only counts if the game loads it. This looks for mods later in your list with the same files. [Lines 1701 to 1763](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1701-L1763)
+**`Scanner.check_overrides`**: Your pick only counts if the game loads it. This looks for mods later in your list with the same files. [Lines 1752 to 1814](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1752-L1814)
 
 <details><summary>Show all 63 lines</summary>
 
@@ -501,7 +501,7 @@ def check_overrides(self, ctx=None):
             deps = {d.strip().lower() for c in g['choices'] if c['option'] in g['picked'] for d in c.get('deps', [])}
             for d in sorted(deps):
                 o = ctx.origin.get(d)
-                who = o if o and o.lower() != 'data' else ('Base game / Creation Club' if is_always_active(d) else None)
+                who = o if o and o.lower() != 'data' else (tr('Base game / Creation Club') if is_always_active(d) else None)
                 if who and who not in users:
                     users.append(who)
             g['used_mods'] = users
@@ -516,7 +516,7 @@ def check_overrides(self, ctx=None):
 
 </details>
 
-**`Scanner.copies`**: Every mod's copy of one file, in your mod order. The last one is what the game loads. [Lines 1765 to 1778](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1765-L1778)
+**`Scanner.copies`**: Every mod's copy of one file, in your mod order. The last one is what the game loads. [Lines 1818 to 1831](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1818-L1831)
 
 ```python
 def copies(self, f, mods_path):
@@ -535,7 +535,7 @@ def copies(self, f, mods_path):
     return out
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
 

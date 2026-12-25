@@ -81,19 +81,19 @@ Your order is saved before every sort, before you go back to another one, and on
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Watching](#watching) | `PatchWatchDialog.load_scan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
-| [What counts as a problem](#what-counts-as-a-problem) | `read_rules` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. |
-|  | `check` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. |
-| [Letting LOOT sort](#letting-loot-sort) | `PatchWatchDialog._load_sort` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
-|  | `find_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
-|  | `run_loot` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
-| [What really moved](#what-really-moved) | `moves` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
-| [Going back](#going-back) | `Orders.add` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. |
-|  | `put` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | MO2's setLoadOrder only changes the order in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. |
+| [Watching](#watching) | [`PatchWatchDialog.load_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4940-L4967)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
+| [What counts as a problem](#what-counts-as-a-problem) | [`read_rules`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L22-L52)<br><sub>loadorder.py</sub> | Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. |
+|  | [`check`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L88-L123)<br><sub>loadorder.py</sub> | Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. |
+| [Letting LOOT sort](#letting-loot-sort) | [`PatchWatchDialog._load_sort`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5044-L5074)<br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
+|  | [`find_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L263-L283)<br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
+|  | [`run_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L308-L318)<br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
+| [What really moved](#what-really-moved) | [`moves`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L134-L153)<br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
+| [Going back](#going-back) | [`Orders.add`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L194-L207)<br><sub>loadorder.py</sub> | Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. |
+|  | [`put`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L248-L257)<br><sub>loadorder.py</sub> | MO2's setLoadOrder only changes the order in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. |
 
 <!-- /code -->
 
@@ -101,11 +101,11 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+One change so far. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| Dec&nbsp;23,&nbsp;23:01 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back | LOOT sorts well, but you have to remember it, and going back was up to you |
+| [Dec&nbsp;23,&nbsp;23:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e888112?short_path=f925336#diff-f925336ce1f7ef9820b525d4d2284f83503a8f92dd01a28e0cf02a321c8fe6c9) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Load order tab: finds plugins in the wrong place, sorts with LOOT, shows what moved, and can put your order back | LOOT sorts well, but you have to remember it, and going back was up to you |
 
 <!-- /timeline -->
 
@@ -123,7 +123,266 @@ One change so far. A time with a link opens the code of that build on GitHub. Bu
 
 <!-- code parts -->
 
-**Code:** the parts in `__init__.py` and `loadorder.py` aren't out yet. They show up here with the next update.
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>__init__.py</code> (2 parts)</summary>
+
+**`PatchWatchDialog.load_scan`**: Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. [Lines 4940 to 4967](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4940-L4967)
+
+```python
+def load_scan(self):
+    self._stale.discard(self.TAB_LOAD)
+    if getattr(self, '_load_running', False):
+        self._load_again = True
+        return
+    try:
+        plugins = loadorder.read(self.p._org)
+    except Exception as e:
+        self._load_rows = []
+        self._fill_load()
+        self.l_note.setText(tr("This MO2 doesn't tell plugins the load order: {e}", e=e))
+        return
+    self._load_running = True
+    rules = self.p.load_rules
+
+    def work():
+        rules.load()
+        return loadorder.check(plugins, rules)
+
+    def done(rows):
+        self._load_running = False
+        if rows is not None:
+            self._load_rows = rows
+        self._fill_load()
+        if getattr(self, '_load_again', False):
+            self._load_again = False
+            self.load_scan()
+    self.p.run_bg(work, done)
+```
+
+**`PatchWatchDialog._load_sort`**: The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. [Lines 5044 to 5074](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5044-L5074)
+
+```python
+def _load_sort(self):
+    p, org = self.p, self.p._org
+    exe, args = loadorder.find_loot(org, str(p._setting('loot_exe') or '').strip())
+    if not exe:
+        if QMessageBox.question(self, tr('Sort with LOOT'), tr('LOOT wasn\'t found. It\'s a free program that sorts your load order '
+                                   '(loot.github.io).\n\nIf you have it, show where LOOT.exe is?')) != QMessageBox.StandardButton.Yes:
+            return
+        exe = QFileDialog.getOpenFileName(self, tr('Where is LOOT.exe?'), '', tr('LOOT (LOOT.exe)'))[0]
+        if not exe:
+            return
+        org.setPluginSetting(p.name(), 'loot_exe', exe)
+    if QMessageBox.question(
+            self, tr('Sort with LOOT'), tr('LOOT will open, sort your plugins and close by itself. MO2 waits until it\'s done.\n\nYour order is saved first. '
+               'Afterwards you see what moved, and can put it back.\n\nSort now?')) != QMessageBox.StandardButton.Yes:
+        return
+    try:
+        plugins = loadorder.read(org)
+        game = org.managedGame()
+        args = loadorder.arguments(args, game.gameName(), game.gameDirectory().absolutePath())
+    except Exception as e:
+        QMessageBox.warning(self, tr('Sort with LOOT'), tr('Nothing was changed.\n\n{e}', e=e))
+        return
+    old = [x['name'] for x in plugins]
+    saved = p.orders.add(old, p.profile_name(), 'Before sorting')
+    since = time.time()
+    self.l_sort.setEnabled(False)
+    try:
+        wrong = loadorder.run_loot(org, exe, args)
+    finally:
+        self.l_sort.setEnabled(True)
+    QTimer.singleShot(400, lambda: self._load_sorted(plugins, saved, wrong, loadorder.loot_errors(args, since)))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>loadorder.py</code> (7 parts)</summary>
+
+**`read_rules`**: Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. [Lines 22 to 52](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L22-L52)
+
+```python
+def read_rules(path):
+    """({plugin or pattern (lower): [names it loads after]}, {plugins LOOT knows}, [(regex, key)])."""
+    with open(path, encoding='utf-8', errors='replace') as f:
+        text = f.read()
+    m = re.search(r'(?m)^plugins:', text)
+    after, known, rx = {}, set(), []
+    for b in re.split(r'(?m)^  - (?=name:)', text[m.end():] if m else '')[1:]:
+        name, body = _name(b)
+        key = name.lower()
+        if is_pattern(name):
+            try:
+                rx.append((re.compile(name + r'\Z', re.I), key))
+            except re.error:
+                continue
+        else:
+            known.add(key)
+        a = re.search(r'(?m)^    after:(.*(?:\n(?:      .*|[ \t]*(?=\n)))*)', body)
+        if not a:
+            continue
+        got = []
+        if a[1].lstrip().startswith('['):               # after: [ 'A.esp', 'B.esp' ]
+            got = [_unquote(x) for x in re.findall(ITEM, a[1].strip()[1:]) if not x.startswith('*')]
+        else:                                           # one per line; some are {name, condition}
+            for part in re.split(r'(?m)^\s*- ', a[1])[1:]:
+                if 'condition:' in part:
+                    continue
+                n = re.match(r'\s*(?:name:\s*)?(' + ITEM + ')', part)
+                if n and not n[1].startswith('*'):
+                    got.append(_unquote(n[1]))
+        after.setdefault(key, []).extend(x.strip() for x in got)
+    return after, known, rx
+```
+
+**`check`**: Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. [Lines 88 to 123](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L88-L123)
+
+```python
+def check(plugins, rules):
+    """plugins: [{'name', 'mod', 'active', 'first' (.esm or .esl: always loads before .esp), 'masters'}] in load order.
+    Returns them with 'at', 'state' ('missing' | 'early' | 'loot' | 'ok' | 'off'), 'other' (the plugins it's about), 'known'."""
+    place = {p['name'].lower(): i for i, p in enumerate(plugins)}
+    on = {p['name'].lower() for p in plugins if p['active'] or engine.is_always_active(p['name'])}    # MO2 always loads these
+    first = {p['name'].lower() for p in plugins if p['first']}
+    out = []
+    for i, p in enumerate(plugins):
+        r = dict(p, at=i, state='ok', other=[], known=rules.knows(p['name']))
+        out.append(r)
+        if p['name'].lower() not in on:
+            r['state'] = 'off'
+            continue
+        gone = [m for m in p['masters'] if m.lower() not in on]
+        late = [m for m in p['masters'] if place.get(m.lower(), -1) > i]
+        if gone:
+            r['state'], r['other'] = 'missing', gone
+        elif late:
+            r['state'], r['other'] = 'early', late
+        else:
+            below = []
+            for a in rules.of(p['name']):
+                names = [a]
+                if is_pattern(a):
+                    try:
+                        names = [q['name'] for q in plugins[i + 1:] if re.fullmatch(a, q['name'], re.I)]
+                    except re.error:
+                        names = []
+                for n in names:
+                    k = n.lower()
+                    # an .esm can't load after an .esp, whatever the list says
+                    if k in on and place[k] > i and not (p['first'] and k not in first) and k != p['name'].lower():
+                        below.append(plugins[place[k]]['name'])
+            if below:
+                r['state'], r['other'] = 'loot', list(dict.fromkeys(below))
+    return out
+```
+
+**`moves`**: If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. [Lines 134 to 153](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L134-L153)
+
+```python
+def moves(old, new):
+    """[(plugin, old place, new place)] of the plugins that really moved, in the new order. Only ones in both lists."""
+    was = {p.lower(): i for i, p in enumerate(old)}
+    both = [p for p in new if p.lower() in was]
+    seq = [was[p.lower()] for p in both]
+    ends, at, back = [], [], [-1] * len(seq)            # the longest run that kept its order
+    for i, v in enumerate(seq):
+        k = bisect.bisect_left(ends, v)
+        back[i] = at[k - 1] if k else -1
+        if k == len(ends):
+            ends.append(v)
+            at.append(i)
+        else:
+            ends[k], at[k] = v, i
+    stay, i = set(), at[-1] if at else -1
+    while i >= 0:
+        stay.add(i)
+        i = back[i]
+    now = {p.lower(): i for i, p in enumerate(new)}
+    return [(p, was[p.lower()], now[p.lower()]) for i, p in enumerate(both) if i not in stay]
+```
+
+**`Orders.add`**: Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. [Lines 194 to 207](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L194-L207)
+
+```python
+def add(self, order, profile, label):
+    """Returns the saved entry."""
+    mine = self.of(profile)
+    if mine and mine[0]['order'] == list(order):
+        if label not in mine[0]['label'] and not label.startswith('First'):
+            mine[0]['label'] = label
+            self.save()
+        return mine[0]
+    x = {'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'label': label, 'profile': profile, 'order': list(order)}
+    self.items.insert(0, x)
+    for old in self.of(profile)[KEEP:]:
+        self.items.remove(old)
+    self.save()
+    return x
+```
+
+**`put`**: MO2's setLoadOrder only changes the order in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. [Lines 248 to 257](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L248-L257)
+
+```python
+def put(org, order):
+    """Give MO2 this order. Plugins that are gone are skipped, and new ones go to the end. True if MO2 has it now."""
+    pl = org.pluginList()
+    have = {n.lower(): n for n in pl.pluginNames()}
+    want = [have[n.lower()] for n in order if n.lower() in have]
+    pl.setLoadOrder(want)
+    now = names(org)
+    if now:
+        pl.setPriority(now[-1], len(now) - 1)
+    return names(org)[:len(want)] == want
+```
+
+**`find_loot`**: Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. [Lines 263 to 283](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L263-L283)
+
+```python
+def find_loot(org, picked=''):
+    """(LOOT.exe, arguments) or ('', '')."""
+    base = org.basePath()
+    try:
+        with open(os.path.join(base, 'ModOrganizer.ini'), encoding='utf-8', errors='replace') as f:
+            ini = f.read()
+        for n, exe in re.findall(r'(?im)^(\d+)\\binary=(.*loot\.exe)\s*$', ini):
+            if os.path.isfile(exe.strip()):
+                a = re.search(rf'(?m)^{n}\\arguments=(.*)$', ini)
+                a = a[1].strip() if a else ''
+                if a[:1] == '"' and a[-1:] == '"' and len(a) > 1:
+                    a = re.sub(r'\\(.)', r'\1', a[1:-1])
+                return os.path.normpath(exe.strip()), a
+    except OSError:
+        pass
+    up = os.path.dirname(os.path.dirname(base))
+    spots = [picked, os.path.join(base, 'tools', 'LOOT', 'LOOT.exe'), os.path.join(up, 'tools', 'LOOT', 'LOOT.exe')]
+    for v, *rest in (('LOCALAPPDATA', tr('Programs'), 'LOOT'), ('ProgramFiles', 'LOOT'), ('ProgramFiles(x86)', 'LOOT')):
+        if os.environ.get(v):
+            spots.append(os.path.join(os.environ[v], *rest, 'LOOT.exe'))
+    return next((os.path.normpath(p), '') for p in spots if p and os.path.isfile(p)) if any(p and os.path.isfile(p) for p in spots) else ('', '')
+```
+
+**`run_loot`**: Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. [Lines 308 to 318](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L308-L318)
+
+```python
+def run_loot(org, exe, args):
+    """'' if LOOT ran to the end, else what went wrong."""
+    engine.act('run', exe, f'Sort the load order ({args})')
+    try:
+        h = org.startApplication(exe, [args], os.path.dirname(exe))
+    except Exception as e:
+        return tr("MO2 couldn't start LOOT: {e}", e=e)
+    if not h or h == -1 or h == 0xFFFFFFFFFFFFFFFF:
+        return tr('MO2 couldn\'t start LOOT.')
+    ok, _code = org.waitForApplication(h, True)
+    return '' if ok else tr('You unlocked MO2 before LOOT was done, so there is nothing to compare yet. Wait until LOOT has closed.')
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py)
+
+</details>
 
 <!-- /code parts -->
 

@@ -79,17 +79,17 @@ It can still be wrong: FOMODs have no "this is a patch" field. That's why you ca
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [How a scan works](#how-a-scan-works) | [`Scanner.scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1444-L1630)<br><sub>engine.py</sub> | Asks every installer you own again: with the mods you have now, is there a patch in here you need? |
-| [What counts as a patch](#what-counts-as-a-patch) | [`same_family`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L48-L54)<br><sub>engine.py</sub> | All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. |
-|  | [`is_look_choice`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L60-L73)<br><sub>engine.py</sub> | Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. |
-|  | [`read_archive_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L534-L580)<br><sub>engine.py</sub> | Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. |
-|  | [`parse_moduleconfig`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L671-L778)<br><sub>engine.py</sub> | Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. |
-| ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L28-L28)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
-| [All patch options](#all-patch-options) | [`PatchWatchDialog._fill_all`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3525-L3561)<br><sub>\_\_init\_\_.py</sub> | The same scan results, turned around: who has a patch for this mod? |
+| [How a scan works](#how-a-scan-works) | [`Scanner.scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1492-L1676)<br><sub>engine.py</sub> | Asks every installer you own again: with the mods you have now, is there a patch in here you need? |
+| [What counts as a patch](#what-counts-as-a-patch) | [`same_family`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L55-L61)<br><sub>engine.py</sub> | All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. |
+|  | [`is_look_choice`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L69-L82)<br><sub>engine.py</sub> | Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. |
+|  | [`read_archive_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L557-L603)<br><sub>engine.py</sub> | Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. |
+|  | [`parse_moduleconfig`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L699-L806)<br><sub>engine.py</sub> | Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. |
+| ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L33-L33)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
+| [All patch options](#all-patch-options) | [`PatchWatchDialog._fill_all`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L3642-L3678)<br><sub>\_\_init\_\_.py</sub> | The same scan results, turned around: who has a patch for this mod? |
 
 <!-- /code -->
 
@@ -138,7 +138,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatchDialog._fill_all`**: The same scan results, turned around: who has a patch for this mod? [Lines 3525 to 3561](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L3525-L3561)
+**`PatchWatchDialog._fill_all`**: The same scan results, turned around: who has a patch for this mod? [Lines 3642 to 3678](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L3642-L3678)
 
 ```python
 def _fill_all(self):
@@ -153,11 +153,11 @@ def _fill_all(self):
         w = self.counts.takeAt(0).widget()
         if w:
             w.deleteLater()
-    self.counts.addWidget(QLabel(f'{len(base)} options{" matching" if q else ""} ·'))
+    self.counts.addWidget(QLabel(tr('{n} options{what} ·', n=len(base), what=tr(" matching") if q else "")))
     for k in PATCH_ORDER:
         n = sum(shown_status(r) == k for r in base)
         lab, bg, fg, tip = STATUS_STYLE[k]
-        c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + '\n\nClick to show only these.'))
+        c = status_chip(None, button=True, style=(f'{n} {lab}', bg, fg, tip + tr('\n\nClick to show only these.')))
         c.setCursor(Qt.CursorShape.PointingHandCursor)
         c.clicked.connect(lambda _, k=k: self.filter.setCurrentIndex(
             0 if self.filter.currentIndex() == PATCH_ORDER.index(k) + 1 else PATCH_ORDER.index(k) + 1))
@@ -166,7 +166,7 @@ def _fill_all(self):
     by_inst = self.group_by.grp.checkedId() == 1
     groups = {}
     for r in rows:
-        keys = [r['installer']] if by_inst else (r['triggers'] or ['No requirement listed'])
+        keys = [r['installer']] if by_inst else (r['triggers'] or [tr('No requirement listed')])
         for k in keys:
             groups.setdefault(k, []).append(r)
     self._all_groups = groups
@@ -175,24 +175,24 @@ def _fill_all(self):
         n = sum(r['status'] == engine.STATUS_TODO for r in rs)
         entries.append({'key': k, 'cols': [k, str(len(rs)), str(n) if n else ''],
                         'colors': {3: QColor('#d4a017')} if n else {}, 'section': 'need' if n else 'rest'})
-    entries.sort(key=lambda e: (e['key'] == 'No requirement listed', e['key'].lower()))
-    self._fill_left(self.agroups, entries, [('need', 'Has needed patches', '#40d4a017'), ('rest', 'Everything else', None)])
+    entries.sort(key=lambda e: (e['key'] == tr('No requirement listed'), e['key'].lower()))
+    self._fill_left(self.agroups, entries, [('need', tr('Has needed patches'), '#40d4a017'), ('rest', tr('Everything else'), None)])
     self._fill_all_opts()
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (6 parts)</summary>
 
-**`STATUS_UNNEEDED`**: A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. [Lines 28 to 28](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L28-L28)
+**`STATUS_UNNEEDED`**: A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. [Lines 33 to 33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L33-L33)
 
 ```python
 STATUS_UNNEEDED = 'unneeded'     # installed, but the mod it patches isn't active
 ```
 
-**`same_family`**: All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. [Lines 48 to 54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L48-L54)
+**`same_family`**: All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. [Lines 55 to 61](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L55-L61)
 
 ```python
 def same_family(installer, plugin, origin):
@@ -204,7 +204,7 @@ def same_family(installer, plugin, origin):
     return base in (family_base(origin or ''), family_base(plugin))
 ```
 
-**`is_look_choice`**: Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. [Lines 60 to 73](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L60-L73)
+**`is_look_choice`**: Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. [Lines 69 to 82](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L69-L82)
 
 ```python
 def is_look_choice(gtype, name, files, siblings, where=''):
@@ -223,7 +223,7 @@ def is_look_choice(gtype, name, files, siblings, where=''):
                if c.get('option') != name)
 ```
 
-**`read_archive_masters`**: Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. [Lines 534 to 580](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L534-L580)
+**`read_archive_masters`**: Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. [Lines 557 to 603](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L557-L603)
 
 ```python
 def read_archive_masters(path, members, extractors, sizes=None):
@@ -275,7 +275,7 @@ def read_archive_masters(path, members, extractors, sizes=None):
     return out
 ```
 
-**`parse_moduleconfig`**: Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. [Lines 671 to 778](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L671-L778)
+**`parse_moduleconfig`**: Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. [Lines 699 to 806](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L699-L806)
 
 <details><summary>Show all 108 lines</summary>
 
@@ -293,12 +293,12 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
             break
     x = _decode(raw)
     if x is None:
-        return {'error': 'unreadable installer text'}
+        return {'error': tr('unreadable installer text')}
     x = re.sub(r'\s(xmlns(:\w+)?|\w+:\w+)="[^"]*"', '', x)
     try:
         root = ET.fromstring(x)
     except Exception as e:
-        return {'error': f'xml: {e}'}
+        return {'error': tr('xml: {e}', e=e)}
     module = (root.findtext('moduleName') or '').strip()
     shipped = {n.split('/')[-1] for n in names if n.endswith(PLUGIN_EXTS)}   # plugins in this archive
     options, groups = [], []
@@ -392,9 +392,9 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
 
 </details>
 
-**`Scanner.scan`**: Asks every installer you own again: with the mods you have now, is there a patch in here you need? [Lines 1444 to 1630](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L1444-L1630)
+**`Scanner.scan`**: Asks every installer you own again: with the mods you have now, is there a patch in here you need? [Lines 1492 to 1676](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1492-L1676)
 
-<details><summary>Show all 187 lines</summary>
+<details><summary>Show all 185 lines</summary>
 
 ```python
 def scan(self, ctx):
@@ -405,9 +405,9 @@ def scan(self, ctx):
     self.prefs = {}           # mod -> list of preference groups
     self._ctx = ctx
     todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
-    self.progress = (0, len(todo_mods), 'Reading mods', '')
+    self.progress = (0, len(todo_mods), tr('Reading mods'), '')
     for k, mod in enumerate(todo_mods):
-        self.progress = (k, len(todo_mods), 'Reading mods', mod)
+        self.progress = (k, len(todo_mods), tr('Reading mods'), mod)
         mdir = os.path.join(ctx.mods_path, mod)
         meta = read_meta(mdir)
         n_meta += 1
@@ -486,7 +486,7 @@ def scan(self, ctx):
             look = is_look_choice(o.get('gtype'), o['option'], o.get('dests', []),
                                   g['choices'] if g else [], f"{o.get('step', '')} {o['group']}")
             row['triggers'] = sorted({ctx.origin.get(d.lower()) or
-                                      ('Base game / Creation Club' if is_always_active(d) or d.lower()
+                                      (tr('Base game / Creation Club') if is_always_active(d) or d.lower()
                                        in ctx.game_data else d)
                                       for d in outside}) if outside else []
             if igm is not None:
@@ -510,29 +510,27 @@ def scan(self, ctx):
                 if miss and not look:
                     row['status'] = STATUS_UNNEEDED  # ticked, but the mod it patches is gone or disabled
                     row['missing'] = miss
-                    row['reason'] = (f'Installed, but you don\'t have {", ".join(miss)} active, so you can '
-                                     'untick it (reinstall).')
+                    row['reason'] = (tr("Installed, but you don't have {miss} active, so you can untick it (reinstall).", miss=", ".join(miss)))
             elif look:
                 row['status'] = STATUS_CHOICE        # swaps a look (e.g. an outfit from another mod)
             elif outside and STANDALONE.search(o.get('desc', '')):
                 row['status'] = STATUS_CHOICE        # a standalone variant made for another mod, not a patch
-                row['reason'] = ('A standalone version made for ' + ', '.join(row['triggers'] or outside)
-                                 + ', not a patch. Tick it if you want it.')
+                row['reason'] = (tr('A standalone version made for ') + ', '.join(row['triggers'] or outside)
+                                 + tr(', not a patch. Tick it if you want it.'))
             elif addon_to(o, shipped, depcount, shippers):
                 row['status'] = STATUS_CHOICE        # a tweak on top of another patch from this installer
-                row['reason'] = (f'An optional add-on to {", ".join(addon_to(o, shipped, depcount, shippers))} (another '
-                                 f'patch from this installer). Tick it only if you want what it describes.')
+                row['reason'] = (tr('An optional add-on to {addon_to} (another patch from this installer). Tick it only if you want what it '
+                                    'describes.', addon_to=", ".join(addon_to(o, shipped, depcount, shippers))))
             elif not o['deps'] and is_setting(o['option'], o.get('desc', ''), o.get('dests', [])):
                 row['status'] = STATUS_SETTING
-                row['reason'] = 'Changes how the mod itself works, not a patch for another mod. Your choice.'
+                row['reason'] = tr('Changes how the mod itself works, not a patch for another mod. Your choice.')
             elif not o['deps'] or not outside:
                 row['status'] = STATUS_INFO          # no condition, or only the mod's own plugins
                 if o['deps'] and MANUAL.search(o.get('desc', '')):
-                    row['reason'] = ('Can\'t be detected: the mod it\'s for has no plugin. '
-                                     'Tick it yourself if you have that mod.')
+                    row['reason'] = (tr('Can\'t be detected: the mod it\'s for has no plugin. '
+                                        'Tick it yourself if you have that mod.'))
                 elif o['deps']:
-                    row['reason'] = (f'Only needs {mod}\'s own plugins ({", ".join(o["deps"])}): '
-                                     'an optional extra, not a patch for another mod.')
+                    row['reason'] = (tr("Only needs {mod}'s own plugins ({deps}): an optional extra, not a patch for another mod.", mod=mod, deps=", ".join(o["deps"])))
             elif all(ctx.is_active(d) for d in o['deps']):
                 single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
                 only_base = all(is_always_active(d) for d in outside)
@@ -542,7 +540,7 @@ def scan(self, ctx):
                     row['status'] = STATUS_CHOICE    # a pick-one style choice, not a patch
                 elif caution(o.get('desc', '')):
                     row['status'] = STATUS_INFO      # the author says it's old / only for some setups
-                    row['reason'] = f'The installer says: "{caution(o.get("desc", ""))}" Tick it only if that fits you.'
+                    row['reason'] = tr('The installer says: "{caution}" Tick it only if that fits you.', caution=caution(o.get("desc", "")))
                 else:
                     row['status'] = STATUS_TODO
             else:
@@ -556,13 +554,13 @@ def scan(self, ctx):
                 name = TAG_NAMES.get(ovr, ovr)
                 if ovr in PATCH_TAGS:
                     if row['status'] in (STATUS_INFO, STATUS_CHOICE, STATUS_SETTING, STATUS_ALT):
-                        row['status'], row['reason'] = STATUS_TODO, 'You marked this as a patch you need.'
+                        row['status'], row['reason'] = STATUS_TODO, tr('You marked this as a patch you need.')
                 elif row['status'] not in (STATUS_IGNORED,):
                     if row['status'] == STATUS_DONE and ovr == 'unneeded':
                         row['status'] = STATUS_UNNEEDED
                     elif row['status'] != STATUS_DONE:
                         row['status'] = tag_status(ovr)
-                    row['reason'] = f'You tagged this "{name}".'
+                    row['reason'] = tr('You tagged this "{name}".', name=name)
             rows.append(row)
             mine.append(row)
         covered_by(mine)
@@ -588,7 +586,7 @@ def scan(self, ctx):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
 

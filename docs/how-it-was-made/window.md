@@ -52,15 +52,15 @@ Mod Organizer has a place for plugin settings, but it only shows names and value
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
-| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
-| [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L371-L392)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. |
-| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
-|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
+| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
+| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2382-L2436)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
+| [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. |
+| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
+|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
 
 <!-- /code -->
 
@@ -68,7 +68,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 | [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The Settings tab, and a line that says why the window opened by itself | A window that just appears should explain itself |
 | [Dec&nbsp;23,&nbsp;13:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f56fa6?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Columns push each other from the far end | So the one next to your mouse shrinks last |
 | [Dec&nbsp;23,&nbsp;14:22](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7dc98f5?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Hide columns. A dot marks where one is hidden | Not everyone needs every column, and a hidden one shouldn't be lost |
-| Dec&nbsp;24,&nbsp;16:07 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
+| [Dec&nbsp;24,&nbsp;16:07](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d2b2ad2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
 
 <!-- /timeline -->
 
@@ -100,7 +100,7 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>__init__.py</code> (4 parts)</summary>
 
-**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. [Lines 2119 to 2156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2119-L2156)
+**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. [Lines 2214 to 2251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)
 
 ```python
 def _col_moved(t, i, old, new):
@@ -143,7 +143,7 @@ def _col_moved(t, i, old, new):
     _save_props(t)
 ```
 
-**`HiddenDots`**: A yellow dot where a column is hidden, so you don't forget about it. [Lines 2285 to 2339](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L2285-L2339)
+**`HiddenDots`**: A yellow dot where a column is hidden, so you don't forget about it. [Lines 2382 to 2436](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2382-L2436)
 
 ```python
 class HiddenDots(QObject):
@@ -203,29 +203,32 @@ class HiddenDots(QObject):
             self.dots.append(d)
 ```
 
-**`PatchWatchDialog.show_why`**: When the window opens by itself, this line at the top says why. [Lines 4262 to 4267](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4262-L4267)
+**`PatchWatchDialog.show_why`**: When the window opens by itself, this line at the top says why. [Lines 4381 to 4386](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)
 
 ```python
 def show_why(self, why):
     self._why = why
     self.why.setVisible(bool(why))
     if why:
-        self.why_text.setText('Opened by itself because ' + why['text'])
+        self.why_text.setText(tr('Opened by itself because ') + why['text'])
         self._why_go()
 ```
 
-**`PatchWatchDialog._build_settings`**: The same switches as in MO2's own settings, each with a sentence that says what it does. [Lines 4293 to 4359](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py#L4293-L4359)
+**`PatchWatchDialog._build_settings`**: The same switches as in MO2's own settings, each with a sentence that says what it does. [Lines 4414 to 4507](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)
 
-<details><summary>Show all 67 lines</summary>
+<details><summary>Show all 94 lines</summary>
 
 ```python
 def _build_settings(self):
     w = QWidget()
     lay = QVBoxLayout(w)
-    lay.addWidget(self._intro('<b>Plugin settings.</b> Changes are saved straight away. These are the same settings as in '
-                              'MO2\'s own Settings → Plugins.'))
+    lay.addWidget(self._intro(tr('<b>Plugin settings.</b> Changes are saved straight away. These are the same settings as in '
+                                 'MO2\'s own Settings → Plugins.')))
+    outer, page = lay, QWidget()                    # the switches scroll, so the window can stay small
+    lay = QVBoxLayout(page)
+    lay.setContentsMargins(0, 0, 0, 0)
     self._set_boxes = {}
-    me, inst = self.p.name(), self.p.name() + ' Installer'
+    me, inst = self.p.name(), self.p.name() + tr(' Installer')
 
     def head(text):
         l = QLabel(f'<b>{text}</b>')
@@ -243,33 +246,49 @@ def _build_settings(self):
         n.setStyleSheet('color: #8a8a8a')
         lay.addWidget(n)
         self._set_boxes[(plugin, key)] = c
-    head('Opening by itself')
-    tick(me, 'popup_on_change', 'Open this window when a new patch or a problem turns up',
-         'After you install a mod or turn a plugin on. A line at the top says why it opened. When this is off, '
-         'everything is still found and logged in History.')
-    head('Installing mods')
-    tick(inst, 'enabled', 'Use this plugin\'s installer for FOMOD mods',
-         'When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.')
-    tick(me, 'check_installs', 'Check every mod after it\'s installed',
-         'Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).')
-    head('Config files')
-    tick(me, 'find_edits', 'Find config files you edited outside this plugin',
-         'Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
-         'Config files → Current projects.')
-    head('In MO2\'s own window')
-    tick(me, 'toolbar_button', 'Show a button on MO2\'s top bar',
-         'The orange F, next to your programs. It opens this window.')
-    tick(me, 'content_icon', 'Show the orange F badge in MO2\'s Content column',
-         'Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
-         'Takes effect after you restart MO2.')
-    tick(me, 'edited_icon', 'Show a blue pencil in MO2\'s Content column for config files you edited',
-         'Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
-         'Edited" to the Filter panel. Takes effect after you restart MO2.')
-    head('Game version for the DLL check')
+    head(tr('Language'))
+    self.set_lang = QComboBox()
+    self.set_lang.setMaximumWidth(320)
+    self.set_lang.setToolTip(tr('The language of this window and the installer. Changes after you restart MO2'))
+    self.set_lang.activated.connect(self._set_language)
+    lay.addWidget(self.set_lang)
+    self.set_lang_note = QLabel()
+    self.set_lang_note.setWordWrap(True)
+    self.set_lang_note.setContentsMargins(24, 0, 0, 4)
+    self.set_lang_note.setStyleSheet('color: #8a8a8a')
+    self.set_lang_note.setTextFormat(Qt.TextFormat.RichText)
+    lay.addWidget(self.set_lang_note)
+    head(tr('Opening by itself'))
+    tick(me, 'popup_on_change', tr('Open this window when a new patch or a problem turns up'),
+         tr('After you install a mod or turn a plugin on. A line at the top says why it opened. When this is off, '
+            'everything is still found and logged in History.'))
+    head(tr('Installing mods'))
+    tick(inst, 'enabled', tr('Use this plugin\'s installer for FOMOD mods'),
+         tr('When this is off, MO2 uses its own FOMOD installer, and new choices aren\'t saved until the next scan works them out.'))
+    tick(me, 'check_installs', tr('Check every mod after it\'s installed'),
+         tr('Looks for KID files in the wrong folder, missing masters and DLLs made for another game version (Mod checks tab).'))
+    head(tr('Config files'))
+    tick(me, 'find_edits', tr('Find config files you edited outside this plugin'),
+         tr('Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
+            'Config files → Current projects.'))
+    head(tr('In MO2\'s own window'))
+    tick(me, 'toolbar_button', tr('Show a button on MO2\'s top bar'),
+         tr('The green F, next to your programs. It opens this window.'))
+    tick(me, 'content_icon', tr('Show the green F badge in MO2\'s Content column'),
+         tr('Click a mod\'s badge to open this window at that mod. Also adds "Contains FOMOD" to the Filter panel. '
+            'Takes effect after you restart MO2.'))
+    tick(me, 'edited_icon', tr('Show a blue pencil in MO2\'s Content column for config files you edited'),
+         tr('Click it to open the file you edited last, with its place in Config files behind it. Also adds "Contains File '
+            'Edited" to the Filter panel. Takes effect after you restart MO2.'))
+    head(tr('If something goes wrong'))
+    tick(me, 'crash_catcher', tr('Tell me at the next start if this plugin crashed MO2'),
+         tr('Keeps one small file with your clicks in this plugin, and what was running if MO2 crashes. Only crashes that point at '
+            'this plugin are mentioned. Nothing is sent unless you report it.'))
+    head(tr('Game version for the DLL check'))
     row = QHBoxLayout()
     self.set_ver = QLineEdit()
     self.set_ver.setMaximumWidth(220)
-    self.set_ver.setToolTip('Leave it empty to use the version MO2 reports')
+    self.set_ver.setToolTip(tr('Leave it empty to use the version MO2 reports'))
     self.set_ver.editingFinished.connect(self._set_version)
     row.addWidget(self.set_ver)
     self.set_ver_note = QLabel()
@@ -277,12 +296,20 @@ def _build_settings(self):
     row.addWidget(self.set_ver_note, 1)
     lay.addLayout(row)
     lay.addStretch()
+    area = QScrollArea()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setWidget(page)
+    for x in (page, area.viewport()):               # the tab's own background
+        x.setAutoFillBackground(False)
+    outer.addWidget(area, 1)
+    lay = outer
     self.set_note = QLabel()
-    b1 = QPushButton('Folders and tools…')
-    b1.setToolTip('Data folder, history file, 7-Zip, BodySlide and the external program are on the Paths tab')
+    b1 = QPushButton(tr('Folders and tools…'))
+    b1.setToolTip(tr('Data folder, history file, 7-Zip, BodySlide and the external program are on the Paths tab'))
     b1.clicked.connect(lambda: self.tabs.setCurrentIndex(self.TAB_PATHS))
-    b2 = QPushButton('Restore defaults')
-    b2.setToolTip('Turn every tick above back on and use the game version MO2 reports')
+    b2 = QPushButton(tr('Restore defaults'))
+    b2.setToolTip(tr('Turn every tick above back on and use the game version MO2 reports'))
     b2.clicked.connect(self._set_defaults)
     lay.addLayout(self._bar(self.set_note, b1, b2))
     return w
@@ -290,13 +317,13 @@ def _build_settings(self):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (1 part)</summary>
 
-**`_TipWrap`**: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. [Lines 371 to 392](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L371-L392)
+**`_TipWrap`**: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. [Lines 379 to 400](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)
 
 ```python
 class _TipWrap(QObject):
@@ -323,7 +350,7 @@ class _TipWrap(QObject):
             return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
 

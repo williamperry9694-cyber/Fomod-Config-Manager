@@ -60,17 +60,17 @@ The rule gets fixed, and the case is added to the tests so it stays fixed. Somet
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Your tag wins](#your-tag-wins) | [`Store.set_override`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L335-L345)<br><sub>engine.py</sub> | Saves the tag you picked, for that option in that mod. |
-|  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1257-L1299)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
-|  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1364-L1371)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
-| [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L364-L377)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
-|  | [`InstallerDialog._report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1325-L1362)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
-| [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
-|  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py#L29-L59)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
+| [Your tag wins](#your-tag-wins) | [`Store.set_override`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L354-L364)<br><sub>engine.py</sub> | Saves the tag you picked, for that option in that mod. |
+|  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1271-L1313)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
+|  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1382-L1389)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
+| [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L385-L398)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
+|  | [`InstallerDialog._report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1341-L1378)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
+| [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
 
 <!-- /code -->
 
@@ -106,20 +106,20 @@ The parts that do the work. The links open the exact lines on GitHub. From the n
 
 <details><summary><code>crashlog.py</code> (1 part)</summary>
 
-**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 24 to 25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py#L24-L25)
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)
 
 ```python
 def clean_paths(text):
     return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/crashlog.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (2 parts)</summary>
 
-**`Store.set_override`**: Saves the tag you picked, for that option in that mod. [Lines 335 to 345](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L335-L345)
+**`Store.set_override`**: Saves the tag you picked, for that option in that mod. [Lines 354 to 364](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L354-L364)
 
 ```python
 def set_override(self, mod, group, option, value):
@@ -135,7 +135,7 @@ def set_override(self, mod, group, option, value):
                                      + (f' = {value}' if value else ''))
 ```
 
-**`Store.queue_report`**: Keeps a changed tag for the next report. If you change your mind, only the last one counts. [Lines 364 to 377](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py#L364-L377)
+**`Store.queue_report`**: Keeps a changed tag for the next report. If you change your mind, only the last one counts. [Lines 385 to 398](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L385-L398)
 
 ```python
 def queue_report(self, entry):
@@ -154,13 +154,13 @@ def queue_report(self, entry):
     act('write', self.reports_path, f'Tag change waiting to be reported: {entry["mod"]} | {entry["option"]}')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (3 parts)</summary>
 
-**`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1257 to 1299](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1257-L1299)
+**`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1271 to 1313](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1271-L1313)
 
 ```python
 def _opt_menu(self, w, pos, i, gi, p):
@@ -179,7 +179,7 @@ def _opt_menu(self, w, pos, i, gi, p):
     finds = add_find_actions(m, self._missing(i, gi, p))
     acts = fill_tag_menu(m, cur, auto, bool(mine))
     m.addSeparator()
-    a_auto = m.addAction('Let the plugin decide again')
+    a_auto = m.addAction(tr('Let the plugin decide again'))
     a_auto.setEnabled(bool(mine))
     a = m.exec(w.mapToGlobal(pos))
     if a in finds:
@@ -197,18 +197,18 @@ def _opt_menu(self, w, pos, i, gi, p):
                         'desc': ' '.join((p.desc or '').split())[:500]})
     tool = SHARED.get('tool')
     if tool is not None:
-        tool._history.add('You changed a tag', [f'{self.ctx["name"]} → {g.name} → {p.name}: '
+        tool._history.add(tr('You changed a tag'), [f'{self.ctx["name"]} → {g.name} → {p.name}: '
                                                 + (f'{TAGS[auto][0]} → {TAGS[val][0]}' if val else
-                                                   'back to the plugin\'s pick')])
+                                                   tr('back to the plugin\'s pick'))])
     self._dep_cache.pop((i, gi, p.name), None)
     self._update_chips(i)
-    self._last_action = ('Tag changed. You can report your tag changes on the summary page before you install.'
-                         if val else 'Back to the plugin\'s own tag.')
+    self._last_action = (tr('Tag changed. You can report your tag changes on the summary page before you install.')
+                         if val else tr('Back to the plugin\'s own tag.'))
     self._update_note()
     self._dot_timer.start(150)
 ```
 
-**`InstallerDialog._report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 1325 to 1362](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1325-L1362)
+**`InstallerDialog._report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 1341 to 1378](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1341-L1378)
 
 ```python
 def _report_tags(self):
@@ -232,8 +232,8 @@ def _report_tags(self):
              '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
     for r in items:
         lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
-                     f'{cell(engine.TAG_NAMES.get(r["auto"], r["auto"]))} | '
-                     f'{cell(engine.TAG_NAMES.get(r["yours"], r["yours"]))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
+                     f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
+                     f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
     lines += ['', '<details><summary>Option descriptions</summary>', '']
     lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
     lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
@@ -251,7 +251,7 @@ def _report_tags(self):
     self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
 ```
 
-**`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1364 to 1371](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py#L1364-L1371)
+**`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1382 to 1389](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1382-L1389)
 
 ```python
 def _chip_key(self, i, gi, p, sel=None):
@@ -264,18 +264,22 @@ def _chip_key(self, i, gi, p, sel=None):
     return self._auto_tag(i, gi, p, sel)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>report.py</code> (1 part)</summary>
 
-**`open_issue`**: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. [Lines 29 to 59](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py#L29-L59)
+**`open_issue`**: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. [Lines 33 to 69](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py#L33-L69)
 
 ````python
-def open_issue(org, window, kind, subject='', details=()):
-    """kind = what the problem is about, in a few words. details = (label, text) pairs. Returns the kind used."""
-    err = recent_error()
+def open_issue(org, window, kind, subject='', details=(), code='', ask='', error=True):
+    """kind = what the problem is about, in a few words. details = (label, text) pairs. code = text
+    to show as it is. ask = the questions at the end, instead of the usual ones. error=False:
+    don't add the plugin's last error. Returns the kind used."""
+    window, kind, code = lang.english(window), lang.english(kind), lang.english(code)       # reports are always in English
+    details = [(label, [lang.english(x) for x in t] if isinstance(t, (list, tuple)) else lang.english(t)) for label, t in details]
+    err = recent_error() if error else None
     if err:
         kind = 'Plugin error'
     ver = '.'.join(map(str, getattr(sys.modules.get(__package__), 'VERSION', ('?',))))
@@ -284,7 +288,7 @@ def open_issue(org, window, kind, subject='', details=()):
     except Exception:
         mo2 = '?'
     lines = [f'**Kind of problem:** {clean(kind)} _(filled in automatically: change it if it\'s something else)_',
-             f'**Window:** {window}', f'**Plugin:** Fomod & Config Manager {ver}', f'**MO2:** {mo2}']
+             f'**Window:** {window}', f'**Plugin:** Fomod & Config Manager {ver}', f'**MO2:** {mo2}'] + ([f'**Language:** {lang.CODE[0]}'] if lang.CODE[0] != lang.ENGLISH else [])
     for label, text in details:
         if isinstance(text, (list, tuple)):
             if text:
@@ -294,7 +298,9 @@ def open_issue(org, window, kind, subject='', details=()):
     if err:
         lines += [f'**Error:** {clean(err["what"])}', '```']
         lines += [err['text'][-1500:].strip(), '```', '_(from the plugin\'s crash log)_']
-    body = '\n'.join(lines) + ('\n\n**What happened:** \n\n**What you expected:** \n\n'
+    if code:
+        lines += ['', '```', code, '```']
+    body = '\n'.join(lines) + (ask or '\n\n**What happened:** \n\n**What you expected:** \n\n'
                                '**Screenshot (if you can):** \n')
     title = f'[{window}] {clean(kind, 80)}' + (f': {clean(subject, 80)}' if subject else '')
     QGuiApplication.clipboard().setText(body)
@@ -306,7 +312,7 @@ def open_issue(org, window, kind, subject='', details=()):
     return kind
 ````
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/report.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py)
 
 </details>
 

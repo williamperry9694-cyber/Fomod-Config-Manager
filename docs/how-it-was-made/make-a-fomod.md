@@ -68,16 +68,16 @@ It writes simple installers well. It doesn't write everything the format can do,
 
 ## In the code
 
-The parts that do the work. The links open the exact lines on GitHub. From the next update on, the same notes are in the code too, above each part.
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
 
 | Section | Code | What happens there |
 |---|---|---|
-| [From mod to installer](#from-mod-to-installer) | [`module_xml`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L71-L122)<br><sub>creator.py</sub> | Turns your project into a standard installer script, the same kind other mods have. |
-|  | [`pack`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L159-L179)<br><sub>creator.py</sub> | Writes the zip from copies. Your installed mod isn't changed. |
-|  | [`CreatorDialog.preview`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L996-L1020)<br><sub>creator.py</sub> | Opens your project in the real installer, so you see exactly what players get. |
-| [What the zip looks like](#what-the-zip-looks-like) | [`layout`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L52-L64)<br><sub>creator.py</sub> | Gives every option its own numbered folder in the zip. |
-| [Mistakes it catches](#mistakes-it-catches) | [`problems`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L132-L156)<br><sub>creator.py</sub> | Looks for mistakes before packing, like an option that installs nothing. |
-| [Being careful with other people's work](#being-careful-with-other-peoples-work) | [`CreatorDialog.nexus_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L264-L270)<br><sub>creator.py</sub> | Where the mod came from. If that's Nexus, the editor reminds you about permission. |
+| [From mod to installer](#from-mod-to-installer) | [`module_xml`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L76-L127)<br><sub>creator.py</sub> | Turns your project into a standard installer script, the same kind other mods have. |
+|  | [`pack`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L168-L188)<br><sub>creator.py</sub> | Writes the zip from copies. Your installed mod isn't changed. |
+|  | [`CreatorDialog.preview`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L1009-L1033)<br><sub>creator.py</sub> | Opens your project in the real installer, so you see exactly what players get. |
+| [What the zip looks like](#what-the-zip-looks-like) | [`layout`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L55-L67)<br><sub>creator.py</sub> | Gives every option its own numbered folder in the zip. |
+| [Mistakes it catches](#mistakes-it-catches) | [`problems`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L139-L163)<br><sub>creator.py</sub> | Looks for mistakes before packing, like an option that installs nothing. |
+| [Being careful with other people's work](#being-careful-with-other-peoples-work) | [`CreatorDialog.nexus_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L276-L282)<br><sub>creator.py</sub> | Where the mod came from. If that's Nexus, the editor reminds you about permission. |
 
 <!-- /code -->
 
@@ -111,7 +111,7 @@ One change so far. A time with a link opens the code of that build on GitHub.
 
 <details><summary><code>creator.py</code> (6 parts)</summary>
 
-**`layout`**: Gives every option its own numbered folder in the zip. [Lines 52 to 64](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L52-L64)
+**`layout`**: Gives every option its own numbered folder in the zip. [Lines 55 to 67](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L55-L67)
 
 ```python
 def layout(proj):
@@ -129,7 +129,7 @@ def layout(proj):
     return out, folders
 ```
 
-**`module_xml`**: Turns your project into a standard installer script, the same kind other mods have. [Lines 71 to 122](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L71-L122)
+**`module_xml`**: Turns your project into a standard installer script, the same kind other mods have. [Lines 76 to 127](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L76-L127)
 
 ```python
 def module_xml(proj):
@@ -186,7 +186,7 @@ def module_xml(proj):
     return '\n'.join(L) + '\n'
 ```
 
-**`problems`**: Looks for mistakes before packing, like an option that installs nothing. [Lines 132 to 156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L132-L156)
+**`problems`**: Looks for mistakes before packing, like an option that installs nothing. [Lines 139 to 163](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L139-L163)
 
 ```python
 def problems(proj):
@@ -199,10 +199,10 @@ def problems(proj):
                 pass                                        # fine: the installer ticks the first one
             for o in g['options']:
                 if not o['files'] and g['type'] != 'SelectAll':
-                    out.append(f'"{pg["name"]} → {g["name"]} → {o["name"]}" installs no files')
+                    out.append(tr('"{name} → {name2} → {name3}" installs no files', name=pg["name"], name2=g["name"], name3=o["name"]))
             names = [o['name'].lower() for o in g['options']]
             if len(names) != len(set(names)):
-                out.append(f'"{pg["name"]} → {g["name"]}" has two options with the same name')
+                out.append(tr('"{name} → {name2}" has two options with the same name', name=pg["name"], name2=g["name"]))
     boxes = [proj['required']] + [o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']]
     for box in boxes:
         tops = {}
@@ -210,13 +210,13 @@ def problems(proj):
             tops.setdefault(_dest(f).lower(), []).append(f)
         for k, fs in tops.items():
             if len(fs) > 1 and k.endswith(('.esp', '.esm', '.esl')):
-                out.append(f'{", ".join(fs)} would all install as {_dest(fs[0])} at the top of the mod')
+                out.append(tr('{fs} would all install as {dest} at the top of the mod', fs=", ".join(fs), dest=_dest(fs[0])))
     if not proj['required'] and not any(o['files'] for pg in proj['pages'] for g in pg['groups'] for o in g['options']):
-        out.append('Nothing is installed: add files to "Always installed" or to an option')
+        out.append(tr('Nothing is installed: add files to "Always installed" or to an option'))
     return out
 ```
 
-**`pack`**: Writes the zip from copies. Your installed mod isn't changed. [Lines 159 to 179](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L159-L179)
+**`pack`**: Writes the zip from copies. Your installed mod isn't changed. [Lines 168 to 188](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L168-L188)
 
 ```python
 def pack(proj, mod_dir, out_path):
@@ -242,7 +242,7 @@ def pack(proj, mod_dir, out_path):
     return n
 ```
 
-**`CreatorDialog.nexus_info`**: Where the mod came from. If that's Nexus, the editor reminds you about permission. [Lines 264 to 270](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L264-L270)
+**`CreatorDialog.nexus_info`**: Where the mod came from. If that's Nexus, the editor reminds you about permission. [Lines 276 to 282](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L276-L282)
 
 ```python
 def nexus_info(self):
@@ -254,7 +254,7 @@ def nexus_info(self):
     return mid, (g.get('url') or '').strip().strip('"')
 ```
 
-**`CreatorDialog.preview`**: Opens your project in the real installer, so you see exactly what players get. [Lines 996 to 1020](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py#L996-L1020)
+**`CreatorDialog.preview`**: Opens your project in the real installer, so you see exactly what players get. [Lines 1009 to 1033](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py#L1009-L1033)
 
 ```python
 def preview(self):
@@ -262,8 +262,8 @@ def preview(self):
     try:
         module = fm.parse(module_xml(self.proj).encode('utf-8'))
     except ValueError as e:
-        self._failed = ('Preview failed', str(e))
-        QMessageBox.warning(self, 'Preview', str(e))
+        self._failed = (tr('Preview failed'), str(e))
+        QMessageBox.warning(self, tr('Preview'), str(e))
         return
     self._failed = None
     names, imgs = self._archive_names()
@@ -280,11 +280,11 @@ def preview(self):
            'prev_source': '', 'auto': [], 'known_deps': {}, 'preview': True}
     dlg = InstallerDialog(self, module, session, {'version': self.proj.get('version'),
                                                   'author': self.proj.get('author')}, ctx)
-    dlg.setWindowTitle('Preview — ' + dlg.windowTitle())
+    dlg.setWindowTitle(tr('Preview — ') + dlg.windowTitle())
     dlg.exec()
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/57ba6b08fff94ebe7b193ac432b1176f3b8a7630/fomod_config_manager/creator.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/creator.py)
 
 </details>
 
