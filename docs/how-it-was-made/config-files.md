@@ -5,14 +5,14 @@
 | ← [Preferences](preferences.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Built-in config editor](config-editor.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [Current projects](#current-projects) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [The page](#the-page) · [The small editor](#the-small-editor) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** [Preferences](preferences.md) · **Config files and Current projects** (you are here) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · **Config files** (you are here) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -95,8 +95,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`_is_config`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2221-L2230)<br><sub>engine.py</sub> | The file type alone isn't enough: a .json only counts in places where settings live. |
 | [What does a file affect?](#what-does-a-file-affect) | [`ConfigIndex._plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2241-L2268)<br><sub>engine.py</sub> | Reads the rules in a file and collects the plugins they name. Comments are skipped. |
 |  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2272-L2362)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
-| [Current projects](#current-projects) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5731-L5748)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
+| [The page](#the-page) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5731-L5748)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
 |  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L261-L274)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
+| [The small editor](#the-small-editor) | `ConfigPage._cfg_leave` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. |
 | [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1011-L1022)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
 |  | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L23-L23)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
 |  | [`plain`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L45-L47)<br><sub>detect.py</sub> | Leaves out differences that aren't edits, like line endings. |
@@ -110,7 +111,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -121,6 +122,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;13:49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/5f56fa6?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The file names get their own panel, with edited files at the top | Long names were cut off |
 | [Dec&nbsp;23,&nbsp;13:51](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/10e43aa) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Smaller sideways steps, and it stops at the end of the text | It scrolled too far |
 | [Dec&nbsp;23,&nbsp;17:25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/192825b?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Edits made in other programs are found by comparing with the download. Not my edit | Not everyone edits in this window |
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New Config files page: one list, your own labels, and an editor next to it. Edited is a tag instead of Current projects | Six columns, and a second view for the same files |
 
 <!-- /timeline -->
 
@@ -539,6 +541,8 @@ def build(self, ctx, scanner, overwrite_path=None):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
 </details>
+
+The parts in `configpage.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

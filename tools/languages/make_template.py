@@ -19,7 +19,7 @@ OUT = os.path.join(PKG, 'lang')
 
 PARTS = {'installer': 'Installer', 'finder': 'Installer: finding a missing mod', 'fomod': 'Installer', 'filekinds': 'Installer: what files do',
          'entry': 'Badges and buttons in MO2', 'editor': 'Config editor', 'detect': 'Config files', 'creator': 'Make a FOMOD',
-         'forms': 'Forms tab', 'fomodpage': 'FOMODs tab', 'modspage': 'Mods page', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
+         'forms': 'Forms tab', 'fomodpage': 'FOMODs tab', 'modspage': 'Mods page', 'tags': 'Tags', 'unavailpage': 'Unavailable page', 'configpage': 'Config files tab', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
          'crashcatch': 'Messages and reports', 'report': 'Messages and reports', 'engine': 'Patches: reasons and names'}
 MAIN = [(r'update|asked|ask_nexus|_ago', 'Updates tab'), (r'settings|language|set_|_set$|defaults|version', 'Settings tab'), (r'path|tool|edited_data', 'Paths tab'),
         (r'pref|choice|used|physics|contents', 'Preferences tab'), (r'cfg|config|copy|copies|detect|edits?$|external|compare', 'Config files tab'),
@@ -27,7 +27,7 @@ MAIN = [(r'update|asked|ask_nexus|_ago', 'Updates tab'), (r'settings|language|se
         (r'check|kid', 'Mod checks tab'), (r'Conflicts', 'Conflicts window'),
         (r'reinstall|patch|swap|merge|revert|change|ask|after', 'Changes to a mod')]
 ORDER = ['Installer', 'Installer: what files do', 'Installer: finding a missing mod', 'Main window', 'Patches: reasons and names', 'Changes to a mod',
-         'Preferences tab', 'Config files tab', 'Config files', 'Config editor', 'Conflicts window', 'Mod checks tab', 'Load order tab', 'Mods page', 'Updates tab', 'Forms tab',
+         'Preferences tab', 'Tags', 'Unavailable page', 'Config files tab', 'Config files', 'Config editor', 'Conflicts window', 'Mod checks tab', 'Load order tab', 'Mods page', 'Updates tab', 'Forms tab',
          'Storage tab', 'Settings tab', 'Paths tab', 'Badges and buttons in MO2', 'Messages and reports', 'Make a FOMOD']
 
 

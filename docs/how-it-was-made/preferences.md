@@ -2,17 +2,17 @@
 
 <!-- navigator -->
 
-| ← [Make a FOMOD (experimental)](make-a-fomod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Config files and Current projects](config-files.md) → |
+| ← [Make a FOMOD (experimental)](make-a-fomod.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Config files](config-files.md) → |
 |:---|:---:|---:|
 
 **On this page:** [The idea](#the-idea) · [Which option did you pick?](#which-option-did-you-pick) · [Which copy does the game load?](#which-copy-does-the-game-load) · [Used by](#used-by) · [Changing the winner](#changing-the-winner) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** **Preferences** (you are here) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** **Preferences** (you are here) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -86,7 +86,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub.
+5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -94,6 +94,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Can't tell" is settled by comparing file contents. You can also set it yourself | Some options install files with the same names |
 | [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The conflicts window, and Used by | Seeing a problem isn't much use if you can't fix it there |
 | [Dec&nbsp;23,&nbsp;18:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cd5d5cd?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Opening Preferences before the first scan no longer logs an error | It asked for a mod list that wasn't there yet |
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Replaced instead of Overridden, and no legend | The same word on every page |
 
 <!-- /timeline -->
 

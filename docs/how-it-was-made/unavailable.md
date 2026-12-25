@@ -1,6 +1,21 @@
 # How it was made: Unavailable
 
 <!-- navigator -->
+
+| ← [FOMODs](fomods-tab.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Patch-only changes, with undo](patch-only-changes.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [Option or patch?](#option-or-patch) · [By mod or by file](#by-mod-or-by-file) · [Separators](#separators) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · **Unavailable** (you are here) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
 <!-- /navigator -->
 
 > **Coming with the next update.**
@@ -27,8 +42,43 @@ Installers don't say which is which. An option counts as a patch if it's called 
 
 You can make your own separators for your FOMODs, like in Mod Organizer, and drag mods into them. They're only for this page. Mod Organizer's list doesn't change.
 
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [Option or patch?](#option-or-patch) | `is_patch` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. |
+| [Separators](#separators) | `Separators` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. |
+
+<!-- /code -->
+
+<!-- timeline -->
+
+## Timeline
+
+One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Unavailable page replaces All patch options: options and patches apart, with your own separators | The FOMODs page already shows what you can use. This shows what you're missing |
+
+<!-- /timeline -->
+
 ## What isn't certain
 
 - Option or patch is worked out from names and numbers, so an option can land in the wrong list.
 - Only options that name the file they need can be listed.
 - Finding the mod for a file is a search. It can find the wrong mod, or none.
+
+---
+
+<!-- code parts -->
+
+**Code:** the parts in `unavailpage.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
+
+[← All features](README.md) · [Main page](../../README.md)

@@ -1,6 +1,21 @@
 # How it was made: Tags
 
 <!-- navigator -->
+
+| ← [Mods: your whole list](mods-page.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Badges, filter and the F button](badges.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [The sets](#the-sets) · [Glow and pulse](#glow-and-pulse) · [On and off](#on-and-off) · [Please Define](#please-define) · [Labels](#labels) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · **Tags** (you are here) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
 <!-- /navigator -->
 
 > **Coming with the next update.**
@@ -50,8 +65,47 @@ A click now asks what the option really is. Your answer counts from then on, and
 
 Labels are only for config files: "My settings", "Testing", "Don't touch", or your own. A label can't have the name of a standard tag, or of another label. They're saved by the plugin. Nothing is written into the config file.
 
+<!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [The sets](#the-sets) | `SETS` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>tags.py</sub> | The sets. Red and pulsing: do this now. Yellow: check it. Filled in: worth a look. Dark with an edge: just so you know. |
+| [Glow and pulse](#glow-and-pulse) | `GLOW` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>tags.py</sub> | Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. |
+| [On and off](#on-and-off) | `ModsPage.mod_switch` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. |
+| [Please Define](#please-define) | `FomodsPage.define` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. |
+| [Labels](#labels) | `Labels` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. |
+
+<!-- /code -->
+
+<!-- timeline -->
+
+## Timeline
+
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | One list of tags for every page, in sets with their own color. Each one explains itself when you point at it | Every page had its own colors, and a box had to explain them |
+| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Needs patch and Missing master pulse red. Unclear is now Please Define, and asks what the option is | Only what matters should move, and few people report wrong tags |
+
+<!-- /timeline -->
+
 ## What isn't certain
 
 - A tag is as good as the check behind it. An option can still get the wrong one, and that's what Please Define and **Change the tag** are for.
 - The warning before turning a mod off knows about plugins that need each other. It can't see a mod that needs another one's textures or scripts.
 - The glow and the colors were checked on a dark theme. On a light one they may look too strong.
+
+---
+
+<!-- code parts -->
+
+**Code:** the parts in `configpage.py` and `fomodpage.py` and `modspage.py` and `tags.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
+
+[← All features](README.md) · [Main page](../../README.md)

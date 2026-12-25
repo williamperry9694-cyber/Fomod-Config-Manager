@@ -2,17 +2,17 @@
 
 <!-- navigator -->
 
-| ← [Config files and Current projects](config-files.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Paths: every folder in one place](paths.md) → |
+| ← [Config files](config-files.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Paths: every folder in one place](paths.md) → |
 |:---|:---:|---:|
 
 **On this page:** [The idea](#the-idea) · [Every version is an ordinary file](#every-version-is-an-ordinary-file) · [Saving safely](#saving-safely) · [Show original](#show-original) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · **Built-in config editor** (you are here) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · **Built-in config editor** (you are here) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -72,7 +72,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Every version is an ordinary file](#every-version-is-an-ordinary-file) | `UPDATE` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
 | [Saving safely](#saving-safely) | [`write_text`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)<br><sub>editor.py</sub> | Writes the file with the same encoding and line endings it had. Some mods need that. |
 |  | [`validate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L40-L54)<br><sub>editor.py</sub> | Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. |
-|  | [`EditorDialog.save`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L786-L817)<br><sub>editor.py</sub> | Keeps the version from before, then saves. |
+|  | `save_file` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>editor.py</sub> | Keeps the version from before, then saves. |
 |  | [`EditorDialog._restore`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L888-L905)<br><sub>editor.py</sub> | Going back to an old version is a save too, so you can undo that as well. |
 | [Show original](#show-original) | [`line_changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L393-L407)<br><sub>editor.py</sub> | Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. |
 |  | [`OriginalView`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L426-L451)<br><sub>editor.py</sub> | The original, with your new value written behind each line you changed. |
@@ -109,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>editor.py</code> (6 parts)</summary>
+<details><summary><code>editor.py</code> (5 parts)</summary>
 
 **`write_text`**: Writes the file with the same encoding and line endings it had. Some mods need that. [Lines 30 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)
 
@@ -193,43 +193,6 @@ class OriginalView(CodeEdit):
         p.end()
 ```
 
-**`EditorDialog.save`**: Keeps the version from before, then saves. [Lines 786 to 817](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L786-L817)
-
-```python
-def save(self):
-    if self.read_only or not self.ed.document().isModified():
-        return True
-    new = self.ed.toPlainText()
-    err = validate(self.path, new)
-    if err and QMessageBox.warning(
-            self, tr('Config editor'), tr('This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. Save anyway?', err=err), QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
-    ) != QMessageBox.StandardButton.Save:
-        return False
-    try:
-        current, _, _ = read_text(self.path)
-    except Exception:
-        current = self.text
-    if current != self.text and QMessageBox.question(
-            self, tr('Config editor'), tr('This file was changed by something else since you opened it.\n'
-               'Save anyway? (Its current version is backed up first either way.)')) != QMessageBox.StandardButton.Yes:
-        return False
-    first = not self.bk.index()
-    added, removed = diff_counts(current, new)
-    self.bk.add(self.path, 'original (first backup)' if first else 'before your edit', added, removed)
-    write_text(self.path, new, self.enc, self.nl)
-    self.bk.set_master(self.path, self.mod, self.rel)
-    engine.act('save', self.path, f'Saved in the config editor (+{added} −{removed} lines)')
-    if self.history:
-        self.history.add(tr('Edited config: {mod} · {rel}', mod=self.mod, rel=self.rel),
-                         [tr('+{added} −{removed} lines', added=added, removed=removed), tr('Backup of the previous version: {dir}', dir=self.bk.dir)])
-    self.text = new
-    self.ed.document().setModified(False)
-    self._fill_history()
-    self._changed()
-    self._show_changes()
-    return True
-```
-
 **`EditorDialog._restore`**: Going back to an old version is a save too, so you can undo that as well. [Lines 888 to 905](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L888-L905)
 
 ```python
@@ -253,7 +216,7 @@ def _restore(self):
     self._load()
 ```
 
-Not out yet: `UPDATE`. The code shows up here with the next update.
+Not out yet: `UPDATE`, `save_file`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py)
 

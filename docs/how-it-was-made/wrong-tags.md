@@ -9,10 +9,10 @@
 
 <details><summary>Go to another feature</summary>
 
-- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs tab and All patch options](fomods-tab.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
-- **Settings and files:** [Preferences](preferences.md) · [Config files and Current projects](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · **Wrong tags and reports** (you are here) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -82,7 +82,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1271-L1313)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
 |  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1382-L1389)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
 | [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L385-L398)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
-|  | [`InstallerDialog._report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1341-L1378)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
+|  | `report_tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
 | [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
 |  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
 | [Tags from the community](#tags-from-the-community) | `PatchWatch._ask_tags` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Once after each update of the plugin, and only if something changed for the mods you have. |
@@ -175,7 +175,7 @@ def queue_report(self, entry):
 
 </details>
 
-<details><summary><code>installer.py</code> (3 parts)</summary>
+<details><summary><code>installer.py</code> (2 parts)</summary>
 
 **`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1271 to 1313](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1271-L1313)
 
@@ -225,49 +225,6 @@ def _opt_menu(self, w, pos, i, gi, p):
     self._dot_timer.start(150)
 ```
 
-**`InstallerDialog._report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 1341 to 1378](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1341-L1378)
-
-```python
-def _report_tags(self):
-    """One GitHub issue with every tag change you haven't reported yet."""
-    import urllib.parse
-    from PyQt6.QtCore import QUrl
-    from PyQt6.QtGui import QDesktopServices
-    store = getattr(SHARED.get('tool'), '_store', None)
-    items = store.pending_reports() if store else []
-    if not items:
-        return
-    def cell(x):
-        return str(x).replace('|', '/').replace('\n', ' ')
-    tool = SHARED.get('tool')
-    try:
-        import sys
-        ver = '.'.join(map(str, sys.modules[type(tool).__module__].VERSION))
-    except Exception:
-        ver = ''
-    lines = [f'Tag changes from Fomod & Config Manager {ver}'.strip(), '',
-             '| Installer | Page → group | Option | Plugin said | Should be | Needs |', '|---|---|---|---|---|---|']
-    for r in items:
-        lines.append(f'| {cell(r["mod"])} | {cell(r.get("step", ""))} → {cell(r["group"])} | {cell(r["option"])} | '
-                     f'{cell(lang.english(engine.TAG_NAMES.get(r["auto"], r["auto"])))} | '
-                     f'{cell(lang.english(engine.TAG_NAMES.get(r["yours"], r["yours"])))} | {cell(", ".join(r.get("needs") or []) or "—")} |')
-    lines += ['', '<details><summary>Option descriptions</summary>', '']
-    lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
-    lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
-    body = '\n'.join(lines)
-    title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
-             else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
-    QApplication.clipboard().setText(f'{title}\n\n{body}')
-    url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
-    if len(url) > 7500:              # too long for a link: the report is on the clipboard
-        short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
-        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
-    QDesktopServices.openUrl(QUrl(url))
-    store.mark_reported(items)
-    self._show_summary()
-    self.note.setText('Report opened on GitHub (also copied to the clipboard). Submit it there, then Install.')
-```
-
 **`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1382 to 1389](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1382-L1389)
 
 ```python
@@ -280,6 +237,8 @@ def _chip_key(self, i, gi, p, sel=None):
         return ovr if ovr in TAGS else 'notpatch'
     return self._auto_tag(i, gi, p, sel)
 ```
+
+Not out yet: `report_tags`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
