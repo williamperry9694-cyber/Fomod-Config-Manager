@@ -8,8 +8,6 @@ import re
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
-from .lang import tr
-
 FALLBACK = '#cc6600'
 WARN = '#f0c04a'
 
@@ -123,10 +121,6 @@ class Menu(QFrame):
         for i in often:
             lay.addWidget(self._button(i))
         lay.addStretch(1)
-        rest = QLabel(tr('Used less often'))
-        rest.setStyleSheet(f'color: {self.soft}')
-        rest.setContentsMargins(12, 0, 0, 2)
-        lay.addWidget(rest)
         for i in seldom:
             lay.addWidget(self._button(i, True))
         tabs.menu = self
