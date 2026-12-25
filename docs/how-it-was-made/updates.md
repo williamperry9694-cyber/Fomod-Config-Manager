@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The four questions](#the-four-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -36,13 +36,14 @@ Every file on Nexus has its own number, and Mod Organizer remembers which one yo
 
 If your downloads have a newer file of the same thing, the tab says so without asking anybody.
 
-## The four questions
+## The questions
 
 | Question | Then it's |
 |---|---|
 | Is a newer file of the same thing in your downloads? | **Newer one downloaded** |
 | Does Nexus list your file under Old files? | **Outdated** |
 | Was it removed or archived? | **Not on Nexus** |
+| Is yours right for your game, and the newer one not? | **Not for your game** |
 | Does the page have a higher version, and did it change after your file was uploaded? | **Maybe** |
 
 Anything else is **Up to date**. The page's version is only a reason to look, never proof, which is why the last one says "Maybe". On the same list this gave 7 outdated, 1 downloaded and 7 maybes, instead of 37.
@@ -53,11 +54,27 @@ SKSE is never called outdated: it has to match your game version exactly.
 
 ## Does it fit your game?
 
-A newer DLL can be made for a newer game. Before you install a file from your downloads, the tab reads its DLLs and says if one fits your game version. For a file you don't have yet it can't know, so it warns you to read the page first.
+The newest file isn't always the right one. Fuz Ro D'oh 2.5 is under Old files on Nexus, so the tab first called it outdated. But 2.5 is made for game version 1.6.1170, and the newer 2.6 for 1.7.104. On a 1.6.1170 game, 2.5 is the right one.
+
+So the tab compares three game versions:
+
+| | Where it's read |
+|---|---|
+| **Your game** | Mod Organizer |
+| **Your file** | its DLL, which says which versions it's for. Without one: the description of the file |
+| **The new one** | its DLL, if it's in your downloads. If not, the mod's page: the changelog line of that version, or a sentence like "Compatible only with..." |
+
+If yours fits and the new one doesn't, it says **Not for your game**: "There's a new update (2.6), but it's not for your game version". You don't have to do anything. The line that says so is shown, with a link to the page in case you want it anyway.
+
+A page can be out of date, so the tab is careful with it:
+
+- It only counts if your DLL is made for one exact version. Then the author makes a file for each game version. Most DLLs work with several.
+- If a page says the new one *does* fit, you still get told to read it first. PapyrusUtil's page still called 1.6.1170 the newest version of the game after 1.7.104 was out.
+- If the page says nothing, it stays **Outdated**, with a note that yours is made for one version only.
 
 ## Asking Nexus
 
-Nothing is asked until you press **Check now** or **Check this one**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent.
+Nothing is asked until you press **Check now** or **Check this one**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
 
 Nexus has a limit per hour. So it asks about up to 80 files each time, the ones that were checked longest ago first, and skips what was checked in the last 12 hours. If Nexus stops answering, it stops too.
 
@@ -76,8 +93,10 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Section | Code | What happens there |
 |---|---|---|
 | [Going by the file](#going-by-the-file) | `read` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. |
-| [The four questions](#the-four-questions) | `judge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. |
-| [Does it fit your game?](#does-it-fit-your-game) | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
+| [The questions](#the-questions) | `judge` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. |
+| [Does it fit your game?](#does-it-fit-your-game) | `PatchWatchDialog._update_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Compares three game versions: yours, the one your file is made for, and what's known about the newer file. |
+|  | `page_fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
+|  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
 
@@ -87,11 +106,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;24,&nbsp;18:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Updates tab: finds outdated files by the file itself, not by the version number | Mod Organizer's "newest version" often isn't the newest |
+| Dec&nbsp;24,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Not for your game: a newer file for another game version isn't called an update | Fuz Ro D'oh 2.5 was called outdated, but 2.6 is for a newer game |
 
 <!-- /timeline -->
 

@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc'}
+NOT_ONLINE = {'0de5bbc', '139000b'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -160,6 +160,7 @@ BUILDS = [
  ('installer', '23 23:09', 'New', 'An Effect line: what the files of an option do, and if they only do something in a tool', 'A file name like ".patch" says nothing by itself', '0a512bc'),
  ('window', '24 16:07', 'New', 'The plugin can be shown in other languages: a translation is one text file', 'subirs, who translates Mod Organizer tools into Russian, offered to translate it', 'd2b2ad2'),
  ('updates', '24 18:15', 'New', 'The Updates tab: finds outdated files by the file itself, not by the version number', 'Mod Organizer\'s "newest version" often isn\'t the newest', '0de5bbc'),
+ ('updates', '24 18:40', 'New', 'Not for your game: a newer file for another game version isn\'t called an update', 'Fuz Ro D\'oh 2.5 was called outdated, but 2.6 is for a newer game', '139000b'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
