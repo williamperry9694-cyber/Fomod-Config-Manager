@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, 
 
 from . import crashcatch, crashlog, editor, engine, look, patcher
 from .lang import tr
-from .memory import trash
+from .memory import drop_change, trash
 
 GREEN, GREY = '#7ddc8a', '#8a8a8a'
 MB = 1048576
@@ -203,16 +203,8 @@ def steps(tool, got, o):
     for x in gone.values():
         by.setdefault(x['mod'], []).append(x)
 
-    def drop(mod, xs):
-        for x in xs:
-            trash(x['path'])
-        ids, items = {x['change']['id'] for x in xs}, tool._changes.list(mod)
-        for c in items:
-            if c.get('id') in ids:
-                c['nobackup'], c['released'] = True, datetime.date.today().isoformat()
-        tool._changes.save(mod, items)
     for mod, xs in by.items():
-        yield mod, lambda mod=mod, xs=xs: drop(mod, xs), False
+        yield mod, lambda mod=mod, xs=xs: drop_change(tool, mod, [x['change'] for x in xs]), False
     if o['versions'][0]:
         byd = {}
         for d, f, _z in got['versions'][2]:

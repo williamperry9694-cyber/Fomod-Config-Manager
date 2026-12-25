@@ -5,10 +5,11 @@ files are never touched, apart from the plugin's own line in a mod's meta.ini ("
 import datetime
 import json
 import os
+import re
 
 from PyQt6.QtCore import QFile
 
-from . import crashlog, editor, engine, patcher
+from . import crashlog, editor, engine, forms, patcher
 from .installer import SHARED
 from .lang import tr
 
@@ -18,7 +19,8 @@ KINDS = {
                   'they are.'), True),
     'choices': (tr('Installer choices'), tr('It forgets what you picked in that mod\'s installer, and guesses it from the mod\'s '
                    'files at the next start.'), True),
-    'changes': (tr('Backups of changes to mods'), tr('You can\'t use Revert change on that mod any more. The mod stays as it is.'), True),
+    'changes': (tr('Backups of changes to mods'), tr('You can\'t undo that change any more, or earlier ones to the same mod. The mod stays as it is.'), True),
+    'updates': (tr('Backups of updates'), tr('You can\'t undo that update any more, or earlier changes to the same mod. The mod stays as it is.'), True),
     'tags': (tr('Tags you set'), tr('The option goes back to the tag the plugin gives it.'), True),
     'ignored': (tr('Ignored options'), tr('The option can show up as a needed patch again.'), True),
     'expected': (tr('Files marked as expected'), tr('The file shows as overridden again in Preferences.'), True),
@@ -123,20 +125,50 @@ class _Copies:
         self.bk._save_index([e for e in self.bk.index() if e not in self.versions])
 
 
+def _short(v):
+    return re.sub(r'(?<=\d\.\d)(?:\.0)+$', '', v or '') or '?'
+
+
+def drop_change(tool, mod, changes):
+    """The backups of these changes go to the recycle bin. The list of the mod's changes stays, and says so."""
+    for c in changes:
+        p = patcher.backup_of(tool._changes, mod, c)[0]
+        if p:
+            trash(p)
+    ids, items_ = {c['id'] for c in changes}, tool._changes.list(mod)
+    for c in items_:
+        if c.get('id') in ids:
+            c['nobackup'], c['released'] = True, datetime.date.today().isoformat()
+    tool._changes.save(mod, items_)
+
+
 # NOTE: Lists everything the plugin has saved, with what you'd lose if you clear it.
 # More: docs/how-it-was-made/storage.md#memory-and-backups
 def items(tool, ui_state, ui_save):
     """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
     out, data, store = [], tool._data_dir, tool._store
 
-    def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag=''):
+    def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag='', **more):
         """under: names of the fold-outs this line sits in, inside its group."""
-        out.append(dict(kind=kind, about=(name, detail), name=tr(name) if kind in ('window', 'index', 'logs') else name, detail=tr(detail), remove=remove, path=path, when=when, size=size, under=under, tag=tag))
+        out.append(dict(kind=kind, about=(name, detail), name=tr(name) if kind in ('window', 'index', 'logs') else name, detail=tr(detail), remove=remove, path=path, when=when, size=size, under=under, tag=tag, id=(kind, name, detail, when, path, *under), **more))
 
     def rewrite(path, value):
         with open(path, 'w', encoding='utf-8') as f:
             json.dump(value, f, indent=1, ensure_ascii=False)
         engine.act('write', path, 'You cleared an entry')
+
+    known = {(r['mod'].lower(), r['rel'].replace('\\', '/').lower()): r['path'] for r in tool._config_rows}
+
+    def where(c, m, f):
+        """Which file it is, and if your copy is the one in use."""
+        info = c.bk.master() or {}
+        mod, rel = info.get('mod') or m, (info.get('rel') or f.replace('__', '/')).replace('\\', '/')
+        path = known.get((mod.lower(), rel.lower())) or os.path.join(tool._org.modsPath(), mod, *rel.split('/'))
+        try:
+            state = c.bk.master_state(path)
+        except OSError:
+            state = 'none'
+        return {'mod': mod, 'rel': rel, 'file': path, 'state': state}
 
     base = os.path.join(data, editor.FOLDER)
     for m in sorted(os.listdir(base), key=str.lower) if os.path.isdir(base) else []:
@@ -148,9 +180,9 @@ def items(tool, ui_state, ui_save):
                 continue
             if c.copy or c.versions:
                 n = len(c.versions)
-                add('copies', f'{m}: {f.replace("__", "/")}', ' + '.join(
+                add('copies', m, f.replace('__', '/').rsplit('/', 1)[-1] + ': ' + ' + '.join(
                     ([tr('your copy')] if c.copy else []) + ([tr('{n} older version{s}', n=n, s="s" * (n != 1))] if n else [])),
-                    c.remove, p, _when(p), _size(p))
+                    c.remove, p, _when(p), _size(p), **where(c, m, f))
 
     def forget_choice(mod):
         m = tool._org.modList().getMod(mod)
@@ -164,9 +196,20 @@ def items(tool, ui_state, ui_save):
             os.path.join(tool._org.modsPath(), mod))
 
     for mod in tool._changes.mods():
-        p, them = tool._changes.dir(mod), tool._changes.list(mod)
-        n, size = len(them), sum(patcher.backup_of(tool._changes, mod, c)[1] for c in them) + os.path.getsize(os.path.join(p, 'changes.json')) if them else _size(p)
-        add('changes', mod, tr('{n} change{s}', n=n, s="s" * (n != 1)), lambda p=p: trash(p), p, _when(p), size)
+        them, mdir = tool._changes.list(mod), os.path.join(tool._org.modsPath(), mod)
+        for i, c in enumerate(them):
+            if c.get('kind') != 'patch' or c.get('released'):
+                continue                                # a full reinstall or a moved file: nothing to go back to
+            p, size, _packed = patcher.backup_of(tool._changes, mod, c)
+            m = c.get('meta') or {}
+            what = c.get('label', '')
+            if m:
+                what += f': {_short(m.get("version"))} → {_short(m.get("to"))}'
+            elif what in (tr('Swap'), tr('Merge'), 'Swap', 'Merge'):
+                n = sum(len(c.get(k) or []) for k in ('added', 'replaced', 'removed'))
+                what += ': ' + tr('{n} file{s}', n=n, s='s' * (n != 1))
+            add('updates' if m else 'changes', mod, what, lambda mod=mod, c=c: drop_change(tool, mod, [c]), p or tool._changes.dir(mod), c.get('time', ''), size or None,
+                mod=mod, change=c, cant=patcher.why_not(tool._changes, mod, them, i, mdir), newer=any(x.get('kind') == 'patch' and not x.get('reverted') for x in them[i + 1:]))
 
     def forget_tag(k):
         store.overrides().pop(k, None)
@@ -213,10 +256,19 @@ def items(tool, ui_state, ui_save):
     def forget_form(x):
         trash(tool.form_log.folder(x))
         tool.form_log.forget(x)
+
+    def form_cant(x):
+        if x.get('nobackup'):
+            return 'none'
+        if not os.path.isdir(os.path.join(tool._org.modsPath(), x['mod'])):
+            return 'other'
+        if not os.path.isfile(tool.form_log.original(x)):
+            return 'gone'
+        return '' if forms.state(os.path.join(tool._org.modsPath(), x['mod'], x['name']), x) in ('converted', 'changed') else 'done'
     for x in tool.form_log.items:
         p = tool.form_log.folder(x)
-        add('forms', f'{x["mod"]}: {x["name"]}', tr('form {v_from} → {to}', v_from=x["from"], to=x["to"]), lambda x=x: forget_form(x), p, x['time'],
-            _size(p) if os.path.isdir(p) else 0)
+        add('forms', x['name'], x['mod'] + ' · ' + tr('form {v_from} → {to}', v_from=x["from"], to=x["to"]), lambda x=x: forget_form(x), p, x['time'],
+            _size(p) if os.path.isdir(p) else 0, item=x, file=os.path.join(tool._org.modsPath(), x['mod'], x['name']), cant=form_cant(x))
 
     edits = tool.edits
     for k, v in sorted(edits.not_mine.items()):
@@ -246,9 +298,11 @@ def items(tool, ui_state, ui_save):
     for m in sorted(ui_state.get('favorites', []), key=str.lower):
         add('window', f'★ {m}', 'favourite', lambda m=m: forget_ui(lambda: ui_state['favorites'].remove(m)), tool._ui_path)
 
+    profile = tool.profile_name()
     for x in list(tool.orders.items):
-        add('orders', f'{x["time"][:16]} · {tr(x["label"])}', tr('{n} plugins, profile {profile}', n=len(x["order"]), profile=x["profile"]),
-            lambda x=x: (tool.orders.items.remove(x), tool.orders.save()), tool.orders.path, x['time'])
+        add('orders', tr(x['label']), tr('{n} plugins, profile {profile}', n=len(x["order"]), profile=x["profile"]),
+            lambda x=x: (tool.orders.items.remove(x), tool.orders.save()), tool.orders.path, x['time'], order=x,
+            cant='' if x['profile'] == profile else 'profile')
 
     def forget_index():
         kept = {k: v for k, v in store.cache.items() if k == '__expected__'}

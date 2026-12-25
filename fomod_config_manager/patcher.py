@@ -394,6 +394,22 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     return change
 
 
+def why_not(changes, mod, items, i, mod_dir):
+    """'' if this change can be undone. Otherwise 'done', 'none', 'gone', 'full', 'blocked' or 'other'."""
+    c, later = items[i], items[i + 1:]
+    if c.get('reverted'):
+        return 'done'
+    if c.get('nobackup'):
+        return 'none'
+    if not os.path.isdir(mod_dir):
+        return 'other'
+    if any(x.get('kind') == 'full' for x in later):
+        return 'full'
+    if any(x.get('nobackup') for x in later):
+        return 'blocked'
+    return 'gone' if (c.get('replaced') or c.get('removed')) and not backup_of(changes, mod, c)[0] else ''
+
+
 # NOTE: Did something else change these files after us? Then undoing could throw that away.
 # More: docs/how-it-was-made/patch-only-changes.md#undo
 def modified_since(mod_dir, change):

@@ -42,6 +42,7 @@ from . import modnotes
 from . import histview
 from . import packed
 from . import release
+from . import memorypage
 from . import getting
 from . import lang
 from .lang import tr
@@ -2261,7 +2262,7 @@ class bulk:
         return False
 
 
-HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_list': [tr('What is remembered. Tick it to clear it'), tr('On a group: what happens if you clear it. On a line: more about it (hover it to see what it means)'), tr('When it last changed'), tr('Its size on disk')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
+HEADER_TIPS = {'updates': [tr('The mod in MO2'), tr('The version you have, and the one to get'), tr('What makes sense for this mod. Select it to read more')], 'load': [tr('Its place, as in MO2\'s plugin list'), tr('The plugin file'), tr('The mod it comes from'), tr('Whether it loads in the right place'), tr('In a few words. Select the plugin to read more')], 'load_moves': [tr('The plugin that moved'), tr('Its place before and after'), tr('How far, and which way'), tr('Why LOOT moved it, if that can be known')], 'forms': [tr('The plugin file'), tr('The mod it belongs to'), tr('Which game it was made for: 43 is the 2011 Skyrim, 44 is Special Edition. An arrow means you converted it'), tr('How many entries (weapons, places, quests…) are in it'), tr('Whether it needs converting, and what happened to it'), tr('When you converted it'), tr('In a few words. Select the plugin to read everything')], 'mem_left': [tr('What is remembered. Tick it to clear it. Hover a line to see what it means'), tr('When it last changed'), tr('Its size on disk')], 'bk_list': [tr('The mod, file or plugin. Tick it to clear its backup'), tr('What was done'), tr('When it was done'), tr('Its size on disk. — means no files had to be kept for it'), tr('What you can do with it')], 'fom_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (installed with a FOMOD installer)'), tr('Whether any of its patches are still needed')], 'fom_right': [tr('The installer option'), tr('Where it is in the installer: page → group'), tr('The mod this option patches'), tr('Needed (you have the mod it patches but not this patch), done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'fom_changes': [tr('When the change was made'), tr('What changed (patch added, swap, merge…)'), tr('How many files it added, replaced or removed'), tr('Active, or reverted')], 'all_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('Grouped by the mod patched or by installer (set above)'), tr('How many patch options are in this group'), tr("How many of them you need but haven't installed")], 'all_right': [tr('The mod whose installer has this option'), tr('The installer option'), tr('The mod this option patches'), tr('Needed, done, not needed yet, unclear or a choice'), tr('Why it has that status')], 'pref_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (or category)'), tr('How many non-patch choices it has'), tr('How many of its picks another mod overrides')], 'pref_right': [tr('Where it is in the installer: page → group'), tr('The option you picked (italic: worked out from the files)'), tr("The options you didn't pick"), tr('What reads these files, and which mods in your list do'), tr("Active, overridden, expected, physics, identical, not chosen or can't tell"), tr('The copy the game actually loads')], 'pref_files': [tr('A file of the selected choice that another mod replaces'), tr('Your copy (not used by the game)'), tr('The copy the game uses, and the mod it comes from')], 'cfg_mods2': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod (source mod or affected mod, set above)'), tr('How many config files are listed for it'), tr('⚠ one of its files loses a conflict · ✓ one of its files wins')], 'cfg_files': [tr('The config file'), tr('Its folder inside the mod'), tr('What kind of settings file it is'), tr('Whether another mod has the same file: wins over / loses to (click to jump to the other copy)'), tr('The mods or DLLs this file changes'), tr('The mod the file comes from'), tr('When you last edited it. Files you edited are highlighted in blue (✎), at the top, and listed under Current projects'), tr('The plugin keeps its own copy of every file you edit: In use, or Replaced / Missing when something else changed the file')], 'chk_left': [tr("Favourite: click a row's ☆ to pin that mod at the top of the list"), tr('The mod'), tr('How many checks found a problem')], 'chk_right': [tr('What was checked'), tr('OK or Problem'), tr('What was found'), tr('How to fix it')], 'sto_left': [tr('A file the plugin keeps'), tr('When the plugin last read it'), tr('When the plugin last wrote it'), tr('Its size on disk')], 'sto_right': [tr('When it happened'), tr('Read, write, delete, rename…'), tr('The file or folder'), tr('More about it')], 'conflicts': [tr("The file, then every mod's copy of it (★ = yours)"), tr('The mod the copy comes from'), tr('Its place in your mod list (higher loads later and wins)'), tr('Loads, loses or hidden')]}
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
@@ -3291,7 +3292,8 @@ class PatchWatchDialog(QDialog):
         self.tabs.addTab(self._build_settings(), tr('Settings'))
 
         # ---- Memory and Backups
-        self.tabs.addTab(self._build_memory(), tr('Memory and Backups'))
+        self.memory = memorypage.MemoryPage(self)
+        self.tabs.addTab(self.memory, tr('Memory and Backups'))
         self.tabs.currentChanged.connect(self._tab_changed)
         self.menu = look.Menu(self.tabs, (self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES, self.TAB_FORMS),
@@ -4270,304 +4272,6 @@ class PatchWatchDialog(QDialog):
         self.k_fix.setEnabled(bool(r and r['kind'] == 'kid' and not r['ok'] and r.get('data')))
         self.k_edit.setEnabled(bool(r and r.get('data') and str(r['data']).lower().endswith(engine.CONFIG_EXTS)))
 
-    # ================================================================ Memory and Backups
-    # NOTE: Everything the plugin has saved, and how much of it could be packed.
-    # More: docs/how-it-was-made/storage.md#release-space
-    def _build_memory(self):
-        w = QWidget()
-        l = QVBoxLayout(w)
-        l.setSpacing(10)
-        row = QHBoxLayout()
-        title = look.style(QLabel(tr('Memory and Backups')), 'title')
-        title.setToolTip(tr('This is everything the plugin has saved.\n\nRelease space makes it smaller without clearing it.\n\nTo clear something, tick a line, or a group to pick '
-                            'everything in it, and press Clear ticked. You see what you\'d lose, and it asks before it does anything.\n\nYour mods and downloads are never '
-                            'deleted. Cleared files go to the recycle bin, so you can get them back. Single entries (choices, tags, ignored options, favourites) are removed for good.'))
-        row.addWidget(title, 1)
-        self._mem_later = QTimer(self)                  # typing and ticking a group: once it's done, not for every letter and line
-        self._mem_later.setSingleShot(True)
-        self._mem_later.timeout.connect(self._fill_memory)
-        self._mem_count = QTimer(self)
-        self._mem_count.setSingleShot(True)
-        self._mem_count.timeout.connect(self._mem_ticked)
-        self.msearch = self._search(lambda: self._mem_later.start(200), tr('mod, file or option…'))
-        self.msearch.setFixedWidth(230)
-        self.msearch.setToolTip(tr('Only shows lines with this in them'))
-        row.addWidget(self.msearch)
-        self.b_release = look.style(QPushButton(tr('Release space…')), 'main')
-        self.b_release.setToolTip(tr('Packs what can be packed, and lets go of the oldest if you want. You see how much it frees first'))
-        self.b_release.clicked.connect(self._release)
-        row.addWidget(self.b_release)
-        l.addLayout(row)
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        self.m_total = QLabel()
-        self.m_total.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.m_total.mouseReleaseEvent = lambda _e: self._mem_limit()
-        row.addWidget(self.m_total)
-        self.m_sum = QLabel()
-        row.addWidget(self.m_sum, 1)
-        l.addLayout(row)
-        self.mem = make_tree([tr('What'), tr('Details'), tr('Last changed'), tr('Size'), tr('Can release')], stretch=(0, 1), name='mem_list',
-                             mins={2: 130, 3: 80, 4: 90})
-        self._mem_scan = None
-        self.mem.itemChanged.connect(lambda it, c: self._mem_count.start(0))
-        l.addWidget(self.mem, 1)
-        self.m_effect = QLabel()
-        self.m_effect.setWordWrap(True)
-        self.m_effect.setStyleSheet('QLabel { background: #5a3a10; color: #ffd9a0; padding: 6px; border-radius: 3px; }')
-        self.m_effect.hide()
-        l.addWidget(self.m_effect)
-        self.m_note = QLabel()
-        b1 = QPushButton(tr('Open folder'))
-        b1.setToolTip(tr('Open the folder where the selected line is kept'))
-        b1.clicked.connect(self._mem_open)
-        self.b_forget = QPushButton(tr('Clear ticked…'))
-        self.b_forget.setToolTip(tr('Clear what you ticked. It shows what you\'d lose and asks first.'))
-        self.b_forget.clicked.connect(self._mem_forget)
-        l.addLayout(self._bar(self.m_note, b1, self.b_forget))
-        return w
-
-    @staticmethod
-    def _bytes(n):
-        return '—' if n is None else tr('{n:.1f} MB', n=n / 1048576) if n >= 1048576 else tr('{n} KB', n=max(1, n // 1024))
-
-    def _fill_memory(self):
-        from . import memory
-        q = self.msearch.text().strip().lower()
-        opened = {it.data(0, MOD_ROLE) for it in self._mem_all() if it.isExpanded()}
-        got = memory.items(self.p, UI_STATE, UI_SAVE)
-        self.mem.blockSignals(True)
-        with bulk(self.mem):
-            self.mem.clear()
-            for kind, (title, effect, own) in memory.KINDS.items():
-                mine = [x for x in got if x['kind'] == kind and (not q or q in ' '.join((title, *x['under'], x['name'], x['detail'])).lower())]
-                if not mine:
-                    continue
-                sizes = [x['size'] for x in mine if x['size'] is not None]
-                top = QTreeWidgetItem([f'{title} ({len(mine)})', tr('If you clear it: {effect}{effect2}', effect=effect[0].lower(), effect2=effect[1:]), '', self._bytes(sum(sizes)) if sizes else '—'])
-                top.setFlags(top.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
-                top.setData(0, MOD_ROLE, kind)
-                top.setToolTip(0, effect)
-                about = memory.MEANS.get(kind, '')
-                top.setToolTip(1, tr('If you clear it: {effect}{effect2}', effect=effect[0].lower(), effect2=effect[1:]) + (tr('\n\nWhat it is: {about}', about=about) if about else ''))
-                f = QFont(top.font(0))
-                f.setBold(True)
-                top.setFont(0, f)
-                folds, count = {}, {}
-                for x in mine:
-                    for k in range(len(x['under'])):
-                        count[x['under'][:k + 1]] = count.get(x['under'][:k + 1], 0) + 1
-                for x in mine:
-                    home = top
-                    for k in range(len(x['under'])):             # fold-outs inside the group: mod, then its group
-                        key = x['under'][:k + 1]
-                        if key not in folds:
-                            fo = folds[key] = QTreeWidgetItem([f'{key[-1]} ({count[key]})', '', '', ''])
-                            fo.setFlags(fo.flags() | Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsAutoTristate)
-                            fo.setData(0, MOD_ROLE, '|'.join((kind,) + key))
-                            what = (tr('The mod whose installer these options are in'), tr('The group in the installer'))[min(k, 1)]
-                            fo.setToolTip(0, f'{key[-1]}\n{what}')
-                            fo.setToolTip(1, tr('{what}. Tick it to pick everything under it.', what=what))
-                            home.addChild(fo)
-                        home = folds[key]
-                    it = QTreeWidgetItem([x['name'], x['detail'], x['when'], self._bytes(x['size'])])
-                    it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
-                    it.setCheckState(0, Qt.CheckState.Unchecked)
-                    it.setData(0, MOD_ROLE, x)
-                    it.setToolTip(0, f'{x["name"]}\n{x["path"]}'.strip())
-                    it.setToolTip(1, f'{x["detail"]}\n\n{memory.meaning(x)}'.strip())
-                    it.setToolTip(2, tr('When it was last changed') if x['when'] else '')
-                    it.setToolTip(3, tr('Room it takes up on your disk') if x['size'] is not None else
-                                  tr('One line in a list, so it takes up next to nothing'))
-                    home.addChild(it)
-                self.mem.addTopLevelItem(top)
-                top.setExpanded(bool(q) or kind in opened)
-                for fo in folds.values():
-                    fo.setExpanded(bool(q) or fo.data(0, MOD_ROLE) in opened)
-        self.mem.blockSignals(False)
-        self._mem_ticked()
-        self._mem_total, self._mem_big = sum(x['size'] or 0 for x in got), {}
-        for x in got:
-            self._mem_big[x['kind']] = self._mem_big.get(x['kind'], 0) + (x['size'] or 0)
-        self._mem_can()
-        if self._mem_scan is None:                      # how small it could get is measured beside MO2
-            self._mem_scan = {}
-
-            def then(s):
-                self._mem_scan = s or {}
-                self._mem_can()
-            tool = self.p
-            self.p.run_bg(lambda: release.scan(tool), then)
-
-    def _mem_can(self):
-        """The last column, and the line above the list."""
-        by, done = {}, set()
-        for x in (self._mem_scan or {}).get('changes', []):
-            by[x['mod']] = by.get(x['mod'], 0) + (0 if x['packed'] else x['size'] - x['after'])
-            if x['packed']:
-                done.add(x['mod'])
-        free, green, grey = 0, QBrush(QColor('#7ddc8a')), QBrush(QColor('#8a8a8a'))
-        self.mem.blockSignals(True)
-        for i in range(self.mem.topLevelItemCount()):
-            top = self.mem.topLevelItem(i)
-            n = 0
-            for k in range(top.childCount()):
-                it = top.child(k)
-                x = it.data(0, MOD_ROLE)
-                if not isinstance(x, dict):
-                    continue
-                can = by.get(x['name'], 0) if x['kind'] == 'changes' else 0
-                packed_ = x['kind'] == 'changes' and x['name'] in done or x['about'][0] in ('Installer index', 'Last scan results')
-                it.setText(4, '≈ ' + self._bytes(can) if can >= 1024 else tr('packed') if packed_ else '')
-                it.setForeground(4, green if can >= 1024 else grey)
-                it.setToolTip(4, tr('About how much smaller it gets with Release space. You lose nothing') if can >= 1024 else tr('It\'s packed already') if packed_ else '')
-                n += can
-            top.setText(4, '≈ ' + self._bytes(n) if n >= 1024 else '')
-            top.setForeground(4, green)
-            free += n
-        self.mem.blockSignals(False)
-        self._say_total()
-        t = ''
-        if self._mem_scan:
-            t = (tr('<span style="color:#7ddc8a">About <b>{size}</b> can be released without losing anything.</span>', size=self._bytes(free)) if free >= 1024 else
-                        tr('Everything that can be packed is packed.'))
-        self.m_sum.setText(t)
-
-    # NOTE: The total turns red over the size you picked. The tooltip says why, and what takes the most space.
-    # More: docs/how-it-was-made/storage.md#total-memory
-    def _say_total(self):
-        from . import memory
-        at, size = UI_STATE.get('warn_at', release.WARN_AT), self._mem_total
-        over = bool(at) and size > at * release.MB
-        self.m_total.setText(tr('Total memory:') + (f' <b style="color:#ff6b6b">⚠ {self._bytes(size)}</b>' if over else f' <b>{self._bytes(size)}</b>'))
-        big = [tr('{what}: {size}', what=memory.KINDS[k][0], size=self._bytes(n)) for k, n in sorted(self._mem_big.items(), key=lambda x: -x[1])[:3] if n]
-        out = [tr('You have exceeded {limit} of memory. This can run the chance of pages loading slower.', limit=release.limit_text(at)) if over else
-               tr('Everything the plugin has saved on your disk.')]
-        if big:
-            out.append(tr('What takes the most space:') + '\n' + '\n'.join('• ' + x for x in big))
-        out.append(tr('Click to set the limit.'))
-        self.m_total.setToolTip('\n\n'.join(out))
-
-    def _mem_limit(self):
-        """A click on the total: over which size it turns red."""
-        at, m = UI_STATE.get('warn_at', release.WARN_AT), QMenu(self)
-        head = m.addAction(tr('Turn red over:'))
-        head.setEnabled(False)
-        acts = {}
-        for n in sorted(set(release.WARN) | {at}, key=lambda n: n or 10 ** 9):
-            a = m.addAction(release.limit_text(n))
-            a.setCheckable(True)
-            a.setChecked(n == at)
-            acts[a] = n
-        m.addSeparator()
-        other = m.addAction(tr('Another size…'))
-        a = m.exec(self.m_total.mapToGlobal(self.m_total.rect().bottomLeft()))
-        if a is None or a is not other and a not in acts:
-            return
-        if a is other:
-            n, ok = QInputDialog.getInt(self, tr('Total memory'), tr('Turn red over how many MB?'), at or release.WARN_AT, 1, 1000000)
-            if not ok:
-                return
-        else:
-            n = acts[a]
-        UI_STATE['warn_at'] = n
-        if UI_SAVE[0]:
-            UI_SAVE[0]()
-        self._say_total()
-
-    def _release(self):
-        def save():
-            if UI_SAVE[0]:
-                UI_SAVE[0]()
-        dlg = release.ReleaseDialog(self, self.p, UI_STATE, save)
-        if dlg.exec():
-            before, after, bad = dlg.result
-            self._mem_scan = None
-            self._stale |= {self.TAB_FOMODS}
-            self._fill_memory()
-            self.m_note.setText(tr('✓ Released: {before} → {after}', before=release.size_text(before), after=release.size_text(after)))
-            if bad:
-                QMessageBox.warning(self, tr('Release space'), tr('Couldn\'t release these, so they\'re still as they were:\n\n') + '\n'.join(bad[:15]))
-
-    def _mem_all(self):
-        """Every line of the list, fold-outs included."""
-        out, todo = [], [self.mem.topLevelItem(i) for i in range(self.mem.topLevelItemCount())]
-        while todo:
-            it = todo.pop(0)
-            out.append(it)
-            todo[:0] = [it.child(k) for k in range(it.childCount())]
-        return out
-
-    def _mem_picked(self):
-        return [it.data(0, MOD_ROLE) for it in self._mem_all()
-                if isinstance(it.data(0, MOD_ROLE), dict) and it.checkState(0) == Qt.CheckState.Checked]
-
-    def _mem_ticked(self):
-        from . import memory
-        got = self._mem_picked()
-        n, kinds = len(got), {x['kind'] for x in got}
-        self.b_forget.setEnabled(n > 0)
-        self.b_forget.setText(tr('Clear {n} ticked…', n=n) if n else tr('Clear ticked…'))
-        self.m_note.setText(tr('Nothing has been cleared yet.') if n else tr('Nothing ticked.'))
-        self.m_effect.setText(tr('<b>If you clear what you ticked:</b><br>') + '<br>'.join(
-            f'• <b>{t}:</b> {effect}' for k, (t, effect, own) in memory.KINDS.items() if k in kinds))
-        self.m_effect.setVisible(n > 0)
-
-    def _mem_open(self):
-        it = self.mem.currentItem()
-        x = it.data(0, MOD_ROLE) if it is not None else None
-        if isinstance(x, dict) and x['path']:
-            self._open_path(x['path'], folder=True)
-
-    def _mem_forget(self):
-        from . import memory
-        got = self._mem_picked()
-        if not got:
-            return
-        if self.p.scanning():
-            QMessageBox.information(self, tr('Clear'), tr('A scan is still running. Try again when it\'s done.'))
-            return
-        lines, own = [], False
-        for kind, (title, effect, mine) in memory.KINDS.items():
-            n = sum(1 for x in got if x['kind'] == kind)
-            if n:
-                lines.append(f'<li><b>{title}: {n}</b><br>{effect}</li>')
-                own = own or mine
-        box = QMessageBox(self)
-        box.setWindowTitle(tr('Clear'))
-        box.setIcon(QMessageBox.Icon.Warning if own else QMessageBox.Icon.Question)
-        box.setText(tr('<b>Clear these?</b><ul>') + ''.join(lines) + tr('</ul>Your mods and downloads are not deleted. '
-                       'Cleared files go to the recycle bin. Single entries (choices, tags, ignored options, favourites) are '
-                       'removed for good.'))
-        yes = box.addButton(tr('Clear {n}', n=len(got)), QMessageBox.ButtonRole.DestructiveRole)
-        no = box.addButton(tr('Cancel'), QMessageBox.ButtonRole.RejectRole)
-        box.setDefaultButton(no)
-        box.exec()
-        if box.clickedButton() is not yes:
-            return
-        bad, done = [], {}
-        for x in got:
-            try:
-                x['remove']()
-                done[x['kind']] = done.get(x['kind'], 0) + 1
-            except Exception as e:
-                bad.append(f'{x["name"]}: {e}')
-        if done:
-            self.p._history.add(tr('You cleared things the plugin remembered'),
-                                [f'{memory.KINDS[k][0]}: {n}' for k, n in done.items()])
-        self._stale |= {self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS}
-        self._fill_memory()
-        if 'copies' in done:
-            c = getattr(self.p, '_content', None)
-            self.p.refresh_edited(sorted(c._edited) if c is not None else [])
-        n = sum(done.values())
-        self.m_note.setText(tr('Done: cleared {n}.', n=n))
-        if {'tags', 'ignored', 'choices', 'index'} & set(done):
-            self._overrides_done = False
-            self.p._rescan_async(lambda todo: setattr(self.p, '_known_todo', todo), full='index' in done)
-        if bad:
-            QMessageBox.warning(self, tr('Clear'), tr('Couldn\'t clear these, so they\'re still there:\n\n') + '\n'.join(bad[:15]))
-
     # ================================================================ Storage
     def _fill_storage(self):
         rows = self.p.storage_rows()
@@ -5326,8 +5030,7 @@ class PatchWatchDialog(QDialog):
         elif i == self.TAB_STORAGE:
             self._fill_storage()
         elif i == self.TAB_MEMORY:
-            self._mem_scan = None
-            self._fill_memory()
+            self.memory.opened()
         elif i == self.TAB_PATHS:
             self._fill_paths()
         elif i in self._stale:
@@ -6121,8 +5824,8 @@ class PatchWatchDialog(QDialog):
             self._fill_orders()
             self.l_note.setText(tr('✓ Kept LOOT\'s order. Your old one is under Saved orders.'))
 
-    def _load_back(self):
-        x = self.l_pick.currentData()
+    def _load_back(self, x=None):
+        x = x if isinstance(x, dict) else self.l_pick.currentData()
         if not x:
             return
         now = loadorder.names(self.p._org)
@@ -6131,6 +5834,8 @@ class PatchWatchDialog(QDialog):
         gone, new = sum(y.lower() not in have for y in x['order']), len(have - {y.lower() for y in x['order']})
         if not n:
             self.l_note.setText(tr('✓ That\'s the order you have now.'))
+            if self.tabs.currentIndex() != self.TAB_LOAD:
+                QMessageBox.information(self, tr('Go back to a saved order'), tr('That\'s the order you have now.'))
             return
         if QMessageBox.question(
                 self, tr('Go back to a saved order'), tr('Go back to the order from {day} ({label})?\n\n{n} plugin{s} will move.', day=loadorder.day(x), label=tr(x["label"]), n=n, s="s" * (n != 1))
@@ -6378,8 +6083,8 @@ class PatchWatchDialog(QDialog):
         self.p._history.add(tr('Converted a plugin (experimental): {name}', name=r["name"]), lines)
         self._form_changed(tr('✓ Converted {name}. Everything that was done is written above. Try the mod in the game before you save.', name=r["name"]))
 
-    def _form_back(self):
-        r = self._form_cur()
+    def _form_back(self, r=None):
+        r = r if isinstance(r, dict) else self._form_cur()
         if not r or not r['item']:
             return
         extra = tr('\n\nSomething changed the plugin after you converted it. Those changes are lost.') if r['state'] == 'changed' else ''

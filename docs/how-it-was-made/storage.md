@@ -5,7 +5,7 @@
 | ← [Wrong tags and reports](wrong-tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Form converter (experimental)](../form-converter.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Total memory](#total-memory) · [Release space](#release-space) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Files it uses](#files-it-uses) · [History](#history) · [Memory and Backups](#memory-and-backups) · [Two panels](#two-panels) · [Total memory](#total-memory) · [Release space](#release-space) · [Crash log](#crash-log) · [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -55,6 +55,17 @@ This was the "What it remembers" tab on the Storage page. It's also where your b
 ![What it remembers, with what you would lose for each kind](../images/storage-remembers.png)
 
 If several Mod Organizer instances share the plugin's folder, clearing something in one leaves the others alone.
+
+## Two panels
+
+At first it was one list, and all you could do with a backup was clear it. To use one, you had to know which page it belonged to. Now there are two panels:
+
+- **Memory:** what the plugin remembers, such as tags, favourites, the installer index and logs.
+- **Backups:** everything you can go back to, by type: mods, updates, config files, load orders and converted plugins. The last column says what you can do with each one, and the button under the list does it.
+
+It uses the same undo as the other pages, with the same questions. What can't be undone is grey and says why: there was no backup, the mod was reinstalled after it, or a later change was made without a backup.
+
+Each change to a mod is a line of its own now. Before, clearing took all changes to that mod at once.
 
 ## Total memory
 
