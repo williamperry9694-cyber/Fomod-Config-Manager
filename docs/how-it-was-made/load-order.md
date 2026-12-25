@@ -140,11 +140,11 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `causes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Checks the order you'd get before anything is changed, and keeps only what's new compared to now. |
 | [Locked](#locked) | `PatchWatchDialog._load_ties` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. |
 |  | `PatchWatchDialog._load_click` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. |
-|  | `tied` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
+|  | `children` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
 |  | `hold` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters stays above, and what was below it and matters stays below. |
 |  | `content` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>ties.py</sub> | What an entry says, in a form that can be compared. Packed entries are unpacked first, because the same content can be packed in different ways. What the Creation Kit adds by itself is left out. |
 |  | `opened` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>ties.py</sub> | Opens a plugin without loading it into memory. Some are over 60 MB, and only a small part of each is needed. |
-|  | `Ties.find` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>ties.py</sub> | Reads the locked plugins fully, and then looks for the same entries in all others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. |
+|  | `Ties.find` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>ties.py</sub> | Reads the locked plugins fully, and then looks for the same entries in the others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. Only pairs that are new or changed are read, so one new mod means reading one file more, not all of them. |
 | [Going back](#going-back) | [`Orders.add`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L194-L207)<br><sub>loadorder.py</sub> | Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. |
 |  | `save_list` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. The order stays the same. |
 
@@ -424,7 +424,7 @@ def run_loot(org, exe, args):
     return '' if ok else tr('You unlocked MO2 before LOOT was done, so there is nothing to compare yet. Wait until LOOT has closed.')
 ```
 
-Not out yet: `needs`, `place`, `causes`, `tied`, `hold`, `save_list`. The code shows up here with the next update.
+Not out yet: `needs`, `place`, `causes`, `children`, `hold`, `save_list`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py)
 

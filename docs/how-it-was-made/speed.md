@@ -132,6 +132,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L608-L652)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
 | [The first pass](#the-first-pass) | `walk` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything else in a scan together. |
 | [The index stays packed](#the-index-stays-packed) | `Index` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>packed.py</sub> | What's inside every download you have. Unpacked, a few thousand downloads took over 400 MB of Mod Organizer's memory. So each download is a small packed piece, and only the ones that are asked for are unpacked. |
+| [Very large lists](#very-large-lists) | [`Rules.of`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L76-L78)<br><sub>loadorder.py</sub> | The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. |
 
 <!-- /code -->
 
@@ -139,7 +140,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -149,6 +150,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/122a0a4) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | New rules run on the saved installers, without opening the downloads | The rules changed several times that evening |
 | Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
+| Dec&nbsp;25,&nbsp;03:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Load order page stays smooth with thousands of plugins | Dragging stuttered in a test with 3,000 |
 
 <!-- /timeline -->
 
@@ -426,6 +428,20 @@ def index_archive(self, path):
 Not out yet: `walk`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
+
+</details>
+
+<details><summary><code>loadorder.py</code> (1 part)</summary>
+
+**`Rules.of`**: The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. [Lines 76 to 78](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L76-L78)
+
+```python
+def of(self, plugin):
+    k = plugin.lower()
+    return self.after.get(k, []) + [a for r, key in self.rx if key in self.after and r.match(plugin) for a in self.after[key]]
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py)
 
 </details>
 

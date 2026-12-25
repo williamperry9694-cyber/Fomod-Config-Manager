@@ -51,7 +51,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 |---|---|---|---|
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
 | [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 24, 21:17 | [10 changes](window.md#timeline) |
-| [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 01:20 | [6 changes](speed.md#timeline) |
+| [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 03:23 | [7 changes](speed.md#timeline) |
 
 <!-- /navigator -->
 
