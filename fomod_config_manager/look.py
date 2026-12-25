@@ -9,6 +9,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
+from .lang import tr
+
 FALLBACK = '#cc6600'
 WARN = '#f0c04a'
 EXPERIMENTAL = '#e07b1a'
@@ -67,7 +69,6 @@ QFrame#menu QFrame#line {{ background: rgba(128, 128, 128, 130); border: none; }
 QFrame#menu QLabel {{ background: transparent; border: none; }}
 QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 40px; }}
 QFrame#menu QPushButton[big="true"] {{ font-size: {big:g}pt; font-weight: bold; }}
-QFrame#menu QPushButton[noted="true"] {{ padding: 0px 12px 16px 12px; min-height: 34px; }}
 QFrame#menu QPushButton[small="true"] {{ min-height: 30px; color: {_soft(text)}; }}
 QFrame#menu QPushButton:hover, QFrame#menu QPushButton:focus {{ background: rgba(255, 255, 255, 22); }}
 QFrame#menu QPushButton:checked, QFrame#menu QPushButton:checked:hover {{ background: {color}; color: {on}; font-weight: bold; }}
@@ -117,14 +118,13 @@ class Tabs(QTabWidget):
 # NOTE: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right.
 # More: docs/how-it-was-made/window.md#the-new-look
 class Menu(QFrame):
-    def __init__(self, tabs, often, seldom, numbers, icon, notes=None):
-        """often, seldom: the pages, in order. numbers: the pages whose number is worth showing. notes: {page: a small line under its name}"""
+    def __init__(self, tabs, often, seldom, numbers, icon, testing=()):
+        """often, seldom: the pages, in order. numbers: the pages whose number is worth showing. testing: the experimental ones, in a part of their own"""
         super().__init__()
         self.setObjectName('menu')
         self.setFixedWidth(196)
         self.on, self.soft = readable(accent()), _soft(text_color())
         self.tabs, self.numbers, self.buttons, self.badges = tabs, numbers, {}, {}
-        self.notes, self.unders = notes or {}, {}
         lay = QVBoxLayout(self)
         lay.setContentsMargins(8, 12, 8, 8)
         lay.setSpacing(2)
@@ -140,6 +140,19 @@ class Menu(QFrame):
         self.group.setExclusive(True)
         for i in often:
             lay.addWidget(self._button(i))
+        if testing:
+            lay.addSpacing(6)
+            lay.addLayout(self._line())
+            head = QLabel(tr('Experimental'))
+            head.setStyleSheet(f'background: transparent; font-weight: normal; font-size: 8pt; color: {EXPERIMENTAL}; padding-left: 12px')
+            lay.addWidget(head)
+            inner = QVBoxLayout()                       # further in than the others
+            inner.setContentsMargins(14, 0, 0, 0)
+            inner.setSpacing(2)
+            for i in testing:
+                inner.addWidget(self._button(i))
+            lay.addLayout(inner)
+            lay.addSpacing(6)
         lay.addStretch(1)
         lay.addLayout(self._line())
         for i in seldom:
@@ -168,11 +181,6 @@ class Menu(QFrame):
         b.setProperty('small' if small else 'big', True)
         row = QHBoxLayout(b)
         row.setContentsMargins(0, 0, 12, 0)
-        if i in self.notes:
-            b.setProperty('noted', True)
-            under = self.unders[i] = QLabel(self.notes[i], b)
-            under.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            under.move(12, 27)
         row.addStretch(1)
         n = QLabel()
         n.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -202,9 +210,6 @@ class Menu(QFrame):
     def _color(self, i):
         n, on = self.badges[i], self.buttons[i].isChecked()
         n.setStyleSheet('background: transparent; color: ' + (self.on if on else WARN if n.property('warn') else self.soft))
-        if i in self.unders:
-            self.unders[i].setStyleSheet('background: transparent; font-weight: normal; font-size: 8pt; color: ' + (self.on if on else EXPERIMENTAL))
-            self.unders[i].adjustSize()
 
     def _now(self, i):
         if i in self.buttons:

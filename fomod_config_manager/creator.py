@@ -210,13 +210,18 @@ class _DropTree(QTreeWidget):
         e.acceptProposedAction()
 
 
+def project_path(tool, mod):
+    """Where the project of a mod is saved"""
+    return os.path.join(tool._data_dir, 'fomod projects', safe(mod, 120) + '.json')
+
+
 class CreatorDialog(QDialog):
     def __init__(self, tool, mod, parent=None):
         super().__init__(parent)
         self.tool, self.mod = tool, mod
         self.org = tool._org
         self.mod_dir = os.path.join(self.org.modsPath(), mod)
-        self.proj_path = os.path.join(tool._data_dir, 'fomod projects', safe(mod, 120) + '.json')
+        self.proj_path = project_path(tool, mod)
         self.all_files = self._scan_files()
         self.proj = self._load()
         self.page = 0
