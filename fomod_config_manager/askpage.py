@@ -52,13 +52,14 @@ class AskPanel(QWidget):
         """The options that still need an answer. An answered one is off this list right away, before the scan is done."""
         return [r for r in self.win.p._rows if r['status'] == engine.STATUS_INFO and mod in (None, r['installer']) and self.key(r) not in self.done]
 
-    def ask(self, mod):
+    def ask(self, mod, key=None):
+        """key: start with this option"""
         fresh = self.isHidden()
         if fresh or mod != self.mod:
             self.at = None
             if fresh:
                 self.done.clear()
-        self.mod = mod
+        self.mod, self.at = mod, key or self.at
         self.show()
         if fresh:
             sp = self.parentWidget()                    # wide enough to read, taken from the mod list

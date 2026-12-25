@@ -147,6 +147,7 @@ class ModsPage:
         self.modlist.itemExpanded.connect(self._mod_opened)
         self.modlist.itemCollapsed.connect(lambda it: self._mod_section(it, False))
         self.modlist.itemDoubleClicked.connect(self._mod_go)
+        self.modlist.itemClicked.connect(lambda it, c: (it.data(0, GO_ROLE) or ('',))[0] == 'ask' and self._mod_go(it, c))
         self.modlist.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.modlist.customContextMenuRequested.connect(self._mods_menu)
         sp = QSplitter()
@@ -281,7 +282,7 @@ class ModsPage:
                     it.setToolTip(0, n)
                     if not on:
                         it.setForeground(0, QBrush(QColor('#8a8a8a')))
-                    if not on or n in self._mod_plugins or n in self._mod_configs or n in getattr(self, '_mod_tops', {}):
+                    if not on or 'info' in has.get(n, ()) or n in self._mod_plugins or n in self._mod_configs or n in getattr(self, '_mod_tops', {}):
                         it.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
                     items.append((n, on, it))
                 if not items and (self._mfilter or q):
@@ -355,7 +356,7 @@ class ModsPage:
     def _mod_tag(self, mod, k):
         """A click on a tag goes to where you can do something about it."""
         if not isinstance(mod, str):
-            return
+            return                                              # an option under a mod: a click on its line does it
         if k in ('on', 'off'):
             self.mod_switch(mod, k == 'off')
         elif k == 'info':
@@ -379,13 +380,13 @@ class ModsPage:
                 if self.upd.topLevelItem(i).text(0) == mod:
                     self.upd.setCurrentItem(self.upd.topLevelItem(i))
 
-    def ask_about(self, mod):
+    def ask_about(self, mod, key=None):
         """Please Define: asks in a panel next to the list, so you stay on this page"""
         m = ui()
         it = next((it for it, _path in m._walk_items(self.modlist) if it.data(0, m.MOD_ROLE) == mod), None)
         if it is not None:
             self.modlist.setCurrentItem(it)
-        self.asker.ask(mod)
+        self.asker.ask(mod, key)
         if it is not None:
             self.modlist.scrollToItem(it)
 
@@ -396,6 +397,8 @@ class ModsPage:
     def _mod_tag_tip(self, mod, t):
         """A tooltip that says it for this mod, where there's more to say than what the tag means."""
         k = t[4]
+        if not isinstance(mod, str):
+            return tags.rich(k)
         if k is None:
             return tags.small(tr('A category from MO2.'))
         n = sum(r['installer'] == mod and r['status'] == {'todo': engine.STATUS_TODO, 'info': engine.STATUS_INFO, 'unneeded': engine.STATUS_UNNEEDED}.get(k) for r in self.p._rows)
@@ -466,7 +469,8 @@ class ModsPage:
             return
         rows = []
         plugins, configs = self._mod_plugins.get(n, []), self._mod_configs.get(n)
-        if n in {x for _s, mods in self._mod_groups for x, on in mods if not on}:       # MO2 doesn't know its files, so look in its folder
+        off = n in {x for _s, mods in self._mod_groups for x, on in mods if not on}
+        if off:                                                 # MO2 doesn't know its files, so look in its folder
             plugins, configs = self._mod_files(n)
         else:
             have = {r['name'].lower() for r in plugins}
@@ -481,9 +485,18 @@ class ModsPage:
         for r in sorted(configs or [], key=lambda r: r['rel'].lower()):
             rows.append((r['name'], tr('Config file') + (' · ' + r['location'] if r.get('location') else ''), ('config', n, r['rel'], r['path'], [a_ for a_, _w in r.get('affects', [])]) if 'path' in r else None,
                          r['rel'] + ('\n' + tr('Double-click to open it in the editor. It\'s backed up before any change') if 'path' in r else '')))
-        if not rows:
-            rows = [(tr('No plugins or config files'), '', None, '')]
         out = []
+        for r in [] if off else self.asker.waiting(n):         # first what the plugin has to ask you
+            key, files = self.asker.key(r), [f for f in r.get('dests', []) if os.path.splitext(f)[1]]      # some installers only name a folder
+            x = QTreeWidgetItem([r['option'] + (' · ' + (os.path.basename(files[0]) if len(files) == 1 else tr('{n} files', n=len(files))) if files else ''), ''])
+            x.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            x.setData(0, m.MOD_ROLE, ('ask', key))
+            x.setData(1, TAGS_ROLE, [tags.tag('info')])
+            x.setToolTip(0, '\n'.join([r['option']] + files[:12] + ([tr('… and {n} more', n=len(files) - 12)] if len(files) > 12 else []) + [tr('Click to say what it is')]))
+            x.setData(0, GO_ROLE, ('ask', key))
+            out.append(x)
+        if not rows and not out:
+            rows = [(tr('No plugins or config files'), '', None, '')]
         for a, b, go, tip in rows:
             x = QTreeWidgetItem([a, b])
             x.setFlags(Qt.ItemFlag.ItemIsEnabled)
@@ -511,7 +524,9 @@ class ModsPage:
         go = it.data(0, GO_ROLE)
         if not go:
             return
-        if go[0] == 'plugin':
+        if go[0] == 'ask':
+            self.ask_about(go[1][0], go[1])
+        elif go[0] == 'plugin':
             self.show_plugin(go[1])
         else:
             self.open_editor(go[3], go[1], go[2], go[4])
@@ -567,7 +582,10 @@ class ModsPage:
                     g.setExpanded(on)
         go = at.data(0, GO_ROLE) if at is not None else None
         mod = at.data(0, m.MOD_ROLE) if at is not None else None
-        if go and go[0] == 'plugin':
+        if go and go[0] == 'ask':
+            add(tr('Define it here'), lambda: self.ask_about(go[1][0], go[1]))
+            add(tr('Show on the FOMODs page'), lambda: self._show_fomod(go[1][0]))
+        elif go and go[0] == 'plugin':
             add(tr('Show in the load order'), lambda: self.show_plugin(go[1]))
             r = next((r for r in getattr(self, '_load_rows', None) or [] if r['name'] == go[1]), None)
             if r and not loadorder.fixed(go[1]):
