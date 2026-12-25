@@ -4261,7 +4261,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         side = self.u_side = look.Side(page)
         self.u_vers_head.setToolTip(tr('Every version that\'s known, newest first, and the Skyrim version its author made it for'))
         for x in (self.u_vers, self.u_vers.viewport()):
-            x.setToolTip(tr('✓ is for your game version, ✗ is for another one.\n"Please Define": nobody wrote it down. Read its page on Nexus, then click to fill it in.\n'
+            x.setToolTip(tr('✓ is for your game version, ✗ is for another one.\n"Please Define": nobody wrote it down. Read its page on Nexus, then click to fill it in. Or download it: then the plugin reads it from the file.\n'
                             '"Yours" is the one you have now.'))
         self.u_text.setToolTip(tr('What the author wrote about it, when the files were uploaded, and links to them. A link opens in your browser'))
         self.u_timer = QTimer(self)                     # so that going through the list quickly doesn't ask about every mod
@@ -4599,6 +4599,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             note = tr('you said, <a style="color:#e8a04a" href="ver:{v}">change it</a>', v=e(v)) if v in own else tr('reported by others') if v in said else tr('yours') if where == 'mine' else tr('in your downloads') if where == 'file' else ''
             what = (good if ok else bad if ok is False else '') + e(names) if names else good + tr('several versions') if where == 'mine' and r['fits'] == 'ok' else (
                 f'<a href="ver:{e(v)}" style="text-decoration:none; color:#ffffff; background-color:{tags.style("info")[1]}"><b>&nbsp;&nbsp;{tags.name("info")}&nbsp;&nbsp;</b></a>' if re.match(r'\d', v or '') else grey.format(tr('not written down')))
+            if r['got'] and r['got']['fits'] and where != 'mine' and v == updates._plain(r['got']['version']):       # the file itself knows best
+                what, note = good + tr('for your game') if r['got']['fits'] == 'ok' else bad + tr('not for your game'), tr('read from the file')
             rows.append(f'<tr><td>{e(v if "." in v or not v.isdigit() else v + ".0")}&nbsp;&nbsp;</td><td>{what}</td><td>&nbsp;&nbsp;{grey.format(note)}</td></tr>')
         return (tr('<p>This mod has only one main file.</p>') if one else '') + '<table cellpadding="2">' + ''.join(rows) + '</table>'
 

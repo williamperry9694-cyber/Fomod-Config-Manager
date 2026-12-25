@@ -23,7 +23,8 @@ class SayVersion(QDialog):
         lay = QVBoxLayout(self)
         e = html.escape
         head = QLabel(tr('<p><b>{mod} {version}</b></p><p>Its author didn\'t write down which game version it\'s for, or the plugin couldn\'t find it.<br>'
-                         'Look at <a style="color:#6cb6ff" href="{link}">its page on Nexus</a>, and tick what it says there.</p>', mod=e(r['mod']), version=e(version), link=html.escape(updates.link(r))))
+                         'Look at <a style="color:#6cb6ff" href="{link}">its page on Nexus</a>, and tick what it says there.</p>'
+                         '<p>Or download it with MO2, without installing it. If it has a DLL, the plugin reads it from the file.</p>', mod=e(r['mod']), version=e(version), link=html.escape(updates.link(r))))
         head.setOpenExternalLinks(True)
         lay.addWidget(head)
         old = [x.strip() for x in (was or {}).get('text', '').split(',') if x.strip()]
