@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 29 · 🔵 Better: 21 · 🟠 Fix: 10
+🟢 New: 29 · 🔵 Better: 23 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -243,6 +243,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | Right-click menus that fit what you clicked | One long menu for everything |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | Turn a plugin on or off with a click on its tag | The tag already said whether it was on |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Preferences](preferences.md) | Replaced instead of Overridden, and no legend | The same word on every page |
+| Dec&nbsp;25,&nbsp;07:57 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | A right-click on a tag shows only what fits that tag. The list of all tags is a step further | It opened a list of 17 tags every time |
+| Dec&nbsp;25,&nbsp;07:57 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Tags](tags.md) | Smaller tooltips on tags, with only the meaning | They covered the text behind them |
 
 [↑ Navigator](#timeline)
 

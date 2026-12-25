@@ -268,14 +268,14 @@ class FomodsPage:
         for v, x in self.DEFINE:
             menu.add(x, lambda v=v: self.define(r, v))
 
-    # NOTE: A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top.
-    # The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option.
-    # More: docs/how-it-was-made/window.md#right-click
     WRONG = {engine.STATUS_TODO: (('patch', tr('I already have it')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_UNNEEDED: (('patch', tr('I still need it')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_WAIT: (('need', tr('I have this mod')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_DONE: (('unneeded', tr('I don\'t need it any more')), ('setting', tr('It\'s not a patch')))}
 
+    # NOTE: A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top.
+    # The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option.
+    # More: docs/how-it-was-made/window.md#right-click
     def _opt_row_menu(self, tree, pos, item=None):
         """item: only its "The tag is wrong" part, for the link in the panel"""
         from . import installer as ins

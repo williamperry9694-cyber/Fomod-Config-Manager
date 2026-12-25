@@ -85,12 +85,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+3 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | One list of tags for every page, in sets with their own color. Each one explains itself when you point at it | Every page had its own colors, and a box had to explain them |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Needs patch and Missing master pulse red. Unclear is now Please Define, and asks what the option is | Only what matters should move, and few people report wrong tags |
+| Dec&nbsp;25,&nbsp;07:57 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Smaller tooltips on tags, with only the meaning | They covered the text behind them |
 
 <!-- /timeline -->
 
