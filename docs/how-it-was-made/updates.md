@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Wrong tags and reports](wrong-tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Asking Nexus](#asking-nexus) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -111,6 +111,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Does it fit your game?](#does-it-fit-your-game) | `PatchWatchDialog._update_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Compares three game versions: yours, the one your file is made for, and what's known about the newer file. |
 |  | `page_fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
 |  | `fits` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
+| [Which version is for which game](#which-version-is-for-which-game) | `by_game` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
 | [Asking Nexus](#asking-nexus) | `PatchWatchDialog._ask_nexus` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | `Asker` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
 
@@ -120,12 +121,14 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;24,&nbsp;18:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Updates tab: finds outdated files by the file itself, not by the version number | Mod Organizer's "newest version" often isn't the newest |
 | Dec&nbsp;24,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Not for your game: a newer file for another game version isn't called an update | Fuz Ro D'oh 2.5 was called outdated, but 2.6 is for a newer game |
+| Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A list of which version is for which game | Asked while looking at Fuz Ro D'oh |
+| Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A page's version was mixed up with the version of your own file | Seen in the first real check |
 
 <!-- /timeline -->
 

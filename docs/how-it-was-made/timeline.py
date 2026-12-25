@@ -162,7 +162,7 @@ BUILDS = [
  ('updates', '24 18:15', 'New', 'The Updates tab: finds outdated files by the file itself, not by the version number', 'Mod Organizer\'s "newest version" often isn\'t the newest', '0de5bbc'),
  ('updates', '24 18:40', 'New', 'Not for your game: a newer file for another game version isn\'t called an update', 'Fuz Ro D\'oh 2.5 was called outdated, but 2.6 is for a newer game', '139000b'),
  ('updates', '24 19:10', 'New', 'A list of which version is for which game', 'Asked while looking at Fuz Ro D\'oh', 'b4b9539'),
- ('updates', '24 19:10', 'Fixed', 'A page\'s version was mixed up with the version of your own file', 'Seen in the first real check', 'b4b9539'),
+ ('updates', '24 19:10', 'Fix', 'A page\'s version was mixed up with the version of your own file', 'Seen in the first real check', 'b4b9539'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 9 · 🔵 Better: 2 · 🟠 Fix: 3
+🟢 New: 10 · 🔵 Better: 2 · 🟠 Fix: 4
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -197,6 +197,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | [Dec&nbsp;24,&nbsp;16:07](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/d2b2ad2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | The plugin can be shown in other languages: a translation is one text file | subirs, who translates Mod Organizer tools into Russian, offered to translate it |
 | Dec&nbsp;24,&nbsp;18:15 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | The Updates tab: finds outdated files by the file itself, not by the version number | Mod Organizer's "newest version" often isn't the newest |
 | Dec&nbsp;24,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | Not for your game: a newer file for another game version isn't called an update | Fuz Ro D'oh 2.5 was called outdated, but 2.6 is for a newer game |
+| Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | A list of which version is for which game | Asked while looking at Fuz Ro D'oh |
+| Dec&nbsp;24,&nbsp;19:10 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Updates](updates.md) | A page's version was mixed up with the version of your own file | Seen in the first real check |
 
 [↑ Navigator](#timeline)
 
