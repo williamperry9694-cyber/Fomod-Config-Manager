@@ -2796,10 +2796,10 @@
    "✓ So it's for your game.": "",
    "✗ So it isn't for your game.": "",
    "Reporting opens a page on GitHub that's filled in. Then everyone with this mod can get the answer in a next version.": "",
-   "<p><b>{mod}</b></p><p>Which one is wrong? Tick what it should be. <a style=\"color:#6cb6ff\" href=\"{link}\">Its page on Nexus</a> usually says so.</p>": "",
+   "<p><b>{mod}</b></p><p>Which one is wrong? If you know what it should be, tick it. <a style=\"color:#6cb6ff\" href=\"{link}\">Its page on Nexus</a> usually says so.</p>": "",
    "Something else on this page": "",
    "What's wrong, or where does it say so?": "",
-   "Write what's wrong. Then \"Send report\" opens a page on GitHub that's filled in.": "",
+   "Reporting opens a page on GitHub that's filled in. You can add more there before you send it.": "",
    "This was read from the file itself, so your answer isn't used here. You can report it.": ""
   }
  }

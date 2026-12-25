@@ -107,6 +107,8 @@ Authors make mistakes, and the plugin can read a line the wrong way. So **Report
 
 What was read from the file itself can only be reported, not changed. The file knows it better than anyone's answer. "Something else on this page" is for everything that isn't about a version: then you write what's wrong, and the report also gets the list as you saw it.
 
+Nothing in the window is required for a report. At first you had to tick a game version, but that isn't always what's wrong. **Set** does need one, because otherwise there's nothing to set.
+
 It's small purple text. As a purple button it looked like one more tag.
 
 "The new one: ✗ 1.5.97" stood next to a green Update button, because the newest file wasn't the one you'd get. Now it's "The newest one: ✗", with the version you do get under it.

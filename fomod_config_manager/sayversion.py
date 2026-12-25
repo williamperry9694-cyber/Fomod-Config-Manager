@@ -128,7 +128,7 @@ class WrongVersion(SayVersion):
         self._other_one()
 
     def top(self, lay):
-        head = QLabel(tr('<p><b>{mod}</b></p><p>Which one is wrong? Tick what it should be. '
+        head = QLabel(tr('<p><b>{mod}</b></p><p>Which one is wrong? If you know what it should be, tick it. '
                          '<a style="color:#6cb6ff" href="{link}">Its page on Nexus</a> usually says so.</p>', mod=html.escape(self.r['mod']), link=html.escape(updates.link(self.r))))
         head.setOpenExternalLinks(True)
         head.setWordWrap(True)
@@ -163,29 +163,31 @@ class WrongVersion(SayVersion):
         super()._look()
         if self.more is None:
             return
-        note = self.more.text().strip()
-        self.b_report.setText(tr('Send report') if not self.version or self.row()[2] else tr('Set and report'))
-        if not self.version:
-            self.b_set.setEnabled(False)
-            self.b_report.setEnabled(bool(note))
-            self.note.setText(tr('Write what\'s wrong. Then "Send report" opens a page on GitHub that\'s filled in.'))
-        elif self.row()[2]:
-            self.b_set.setEnabled(False)
-            if self.b_report.isEnabled():
-                self.note.setText(tr('This was read from the file itself, so your answer isn\'t used here. You can report it.'))
+        picked, file = self.picked(), self.row()[2]
+        self.b_report.setEnabled(True)                  # a report never needs a tick: something else can be wrong
+        self.b_set.setEnabled(self.b_set.isEnabled() and bool(self.version) and not file)
+        self.b_report.setText(tr('Set and report') if self.b_set.isEnabled() else tr('Send report'))
+        if not self.version or not (picked or self.other.text().strip()):
+            self.note.setText(tr('Reporting opens a page on GitHub that\'s filled in. You can add more there before you send it.'))
+        elif file and picked:
+            self.note.setText(tr('This was read from the file itself, so your answer isn\'t used here. You can report it.'))
 
     def send(self):
         said = (self.row()[1] or 'not written down') + (' (read from the file)' if self.row()[2] else '') if self.version else 'something else is wrong'
+        typed = self.other.text().strip()
+        more = ' '.join(x for x in (self.more.text().strip(), f'(typed as game version: {typed})' if typed and not updates.names(typed) else '') if x)
         everything = '' if self.version else '\n**What the page shows:**\n' + '\n'.join(f'- {v}: {shown}' for v, shown, _file in self.rows)
-        report(self.r, self.version, self.text, said, f'**What\'s wrong, or where it says so:** {self.more.text().strip()}{everything}')
+        report(self.r, self.version, self.text, said, f'**What\'s wrong, or where it says so:** {more}{everything}',
+               '' if self.text else f'Updates page: {self.r["mod"]} {self.version}'.strip())
 
 
-def report(r, version, text, said, more=''):
+def report(r, version, text, said, more='', title=''):
     """A GitHub issue with everything filled in. Nothing is sent until you submit it there."""
     from .installer import ISSUES
+    titled = bool(title)
     mine = re.sub(r'^(\d+\.\d+\.\d+)\.0$', r'\1', r['game_version'])
-    title = f'Game version: {r["mod"]} {version} is for {text}' if text else f'Game version: {r["mod"]} {version} isn\'t for {mine}' if version else f'Updates page: {r["mod"]}'
+    title = title or (f'Game version: {r["mod"]} {version} is for {text}' if text else f'Game version: {r["mod"]} {version} isn\'t for {mine}' if version else f'Updates page: {r["mod"]}')
     body = '\n'.join([f'- **Mod:** {r["mod"]}', f'- **Nexus:** https://www.nexusmods.com/{updates.domain(r)}/mods/{r["id"]}', f'- **Version of the mod:** {version or r["version"]}',
-                      *([f'- **It\'s for game version:** {text or "it doesn" + chr(39) + "t name one"}'] if version else []), f'- **My game:** {mine}', f'- **The plugin said:** {said}', '', more, ''])
+                      *([f'- **It\'s for game version:** {text or ("not filled in" if titled else "it doesn" + chr(39) + "t name one")}'] if version else []), f'- **My game:** {mine}', f'- **The plugin said:** {said}', '', more, ''])
     QApplication.clipboard().setText(f'{title}\n\n{body}')
     QDesktopServices.openUrl(QUrl(ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'game version'})))

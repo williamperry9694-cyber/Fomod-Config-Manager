@@ -4644,7 +4644,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         d = WrongVersion(self, r, rows, self._my_game(), ans.said_by_you(r))
         if not d.exec():
             return
-        if d.version and not d.row()[2]:
+        if d.version and d.text and not d.row()[2]:
             try:
                 ans.say(r, d.version, d.text, reported=d.report)
             except OSError as e:
