@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -178,6 +178,8 @@ BUILDS = [
  ('wrong-tags', '24 22:46', 'New', 'Tags from the community, with a choice after an update: all, keep yours, or none', 'A corrected tag only helped the person who corrected it', '5d90282'),
  ('updates', '24 23:00', 'New', 'Update a mod from here: a button, or double-click it', 'Going to Nexus and back for every mod was a detour', '5b1a7aa'),
  ('updates', '24 23:09', 'Fix', 'No more false alarms for other editions of the same version, and versions made for a newer game are recognized', 'On a real list, 9 of the 17 weren\'t news', '6964937'),
+ ('updating', '24 23:34', 'New', 'Update + my changes: your settings go into the new version, and you can check them in the editor', 'Keeping the old file missed new settings, taking the new one lost yours', '626c930'),
+ ('updating', '24 23:34', 'Better', 'A simpler question, with a button to see what is changing', 'It had too many ifs and ands', '626c930'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

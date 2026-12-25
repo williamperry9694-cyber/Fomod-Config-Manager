@@ -69,7 +69,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Every version is an ordinary file](#every-version-is-an-ordinary-file) | [`Backups`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L153-L305)<br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
+| [Every version is an ordinary file](#every-version-is-an-ordinary-file) | `UPDATE` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
 | [Saving safely](#saving-safely) | [`write_text`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)<br><sub>editor.py</sub> | Writes the file with the same encoding and line endings it had. Some mods need that. |
 |  | [`validate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L40-L54)<br><sub>editor.py</sub> | Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. |
 |  | [`EditorDialog.save`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L786-L817)<br><sub>editor.py</sub> | Keeps the version from before, then saves. |
@@ -109,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>editor.py</code> (7 parts)</summary>
+<details><summary><code>editor.py</code> (6 parts)</summary>
 
 **`write_text`**: Writes the file with the same encoding and line endings it had. Some mods need that. [Lines 30 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)
 
@@ -141,168 +141,6 @@ def validate(path, text):
         return f'{e}'
     return None
 ```
-
-**`Backups`**: The history of one file: ordinary files with a date as their name. The folder is the history. [Lines 153 to 305](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L153-L305)
-
-<details><summary>Show all 153 lines</summary>
-
-```python
-class Backups:
-    """Versions of one file, kept in <data>/Config Changes/<mod>/<path with __>/. The files in that folder are the
-    history; index.json only adds what each one is."""
-
-    def __init__(self, data_dir, mod, rel):
-        self.dir = os.path.join(data_dir, FOLDER, safe(mod), safe(rel.replace('\\', '/').replace('/', '__')))
-        self.index_path = os.path.join(self.dir, 'index.json')
-        self.ext = os.path.splitext(rel)[1] or '.txt'
-
-    def index(self):
-        """Every version in the folder, oldest first. Deleted by hand: gone from here too. Put back: listed again."""
-        try:
-            with open(self.index_path, encoding='utf-8') as f:
-                idx = json.load(f)
-        except Exception:
-            idx = []
-        try:
-            files = set(os.listdir(self.dir))
-        except OSError:
-            return []
-        known = {e.get('file') for e in idx}
-        idx = [e for e in idx if e.get('file') in files]
-        for n in files - known:
-            m = re.match(r'(\d{4}-\d\d-\d\d) (\d\d)-(\d\d)-(\d\d)', n)
-            if m and n.lower().endswith(self.ext.lower()):
-                idx.append({'time': f'{m[1]} {m[2]}:{m[3]}:{m[4]}', 'file': n, 'note': 'Found in the folder',
-                            'added': 0, 'removed': 0})
-        return sorted(idx, key=lambda e: e.get('time', ''))
-
-    def remove(self, name):
-        """Take one version out of the history. The file goes to the recycle bin."""
-        from .memory import trash
-        trash(os.path.join(self.dir, name))
-        self._save_index([e for e in self.index() if e['file'] != name])
-
-    def _save_index(self, idx):
-        os.makedirs(self.dir, exist_ok=True)
-        with open(self.index_path, 'w', encoding='utf-8') as f:
-            json.dump(idx, f, indent=1)
-
-    def add(self, src_path, note, added=0, removed=0):
-        """Copy the file as it is now into the backups. Returns the backup path."""
-        os.makedirs(self.dir, exist_ok=True)
-        stamp = datetime.datetime.now().strftime('%Y-%m-%d %H-%M-%S')
-        dest = os.path.join(self.dir, stamp + self.ext)
-        n = 1
-        while os.path.exists(dest):
-            dest = os.path.join(self.dir, f'{stamp} ({n}){self.ext}')
-            n += 1
-        idx = self.index()                              # before the copy, or the folder would list it twice
-        shutil.copy2(src_path, dest)
-        idx.append({'time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                    'file': os.path.basename(dest), 'note': note, 'added': added, 'removed': removed,
-                    'inst': INSTANCE[0]})
-        self._save_index(idx)
-        engine.act('backup', dest, f'{note} (copy of {src_path})')
-        return dest
-
-    def add_original(self, raw, note, when, added, removed):
-        """The file as the mod shipped it, read from its download. Only for a history that's still empty."""
-        os.makedirs(self.dir, exist_ok=True)
-        t = datetime.datetime.fromtimestamp(when)
-        dest = os.path.join(self.dir, t.strftime('%Y-%m-%d %H-%M-%S') + self.ext)
-        with open(dest, 'wb') as f:
-            f.write(raw)
-        self._save_index([{'time': t.strftime('%Y-%m-%d %H:%M:%S'), 'file': os.path.basename(dest), 'note': note,
-                           'added': added, 'removed': removed, 'inst': INSTANCE[0]}])
-        engine.act('backup', dest, f'{note}')
-
-    def mine(self):
-        """The versions saved from this MO2 instance (older ones don't say, so they count)."""
-        return [e for e in self.index() if e.get('inst', INSTANCE[0]) == INSTANCE[0]]
-
-    # ---- your copy (the master file): your version of the file, kept here whatever happens in the mod folder
-    @property
-    def master_path(self):
-        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}{self.ext}')
-
-    @property
-    def _master_info(self):
-        return os.path.join(self.dir, f'your copy - {safe(INSTANCE[0])}.info')
-
-    def master(self):
-        """{'time', 'mod', 'rel', 'external', 'found'} of your copy, or None if there isn't one."""
-        if not os.path.isfile(self.master_path):
-            return None
-        try:
-            with open(self._master_info, encoding='utf-8') as f:
-                return json.load(f)
-        except Exception:
-            return {'time': datetime.datetime.fromtimestamp(os.path.getmtime(self.master_path)).strftime(
-                '%Y-%m-%d %H:%M:%S')}
-
-    @classmethod
-    def at(cls, folder):
-        """The one that lives in this folder, when only the folder is known."""
-        b = cls.__new__(cls)
-        b.dir, b.index_path = folder, os.path.join(folder, 'index.json')
-        names = os.listdir(folder)
-        b.ext = next((os.path.splitext(n)[1] for n in names if n not in ('index.json',) and not n.endswith('.info')), '.txt')
-        return b
-
-    def _save_info(self, m):
-        with open(self._master_info, 'w', encoding='utf-8') as f:
-            json.dump(m, f, indent=1)
-
-    # NOTE: Keeps your version outside the mod, so an update can't take it away.
-    # More: docs/how-it-was-made/config-files.md#current-projects
-    def set_master(self, path, mod, rel, when=None, external=None, found=None):
-        """Make the file as it is now your copy. A copy it replaces goes to the history first if it isn't there yet.
-        found: the download it was compared with, when the scan found the edit."""
-        os.makedirs(self.dir, exist_ok=True)
-        if os.path.isfile(self.master_path) and not filecmp.cmp(self.master_path, path, shallow=False):
-            kept = [os.path.join(self.dir, e['file']) for e in self.index()]
-            if not any(os.path.isfile(p) and filecmp.cmp(p, self.master_path, shallow=False) for p in kept):
-                self.add(self.master_path, 'your copy until now')
-        tmp = self.master_path + '.tmp'
-        shutil.copyfile(path, tmp)
-        os.replace(tmp, self.master_path)
-        self._save_info({'time': when or datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'), 'mod': mod, 'rel': rel,
-                         'external': external, 'found': found})
-        engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
-
-    def master_state(self, path):
-        """'none' (no copy kept) | 'same' (your copy is in place) | 'changed' | 'missing'"""
-        m = self.master()
-        if m is None:
-            return 'none'
-        if not os.path.isfile(path):
-            return 'missing'
-        if filecmp.cmp(self.master_path, path, shallow=False):
-            return 'same'
-        ext = m.get('external')             # you opened it in another program: a save within a day is your edit
-        if ext and ext <= os.path.getmtime(path) <= ext + 86400:
-            self.set_master(path, m.get('mod', ''), m.get('rel', ''), external=ext)
-            return 'same'
-        return 'changed'
-
-    def put_back(self, path):
-        """Replace the file with your copy. The replaced file is backed up; your copy stays where it is."""
-        if os.path.isfile(path):
-            self.add(path, 'before putting your copy back')
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        tmp = path + '.fmtmp'
-        shutil.copyfile(self.master_path, tmp)
-        os.replace(tmp, path)
-        engine.act('restore', path, f'Put your copy back ({self.master_path} is kept)')
-
-    def note_save(self, added, removed):
-        idx = self.index()
-        if idx:
-            idx[-1]['next_change'] = f'+{added} −{removed}'
-            self._save_index(idx)
-```
-
-</details>
 
 **`line_changes`**: Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. [Lines 393 to 407](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L393-L407)
 
@@ -414,6 +252,8 @@ def _restore(self):
         self.history.add(tr('Restored config: {mod} · {rel}', mod=self.mod, rel=self.rel), [tr('Version from {item}', item=item.text(0))])
     self._load()
 ```
+
+Not out yet: `UPDATE`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py)
 

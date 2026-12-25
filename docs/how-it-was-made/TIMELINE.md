@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 16 · 🔵 Better: 6 · 🟠 Fix: 8
+🟢 New: 17 · 🔵 Better: 7 · 🟠 Fix: 8
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -213,6 +213,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;24,&nbsp;22:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Wrong tags and reports](wrong-tags.md) | Tags from the community, with a choice after an update: all, keep yours, or none | A corrected tag only helped the person who corrected it |
 | Dec&nbsp;24,&nbsp;23:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | Update a mod from here: a button, or double-click it | Going to Nexus and back for every mod was a detour |
 | Dec&nbsp;24,&nbsp;23:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Updates](updates.md) | No more false alarms for other editions of the same version, and versions made for a newer game are recognized | On a real list, 9 of the 17 weren't news |
+| Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Only what changed](updating.md) | Update + my changes: your settings go into the new version, and you can check them in the editor | Keeping the old file missed new settings, taking the new one lost yours |
+| Dec&nbsp;24,&nbsp;23:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Only what changed](updating.md) | A simpler question, with a button to see what is changing | It had too many ifs and ands |
 
 [↑ Navigator](#timeline)
 
