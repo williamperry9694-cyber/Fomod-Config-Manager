@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 19 · 🔵 Better: 9 · 🟠 Fix: 10
+🟢 New: 20 · 🔵 Better: 10 · 🟠 Fix: 10
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -221,6 +221,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;00:36 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Only what changed](updating.md) | An updated mod still said "Ready to install". Mod Organizer's note named the old download | Found with the first real update |
 | Dec&nbsp;25,&nbsp;00:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Storage: nothing hidden](storage.md) | "What it remembers" is its own page now: Memory and Backups | Nobody looks for their backups under Storage |
 | Dec&nbsp;25,&nbsp;01:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Storage: nothing hidden](storage.md) | The history has every file now, and long lists open with a click | It stopped after 25 files with "… and 2 more" |
+| Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Storage: nothing hidden](storage.md) | Release space: packs backups, and lets go of the oldest | Clearing everything was the only way to make it smaller |
+| Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
 
 [↑ Navigator](#timeline)
 
