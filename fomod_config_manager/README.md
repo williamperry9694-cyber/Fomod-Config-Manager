@@ -1,6 +1,6 @@
 # Fomod & Config Manager
 
-**Version 3.0.0** · for Mod Organizer 2.5 or newer · Skyrim Special Edition / Anniversary Edition · by Reiji_Kishigami, built with Claude
+**Version 3.0.1** · for Mod Organizer 2.5 or newer · Skyrim Special Edition / Anniversary Edition · by Reiji_Kishigami, built with Claude
 
 One window for your mods, patches, config files and load order, with a FOMOD installer that remembers your choices and tells you when a mod you already have holds a patch you need.
 

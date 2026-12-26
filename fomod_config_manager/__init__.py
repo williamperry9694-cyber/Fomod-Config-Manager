@@ -62,7 +62,7 @@ from . import saving
 from . import tags
 from .lang import tr
 
-VERSION = (3, 0, 0)
+VERSION = (3, 0, 1)
 # status -> (label, background, text colour, hover explanation). The tags themselves are in tags.py
 STATUS_STYLE = {
     engine.STATUS_TODO: tags.style('todo'), engine.STATUS_UNNEEDED: tags.style('unneeded'), engine.STATUS_INFO: tags.style('info'),

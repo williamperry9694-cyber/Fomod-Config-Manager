@@ -87,7 +87,9 @@ Nearly every page is new.
 - **Memory and Backups:** everything the plugin remembers, and everything you can go back to.
 - **Form 43 converter** (experimental): converts plugins made for the 2011 Skyrim, the ones it safely can.
 - **Faster:** pages open right away, only what you changed is checked again, and nothing runs while you play.
-- **Other languages:** Russian by subirs (partly done). [Anyone can add one](docs/translating.md).
+- **Other languages:** Russian by subirs, complete since 3.0.1. [Anyone can add one](docs/translating.md).
+
+**3.0.1:** a selected line was invisible in some lists if Mod Organizer has no theme. That's fixed, and the Russian translation is complete. Both by subirs.
 
 The full list is in the [timeline](docs/how-it-was-made/TIMELINE.md).
 
@@ -373,7 +375,7 @@ Close MO2, delete the old `plugins\fomod_config_manager` folder, and put the new
 
 The plugin follows Mod Organizer's language, or the one you pick on the Settings page. A translation is one text file, and what isn't translated yet is shown in English.
 
-- **Russian**, by **subirs**. A good part of 3.0 is translated, and the rest is still in English.
+- **Russian**, by **subirs**. All of it is translated.
 
 [How to translate it](docs/translating.md)
 
@@ -421,6 +423,7 @@ Thanks to everyone who reported a bug:
 - **darkphoenixff4**: the "Permission denied" error with Swap, the missing name suggestions, downloads not being marked as installed, and patches showing as missing after "Install Everything"
 - **BoinkDonk**: downloads not being marked as installed, and Rename not working like MO2's
 - **xdjzer0x**: reporting problems that got fixed
+- **subirs**: selected lines that were invisible without a Mod Organizer theme, and why
 
 ### 🐞 Found a bug? Please report it on [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues)
 

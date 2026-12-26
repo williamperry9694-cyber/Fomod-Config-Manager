@@ -45,7 +45,8 @@ def main(folder):
     os.chdir(ROOT)
     if subprocess.run(['git', 'status', '--porcelain', PKG], capture_output=True, text=True).stdout.strip():
         sys.exit('Commit the plugin first: the zip is made from what is in git.')
-    version = '.'.join(re.search(r'^VERSION = \((\d+), (\d+), (\d+)\)', open(f'{PKG}/__init__.py', encoding='utf-8').read(), re.M).groups()[:2])
+    version = '.'.join(re.search(r'^VERSION = \((\d+), (\d+), (\d+)\)', open(f'{PKG}/__init__.py', encoding='utf-8').read(), re.M).groups())
+    version = re.sub(r'^(\d+\.\d+)\.0$', r'\1', version)
     out = os.path.join(folder, f'Fomod and Config Manager {version}.zip')
     names = subprocess.run(['git', 'ls-files', PKG], capture_output=True, text=True, check=True).stdout.split('\n')
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
