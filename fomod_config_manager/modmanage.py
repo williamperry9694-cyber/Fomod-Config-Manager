@@ -10,16 +10,21 @@ from PyQt6.QtCore import QItemSelectionModel, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import QApplication, QInputDialog, QLineEdit, QMessageBox
 
-from . import dragging, engine, loadorder
+from . import dragging, engine, loadorder, tags
 from .fomodpage import ui
 from .lang import tr
 from .modspage import BoxTree
+from .tags import TAGS_ROLE
 
 SEP = '_separator'
 SEP_NAME = Qt.ItemDataRole.UserRole + 83                # a heading: the separator's full name in MO2
 FIGHT = 2                                               # the column with the conflicts
 WAIT = 12                                               # seconds that MO2 gets to show a new or renamed one
-WARN, QUIET = '#f0dc00', '#8f8f94'
+WIN, LOSE = '#2fd47b', '#ff5146'
+COLORS = tuple((tags.bright(c), tags.quiet(c, .16)) for c in (WIN, LOSE))       # while you drag, and the rest of the time
+TINTS = ('#702a9d5c', '#70b3322a')                      # the whole row, for a mod whose files change
+for _c in (WIN, LOSE):
+    tags.GLOW[_c] = None
 
 
 # NOTE: Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's
@@ -192,33 +197,35 @@ class ModManager:
         t, shares = self.modlist, self._mm_shares
         if shares is None or t.columnCount() <= FIGHT:
             return
-        names = lambda x: '\n'.join(f'  {n} ({k})' for n, k in sorted(x, key=lambda y: -y[1])[:12]) + (tr('\n  … and {n} more', n=len(x) - 12) if len(x) > 12 else '')
         live = {}
         for a, b, n, wins in moved or ():
             live.setdefault(a, ([], []))[0 if wins else 1].append((b, n))
             live.setdefault(b, ([], []))[1 if wins else 0].append((a, n))
         rows, place = self._mm_rows(), {n: i for i, n in enumerate(self._mm_tree_order())}
+        self._mm_who = {}                               # {mod: ([(mod it wins over, files)], [(mod it loses to, files)])}
+        many = lambda x: x[0][0] if len(x) == 1 else tr('{n} mods', n=len(x))
         for n, it in rows.items():
-            if n in live:
+            glow = n in live
+            if glow:
                 win, lose = live[n]
-                many = lambda x: x[0][0] if len(x) == 1 else tr('{n} mods', n=len(x))
-                text = ' · '.join(([tr('loses {n} files to {mod}', n=sum(k for _m, k in lose), mod=many(lose))] if lose else [])
-                                  + ([tr('wins {n} files over {mod}', n=sum(k for _m, k in win), mod=many(win))] if win else []))
-                it.setText(FIGHT, '⚠ ' + text)
-                it.setForeground(FIGHT, QBrush(QColor(WARN)))
-                it.setToolTip(FIGHT, '')
-                continue
-            with_ = shares.get(n)
-            if not with_:
-                it.setText(FIGHT, tr('no conflicts') if moved is not None and self._mdrag and n in self._mdrag['names'] else '')
-                it.setForeground(FIGHT, QBrush(QColor(QUIET)))
-                it.setToolTip(FIGHT, '')
-                continue
-            win = [(m, k) for m, k in with_.items() if m in place and place[n] > place[m]]
-            lose = [(m, k) for m, k in with_.items() if m in place and place[n] < place[m]]
-            it.setText(FIGHT, ' · '.join(([tr('wins over {n}', n=len(win))] if win else []) + ([tr('loses to {n}', n=len(lose))] if lose else [])))
-            it.setForeground(FIGHT, QBrush(QColor(QUIET)))
-            it.setToolTip(FIGHT, '\n'.join(([tr('It wins over these mods (files):') + '\n' + names(win)] if win else []) + ([tr('It loses to these mods (files):') + '\n' + names(lose)] if lose else [])))
+                text = [('▲ ' + tr('{n} files · {mod}', n=sum(k for _m, k in win), mod=many(win))) if win else '', ('▼ ' + tr('{n} files · {mod}', n=sum(k for _m, k in lose), mod=many(lose))) if lose else '']
+            else:
+                with_ = shares.get(n, {})
+                win = [(m, k) for m, k in with_.items() if m in place and place[n] > place[m]]
+                lose = [(m, k) for m, k in with_.items() if m in place and place[n] < place[m]]
+                text = [f'▲ {len(win)}' if win else '', f'▼ {len(lose)}' if lose else '']
+            it.setData(FIGHT, TAGS_ROLE, [(text[k], *COLORS[k][not glow], False, ('win', 'lose')[k]) for k in ((1, 0) if glow else (0, 1)) if text[k]])
+            self._mm_who[n] = win, lose
+            tint = QBrush(QColor(TINTS[bool(lose)])) if glow else QBrush()
+            for c in range(t.columnCount()):
+                it.setBackground(c, tint)
+
+    def _mm_fight_tip(self, mod, tag):
+        """Which mods, when you point at one of the arrows"""
+        win = tag[4] == 'win'
+        x = sorted(self._mm_who.get(mod, ((), ()))[0 if win else 1], key=lambda y: -y[1])
+        rows = '<br>'.join(tr('{mod}: {n} files', mod=html.escape(m), n=n) for m, n in x[:12]) + (tr('<br>… and {n} more', n=len(x) - 12) if len(x) > 12 else '')
+        return '<p style="white-space:nowrap; font-size:small; margin:0"><b>' + (tr('It wins over:') if win else tr('It loses to:')) + '</b><br>' + rows + '</p>'
 
     # ---------------------------------------------------------------- dragging
     def _mm_foreign(self, name):
@@ -263,7 +270,7 @@ class ModManager:
             for it in rows:
                 it.setExpanded(False)
         self._mfill = False
-        self._mdrag = {'items': rows, 'names': names, 'sep': one is not None, 'order': order, 'place': at, 'folded': folded, 'now': order, 'panel': self.asker.isHidden()}
+        self._mdrag = {'items': rows, 'names': names, 'sep': one is not None, 'order': order, 'place': at, 'folded': folded, 'now': order, 'panel': None if self.asker.isHidden() or self.asker.kind == 'move' else (self.asker.mod, self.asker.at, self.asker.kind)}
         self._mm_say()
         return rows
 
@@ -357,11 +364,11 @@ class ModManager:
                 return sep
         return sep
 
-    def _mm_html(self, d, done=False):
+    def _mm_html(self, d):
         e, some = html.escape, [n for n in d['names'] if not n.endswith(SEP)]
         sep = self._mm_where(d['names'][0], d['now'])
         head = tr('{name}, with {n} mods', name=e(d['names'][0][:-len(SEP)]), n=len(some)) if d['sep'] else e(some[0]) if len(some) == 1 else tr('{n} mods', n=len(some))
-        out = [f'<p><b>{head}</b>' + ('' if d['sep'] or not sep else '<br><span style="color:#9b9b9b">' + (tr('is under {name} now', name=e(sep)) if done else tr('goes to {name}', name=e(sep))) + '</span>') + '</p>']
+        out = [f'<p><b>{head}</b>' + ('' if d['sep'] or not sep else '<br><span style="color:#9b9b9b">' + tr('goes to {name}', name=e(sep)) + '</span>') + '</p>']
         if self._mm_shares is None:
             out.append(tr('<p>⏳ Still reading which mods have the same files…</p>'))
         elif not d.get('flips'):
@@ -374,14 +381,12 @@ class ModManager:
             for text, x in ((tr('It loses files to:') if len(some) == 1 else tr('They lose files to:'), lose), (tr('It now wins over:') if len(some) == 1 else tr('They now win over:'), win)):
                 if x:
                     rows = sorted(x.items(), key=lambda y: -y[1])
-                    out.append(f'<p><b style="color:{WARN}">⚠ {text}</b><br>' + '<br>'.join(tr('{mod}: {n} files', mod=e(m), n=n) for m, n in rows[:8]) + (tr('<br>… and {n} more', n=len(rows) - 8) if len(rows) > 8 else '') + '</p>')
-        if not done:
-            out.append(tr('<p style="color:#8a8a8a">Let go to keep it. Esc puts it back.</p>'))
+                    out.append(f'<p><b style="color:{LOSE if x is lose else WIN}">{"▼" if x is lose else "▲"} {text}</b><br>' + '<br>'.join(tr('{mod}: {n} files', mod=e(m), n=n) for m, n in rows[:8]) + (tr('<br>… and {n} more', n=len(rows) - 8) if len(rows) > 8 else '') + '</p>')
+        out.append(tr('<p style="color:#8a8a8a">Let go to keep it. Esc puts it back.</p>'))
         return ''.join(out)
 
-    def _mm_say(self, done=None):
-        d = done or self._mdrag
-        self.asker.tell(tr('Moved') if done else tr('Moving'), self._mm_html(d, bool(done)))
+    def _mm_say(self):
+        self.asker.tell(tr('Moving'), self._mm_html(self._mdrag))
 
     def _mm_finish(self, ok):
         d, t = self._mdrag, self.modlist
@@ -396,12 +401,17 @@ class ModManager:
             some = [n for n in d['names'] if not n.endswith(SEP)]
             what = d['names'][0][:-len(SEP)] if d['sep'] else some[0] if len(some) == 1 else tr('{n} mods', n=len(some))
             if self._mm_apply(d['now'], tr('Moved {what}', what=what)):
-                self._mm_say(d)
-                return
-        if d['panel'] and self.asker.kind == 'move':            # nothing changed
-            self.asker.shut()
+                return self._mm_quiet(d)
         self._mm_wait = False
         self._fill_mods()
+        self._mm_quiet(d)
+
+    def _mm_quiet(self, d):
+        """The panel about moving is only there while you move something. What was open before comes back."""
+        if self.asker.kind == 'move':
+            self.asker.shut()
+            if d['panel']:
+                self.asker.ask(*d['panel'])
 
     # ---------------------------------------------------------------- MO2 does it
     # NOTE: The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it.
@@ -472,8 +482,6 @@ class ModManager:
         else:
             self.p._history.add(tr('Undone: {what}', what=what), [what])
             self.status.setText(tr('Undone: {what}', what=what))
-        if self.asker.kind == 'move':
-            self.asker.shut()
         self._mm_after()
 
     def _mm_after(self):
@@ -661,8 +669,6 @@ class ModManager:
             return
         name = sep[:-len(SEP)]
         if self._mm_apply(want, tr('Moved {what}', what=mods[0] if len(mods) == 1 else tr('{n} mods', n=len(mods)))):
-            old, new = ({n: i for i, n in enumerate(x)} for x in (order, want))
-            self._mm_say({'names': mods, 'sep': False, 'now': want, 'order': order, 'flips': flips(self._mm_shares or {}, old, new, set(mods))})
             self.status.setText(tr('Moved to {name}', name=name))
 
     def _mm_remove(self, mod):
