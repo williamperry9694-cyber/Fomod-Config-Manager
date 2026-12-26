@@ -110,6 +110,8 @@ Marking a line doesn't open or change anything. A dashed outline shows the line 
 
 **The mark comes when you let go of Shift.** While you hold it, it could still become a Shift+click. Headings, and the files under a mod, are skipped.
 
+**The tags on the left** of Mods and Config files work the same way: a click shows only that tag, and another click on it shows everything again. Ctrl or Shift adds a tag, to see what has both. Before, every click added one, so going from one tag to the next nearly always left you with an empty list.
+
 Headings are skipped, and so are lines of another kind. If a mod is open and shows its files, dragging over it selects mods, not the files in between. The page hears about the new selection when you let go, so nothing is loaded for every line you pass.
 
 A right-click on the selected lines then works for all of them: turn mods on or off, ignore options or give them a tag, lock plugins, label files, leave updates as they are, or add mods to your favourites.
@@ -147,7 +149,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Right-click](#right-click) | `FomodsPage._opt_row_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
 |  | `ModsPage._mods_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. |
 | [Shift and drag](#shift-and-drag) | `Sweep` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. |
-| [Marking with the keys](#marking-with-the-keys) | `Sweep._keys` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. |
+| [Marking with the keys](#marking-with-the-keys) | `Sweep._one` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt adds with every click, so going from one tag to the next picked both, and hardly anything has both. |
+|  | `Sweep._keys` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. |
 | [The last page](#the-last-page) | [`PatchWatch.display`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1689-L1703)<br><sub>\_\_init\_\_.py</sub> | Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. |
 | [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
 |  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
@@ -158,7 +161,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-20 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+21 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -182,6 +185,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Columns with tags grow back when the window gets bigger | After the window had been narrow once, tags stayed cut off |
 | Dec&nbsp;25,&nbsp;16:53 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Up and down go through the list you clicked last | They went to the next button in the menu, and that opened another page |
 | Dec&nbsp;25,&nbsp;17:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Mark lines with Shift, go on with the arrow keys | To select several mods without the mouse |
+| Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
 
 <!-- /timeline -->
 

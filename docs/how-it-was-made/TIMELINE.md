@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 47 · 🔵 Better: 37 · 🟠 Fix: 15
+🟢 New: 47 · 🔵 Better: 37 · 🟠 Fix: 16
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -282,6 +282,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;17:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The installer](installer.md) | Shift ticks an option, Shift with up or down ticks several boxes | So that it works the same as in the lists |
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | A green tag for the file the game uses | Replaced only said which ones it does not use |
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | Two tabs above the text: this mod, and the one in use | To see and change what is really in effect without searching for it |
+| Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
 
 [↑ Navigator](#timeline)
 
