@@ -101,17 +101,17 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The badge and the filter](#the-badge-and-the-filter) | [`FomodContent._mod_of`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L81-L94)<br><sub>content.py</sub> | MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file list. |
-|  | [`register`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L120-L136)<br><sub>content.py</sub> | Adds the F and the pencil to MO2's Content column. The filters come with them. |
-| [Clicking a badge](#clicking-a-badge) | [`_badge_span`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L96-L127)<br><sub>entry.py</sub> | Finds the badge by its colour, because MO2 doesn't say where it drew it. |
-|  | [`_BadgeClick._plain_cell`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L314-L332)<br><sub>entry.py</sub> | Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour. |
-| [In the Flags column](#in-the-flags-column) | [`FomodContent.getAllContents`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L99-L102)<br><sub>content.py</sub> | With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. |
-|  | [`FlagIcons`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L139-L237)<br><sub>entry.py</sub> | MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column. One layer for the whole column: asking Python once for every row made the list choppy while mods are being read. |
-|  | [`FlagIcons.spans`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L189-L213)<br><sub>entry.py</sub> | A folded separator shows the icons of everything inside it, like MO2 does with its own. |
-| [A new face](#a-new-face) | [`icon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L29-L38)<br><sub>entry.py</sub> | Two versions of the icon: the simple one stays readable where the detailed one can't. |
-|  | [`_enlarge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L84-L91)<br><sub>entry.py</sub> | A square icon looks small in MO2's wide buttons, so it gets a little extra. |
-| [Being a good guest](#being-a-good-guest) | [`show_button`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L47-L79)<br><sub>entry.py</sub> | Puts the F button on MO2's top bar. If the bar isn't found, nothing happens. |
-|  | [`_BadgeClick.eventFilter`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L336-L372)<br><sub>entry.py</sub> | Watches for clicks on a badge. If this ever fails, it switches itself off until the next start. |
+| [The badge and the filter](#the-badge-and-the-filter) | [`FomodContent._mod_of`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L81-L94)<br><sub>content.py</sub> | MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file list. |
+|  | [`register`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L120-L136)<br><sub>content.py</sub> | Adds the F and the pencil to MO2's Content column. The filters come with them. |
+| [Clicking a badge](#clicking-a-badge) | [`_badge_span`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L96-L127)<br><sub>entry.py</sub> | Finds the badge by its colour, because MO2 doesn't say where it drew it. |
+|  | [`_BadgeClick._plain_cell`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L314-L332)<br><sub>entry.py</sub> | Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour. |
+| [In the Flags column](#in-the-flags-column) | [`FomodContent.getAllContents`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L99-L102)<br><sub>content.py</sub> | With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. |
+|  | [`FlagIcons`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L139-L237)<br><sub>entry.py</sub> | MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column. One layer for the whole column: asking Python once for every row made the list choppy while mods are being read. |
+|  | [`FlagIcons.spans`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L189-L213)<br><sub>entry.py</sub> | A folded separator shows the icons of everything inside it, like MO2 does with its own. |
+| [A new face](#a-new-face) | [`icon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L29-L38)<br><sub>entry.py</sub> | Two versions of the icon: the simple one stays readable where the detailed one can't. |
+|  | [`_enlarge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L84-L91)<br><sub>entry.py</sub> | A square icon looks small in MO2's wide buttons, so it gets a little extra. |
+| [Being a good guest](#being-a-good-guest) | [`show_button`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L47-L79)<br><sub>entry.py</sub> | Puts the F button on MO2's top bar. If the bar isn't found, nothing happens. |
+|  | [`_BadgeClick.eventFilter`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L336-L372)<br><sub>entry.py</sub> | Watches for clicks on a badge. If this ever fails, it switches itself off until the next start. |
 
 <!-- /code -->
 
@@ -154,7 +154,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>content.py</code> (3 parts)</summary>
 
-**`FomodContent._mod_of`**: MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file list. [Lines 81 to 94](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L81-L94)
+**`FomodContent._mod_of`**: MO2 doesn't say which mod it's asking about, so it's worked out from the names at the top of the file list. [Lines 81 to 94](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L81-L94)
 
 ```python
 def _mod_of(self, tree):
@@ -173,7 +173,7 @@ def _mod_of(self, tree):
     return self._sig.get(top)
 ```
 
-**`FomodContent.getAllContents`**: With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. [Lines 99 to 102](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L99-L102)
+**`FomodContent.getAllContents`**: With the icons in the Flags column (entry.FlagIcons), these are for the Filter panel only. [Lines 99 to 102](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L99-L102)
 
 ```python
 def getAllContents(self):
@@ -182,7 +182,7 @@ def getAllContents(self):
             mobase.ModDataContent.Content(EDITED_ID, 'File Edited', EDITED_ICON, hide)]
 ```
 
-**`register`**: Adds the F and the pencil to MO2's Content column. The filters come with them. [Lines 120 to 136](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py#L120-L136)
+**`register`**: Adds the F and the pencil to MO2's Content column. The filters come with them. [Lines 120 to 136](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py#L120-L136)
 
 ```python
 def register(tool):
@@ -204,13 +204,13 @@ def register(tool):
         return None
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/content.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/content.py)
 
 </details>
 
 <details><summary><code>entry.py</code> (8 parts)</summary>
 
-**`icon`**: Two versions of the icon: the simple one stays readable where the detailed one can't. [Lines 29 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L29-L38)
+**`icon`**: Two versions of the icon: the simple one stays readable where the detailed one can't. [Lines 29 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L29-L38)
 
 ```python
 def icon():
@@ -225,7 +225,7 @@ def icon():
     return i
 ```
 
-**`show_button`**: Puts the F button on MO2's top bar. If the bar isn't found, nothing happens. [Lines 47 to 79](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L47-L79)
+**`show_button`**: Puts the F button on MO2's top bar. If the bar isn't found, nothing happens. [Lines 47 to 79](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L47-L79)
 
 ```python
 def show_button(tool, on):
@@ -263,7 +263,7 @@ def show_button(tool, on):
     return True
 ```
 
-**`_enlarge`**: A square icon looks small in MO2's wide buttons, so it gets a little extra. [Lines 84 to 91](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L84-L91)
+**`_enlarge`**: A square icon looks small in MO2's wide buttons, so it gets a little extra. [Lines 84 to 91](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L84-L91)
 
 ```python
 def _enlarge(_size=None):
@@ -276,7 +276,7 @@ def _enlarge(_size=None):
         b.setIconSize(QSize(max(side, z.width()), side))
 ```
 
-**`_badge_span`**: Finds the badge by its colour, because MO2 doesn't say where it drew it. [Lines 96 to 127](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L96-L127)
+**`_badge_span`**: Finds the badge by its colour, because MO2 doesn't say where it drew it. [Lines 96 to 127](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L96-L127)
 
 ```python
 def _badge_span(image, blue=False):
@@ -313,7 +313,7 @@ def _badge_span(image, blue=False):
     return a, b
 ```
 
-**`FlagIcons`**: MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column. One layer for the whole column: asking Python once for every row made the list choppy while mods are being read. [Lines 139 to 237](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L139-L237)
+**`FlagIcons`**: MO2's flags are a fixed list, so this draws the F and the pencil itself, on a see-through layer over that column. One layer for the whole column: asking Python once for every row made the list choppy while mods are being read. [Lines 139 to 237](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L139-L237)
 
 <details><summary>Show all 99 lines</summary>
 
@@ -421,7 +421,7 @@ class FlagIcons(QWidget):
 
 </details>
 
-**`FlagIcons.spans`**: A folded separator shows the icons of everything inside it, like MO2 does with its own. [Lines 189 to 213](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L189-L213)
+**`FlagIcons.spans`**: A folded separator shows the icons of everything inside it, like MO2 does with its own. [Lines 189 to 213](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L189-L213)
 
 ```python
 def spans(self, ix, folded=True):
@@ -451,7 +451,7 @@ def spans(self, ix, folded=True):
     return {k: (start + i * (size + 4), start + i * (size + 4) + size) for i, k in enumerate(kinds)}
 ```
 
-**`_BadgeClick._plain_cell`**: Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour. [Lines 314 to 332](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L314-L332)
+**`_BadgeClick._plain_cell`**: Draws the cell again, out of sight and not selected. A selected row can have the badge's own colour. [Lines 314 to 332](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L314-L332)
 
 ```python
 def _plain_cell(self, ix, cell):
@@ -475,7 +475,7 @@ def _plain_cell(self, ix, cell):
     return image
 ```
 
-**`_BadgeClick.eventFilter`**: Watches for clicks on a badge. If this ever fails, it switches itself off until the next start. [Lines 336 to 372](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py#L336-L372)
+**`_BadgeClick.eventFilter`**: Watches for clicks on a badge. If this ever fails, it switches itself off until the next start. [Lines 336 to 372](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py#L336-L372)
 
 ```python
 def eventFilter(self, obj, ev):
@@ -517,7 +517,7 @@ def eventFilter(self, obj, ev):
     return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/entry.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/entry.py)
 
 </details>
 

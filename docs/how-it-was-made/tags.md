@@ -83,12 +83,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The sets](#the-sets) | [`SETS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/tags.py#L38-L38)<br><sub>tags.py</sub> | The sets. Red and pulsing: do this now. Yellow: check it. Filled in: worth a look. Dark with an edge: just so you know. |
-| [Glow and pulse](#glow-and-pulse) | [`GLOW`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/tags.py#L63-L63)<br><sub>tags.py</sub> | Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. |
-| [On and off](#on-and-off) | [`ModsPage.mod_switch`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L472-L498)<br><sub>modspage.py</sub> | The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. |
-| [Please Define](#please-define) | [`FomodsPage.define`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L417-L426)<br><sub>fomodpage.py</sub> | You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then. |
-| [Labels](#labels) | [`Labels`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L29-L78)<br><sub>configpage.py</sub> | Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. |
-| [Tags you set](#tags-you-set) | [`YourTagsPage._y_rows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py#L74-L100)<br><sub>yourtags.py</sub> | Three places know about tags of yours: the tag you picked for an option, the options you ignore, and the labels on config files. They're read again each time you open the page. Taking one off changes only that place. |
+| [The sets](#the-sets) | [`SETS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/tags.py#L38-L38)<br><sub>tags.py</sub> | The sets. Red and pulsing: do this now. Yellow: check it. Filled in: worth a look. Dark with an edge: just so you know. |
+| [Glow and pulse](#glow-and-pulse) | [`GLOW`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/tags.py#L63-L63)<br><sub>tags.py</sub> | Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. |
+| [On and off](#on-and-off) | [`ModsPage.mod_switch`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L472-L498)<br><sub>modspage.py</sub> | The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. |
+| [Please Define](#please-define) | [`FomodsPage.define`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/fomodpage.py#L417-L426)<br><sub>fomodpage.py</sub> | You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then. |
+| [Labels](#labels) | [`Labels`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L29-L78)<br><sub>configpage.py</sub> | Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. |
+| [Tags you set](#tags-you-set) | [`YourTagsPage._y_rows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/yourtags.py#L74-L100)<br><sub>yourtags.py</sub> | Three places know about tags of yours: the tag you picked for an option, the options you ignore, and the labels on config files. They're read again each time you open the page. Taking one off changes only that place. |
 
 <!-- /code -->
 
@@ -124,7 +124,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>configpage.py</code> (1 part)</summary>
 
-**`Labels`**: Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. [Lines 29 to 78](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L29-L78)
+**`Labels`**: Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. [Lines 29 to 78](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L29-L78)
 
 ```python
 class Labels:
@@ -179,13 +179,13 @@ class Labels:
             self.files[k] = [n for n in v if n != name]
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py)
 
 </details>
 
 <details><summary><code>fomodpage.py</code> (1 part)</summary>
 
-**`FomodsPage.define`**: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then. [Lines 417 to 426](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L417-L426)
+**`FomodsPage.define`**: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then. [Lines 417 to 426](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/fomodpage.py#L417-L426)
 
 ```python
 def define(self, r, what):
@@ -200,13 +200,13 @@ def define(self, r, what):
         report_tags(self)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/fomodpage.py)
 
 </details>
 
 <details><summary><code>modspage.py</code> (1 part)</summary>
 
-**`ModsPage.mod_switch`**: The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. [Lines 472 to 498](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L472-L498)
+**`ModsPage.mod_switch`**: The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. [Lines 472 to 498](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L472-L498)
 
 ```python
 def mod_switch(self, mod, on, ask=True):
@@ -238,31 +238,31 @@ def mod_switch(self, mod, on, ask=True):
     return True
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py)
 
 </details>
 
 <details><summary><code>tags.py</code> (2 parts)</summary>
 
-**`SETS`**: The sets. Red and pulsing: do this now. Yellow: check it. Filled in: worth a look. Dark with an edge: just so you know. [Lines 38 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/tags.py#L38-L38)
+**`SETS`**: The sets. Red and pulsing: do this now. Yellow: check it. Filled in: worth a look. Dark with an edge: just so you know. [Lines 38 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/tags.py#L38-L38)
 
 ```python
 SETS = (('important', tr('Important')), ('caution', tr('Caution')), ('info', tr('Informative')), ('configs', tr('Configs')), ('state', tr('State')))
 ```
 
-**`GLOW`**: Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. [Lines 63 to 63](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/tags.py#L63-L63)
+**`GLOW`**: Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. [Lines 63 to 63](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/tags.py#L63-L63)
 
 ```python
 GLOW = {_T[k][2][0]: None for k in ('update', 'load', 'replaced', 'check', 'unneeded', 'used')}
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/tags.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/tags.py)
 
 </details>
 
 <details><summary><code>yourtags.py</code> (1 part)</summary>
 
-**`YourTagsPage._y_rows`**: Three places know about tags of yours: the tag you picked for an option, the options you ignore, and the labels on config files. They're read again each time you open the page. Taking one off changes only that place. [Lines 74 to 100](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py#L74-L100)
+**`YourTagsPage._y_rows`**: Three places know about tags of yours: the tag you picked for an option, the options you ignore, and the labels on config files. They're read again each time you open the page. Taking one off changes only that place. [Lines 74 to 100](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/yourtags.py#L74-L100)
 
 ```python
 def _y_rows(self):
@@ -294,7 +294,7 @@ def _y_rows(self):
     return out
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/yourtags.py)
 
 </details>
 

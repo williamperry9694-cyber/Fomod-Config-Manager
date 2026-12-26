@@ -93,19 +93,19 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Installing twice on paper](#installing-twice-on-paper) | [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1386-L1471)<br><sub>\_\_init\_\_.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
-|  | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L33-L44)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
-|  | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L54-L58)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
-| [Swap, Merge and Rename](#swap-merge-and-rename) | [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1498-L1504)<br><sub>\_\_init\_\_.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
-|  | [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1509-L1568)<br><sub>\_\_init\_\_.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
-|  | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L266-L353)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
-| [Undo](#undo) | [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1745-L1809)<br><sub>\_\_init\_\_.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
-|  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L340-L394)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
-|  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L415-L422)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
-|  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L427-L435)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
-| [Without a backup](#without-a-backup) | [`box`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/backups.py#L14-L19)<br><sub>backups.py</sub> | Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that question. Settings has the lasting switch: it decides how the boxes start. |
-| [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L169-L183)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
-|  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L212-L218)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
+| [Installing twice on paper](#installing-twice-on-paper) | [`PatchWatch.install_needed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1386-L1471)<br><sub>\_\_init\_\_.py</sub> | Works out the file list with and without the patch, and applies only the difference. |
+|  | [`session_from_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L33-L44)<br><sub>patcher.py</sub> | Goes through the installer on paper with your saved choices. Nothing is installed. |
+|  | [`diff`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L54-L58)<br><sub>patcher.py</sub> | Compares two file lists: what to add, and what to remove. |
+| [Swap, Merge and Rename](#swap-merge-and-rename) | [`PatchWatch._edited_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1498-L1504)<br><sub>\_\_init\_\_.py</sub> | Files you edited yourself are never replaced silently: you get asked. |
+|  | [`PatchWatch.swap_or_merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1509-L1568)<br><sub>\_\_init\_\_.py</sub> | Swap compares contents and writes only what differs. It never removes a file the old version didn't install. |
+|  | [`ExistsDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/installer.py#L266-L353)<br><sub>installer.py</sub> | Shown when the mod is already installed: Swap, Merge or Rename. |
+| [Undo](#undo) | [`PatchWatch.revert_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1745-L1809)<br><sub>\_\_init\_\_.py</sub> | Puts one change back. If something else touched those files since, you're told first. |
+|  | [`apply`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L340-L394)<br><sub>patcher.py</sub> | Changes the mod's files, and first keeps a copy of everything it replaces or removes. |
+|  | [`modified_since`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L415-L422)<br><sub>patcher.py</sub> | Did something else change these files after us? Then undoing could throw that away. |
+|  | [`revert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L427-L435)<br><sub>patcher.py</sub> | Puts the old files back, removes the added ones, and brings back your earlier choices. |
+| [Without a backup](#without-a-backup) | [`box`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/backups.py#L14-L19)<br><sub>backups.py</sub> | Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that question. Settings has the lasting switch: it decides how the boxes start. |
+| [What went wrong first](#what-went-wrong-first) | [`mark_download_installed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/installer.py#L169-L183)<br><sub>installer.py</sub> | Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. |
+|  | [`_unlock`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L212-L218)<br><sub>patcher.py</sub> | Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". |
 
 <!-- /code -->
 
@@ -145,7 +145,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (4 parts)</summary>
 
-**`PatchWatch.install_needed`**: Works out the file list with and without the patch, and applies only the difference. [Lines 1386 to 1471](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1386-L1471)
+**`PatchWatch.install_needed`**: Works out the file list with and without the patch, and applies only the difference. [Lines 1386 to 1471](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1386-L1471)
 
 <details><summary>Show all 86 lines</summary>
 
@@ -240,7 +240,7 @@ def install_needed(self, mod, remove=False):
 
 </details>
 
-**`PatchWatch._edited_files`**: Files you edited yourself are never replaced silently: you get asked. [Lines 1498 to 1504](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1498-L1504)
+**`PatchWatch._edited_files`**: Files you edited yourself are never replaced silently: you get asked. [Lines 1498 to 1504](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1498-L1504)
 
 ```python
 def _edited_files(self, mod):
@@ -252,7 +252,7 @@ def _edited_files(self, mod):
         return set()
 ```
 
-**`PatchWatch.swap_or_merge`**: Swap compares contents and writes only what differs. It never removes a file the old version didn't install. [Lines 1509 to 1568](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1509-L1568)
+**`PatchWatch.swap_or_merge`**: Swap compares contents and writes only what differs. It never removes a file the old version didn't install. [Lines 1509 to 1568](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1509-L1568)
 
 ```python
 def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, lines=(), parent=None,
@@ -317,7 +317,7 @@ def swap_or_merge(self, mod, new_map, remove, fetch, prev_rec, new_rec, kind, li
     return True
 ```
 
-**`PatchWatch.revert_change`**: Puts one change back. If something else touched those files since, you're told first. [Lines 1745 to 1809](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1745-L1809)
+**`PatchWatch.revert_change`**: Puts one change back. If something else touched those files since, you're told first. [Lines 1745 to 1809](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1745-L1809)
 
 <details><summary>Show all 65 lines</summary>
 
@@ -391,13 +391,13 @@ def revert_change(self, mod, change):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>backups.py</code> (1 part)</summary>
 
-**`box`**: Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that question. Settings has the lasting switch: it decides how the boxes start. [Lines 14 to 19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/backups.py#L14-L19)
+**`box`**: Each question has its own box, and it's ticked every time the question opens. Unticking counts once, for that question. Settings has the lasting switch: it decides how the boxes start. [Lines 14 to 19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/backups.py#L14-L19)
 
 ```python
 def box(parent=None):
@@ -408,13 +408,13 @@ def box(parent=None):
     return b
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/backups.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/backups.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (2 parts)</summary>
 
-**`mark_download_installed`**: Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. [Lines 169 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L169-L183)
+**`mark_download_installed`**: Swap and Merge skip MO2's own install step, so MO2 has to be told that the download is used. [Lines 169 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/installer.py#L169-L183)
 
 ```python
 def mark_download_installed(archive):
@@ -434,7 +434,7 @@ def mark_download_installed(archive):
         return False
 ```
 
-**`ExistsDialog`**: Shown when the mod is already installed: Swap, Merge or Rename. [Lines 266 to 353](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L266-L353)
+**`ExistsDialog`**: Shown when the mod is already installed: Swap, Merge or Rename. [Lines 266 to 353](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/installer.py#L266-L353)
 
 <details><summary>Show all 88 lines</summary>
 
@@ -531,13 +531,13 @@ class ExistsDialog(QDialog):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>patcher.py</code> (6 parts)</summary>
 
-**`session_from_record`**: Goes through the installer on paper with your saved choices. Nothing is installed. [Lines 33 to 44](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L33-L44)
+**`session_from_record`**: Goes through the installer on paper with your saved choices. Nothing is installed. [Lines 33 to 44](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L33-L44)
 
 ```python
 def session_from_record(module, env, rec):
@@ -554,7 +554,7 @@ def session_from_record(module, env, rec):
         done.add(k)
 ```
 
-**`diff`**: Compares two file lists: what to add, and what to remove. [Lines 54 to 58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L54-L58)
+**`diff`**: Compares two file lists: what to add, and what to remove. [Lines 54 to 58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L54-L58)
 
 ```python
 def diff(old_map, new_map):
@@ -564,7 +564,7 @@ def diff(old_map, new_map):
     return add, remove
 ```
 
-**`_unlock`**: Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". [Lines 212 to 218](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L212-L218)
+**`_unlock`**: Some downloads have read-only files, which Windows won't replace. This caused "Permission denied". [Lines 212 to 218](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L212-L218)
 
 ```python
 def _unlock(path):
@@ -576,7 +576,7 @@ def _unlock(path):
         pass
 ```
 
-**`apply`**: Changes the mod's files, and first keeps a copy of everything it replaces or removes. [Lines 340 to 394](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L340-L394)
+**`apply`**: Changes the mod's files, and first keeps a copy of everything it replaces or removes. [Lines 340 to 394](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L340-L394)
 
 ```python
 def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, lines=(), keep=True):
@@ -636,7 +636,7 @@ def apply(mod_dir, mod, add, remove, fetch, changes, label, prev_rec, new_rec, l
     return change
 ```
 
-**`modified_since`**: Did something else change these files after us? Then undoing could throw that away. [Lines 415 to 422](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L415-L422)
+**`modified_since`**: Did something else change these files after us? Then undoing could throw that away. [Lines 415 to 422](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L415-L422)
 
 ```python
 def modified_since(mod_dir, change):
@@ -649,7 +649,7 @@ def modified_since(mod_dir, change):
     return out
 ```
 
-**`revert`**: Puts the old files back, removes the added ones, and brings back your earlier choices. [Lines 427 to 435](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L427-L435)
+**`revert`**: Puts the old files back, removes the added ones, and brings back your earlier choices. [Lines 427 to 435](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py#L427-L435)
 
 ```python
 def revert(mod_dir, mod, change, changes):
@@ -663,7 +663,7 @@ def revert(mod_dir, mod, change, changes):
                 shutil.rmtree(tmp, ignore_errors=True)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/patcher.py)
 
 </details>
 

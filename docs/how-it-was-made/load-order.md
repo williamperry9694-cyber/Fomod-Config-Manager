@@ -137,35 +137,35 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Watching](#watching) | [`PatchWatchDialog.load_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5123-L5153)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
-| [What counts as a problem](#what-counts-as-a-problem) | [`read_rules`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L23-L53)<br><sub>loadorder.py</sub> | Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. |
-|  | [`check`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L100-L137)<br><sub>loadorder.py</sub> | Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. |
-| [Letting LOOT sort](#letting-loot-sort) | [`PatchWatchDialog._load_sort`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5774-L5804)<br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
-|  | [`find_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L503-L523)<br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
-|  | [`run_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L548-L558)<br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
-| [What really moved](#what-really-moved) | [`moves`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L255-L274)<br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
-| [Turned off](#turned-off) | [`PatchWatchDialog._load_follow`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5292-L5309)<br><sub>\_\_init\_\_.py</sub> | A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it. That waits until MO2 says it's on, because the list can be filled a few times before that. |
-|  | [`PatchWatchDialog._load_turn_on`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5462-L5465)<br><sub>\_\_init\_\_.py</sub> | Turns plugins on where they are. If one needs something that's off or missing, you're asked first. |
-|  | [`needs`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L142-L158)<br><sub>loadorder.py</sub> | A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. |
-| [Dragging](#dragging) | [`PatchWatchDialog._load_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5510-L5546)<br><sub>\_\_init\_\_.py</sub> | Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. |
-|  | [`PatchWatchDialog.drag_over`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5586-L5636)<br><sub>\_\_init\_\_.py</sub> | The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. |
-|  | [`Lift`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L21-L467)<br><sub>dragging.py</sub> | Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. |
-|  | [`DragList`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loaddrag.py#L12-L65)<br><sub>loaddrag.py</sub> | The load order list. How dragging looks and follows the mouse is in dragging.py. |
-|  | [`DragList.put_rows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loaddrag.py#L41-L65)<br><sub>loaddrag.py</sub> | Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. |
-|  | [`place`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L202-L232)<br><sub>loadorder.py</sub> | Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. |
-|  | [`causes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L237-L244)<br><sub>loadorder.py</sub> | Checks the order you'd get before anything is changed, and keeps only what's new compared to now. |
-| [What you see while dragging](#what-you-see-while-dragging) | [`Lift._high`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L161-L163)<br><sub>dragging.py</sub> | The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. |
-|  | [`Lift._leave`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L177-L202)<br><sub>dragging.py</sub> | The dragged rows leave a teal copy where they came from. That copy isn't a row of the list: the rows below it are only drawn lower, and the mouse is told the same. So whatever counts rows never sees it. |
-|  | [`Lift._aim`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L290-L312)<br><sub>dragging.py</sub> | The gap opens where the mouse is: the row there makes room. This is worked out as if the dragged rows weren't in the list, only their teal copy. So a row that makes room can't change the answer, or the list would jump back and forth. |
-| [Locked](#locked) | [`PatchWatchDialog._load_ties`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5168-L5188)<br><sub>\_\_init\_\_.py</sub> | Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. |
-|  | [`PatchWatchDialog._load_click`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5372-L5389)<br><sub>\_\_init\_\_.py</sub> | A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. |
-|  | [`children`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L320-L326)<br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
-|  | [`hold`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L345-L403)<br><sub>loadorder.py</sub> | LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters stays above, and what was below it and matters stays below. |
-|  | [`content`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L44-L65)<br><sub>ties.py</sub> | What an entry says, in a form that can be compared. Packed entries are unpacked first, because the same content can be packed in different ways. What the Creation Kit adds by itself is left out. |
-|  | [`opened`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L88-L91)<br><sub>ties.py</sub> | Opens a plugin without loading it into memory. Some are over 60 MB, and only a small part of each is needed. |
-|  | [`Ties.find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L115-L136)<br><sub>ties.py</sub> | Reads the locked plugins fully, and then looks for the same entries in the others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. Only pairs that are new or changed are read, so one new mod means reading one file more, not all of them. |
-| [Going back](#going-back) | [`Orders.add`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L430-L443)<br><sub>loadorder.py</sub> | Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. |
-|  | [`save_list`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L484-L487)<br><sub>loadorder.py</sub> | What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. The order stays the same. |
+| [Watching](#watching) | [`PatchWatchDialog.load_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5126-L5156)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. |
+| [What counts as a problem](#what-counts-as-a-problem) | [`read_rules`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L23-L53)<br><sub>loadorder.py</sub> | Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. |
+|  | [`check`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L100-L137)<br><sub>loadorder.py</sub> | Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. |
+| [Letting LOOT sort](#letting-loot-sort) | [`PatchWatchDialog._load_sort`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5777-L5807)<br><sub>\_\_init\_\_.py</sub> | The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. |
+|  | [`find_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L503-L523)<br><sub>loadorder.py</sub> | Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. |
+|  | [`run_loot`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L548-L558)<br><sub>loadorder.py</sub> | Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. |
+| [What really moved](#what-really-moved) | [`moves`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L255-L274)<br><sub>loadorder.py</sub> | If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. |
+| [Turned off](#turned-off) | [`PatchWatchDialog._load_follow`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5295-L5312)<br><sub>\_\_init\_\_.py</sub> | A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it. That waits until MO2 says it's on, because the list can be filled a few times before that. |
+|  | [`PatchWatchDialog._load_turn_on`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5465-L5468)<br><sub>\_\_init\_\_.py</sub> | Turns plugins on where they are. If one needs something that's off or missing, you're asked first. |
+|  | [`needs`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L142-L158)<br><sub>loadorder.py</sub> | A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. |
+| [Dragging](#dragging) | [`PatchWatchDialog._load_change`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5513-L5549)<br><sub>\_\_init\_\_.py</sub> | Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. |
+|  | [`PatchWatchDialog.drag_over`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5589-L5639)<br><sub>\_\_init\_\_.py</sub> | The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. |
+|  | [`Lift`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L21-L467)<br><sub>dragging.py</sub> | Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. |
+|  | [`DragList`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loaddrag.py#L12-L65)<br><sub>loaddrag.py</sub> | The load order list. How dragging looks and follows the mouse is in dragging.py. |
+|  | [`DragList.put_rows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loaddrag.py#L41-L65)<br><sub>loaddrag.py</sub> | Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. |
+|  | [`place`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L202-L232)<br><sub>loadorder.py</sub> | Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. |
+|  | [`causes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L237-L244)<br><sub>loadorder.py</sub> | Checks the order you'd get before anything is changed, and keeps only what's new compared to now. |
+| [What you see while dragging](#what-you-see-while-dragging) | [`Lift._high`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L161-L163)<br><sub>dragging.py</sub> | The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. |
+|  | [`Lift._leave`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L177-L202)<br><sub>dragging.py</sub> | The dragged rows leave a teal copy where they came from. That copy isn't a row of the list: the rows below it are only drawn lower, and the mouse is told the same. So whatever counts rows never sees it. |
+|  | [`Lift._aim`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L290-L312)<br><sub>dragging.py</sub> | The gap opens where the mouse is: the row there makes room. This is worked out as if the dragged rows weren't in the list, only their teal copy. So a row that makes room can't change the answer, or the list would jump back and forth. |
+| [Locked](#locked) | [`PatchWatchDialog._load_ties`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5171-L5191)<br><sub>\_\_init\_\_.py</sub> | Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. |
+|  | [`PatchWatchDialog._load_click`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5375-L5392)<br><sub>\_\_init\_\_.py</sub> | A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. |
+|  | [`children`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L320-L326)<br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
+|  | [`hold`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L345-L403)<br><sub>loadorder.py</sub> | LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters stays above, and what was below it and matters stays below. |
+|  | [`content`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L44-L65)<br><sub>ties.py</sub> | What an entry says, in a form that can be compared. Packed entries are unpacked first, because the same content can be packed in different ways. What the Creation Kit adds by itself is left out. |
+|  | [`opened`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L88-L91)<br><sub>ties.py</sub> | Opens a plugin without loading it into memory. Some are over 60 MB, and only a small part of each is needed. |
+|  | [`Ties.find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L115-L136)<br><sub>ties.py</sub> | Reads the locked plugins fully, and then looks for the same entries in the others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. Only pairs that are new or changed are read, so one new mod means reading one file more, not all of them. |
+| [Going back](#going-back) | [`Orders.add`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L430-L443)<br><sub>loadorder.py</sub> | Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. |
+|  | [`save_list`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L484-L487)<br><sub>loadorder.py</sub> | What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. The order stays the same. |
 
 <!-- /code -->
 
@@ -208,7 +208,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (8 parts)</summary>
 
-**`PatchWatchDialog.load_scan`**: Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. [Lines 5123 to 5153](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5123-L5153)
+**`PatchWatchDialog.load_scan`**: Asks MO2 for the order, checks it beside MO2, and shows the result. Nothing is changed here. [Lines 5126 to 5156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5126-L5156)
 
 ```python
 def load_scan(self):
@@ -244,7 +244,7 @@ def load_scan(self):
     self.p.run_bg(work, done)
 ```
 
-**`PatchWatchDialog._load_ties`**: Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. [Lines 5168 to 5188](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5168-L5188)
+**`PatchWatchDialog._load_ties`**: Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. [Lines 5171 to 5191](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5171-L5191)
 
 ```python
 def _load_ties(self, locked):
@@ -270,7 +270,7 @@ def _load_ties(self, locked):
     self.p.run_bg(work, done)
 ```
 
-**`PatchWatchDialog._load_follow`**: A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it. That waits until MO2 says it's on, because the list can be filled a few times before that. [Lines 5292 to 5309](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5292-L5309)
+**`PatchWatchDialog._load_follow`**: A plugin you turn on leaves the group on top, for its place further down. The list goes there with it, and selects it. That waits until MO2 says it's on, because the list can be filled a few times before that. [Lines 5295 to 5312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5295-L5312)
 
 ```python
 def _load_follow(self):
@@ -293,7 +293,7 @@ def _load_follow(self):
         QTimer.singleShot(0, go)
 ```
 
-**`PatchWatchDialog._load_click`**: A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. [Lines 5372 to 5389](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5372-L5389)
+**`PatchWatchDialog._load_click`**: A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. [Lines 5375 to 5392](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5375-L5392)
 
 ```python
 def _load_click(self, it, col):
@@ -316,7 +316,7 @@ def _load_click(self, it, col):
                 break
 ```
 
-**`PatchWatchDialog._load_turn_on`**: Turns plugins on where they are. If one needs something that's off or missing, you're asked first. [Lines 5462 to 5465](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5462-L5465)
+**`PatchWatchDialog._load_turn_on`**: Turns plugins on where they are. If one needs something that's off or missing, you're asked first. [Lines 5465 to 5468](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5465-L5468)
 
 ```python
 def _load_turn_on(self):
@@ -325,7 +325,7 @@ def _load_turn_on(self):
         self._load_change(None, on=want)
 ```
 
-**`PatchWatchDialog._load_change`**: Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. [Lines 5510 to 5546](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5510-L5546)
+**`PatchWatchDialog._load_change`**: Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. [Lines 5513 to 5549](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5513-L5549)
 
 ```python
 def _load_change(self, order, on=(), off=(), moved=()):
@@ -367,7 +367,7 @@ def _load_change(self, order, on=(), off=(), moved=()):
     self.load_scan()
 ```
 
-**`PatchWatchDialog.drag_over`**: The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. [Lines 5586 to 5636](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5586-L5636)
+**`PatchWatchDialog.drag_over`**: The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. [Lines 5589 to 5639](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5589-L5639)
 
 ```python
 def drag_over(self, it):
@@ -423,7 +423,7 @@ def drag_over(self, it):
     return False                                                # Problems isn't a place to put something
 ```
 
-**`PatchWatchDialog._load_sort`**: The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. [Lines 5774 to 5804](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L5774-L5804)
+**`PatchWatchDialog._load_sort`**: The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then. [Lines 5777 to 5807](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L5777-L5807)
 
 ```python
 def _load_sort(self):
@@ -459,13 +459,13 @@ def _load_sort(self):
     QTimer.singleShot(400, lambda: self._load_sorted(plugins, saved, wrong, loadorder.loot_errors(args, since)))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>dragging.py</code> (4 parts)</summary>
 
-**`Lift`**: Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. [Lines 21 to 467](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L21-L467)
+**`Lift`**: Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. [Lines 21 to 467](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L21-L467)
 
 <details><summary>Show all 447 lines</summary>
 
@@ -921,7 +921,7 @@ class Lift:
 
 </details>
 
-**`Lift._high`**: The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. [Lines 161 to 163](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L161-L163)
+**`Lift._high`**: The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. [Lines 161 to 163](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L161-L163)
 
 ```python
 def _high(self):
@@ -929,7 +929,7 @@ def _high(self):
     return max(1, self.visualItemRect(it).height()) if it is not None else 1
 ```
 
-**`Lift._leave`**: The dragged rows leave a teal copy where they came from. That copy isn't a row of the list: the rows below it are only drawn lower, and the mouse is told the same. So whatever counts rows never sees it. [Lines 177 to 202](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L177-L202)
+**`Lift._leave`**: The dragged rows leave a teal copy where they came from. That copy isn't a row of the list: the rows below it are only drawn lower, and the mouse is told the same. So whatever counts rows never sees it. [Lines 177 to 202](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L177-L202)
 
 ```python
 def _leave(self):
@@ -960,7 +960,7 @@ def _leave(self):
         sel.blockSignals(False)
 ```
 
-**`Lift._aim`**: The gap opens where the mouse is: the row there makes room. This is worked out as if the dragged rows weren't in the list, only their teal copy. So a row that makes room can't change the answer, or the list would jump back and forth. [Lines 290 to 312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py#L290-L312)
+**`Lift._aim`**: The gap opens where the mouse is: the row there makes room. This is worked out as if the dragged rows weren't in the list, only their teal copy. So a row that makes room can't change the answer, or the list would jump back and forth. [Lines 290 to 312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py#L290-L312)
 
 ```python
 def _aim(self, y):
@@ -988,13 +988,13 @@ def _aim(self, y):
     return below if below is not None and (above is None or self._spot(below) < mine[0]) else above
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/dragging.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/dragging.py)
 
 </details>
 
 <details><summary><code>loaddrag.py</code> (2 parts)</summary>
 
-**`DragList`**: The load order list. How dragging looks and follows the mouse is in dragging.py. [Lines 12 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loaddrag.py#L12-L65)
+**`DragList`**: The load order list. How dragging looks and follows the mouse is in dragging.py. [Lines 12 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loaddrag.py#L12-L65)
 
 ```python
 class DragList(Lift, QTreeWidget):
@@ -1053,7 +1053,7 @@ class DragList(Lift, QTreeWidget):
         self._make_room(was)
 ```
 
-**`DragList.put_rows`**: Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. [Lines 41 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loaddrag.py#L41-L65)
+**`DragList.put_rows`**: Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. [Lines 41 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loaddrag.py#L41-L65)
 
 ```python
 def put_rows(self, items, first, want):
@@ -1083,13 +1083,13 @@ def put_rows(self, items, first, want):
     self._make_room(was)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loaddrag.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loaddrag.py)
 
 </details>
 
 <details><summary><code>loadorder.py</code> (12 parts)</summary>
 
-**`read_rules`**: Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. [Lines 23 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L23-L53)
+**`read_rules`**: Reads which plugins should load after which from LOOT's list. Rules that only count in some setups are left out, because guessing them wrong would show problems that aren't there. [Lines 23 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L23-L53)
 
 ```python
 def read_rules(path):
@@ -1125,7 +1125,7 @@ def read_rules(path):
     return after, known, rx
 ```
 
-**`check`**: Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. [Lines 100 to 137](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L100-L137)
+**`check`**: Goes through your order once. A plugin is a problem if something it needs is missing or loads later, or if LOOT's list says it should come after a plugin that's below it. [Lines 100 to 137](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L100-L137)
 
 ```python
 def check(plugins, rules, locked=()):
@@ -1168,7 +1168,7 @@ def check(plugins, rules, locked=()):
     return out
 ```
 
-**`needs`**: A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. [Lines 142 to 158](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L142-L158)
+**`needs`**: A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. [Lines 142 to 158](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L142-L158)
 
 ```python
 def needs(rows, picked):
@@ -1190,7 +1190,7 @@ def needs(rows, picked):
     return off, gone
 ```
 
-**`place`**: Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. [Lines 202 to 232](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L202-L232)
+**`place`**: Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. [Lines 202 to 232](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L202-L232)
 
 ```python
 def place(rows, picked, after):
@@ -1226,7 +1226,7 @@ def place(rows, picked, after):
     return [r['name'] for r in seq], stop
 ```
 
-**`causes`**: Checks the order you'd get before anything is changed, and keeps only what's new compared to now. [Lines 237 to 244](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L237-L244)
+**`causes`**: Checks the order you'd get before anything is changed, and keeps only what's new compared to now. [Lines 237 to 244](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L237-L244)
 
 ```python
 def causes(rows, order, on, off, rules, locked=()):
@@ -1239,7 +1239,7 @@ def causes(rows, order, on, off, rules, locked=()):
             [was[r['name']] for r in new if r['state'] == 'ok' and was[r['name']]['state'] in bad])
 ```
 
-**`moves`**: If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. [Lines 255 to 274](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L255-L274)
+**`moves`**: If one plugin jumps up, all others shift by one, but only that one really moved. This finds the smallest set of plugins that explains the new order. [Lines 255 to 274](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L255-L274)
 
 ```python
 def moves(old, new):
@@ -1264,7 +1264,7 @@ def moves(old, new):
     return [(p, was[p.lower()], now[p.lower()]) for i, p in enumerate(both) if i not in stay]
 ```
 
-**`children`**: What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. [Lines 320 to 326](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L320-L326)
+**`children`**: What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. [Lines 320 to 326](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L320-L326)
 
 ```python
 def children(rows):
@@ -1276,7 +1276,7 @@ def children(rows):
     return out
 ```
 
-**`hold`**: LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters stays above, and what was below it and matters stays below. [Lines 345 to 403](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L345-L403)
+**`hold`**: LOOT doesn't know about locks, so it sorts everything. After that, each locked plugin goes back behind its anchor, as far from it as before. So it stays if the anchor stayed, and goes along if LOOT moved the anchor. What was above it and matters stays above, and what was below it and matters stays below. [Lines 345 to 403](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L345-L403)
 
 ```python
 def hold(plugins, new, locked, ties):
@@ -1340,7 +1340,7 @@ def hold(plugins, new, locked, ties):
     return [by[k]['name'] for k in out], []
 ```
 
-**`Orders.add`**: Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. [Lines 430 to 443](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L430-L443)
+**`Orders.add`**: Saves the order as it is now. If the newest saved one is the same, that one is used, so the list stays short. [Lines 430 to 443](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L430-L443)
 
 ```python
 def add(self, order, profile, label):
@@ -1359,7 +1359,7 @@ def add(self, order, profile, label):
     return x
 ```
 
-**`save_list`**: What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. The order stays the same. [Lines 484 to 487](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L484-L487)
+**`save_list`**: What a plugin changes in MO2's plugin list, the order or what's on, is only changed in memory. Moving the last plugin to the place it's already in makes MO2 redraw the list and save it. The order stays the same. [Lines 484 to 487](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L484-L487)
 
 ```python
 def save_list(org):
@@ -1368,7 +1368,7 @@ def save_list(org):
         org.pluginList().setPriority(now[-1], len(now) - 1)
 ```
 
-**`find_loot`**: Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. [Lines 503 to 523](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L503-L523)
+**`find_loot`**: Finds LOOT: the one set up in MO2 first (with its own settings), then the one you picked, then the usual folders. [Lines 503 to 523](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L503-L523)
 
 ```python
 def find_loot(org, picked=''):
@@ -1394,7 +1394,7 @@ def find_loot(org, picked=''):
     return next((os.path.normpath(p), '') for p in spots if p and os.path.isfile(p)) if any(p and os.path.isfile(p) for p in spots) else ('', '')
 ```
 
-**`run_loot`**: Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. [Lines 548 to 558](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py#L548-L558)
+**`run_loot`**: Starts LOOT through MO2, so it sees your mods. LOOT sorts, saves and closes by itself; MO2 waits for that. [Lines 548 to 558](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py#L548-L558)
 
 ```python
 def run_loot(org, exe, args):
@@ -1410,13 +1410,13 @@ def run_loot(org, exe, args):
     return '' if ok else tr('You unlocked MO2 before LOOT was done, so there is nothing to compare yet. Wait until LOOT has closed.')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/loadorder.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/loadorder.py)
 
 </details>
 
 <details><summary><code>ties.py</code> (3 parts)</summary>
 
-**`content`**: What an entry says, in a form that can be compared. Packed entries are unpacked first, because the same content can be packed in different ways. What the Creation Kit adds by itself is left out. [Lines 44 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L44-L65)
+**`content`**: What an entry says, in a form that can be compared. Packed entries are unpacked first, because the same content can be packed in different ways. What the Creation Kit adds by itself is left out. [Lines 44 to 65](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L44-L65)
 
 ```python
 def content(d, i):
@@ -1443,7 +1443,7 @@ def content(d, i):
     return hash((flags & ~PACKED, body))
 ```
 
-**`opened`**: Opens a plugin without loading it into memory. Some are over 60 MB, and only a small part of each is needed. [Lines 88 to 91](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L88-L91)
+**`opened`**: Opens a plugin without loading it into memory. Some are over 60 MB, and only a small part of each is needed. [Lines 88 to 91](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L88-L91)
 
 ```python
 @contextlib.contextmanager
@@ -1452,7 +1452,7 @@ def opened(path):
         yield d
 ```
 
-**`Ties.find`**: Reads the locked plugins fully, and then looks for the same entries in the others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. Only pairs that are new or changed are read, so one new mod means reading one file more, not all of them. [Lines 115 to 136](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py#L115-L136)
+**`Ties.find`**: Reads the locked plugins fully, and then looks for the same entries in the others. An entry only counts if the two say something different about it: if both say the same, it doesn't matter which one wins. Only pairs that are new or changed are read, so one new mod means reading one file more, not all of them. [Lines 115 to 136](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py#L115-L136)
 
 ```python
 def find(self, picked, files):
@@ -1479,7 +1479,7 @@ def find(self, picked, files):
         return {n.lower(): {o: c for o in at for c in [self.known[key[n]]['same'].get(key[o])] if c} for n in want}
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/ties.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/ties.py)
 
 </details>
 

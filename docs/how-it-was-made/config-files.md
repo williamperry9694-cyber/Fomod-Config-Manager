@@ -111,22 +111,22 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Which files are settings?](#which-files-are-settings) | [`DATA_PACK`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2461-L2461)<br><sub>engine.py</sub> | Without this limit, a few big mods with thousands of data files would flood the list. |
-|  | [`_is_config`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2520-L2529)<br><sub>engine.py</sub> | The file type alone isn't enough: a .json only counts in places where settings live. |
-| [What does a file affect?](#what-does-a-file-affect) | [`ConfigIndex._plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2542-L2569)<br><sub>engine.py</sub> | Reads the rules in a file and collects the plugins they name. Comments are skipped. |
-|  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2573-L2670)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
-| [The page](#the-page) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L6352-L6369)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
-|  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/editor.py#L276-L289)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
-| [Which file is used](#which-file-is-used) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/whichfile.py#L51-L55)<br><sub>whichfile.py</sub> | Only the copies above the one you want are hidden, and only as long as that's needed: the ones this list hid before come back as soon as they're not in the way any more. What you hid yourself in MO2 stays hidden, unless you pick it. |
-|  | [`WhichFile._use_pick`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/whichfile.py#L269-L301)<br><sub>whichfile.py</sub> | The window shows the new state at once. MO2 and the other pages follow a moment later, in the background. |
-| [The two tabs](#the-two-tabs) | [`ConfigPage._cfg_tabs`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L477-L494)<br><sub>configpage.py</sub> | Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. |
-| [The small editor](#the-small-editor) | [`ConfigPage._cfg_leave`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L418-L434)<br><sub>configpage.py</sub> | Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. |
-| [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1099-L1110)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
-|  | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L23-L23)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
-|  | [`plain`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L45-L47)<br><sub>detect.py</sub> | Leaves out differences that aren't edits, like line endings. |
-|  | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
-|  | [`find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L219-L295)<br><sub>detect.py</sub> | Finds settings files you edited in another program, by comparing them with the mod's download. |
-|  | [`_compare`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L300-L324)<br><sub>detect.py</sub> | Is your file the same as any version in the download? Then you picked it, and didn't edit it. |
+| [Which files are settings?](#which-files-are-settings) | [`DATA_PACK`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2461-L2461)<br><sub>engine.py</sub> | Without this limit, a few big mods with thousands of data files would flood the list. |
+|  | [`_is_config`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2520-L2529)<br><sub>engine.py</sub> | The file type alone isn't enough: a .json only counts in places where settings live. |
+| [What does a file affect?](#what-does-a-file-affect) | [`ConfigIndex._plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2542-L2569)<br><sub>engine.py</sub> | Reads the rules in a file and collects the plugins they name. Comments are skipped. |
+|  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2573-L2670)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
+| [The page](#the-page) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L6355-L6372)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
+|  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/editor.py#L276-L289)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
+| [Which file is used](#which-file-is-used) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/whichfile.py#L51-L55)<br><sub>whichfile.py</sub> | Only the copies above the one you want are hidden, and only as long as that's needed: the ones this list hid before come back as soon as they're not in the way any more. What you hid yourself in MO2 stays hidden, unless you pick it. |
+|  | [`WhichFile._use_pick`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/whichfile.py#L269-L301)<br><sub>whichfile.py</sub> | The window shows the new state at once. MO2 and the other pages follow a moment later, in the background. |
+| [The two tabs](#the-two-tabs) | [`ConfigPage._cfg_tabs`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L477-L494)<br><sub>configpage.py</sub> | Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. |
+| [The small editor](#the-small-editor) | [`ConfigPage._cfg_leave`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L418-L434)<br><sub>configpage.py</sub> | Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. |
+| [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1099-L1110)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
+|  | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L23-L23)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
+|  | [`plain`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L45-L47)<br><sub>detect.py</sub> | Leaves out differences that aren't edits, like line endings. |
+|  | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
+|  | [`find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L219-L295)<br><sub>detect.py</sub> | Finds settings files you edited in another program, by comparing them with the mod's download. |
+|  | [`_compare`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L300-L324)<br><sub>detect.py</sub> | Is your file the same as any version in the download? Then you picked it, and didn't edit it. |
 
 <!-- /code -->
 
@@ -173,7 +173,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (2 parts)</summary>
 
-**`PatchWatch.not_my_edit`**: Takes a wrongly found file off the list, and remembers that for later scans. [Lines 1099 to 1110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1099-L1110)
+**`PatchWatch.not_my_edit`**: Takes a wrongly found file off the list, and remembers that for later scans. [Lines 1099 to 1110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L1099-L1110)
 
 ```python
 def not_my_edit(self, rows):
@@ -190,7 +190,7 @@ def not_my_edit(self, rows):
     self.refresh_edited([r['mod'] for r in rows])
 ```
 
-**`PatchWatchDialog._cfg_put_back`**: Puts your version of the file back after a mod update replaced it. [Lines 6352 to 6369](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L6352-L6369)
+**`PatchWatchDialog._cfg_put_back`**: Puts your version of the file back after a mod update replaced it. [Lines 6355 to 6372](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py#L6355-L6372)
 
 ```python
 def _cfg_put_back(self, rows):
@@ -213,13 +213,13 @@ def _cfg_put_back(self, rows):
                                                                          else '') + tr('. Your copy is still kept.'))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>configpage.py</code> (2 parts)</summary>
 
-**`ConfigPage._cfg_leave`**: Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. [Lines 418 to 434](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L418-L434)
+**`ConfigPage._cfg_leave`**: Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. [Lines 418 to 434](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L418-L434)
 
 ```python
 def _cfg_leave(self):
@@ -241,7 +241,7 @@ def _cfg_leave(self):
     return False
 ```
 
-**`ConfigPage._cfg_tabs`**: Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. [Lines 477 to 494](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py#L477-L494)
+**`ConfigPage._cfg_tabs`**: Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. [Lines 477 to 494](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py#L477-L494)
 
 ```python
 def _cfg_tabs(self):
@@ -264,19 +264,19 @@ def _cfg_tabs(self):
     b.blockSignals(False)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/configpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/configpage.py)
 
 </details>
 
 <details><summary><code>detect.py</code> (5 parts)</summary>
 
-**`MANY`**: This many differing files usually means another download, not a lot of editing. [Lines 23 to 23](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L23-L23)
+**`MANY`**: This many differing files usually means another download, not a lot of editing. [Lines 23 to 23](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L23-L23)
 
 ```python
 MANY = 20                # more edited files than this in one mod: it's not from this download, so nothing is listed
 ```
 
-**`plain`**: Leaves out differences that aren't edits, like line endings. [Lines 45 to 47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L45-L47)
+**`plain`**: Leaves out differences that aren't edits, like line endings. [Lines 45 to 47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L45-L47)
 
 ```python
 def plain(raw):
@@ -284,7 +284,7 @@ def plain(raw):
     return '\n'.join(x.rstrip() for x in decode(raw)[0].split('\n')).strip()
 ```
 
-**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 61 to 89](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L61-L89)
+**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 61 to 89](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L61-L89)
 
 ```python
 def list_archive(path, extractors):
@@ -318,7 +318,7 @@ def list_archive(path, extractors):
     return None
 ```
 
-**`find`**: Finds settings files you edited in another program, by comparing them with the mod's download. [Lines 219 to 295](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L219-L295)
+**`find`**: Finds settings files you edited in another program, by comparing them with the mod's download. [Lines 219 to 295](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L219-L295)
 
 <details><summary>Show all 77 lines</summary>
 
@@ -404,7 +404,7 @@ def find(ctx, rows, scanner, changes, state, tracked):
 
 </details>
 
-**`_compare`**: Is your file the same as any version in the download? Then you picked it, and didn't edit it. [Lines 300 to 324](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py#L300-L324)
+**`_compare`**: Is your file the same as any version in the download? Then you picked it, and didn't edit it. [Lines 300 to 324](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py#L300-L324)
 
 ```python
 def _compare(a, left, closest):
@@ -434,13 +434,13 @@ def _compare(a, left, closest):
     return out
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/detect.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/detect.py)
 
 </details>
 
 <details><summary><code>editor.py</code> (1 part)</summary>
 
-**`Backups.set_master`**: Keeps your version outside the mod, so an update can't take it away. [Lines 276 to 289](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/editor.py#L276-L289)
+**`Backups.set_master`**: Keeps your version outside the mod, so an update can't take it away. [Lines 276 to 289](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/editor.py#L276-L289)
 
 ```python
 def set_master(self, path, mod, rel, when=None, external=None, found=None):
@@ -459,19 +459,19 @@ def set_master(self, path, mod, rel, when=None, external=None, found=None):
     engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/editor.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/editor.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (4 parts)</summary>
 
-**`DATA_PACK`**: Without this limit, a few big mods with thousands of data files would flood the list. [Lines 2461 to 2461](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2461-L2461)
+**`DATA_PACK`**: Without this limit, a few big mods with thousands of data files would flood the list. [Lines 2461 to 2461](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2461-L2461)
 
 ```python
 DATA_PACK = 30          # a folder with more json/xml/txt files than this is data (animations etc.), not settings
 ```
 
-**`_is_config`**: The file type alone isn't enough: a .json only counts in places where settings live. [Lines 2520 to 2529](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2520-L2529)
+**`_is_config`**: The file type alone isn't enough: a .json only counts in places where settings live. [Lines 2520 to 2529](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2520-L2529)
 
 ```python
 def _is_config(rel):
@@ -486,7 +486,7 @@ def _is_config(rel):
         or 'config' in name or 'settings' in name or name.endswith('.jslot')
 ```
 
-**`ConfigIndex._plugins_in`**: Reads the rules in a file and collects the plugins they name. Comments are skipped. [Lines 2542 to 2569](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2542-L2569)
+**`ConfigIndex._plugins_in`**: Reads the rules in a file and collects the plugins they name. Comments are skipped. [Lines 2542 to 2569](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2542-L2569)
 
 ```python
 def _plugins_in(self, path):
@@ -519,7 +519,7 @@ def _plugins_in(self, path):
     return found
 ```
 
-**`ConfigIndex.build`**: Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. [Lines 2573 to 2670](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2573-L2670)
+**`ConfigIndex.build`**: Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. [Lines 2573 to 2670](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py#L2573-L2670)
 
 <details><summary>Show all 98 lines</summary>
 
@@ -626,13 +626,13 @@ def build(self, ctx, scanner, overwrite_path=None):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>whichfile.py</code> (2 parts)</summary>
 
-**`plan`**: Only the copies above the one you want are hidden, and only as long as that's needed: the ones this list hid before come back as soon as they're not in the way any more. What you hid yourself in MO2 stays hidden, unless you pick it. [Lines 51 to 55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/whichfile.py#L51-L55)
+**`plan`**: Only the copies above the one you want are hidden, and only as long as that's needed: the ones this list hid before come back as soon as they're not in the way any more. What you hid yourself in MO2 stays hidden, unless you pick it. [Lines 51 to 55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/whichfile.py#L51-L55)
 
 ```python
 def plan(copies, want, mine):
@@ -642,7 +642,7 @@ def plan(copies, want, mine):
             [r for r in copies[at + 1:] if not r.get('hidden')])
 ```
 
-**`WhichFile._use_pick`**: The window shows the new state at once. MO2 and the other pages follow a moment later, in the background. [Lines 269 to 301](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/whichfile.py#L269-L301)
+**`WhichFile._use_pick`**: The window shows the new state at once. MO2 and the other pages follow a moment later, in the background. [Lines 269 to 301](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/whichfile.py#L269-L301)
 
 ```python
 def _use_pick(self, r, back=False):
@@ -680,7 +680,7 @@ def _use_pick(self, r, back=False):
     QTimer.singleShot(0, self._use_tell)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/whichfile.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/whichfile.py)
 
 </details>
 

@@ -78,13 +78,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The list](#the-list) | [`plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L76-L87)<br><sub>modspage.py</sub> | MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty. |
-|  | [`ModsPage._mod_opened`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L513-L551)<br><sub>modspage.py</sub> | A mod's plugins and config files are only looked up when you open it, so a long list stays quick. |
-|  | [`ModsPage._mod_tagged`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L556-L593)<br><sub>modspage.py</sub> | What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. |
-| [Categories](#categories) | [`Categories`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L36-L71)<br><sub>modspage.py</sub> | MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. |
-| [Filling in categories](#filling-in-categories) | [`ModsPage._cat_says`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L845-L848)<br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
-| [The panel](#the-panel) | [`UI_STATE`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/askpage.py#L20-L20)<br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
-|  | [`AskPanel.borrow`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/askpage.py#L173-L181)<br><sub>askpage.py</sub> | Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. |
+| [The list](#the-list) | [`plugins_in`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L76-L87)<br><sub>modspage.py</sub> | MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty. |
+|  | [`ModsPage._mod_opened`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L513-L551)<br><sub>modspage.py</sub> | A mod's plugins and config files are only looked up when you open it, so a long list stays quick. |
+|  | [`ModsPage._mod_tagged`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L556-L593)<br><sub>modspage.py</sub> | What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. |
+| [Categories](#categories) | [`Categories`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L36-L71)<br><sub>modspage.py</sub> | MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. |
+| [Filling in categories](#filling-in-categories) | [`ModsPage._cat_says`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L845-L848)<br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
+| [The panel](#the-panel) | [`UI_STATE`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/askpage.py#L20-L20)<br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
+|  | [`AskPanel.borrow`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/askpage.py#L173-L181)<br><sub>askpage.py</sub> | Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. |
 
 <!-- /code -->
 
@@ -120,13 +120,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>askpage.py</code> (2 parts)</summary>
 
-**`UI_STATE`**: One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. [Lines 20 to 20](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/askpage.py#L20-L20)
+**`UI_STATE`**: One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. [Lines 20 to 20](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/askpage.py#L20-L20)
 
 ```python
 UI_STATE = lambda: ui().UI_STATE
 ```
 
-**`AskPanel.borrow`**: Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. [Lines 173 to 181](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/askpage.py#L173-L181)
+**`AskPanel.borrow`**: Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. [Lines 173 to 181](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/askpage.py#L173-L181)
 
 ```python
 def borrow(self, w):
@@ -140,13 +140,13 @@ def borrow(self, w):
     w.show()
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/askpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/askpage.py)
 
 </details>
 
 <details><summary><code>modspage.py</code> (5 parts)</summary>
 
-**`Categories`**: MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. [Lines 36 to 71](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L36-L71)
+**`Categories`**: MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. [Lines 36 to 71](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L36-L71)
 
 ```python
 class Categories:
@@ -187,7 +187,7 @@ class Categories:
         return [(n, under(i, {i})) for i, n in sorted(kids.get(0, []), key=lambda x: x[1].lower())]
 ```
 
-**`plugins_in`**: MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty. [Lines 76 to 87](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L76-L87)
+**`plugins_in`**: MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty. [Lines 76 to 87](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L76-L87)
 
 ```python
 def plugins_in(base, mods):
@@ -204,7 +204,7 @@ def plugins_in(base, mods):
     return out
 ```
 
-**`ModsPage._mod_opened`**: A mod's plugins and config files are only looked up when you open it, so a long list stays quick. [Lines 513 to 551](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L513-L551)
+**`ModsPage._mod_opened`**: A mod's plugins and config files are only looked up when you open it, so a long list stays quick. [Lines 513 to 551](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L513-L551)
 
 ```python
 def _mod_opened(self, it):
@@ -248,7 +248,7 @@ def _mod_opened(self, it):
     it.addChildren(out)
 ```
 
-**`ModsPage._mod_tagged`**: What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. [Lines 556 to 593](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L556-L593)
+**`ModsPage._mod_tagged`**: What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. [Lines 556 to 593](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L556-L593)
 
 ```python
 def _mod_tagged(self, mod, off):
@@ -291,7 +291,7 @@ def _mod_tagged(self, mod, off):
     return out, shown
 ```
 
-**`ModsPage._cat_says`**: MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. [Lines 845 to 848](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L845-L848)
+**`ModsPage._cat_says`**: MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. [Lines 845 to 848](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py#L845-L848)
 
 ```python
 @staticmethod
@@ -300,7 +300,7 @@ def _cat_says(g):
     return FROM_NEXUS.get(g.get('nexuscategory'), '') if (g.get('gamename') or '').lower() in ('skyrimse', 'enderalse', 'skyrimvr') else ''
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modspage.py)
 
 </details>
 

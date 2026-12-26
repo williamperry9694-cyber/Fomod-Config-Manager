@@ -87,12 +87,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Moving](#moving) | [`ModTree.put`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L137-L162)<br><sub>modmanage.py</sub> | The rows really move while you drag, like in the load order. Only the dragged ones are touched. |
-| [Conflicts while you drag](#conflicts-while-you-drag) | [`shared_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L36-L49)<br><sub>modmanage.py</sub> | Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's packed in a .bsa goes by the load order. Mods that are off don't count. |
-|  | [`ModManager._mm_told`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L444-L448)<br><sub>modmanage.py</sub> | This runs on every row you pass. It only compares places: which mods share files was looked up before. |
-| [What it wins and loses](#what-it-wins-and-loses) | [`ModManager._mm_light`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L242-L265)<br><sub>modmanage.py</sub> | The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A closed separator gets the color of what's inside it, else you'd see nothing. |
-|  | [`ModManager._mm_fight_html`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L282-L312)<br><sub>modmanage.py</sub> | Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. |
-| [Undo and backups](#undo-and-backups) | [`ModManager._mm_backup`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L511-L523)<br><sub>modmanage.py</sub> | The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it. |
+| [Moving](#moving) | [`ModTree.put`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L137-L162)<br><sub>modmanage.py</sub> | The rows really move while you drag, like in the load order. Only the dragged ones are touched. |
+| [Conflicts while you drag](#conflicts-while-you-drag) | [`shared_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L36-L49)<br><sub>modmanage.py</sub> | Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's packed in a .bsa goes by the load order. Mods that are off don't count. |
+|  | [`ModManager._mm_told`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L444-L448)<br><sub>modmanage.py</sub> | This runs on every row you pass. It only compares places: which mods share files was looked up before. |
+| [What it wins and loses](#what-it-wins-and-loses) | [`ModManager._mm_light`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L242-L265)<br><sub>modmanage.py</sub> | The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A closed separator gets the color of what's inside it, else you'd see nothing. |
+|  | [`ModManager._mm_fight_html`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L282-L312)<br><sub>modmanage.py</sub> | Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. |
+| [Undo and backups](#undo-and-backups) | [`ModManager._mm_backup`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L511-L523)<br><sub>modmanage.py</sub> | The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it. |
 
 <!-- /code -->
 
@@ -128,7 +128,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>modmanage.py</code> (6 parts)</summary>
 
-**`shared_files`**: Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's packed in a .bsa goes by the load order. Mods that are off don't count. [Lines 36 to 49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L36-L49)
+**`shared_files`**: Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's packed in a .bsa goes by the load order. Mods that are off don't count. [Lines 36 to 49](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L36-L49)
 
 ```python
 def shared_files(files):
@@ -147,7 +147,7 @@ def shared_files(files):
     return out
 ```
 
-**`ModTree.put`**: The rows really move while you drag, like in the load order. Only the dragged ones are touched. [Lines 137 to 162](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L137-L162)
+**`ModTree.put`**: The rows really move while you drag, like in the load order. Only the dragged ones are touched. [Lines 137 to 162](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L137-L162)
 
 ```python
 def put(self, items, parent, at):
@@ -178,7 +178,7 @@ def put(self, items, parent, at):
     self._make_room(was)
 ```
 
-**`ModManager._mm_light`**: The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A closed separator gets the color of what's inside it, else you'd see nothing. [Lines 242 to 265](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L242-L265)
+**`ModManager._mm_light`**: The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A closed separator gets the color of what's inside it, else you'd see nothing. [Lines 242 to 265](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L242-L265)
 
 ```python
 def _mm_light(self):
@@ -207,7 +207,7 @@ def _mm_light(self):
                 it.setBackground(c, QBrush(QColor(now)) if now else QBrush())
 ```
 
-**`ModManager._mm_fight_html`**: Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. [Lines 282 to 312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L282-L312)
+**`ModManager._mm_fight_html`**: Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. [Lines 282 to 312](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L282-L312)
 
 ```python
 def _mm_fight_html(self, mod, first=None):
@@ -243,7 +243,7 @@ def _mm_fight_html(self, mod, first=None):
     return ''.join(out)
 ```
 
-**`ModManager._mm_told`**: This runs on every row you pass. It only compares places: which mods share files was looked up before. [Lines 444 to 448](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L444-L448)
+**`ModManager._mm_told`**: This runs on every row you pass. It only compares places: which mods share files was looked up before. [Lines 444 to 448](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L444-L448)
 
 ```python
 def _mm_told(self):
@@ -253,7 +253,7 @@ def _mm_told(self):
     self._mm_say()
 ```
 
-**`ModManager._mm_backup`**: The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it. [Lines 511 to 523](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py#L511-L523)
+**`ModManager._mm_backup`**: The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it. [Lines 511 to 523](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py#L511-L523)
 
 ```python
 def _mm_backup(self):
@@ -271,7 +271,7 @@ def _mm_backup(self):
         return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modmanage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/modmanage.py)
 
 </details>
 

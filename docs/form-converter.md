@@ -162,15 +162,15 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [What it changes](#what-it-changes) | [`fix_weapon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L154-L168)<br><sub>forms.py</sub> | Moves a weapon's critical hit data to the new layout. The values stay the same. |
-|  | [`fix_ammo`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L173-L181)<br><sub>forms.py</sub> | Adds the weight that Special Edition's ammo has. |
-| [What it leaves alone, and why](#what-it-leaves-alone-and-why) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L189-L246)<br><sub>forms.py</sub> | Works out everything converting would do, without writing anything. This is what you read first. |
-| [When it says "Won't convert"](#when-it-says-wont-convert) | [`_odd_fields`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L255-L268)<br><sub>forms.py</sub> | If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. |
-| [What happens when you press Convert](#what-happens-when-you-press-convert) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L91-L110)<br><sub>forms.py</sub> | Goes through every entry in the plugin, and checks that everything fits exactly. |
-|  | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L313-L348)<br><sub>forms.py</sub> | Makes the new file in memory. Nothing is written yet. |
-|  | [`verify`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L353-L374)<br><sub>forms.py</sub> | Reads the result back and compares it with the original, entry by entry. |
-|  | [`Log.convert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L476-L539)<br><sub>forms.py</sub> | The real conversion: check, keep the original, write, and check again. |
-|  | [`Log.put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L549-L564)<br><sub>forms.py</sub> | Puts the exact original back, after checking that it's still the same file. |
+| [What it changes](#what-it-changes) | [`fix_weapon`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L154-L168)<br><sub>forms.py</sub> | Moves a weapon's critical hit data to the new layout. The values stay the same. |
+|  | [`fix_ammo`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L173-L181)<br><sub>forms.py</sub> | Adds the weight that Special Edition's ammo has. |
+| [What it leaves alone, and why](#what-it-leaves-alone-and-why) | [`plan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L189-L246)<br><sub>forms.py</sub> | Works out everything converting would do, without writing anything. This is what you read first. |
+| [When it says "Won't convert"](#when-it-says-wont-convert) | [`_odd_fields`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L255-L268)<br><sub>forms.py</sub> | If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. |
+| [What happens when you press Convert](#what-happens-when-you-press-convert) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L91-L110)<br><sub>forms.py</sub> | Goes through every entry in the plugin, and checks that everything fits exactly. |
+|  | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L313-L348)<br><sub>forms.py</sub> | Makes the new file in memory. Nothing is written yet. |
+|  | [`verify`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L353-L374)<br><sub>forms.py</sub> | Reads the result back and compares it with the original, entry by entry. |
+|  | [`Log.convert`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L476-L539)<br><sub>forms.py</sub> | The real conversion: check, keep the original, write, and check again. |
+|  | [`Log.put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L549-L564)<br><sub>forms.py</sub> | Puts the exact original back, after checking that it's still the same file. |
 
 <!-- /code -->
 
@@ -210,7 +210,7 @@ Found something wrong? Please [open an issue](https://github.com/williamperry969
 
 <details><summary><code>forms.py</code> (9 parts)</summary>
 
-**`walk`**: Goes through every entry in the plugin, and checks that everything fits exactly. [Lines 91 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L91-L110)
+**`walk`**: Goes through every entry in the plugin, and checks that everything fits exactly. [Lines 91 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L91-L110)
 
 ```python
 def walk(buf, start=0, end=None, path=()):
@@ -235,7 +235,7 @@ def walk(buf, start=0, end=None, path=()):
             pos += 24 + size
 ```
 
-**`fix_weapon`**: Moves a weapon's critical hit data to the new layout. The values stay the same. [Lines 154 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L154-L168)
+**`fix_weapon`**: Moves a weapon's critical hit data to the new layout. The values stay the same. [Lines 154 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L154-L168)
 
 ```python
 def fix_weapon(d, what):
@@ -255,7 +255,7 @@ def fix_weapon(d, what):
     return None
 ```
 
-**`fix_ammo`**: Adds the weight that Special Edition's ammo has. [Lines 173 to 181](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L173-L181)
+**`fix_ammo`**: Adds the weight that Special Edition's ammo has. [Lines 173 to 181](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L173-L181)
 
 ```python
 def fix_ammo(d, what):
@@ -269,7 +269,7 @@ def fix_ammo(d, what):
     return None
 ```
 
-**`plan`**: Works out everything converting would do, without writing anything. This is what you read first. [Lines 189 to 246](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L189-L246)
+**`plan`**: Works out everything converting would do, without writing anything. This is what you read first. [Lines 189 to 246](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L189-L246)
 
 ```python
 def plan(path):
@@ -332,7 +332,7 @@ def plan(path):
     return out
 ```
 
-**`_odd_fields`**: If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. [Lines 255 to 268](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L255-L268)
+**`_odd_fields`**: If a field has a size it doesn't know, it says so and leaves the file alone. No guessing. [Lines 255 to 268](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L255-L268)
 
 ```python
 def _odd_fields(sig, d, what):
@@ -351,7 +351,7 @@ def _odd_fields(sig, d, what):
     return ''
 ```
 
-**`build`**: Makes the new file in memory. Nothing is written yet. [Lines 313 to 348](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L313-L348)
+**`build`**: Makes the new file in memory. Nothing is written yet. [Lines 313 to 348](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L313-L348)
 
 ```python
 def build(buf, changes):
@@ -392,7 +392,7 @@ def build(buf, changes):
     return b''.join(out)
 ```
 
-**`verify`**: Reads the result back and compares it with the original, entry by entry. [Lines 353 to 374](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L353-L374)
+**`verify`**: Reads the result back and compares it with the original, entry by entry. [Lines 353 to 374](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L353-L374)
 
 ```python
 def verify(old, new, changes):
@@ -419,7 +419,7 @@ def verify(old, new, changes):
     return checks
 ```
 
-**`Log.convert`**: The real conversion: check, keep the original, write, and check again. [Lines 476 to 539](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L476-L539)
+**`Log.convert`**: The real conversion: check, keep the original, write, and check again. [Lines 476 to 539](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L476-L539)
 
 <details><summary>Show all 64 lines</summary>
 
@@ -492,7 +492,7 @@ def convert(self, path, mod, expect_md5=None, keep=True):
 
 </details>
 
-**`Log.put_back`**: Puts the exact original back, after checking that it's still the same file. [Lines 549 to 564](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py#L549-L564)
+**`Log.put_back`**: Puts the exact original back, after checking that it's still the same file. [Lines 549 to 564](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py#L549-L564)
 
 ```python
 def put_back(self, item, path):
@@ -513,7 +513,7 @@ def put_back(self, item, path):
     engine.act('restore', path, 'Put the plugin\'s original back')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/forms.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/21527a463ed660efcb0c856783fe9c8d8fdbfead/fomod_config_manager/forms.py)
 
 </details>
 
