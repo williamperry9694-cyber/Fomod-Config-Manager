@@ -195,6 +195,10 @@ class Menu(QFrame):
         tabs.menu = self
         for i in self.buttons:
             self.say(i, tabs.tabText(i))
+        for b in self.buttons.values():
+            b.ensurePolished()
+        # longer names in another language: the menu gets wider, up to a point
+        self.setFixedWidth(min(260, max([196] + [b.fontMetrics().horizontalAdvance(b.text()) + 46 for b in self.buttons.values()])))
         tabs.currentChanged.connect(self._now)
         self._now(tabs.currentIndex())
 
