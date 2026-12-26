@@ -5256,7 +5256,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
     @staticmethod
     def _load_padlock(it, locked):
         it.setIcon(1, look.padlock(locked))
-        it.setToolTip(1, tr("Unlock: Allows LOOT to dictate position.") if locked else tr("Lock: Will lock plugin into position despite LOOT's sorting"))
+        it.setToolTip(1, tr("Unlock: Allows LOOT to dictate position.") if locked else tr("Lock: Will dynamically lock plugin relative to the mod above it."))
 
     # NOTE: A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list.
     # More: docs/how-it-was-made/load-order.md#locked
