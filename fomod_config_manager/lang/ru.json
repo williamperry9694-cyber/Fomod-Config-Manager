@@ -785,6 +785,8 @@
    "Preferences ({n})": "Предпочтения ({n})",
    "Updated {results_time}": "Обновлено {results_time}",
    "Not scanned yet": "Ещё не сканировалось",
+   " (checked {n} of {of} mods again)": "",
+   " (nothing had to be checked again)": "",
    "⏳ Updating in the background… (showing results from {results_time})": "⏳ Обновляем в фоне… (показаны результаты от {results_time})",
    "{upd} · {n} need patch · ": "{upd} · нужно патчей: {n} · ",
    "{nn} not needed · ": "{nn} не нужны · ",

@@ -785,6 +785,8 @@
    "Preferences ({n})": "",
    "Updated {results_time}": "",
    "Not scanned yet": "",
+   " (checked {n} of {of} mods again)": "",
+   " (nothing had to be checked again)": "",
    "⏳ Updating in the background… (showing results from {results_time})": "",
    "{upd} · {n} need patch · ": "",
    "{nn} not needed · ": "",

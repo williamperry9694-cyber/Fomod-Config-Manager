@@ -114,9 +114,10 @@ class PatchWatch(mobase.IPluginTool):
         self._full_next = False
         self._facts = {}                # mod -> check facts (cached until the mod changes)
         self._results_time = ''
+        self._part = None
         self._print = '', 0                             # how everything was at the last scan, and when that was
         self._quiet, self._look_due, self._looked, self._look_key = False, True, 0, None
-        self._plug_timer = None
+        self._act_timer = None
         self._pending_plugins = {}
 
     # ------------------------------------------------------------- plugin identity
@@ -315,7 +316,9 @@ class PatchWatch(mobase.IPluginTool):
         UI_SAVE[0] = self._save_ui
         self._load_results()
         try:
-            organizer.modList().onModRemoved(lambda name: self._dirty_mods.add(name))
+            organizer.modList().onModRemoved(lambda name: (self._dirty_mods.add(name), self._acted()))
+            organizer.modList().onModMoved(lambda *_a: self._acted())
+            organizer.modList().onModStateChanged(lambda *_a: self._acted())
         except Exception:
             pass
         try:
@@ -834,6 +837,8 @@ class PatchWatch(mobase.IPluginTool):
             try:
                 box['print'] = self._fingerprint(ctx)               # before reading: what changes meanwhile counts as new
                 box['res'] = self._scanner.scan(ctx)
+                n = len(self._scanner.looked), sum(m in ctx.enabled_mods and not m.endswith('_separator') for m in ctx.mods)
+                box['part'] = n if n[0] < n[1] else None        # (how many mods were checked again, of how many)
                 if want_records:
                     box['recs'] = self._compute_records(ctx)
                     self._scanner.save_if_dirty()
@@ -855,7 +860,8 @@ class PatchWatch(mobase.IPluginTool):
             self._history.add(tr('Fomod & Config Manager error during scan'), [box['err'][-800:]])
         else:
             self._rows, self._problems = box['res']
-            self._print = box['print'], time.time()
+            self._print = box['print'], self._print[1] if box['part'] else time.time()
+            self._part = box['part']
             self._gen = getattr(self, '_gen', 0) + 1
             import datetime
             self._results_time = datetime.datetime.now().strftime('%H:%M')
@@ -990,7 +996,8 @@ class PatchWatch(mobase.IPluginTool):
         key = ctx.mods, ctx.enabled_mods                # a plugin turned on or off changes nothing about config files
         if not self._look_due and key == self._look_key:
             return
-        self._detecting, self._look_due, self._look_key, self._looked = True, False, key, time.time()
+        due = self._look_due
+        self._detecting, self._look_due, self._look_key, self._looked = True, False, key, time.time() if due else self._looked
         try:
             ow = self._org.overwritePath()
         except Exception:
@@ -1006,13 +1013,14 @@ class PatchWatch(mobase.IPluginTool):
 
         def work():
             rows = self._configs.build(ctx, self._scanner, ow)
-            return rows, detect.find(ctx, rows, self._scanner, self._changes, edits, tracked)
+            return rows, detect.find(ctx, rows, self._scanner, self._changes, edits, tracked) if due else None      # a move edits no file
 
         def done(res):
             self._detecting = False
             if res is not None:
                 self._config_rows = res[0]
-                self._detect_done(edits, data, res[1])
+                if res[1] is not None:
+                    self._detect_done(edits, data, res[1])
                 if self._dialog is not None and self._dialog.isVisible():
                     self._dialog._mods_changed()
             if self._dialog is not None:
@@ -1241,12 +1249,30 @@ class PatchWatch(mobase.IPluginTool):
         if self._busy or not self._ready:
             return
         self._pending_plugins.update(states)
-        if self._plug_timer is None:                    # once, after the last one
-            self._plug_timer = QTimer()
-            self._plug_timer.setSingleShot(True)
-            self._plug_timer.setInterval(2500)
-            self._plug_timer.timeout.connect(self._flush_plugins)
-        self._plug_timer.start()
+        self._acted()
+
+    # NOTE: You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after
+    # the last one, so moving ten mods is one check. Which mods that's about is worked out while checking.
+    # More: docs/how-it-was-made/speed.md#targeted-checks
+    def _acted(self):
+        if self._busy or not self._ready:
+            return
+        if self._act_timer is None:
+            self._act_timer = QTimer()
+            self._act_timer.setSingleShot(True)
+            self._act_timer.setInterval(ACT)
+            self._act_timer.timeout.connect(self._look_at_it)
+        self._act_timer.start()
+
+    def _look_at_it(self):
+        d = self._dialog
+        if self._busy or d is not None and (d._mdrag is not None or getattr(d, '_mm_timer', None) is not None and d._mm_timer.isActive()):
+            return self._act_timer.start()              # you're still at it
+        if self._pending_plugins:
+            return self._flush_plugins()
+        new, old = self._context(), self._scanner._ctx
+        if old is None or self._dirty_mods or (new.mods, new.enabled_mods, new.active) != (old.mods, old.enabled_mods, old.active):
+            self._rescan_async(lambda todo: setattr(self, '_known_todo', todo))
 
     def _on_order(self):
         """The order changed, or MO2 read it again. A sort moves hundreds of plugins one by one: wait until it's quiet."""
@@ -2188,6 +2214,7 @@ HEADER_TIPS = {'yours': [tr('The option in the installer, or the config file'), 
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
+ACT = 1500                                              # thousandths of a second: how long after your last action it looks
 AGAIN = 24 * 3600                                       # seconds: after a day everything is read again, also if nothing seems to have changed
 LOOK_AGAIN = 600                                        # and your config files are gone through again if the window opens after this long
 UI_STATE = {'columns': {}}
@@ -6493,6 +6520,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             self.load_scan()
         self._apply_mark()
         upd = tr('Updated {results_time}', results_time=self.p._results_time) if self.p._results_time else tr('Not scanned yet')
+        if self.p._part and not self.p.scanning():
+            n, of = self.p._part
+            upd += tr(' (checked {n} of {of} mods again)', n=n, of=of) if n else tr(' (nothing had to be checked again)')
         if self.p.scanning():
             self.status.setText(tr('⏳ Updating in the background… (showing results from {results_time})', results_time=self.p._results_time or "—"))
         else:

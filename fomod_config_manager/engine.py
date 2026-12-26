@@ -8,6 +8,7 @@ import hashlib
 import json
 import mmap
 import os
+import pickle
 import re
 import shutil
 import struct
@@ -1492,6 +1493,9 @@ class Context:
         self.origin = {k.lower(): v for k, v in origin.items() if v and v.lower() != 'data'}
         self.game_data = {k.lower() for k, v in origin.items() if v and v.lower() == 'data'}
         self.game_version = game_version
+        self.by_mod = {}                        # mod -> its plugins
+        for p, m in self.origin.items():
+            self.by_mod.setdefault(m, []).append(p)
 
     def is_active(self, plugin):
         p = plugin.strip().lower()
@@ -1520,6 +1524,56 @@ def fingerprint(ctx, *files):
 
 
 # --------------------------------------------------------------------------- scanner
+# NOTE: While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on,
+# which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers
+# means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it.
+# More: docs/how-it-was-made/speed.md#targeted-checks
+class Asked:
+    def __init__(self, ctx, names, mod):
+        self.ctx, self.names, self.mod, self.told = ctx, names, mod, {}
+
+    def _ask(self, kind, x):
+        c = self.ctx
+        if kind == 'on':
+            return c.is_active(x)
+        if kind == 'from':
+            return c.origin.get(x)
+        if kind == 'there':
+            return x in c.plugins
+        if kind == 'game':
+            return x in c.game_data
+        if kind == 'name':
+            return self.names.get(x)
+        return frozenset(c.by_mod.get(self.mod, ()))                # own
+
+    def _tell(self, kind, x=None):
+        k = kind, x
+        if k not in self.told:
+            self.told[k] = self._ask(kind, x)
+        return self.told[k]
+
+    def same(self, told):
+        return all(self._ask(kind, x) == was for (kind, x), was in told.items())
+
+    def is_active(self, p):
+        return self._tell('on', p)
+
+    def origin(self, p):
+        return self._tell('from', p)
+
+    def there(self, p):
+        return self._tell('there', p)
+
+    def game(self, p):
+        return self._tell('game', p)
+
+    def get(self, name):                                # named_mod() uses this as the list of names
+        return self._tell('name', name)
+
+    def own(self):
+        return set(self._tell('own'))
+
+
 class Scanner:
     def __init__(self, store, extractors=None):
         self.store = store
@@ -1531,6 +1585,9 @@ class Scanner:
         self.walk_gen = 0
         self._cases = {}
         self.walked = 0
+        self._kept = {}                 # mod -> (what its result depends on, the questions it asked, its result)
+        self._downs, self._stamp = {}, {}
+        self.looked = []                # the mods that the last scan checked again
 
     def save_if_dirty(self):
         if self._dirty:
@@ -1562,9 +1619,12 @@ class Scanner:
         if mod is None:
             self._walk.clear()
             self._cases.clear()
+            self._kept.clear()
+            self._downs.clear()
         else:
             self._walk.pop(mod, None)
             self._cases.pop(mod, None)
+            self._stamp[mod] = self._stamp.get(mod, 0) + 1
 
     def cached(self, path):
         """The cached index for an archive, or None - never reads the archive."""
@@ -1643,6 +1703,33 @@ class Scanner:
         cand = inst if os.path.isabs(inst) else os.path.join(ctx.downloads_path, os.path.basename(inst))
         return cand if os.path.exists(cand) else None
 
+    def _same_for_all(self, ctx):
+        """What every mod's result depends on, and what you said yourself, per mod: ({mod (lower): [...]}, the rest)"""
+        mine = {}
+        for m, opt, why in self.store.ignores():
+            mine.setdefault(m, []).append((opt, why))
+        for k, v in self.store.overrides().items():
+            mine.setdefault(k.split('|')[0], []).append((k, v))
+        return mine, (ctx.game_version, repr(sorted(self.store.community.d.items(), key=lambda x: x[0])))
+
+    def _key(self, ctx, mod, same):
+        """What a mod's result depends on besides the questions in Asked: its own files, its download, and what you said about it"""
+        def st(p):
+            try:
+                x = os.stat(p)
+                return x.st_mtime_ns, x.st_size
+            except OSError:
+                return None
+        base = os.path.join(ctx.mods_path, mod)
+        meta = st(os.path.join(base, 'meta.ini'))
+        name = self._downs.get(mod, (0,))
+        if name[0] != meta:
+            name = self._downs[mod] = meta, read_meta(base)['general'].get('installationFile', '')
+        arch = self._archive_for(ctx, {'general': {'installationFile': name[1]}})
+        rec = self.records.get(mod)
+        return (meta, st(base), arch, st(arch) if arch else None, self._stamp.get(mod, 0), same[1], tuple(same[0].get(mod.lower(), ())),
+                json.dumps(rec, sort_keys=True, default=str) if rec is not None else None)
+
     # NOTE: Asks every installer you own again: with the mods you have now, is there a patch in here you need?
     # More: docs/how-it-was-made/fomods-tab.md#how-a-scan-works
     def scan(self, ctx):
@@ -1654,10 +1741,28 @@ class Scanner:
         self.prefs = {}           # mod -> list of preference groups
         self._ctx = ctx
         names = names_of(ctx)
+        same = self._same_for_all(ctx)
+        kept, self._kept, self.looked = self._kept, {}, []
         todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
         self.progress = (0, len(todo_mods), tr('Reading mods'), '')
         for k, mod in enumerate(todo_mods):
             aside.turn()
+            key, old = self._key(ctx, mod, same), kept.get(mod)
+            if old is not None and old[0] == key and Asked(ctx, names, mod).same(old[1]):
+                self._kept[mod] = old
+                again = pickle.loads(old[2])
+                rows += again['rows']
+                problems += again['problems']
+                if again['fomod'] is not None:
+                    self.fomods[mod] = again['fomod'][0]
+                if again['prefs'] is not None:
+                    self.prefs[mod] = again['prefs']
+                continue
+            self.looked.append(mod)
+            asked, n_rows, n_problems = Asked(ctx, names, mod), len(rows), len(problems)
+            keep = lambda: self._kept.__setitem__(mod, (key, asked.told, pickle.dumps({
+                'rows': rows[n_rows:], 'problems': problems[n_problems:], 'prefs': self.prefs.get(mod),
+                'fomod': (self.fomods[mod],) if mod in self.fomods else None}, 4)))
             self.progress = (k, len(todo_mods), tr('Reading mods'), mod)
             mdir = os.path.join(ctx.mods_path, mod)
             meta = read_meta(mdir)
@@ -1682,6 +1787,7 @@ class Scanner:
             if res.get('groups'):
                 self.prefs[mod] = self._prefs_for(ctx, mod, res['groups'], fp)
             if not options:
+                keep()
                 continue
             files = None
             installed = {}
@@ -1719,7 +1825,7 @@ class Scanner:
                         shippers.setdefault(x.split('/')[-1].lower(), set()).update(
                             d.strip().lower() for d in oo['deps'])
             mine = []
-            own = {p for p, m in ctx.origin.items() if m == mod} | shipped       # this mod's own plugins
+            own = asked.own() | shipped       # this mod's own plugins
             for o in options:
                 o['deps'] = [d.strip() for d in o['deps'] if d.strip()]   # some installers add stray spaces
                 k = (o['group'].lower(), o['option'].lower())
@@ -1732,14 +1838,14 @@ class Scanner:
                                   and installed.get((oo['group'].lower(), oo['option'].lower()))]}
                 igm = next((r for m, opt, r in ign if m == mod.lower() and opt in (k[1], '*', k[0])), None)
                 outside = [d for d in o['deps'] if d.lower() not in own and d.lower() not in baseline
-                           and not same_family(mod, d, ctx.origin.get(d.lower()))]
+                           and not same_family(mod, d, asked.origin(d.lower()))]
                 g = gmap.get(((o.get('step') or '').lower(), k[0]))
                 look = is_look_choice(o.get('gtype'), o['option'], o.get('dests', []),
                                       g['choices'] if g else [], f"{o.get('step', '')} {o['group']}")
                 # the game's own files first: they can sit in a mod too, like cleaned ones
-                row['triggers'] = sorted({tr('Base game / Creation Club') if is_always_active(d) or d.lower() in ctx.game_data
-                                          else ctx.origin.get(d.lower()) or d for d in outside}) if outside else []
-                named = named_mod(o['option'], names, mod) if not o['deps'] and not look else ''
+                row['triggers'] = sorted({tr('Base game / Creation Club') if is_always_active(d) or asked.game(d.lower())
+                                          else asked.origin(d.lower()) or d for d in outside}) if outside else []
+                named = named_mod(o['option'], asked, mod) if not o['deps'] and not look else ''
                 if named:
                     row['triggers'] = [named]
                 if igm is not None:
@@ -1750,11 +1856,11 @@ class Scanner:
                     row['status'], row['reason'] = STATUS_CHOICE, tr('How a character looks, not a patch: see Preferences.')
                 elif installed[k]:
                     row['status'] = STATUS_DONE
-                    miss = [d for d in outside if not ctx.is_active(d) and not is_always_active(d)]
+                    miss = [d for d in outside if not asked.is_active(d) and not is_always_active(d)]
                     # Installers often list "use the other patch if you have X" conditions next to the real
                     # target, so one missing name isn't proof. Count it only when the patch's own plugin needs it
                     # as a master (that one really breaks), or when none of its targets are active.
-                    if miss and any(ctx.is_active(d) for d in outside):      # some of its mods are here
+                    if miss and any(asked.is_active(d) for d in outside):      # some of its mods are here
                         need_m = set()
                         for dst in o.get('dests', []):
                             if dst.lower().endswith(PLUGIN_EXTS):
@@ -1798,7 +1904,7 @@ class Scanner:
                         row['reason'] = (tr("Only needs {mod}'s own plugins ({deps}): an optional extra, not a patch for another mod.", mod=mod, deps=", ".join(o["deps"])))
                     elif o['deps']:
                         row['reason'] = tr('The text says it\'s for another mod, but the installer doesn\'t check if you have that one.')
-                elif all(ctx.is_active(d) for d in o['deps']):
+                elif all(asked.is_active(d) for d in o['deps']):
                     single = o.get('gtype') in ('SelectExactlyOne', 'SelectAtMostOne')
                     only_base = all(is_always_active(d) for d in outside)
                     if single and k[0] in groups_done:
@@ -1812,7 +1918,7 @@ class Scanner:
                         row['status'] = STATUS_TODO
                 else:
                     row['status'] = STATUS_WAIT
-                    row['missing'] = [d for d in o['deps'] if not ctx.is_active(d)]
+                    row['missing'] = [d for d in o['deps'] if not asked.is_active(d)]
                 row['_outside'] = sorted({d.lower() for d in outside})
                 row['auto_status'] = row['status']
                 ovr, by = self.store.community.get(mod, o['group'], o['option'], str(meta['general'].get('modid', '')).strip('" '))
@@ -1832,14 +1938,15 @@ class Scanner:
                 mine.append(row)
             covered_by(mine)
             covered_by_everything(mine, ch, res.get('xml'), res.get('groups'), self._files(ctx.mods_path, mod), mdir,
-                                  lambda p: 'Active' if ctx.is_active(p) else
-                                  'Inactive' if p.strip().lower() in ctx.plugins else 'Missing')
+                                  lambda p: 'Active' if asked.is_active(p) else
+                                  'Inactive' if asked.there(p.strip().lower()) else 'Missing')
             for r in mine:
                 if r.get('covered_how'):
                     r['auto_status'] = r['status']
+            keep()
         self.save_if_dirty()
         act('read', ctx.mods_path, f'Scan: read {n_meta} meta.ini files; file lists of {self.walked - walked0} '
-                                   f'mods re-read (others remembered); {len(self.fomods)} FOMOD mods. Took {time.perf_counter() - t0:.1f} s')
+                                   f'mods re-read (others remembered); checked {len(self.looked)} mods again; {len(self.fomods)} FOMOD mods. Took {time.perf_counter() - t0:.1f} s')
         io_seen('read', ctx.downloads_path)
         # same option name repeated in several groups (e.g. per-NPC pages): keep one row
         seen, out = set(), []
@@ -2421,6 +2528,7 @@ class ConfigIndex:
 
     def __init__(self):
         self._refs = {}            # path -> (mtime, [plugin names found in the file])
+        self._of = {}              # mod -> (its list of files, what's in there that matters here)
 
     # NOTE: Reads the rules in a file and collects the plugins they name. Comments are skipped.
     # More: docs/how-it-was-made/config-files.md#what-does-a-file-affect
@@ -2471,14 +2579,7 @@ class ConfigIndex:
             files['Overwrite'] = s
             cases['Overwrite'] = case
             pos['Overwrite'] = len(order)
-        dll, mcm, owner = {}, {}, {}
-        for m in order:
-            for f in files[m]:
-                if f.startswith('skse/plugins/') and f.endswith('.dll') and f.count('/') == 2:
-                    dll[f.split('/')[-1][:-4]] = m
-                elif f.startswith('mcm/config/') and f.count('/') >= 3:
-                    mcm.setdefault(f.split('/')[2], m)
-        packs = set()          # (mod, subtree) holding lots of config-looking files = data (animations, NPC data…)
+        dll, mcm, owner, cfg = {}, {}, {}, {}
 
         def tree_key(f):
             parts = f.split('/')
@@ -2488,15 +2589,26 @@ class ConfigIndex:
             name = f.split('/')[-1]
             return DISTRIBUTOR.search(name) or f.startswith('mcm/settings/') or \
                 (f.startswith('skse/plugins/') and f.count('/') == 2)
-        cfg = {m: [f for f in fs if f.endswith(CONFIG_EXTS) and _is_config(f)] for m, fs in files.items()}
-        for m, fs in cfg.items():
-            cnt = {}
-            for f in fs:
+
+        def of(fs):
+            """(settings files, dlls, menus) of one mod. A folder with lots of config-looking files is data: animations, NPCs…"""
+            out, cnt = [f for f in fs if f.endswith(CONFIG_EXTS) and _is_config(f)], {}
+            for f in out:
                 if not exempt(f):
-                    k = tree_key(f)
-                    cnt[k] = cnt.get(k, 0) + 1
-            packs.update((m, k) for k, n in cnt.items() if n > DATA_PACK)
-        cfg = {m: [f for f in fs if exempt(f) or (m, tree_key(f)) not in packs] for m, fs in cfg.items()}
+                    cnt[tree_key(f)] = cnt.get(tree_key(f), 0) + 1
+            return ([f for f in out if exempt(f) or cnt.get(tree_key(f), 0) <= DATA_PACK],
+                    [f.split('/')[-1][:-4] for f in fs if f.startswith('skse/plugins/') and f.endswith('.dll') and f.count('/') == 2],
+                    list(dict.fromkeys(f.split('/')[2] for f in fs if f.startswith('mcm/config/') and f.count('/') >= 3)))
+        looked = 0
+        for m, fs in files.items():
+            if self._of.get(m, (None,))[0] is not fs:           # the list of files is made again when something in the mod changed
+                self._of[m] = fs, of(fs)
+                looked += len(fs)
+            cfg[m], dlls, menus = self._of[m][1]
+            if m != 'Overwrite':
+                dll.update(dict.fromkeys(dlls, m))
+                for x in menus:
+                    mcm.setdefault(x, m)
         for m, fs in cfg.items():
             for f in fs:
                 owner.setdefault(f, []).append(m)
@@ -2544,7 +2656,7 @@ class ConfigIndex:
                             'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
                             'section': config_section(real), 'type': config_type(real, files.get(m, ())),
                             'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
-        act('read', ctx.mods_path, f'Config files: looked through {sum(map(len, files.values()))} files. Took {time.perf_counter() - t0:.1f} s')
+        act('read', ctx.mods_path, f'Config files: looked through {looked} files ({sum(map(len, files.values())) - looked} remembered). Took {time.perf_counter() - t0:.1f} s')
         return out
 
 
