@@ -288,11 +288,17 @@ class Backups:
                          'external': external, 'found': found})
         engine.act('write', self.master_path, f'Kept your copy of {mod}: {rel}')
 
+    @staticmethod
+    def there(path):
+        """Where the file is now. MO2 adds .mohidden to a copy it leaves out."""
+        return path + '.mohidden' if not os.path.isfile(path) and os.path.isfile(path + '.mohidden') else path
+
     def master_state(self, path):
         """'none' (no copy kept) | 'same' (your copy is in place) | 'changed' | 'missing'"""
         m = self.master()
         if m is None:
             return 'none'
+        path = self.there(path)
         if not os.path.isfile(path):
             return 'missing'
         if filecmp.cmp(self.master_path, path, shallow=False):
@@ -305,6 +311,7 @@ class Backups:
 
     def put_back(self, path):
         """Replace the file with your copy. The replaced file is backed up; your copy stays where it is."""
+        path = self.there(path)
         if os.path.isfile(path):
             self.add(path, 'before putting your copy back')
         os.makedirs(os.path.dirname(path), exist_ok=True)

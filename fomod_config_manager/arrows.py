@@ -45,7 +45,7 @@ class Arrows(QObject):
             except RuntimeError:                        # it's gone
                 pass
             self.last.pop(page)
-        side = [getattr(self.win, n, None) for n in ('mtags', 'ctags')]         # a filter, not the list itself
+        side = [getattr(self.win, n, None) for n in ('mtags', 'cuse')]         # a filter, not the list itself
         seen = [w for w in page.findChildren(QAbstractScrollArea) if w.isVisible() and not isinstance(w, QHeaderView) and w not in side]
         lists = [w for w in seen if isinstance(w, QAbstractItemView)]
         return min(lists or seen, key=lambda w: (w.mapTo(page, w.rect().topLeft()).x() // 40, w.mapTo(page, w.rect().topLeft()).y()), default=None)

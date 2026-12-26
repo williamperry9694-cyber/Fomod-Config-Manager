@@ -5,7 +5,7 @@
 | ← [Preferences](preferences.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Built-in config editor](config-editor.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [The page](#the-page) · [In use](#in-use) · [The two tabs](#the-two-tabs) · [The small editor](#the-small-editor) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [The page](#the-page) · [In use](#in-use) · [Which file is used](#which-file-is-used) · [The two tabs](#the-two-tabs) · [The small editor](#the-small-editor) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -50,11 +50,23 @@ The first page was a table with six columns, and a second view called "Current p
 
 When you save, the plugin keeps **its own copy** of your version, outside the mod. If an update replaces the file, it sees the difference, and **Put my copy back** restores yours.
 
-The tags on the left filter the list. Files that probably aren't settings are hidden until you click **Other files**. Your own [labels](tags.md#labels) are there too.
+The tags above the lists filter the one in the middle. Files that probably aren't settings are hidden until you click **Other files**. Your own [labels](tags.md#labels) are there too.
 
 ## In use
 
 If several mods have the same file, the game only reads one of them. That one has a green, glowing tag: **In use**. The others say **Replaced**. A file that only one mod has gets neither, because nearly every file would be green then.
+
+## Which file is used
+
+If two mods have the same settings file, the mod order decided which one you got. To get the other one, you had to move a whole mod, and every other file in it moved along. Now the list on the left shows each file that more than one mod has, with those mods under it. Click a mod, and the game uses its copy. Your mod order stays the same.
+
+The copies that would win over it are hidden the way MO2 does it: `.mohidden` is added to the name. Nothing is deleted. The strongest copy is at the top. If you pick another one later, the copies that this list hid come back as soon as they're not in the way. Copies you hid yourself in MO2 stay hidden until you pick them. **Right-click > Go by the mod order again** takes your pick back.
+
+- It's all or nothing. If one file can't be renamed, the others go back.
+- If an update brings a hidden copy back, your choice gets the tag **Your pick**. Click it to use it again. The older hidden copy is kept with `.old1` in its name.
+- Files of which the game reads every copy, such as KID rules with different names, don't belong here. They only show up if two mods have exactly the same file.
+
+The tags and labels used to be where this list is. They're in a row above it now.
 
 ## The two tabs
 
@@ -138,6 +150,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 <!-- /timeline -->
 
 ## What isn't certain
+
+- A hidden file is not in the mod as far as an installer can tell. If an option consists of only that file, the plugin can think you didn't pick it.
 
 - "Edited outside" means the file differs from the download. It doesn't prove that *you* changed it: a tool or the game could have.
 - It needs the original download. Without it, outside edits can't be found.

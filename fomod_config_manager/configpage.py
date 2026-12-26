@@ -4,12 +4,12 @@ import json
 import os
 import sys
 
-from PyQt6.QtCore import QRectF, QSize, Qt, QTimer
+from PyQt6.QtCore import QRectF, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPixmap
-from PyQt6.QtWidgets import (QAbstractItemView, QColorDialog, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton,
-                             QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QColorDialog, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton,
+                             QSplitter, QTabBar, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import editor, engine, look, tags
+from . import editor, engine, look, tags, whichfile
 from .lang import tr
 from .modspage import BoxTree
 from .tags import TAGS_ROLE, TagDelegate
@@ -151,7 +151,7 @@ class LabelDialog(QDialog):
         self.pic.setPixmap(px)
 
 
-class ConfigPage:
+class ConfigPage(whichfile.WhichFile):
     """The part of the main window that is the Config files page."""
 
     def _build_configs(self):
@@ -165,28 +165,16 @@ class ConfigPage:
         row.addWidget(self.csearch, 1)
         lay.addLayout(row)
 
-        side = QWidget()
-        sl = QVBoxLayout(side)
-        sl.setContentsMargins(0, 0, 0, 0)
-        self.ctags = QTreeWidget()
-        self.ctags.setColumnCount(2)
-        self.ctags.setHeaderHidden(True)
-        self.ctags.setRootIsDecorated(False)
-        self.ctags.setIndentation(0)
-        self.ctags.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)
-        self.ctags.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.ctags.setItemDelegateForColumn(0, TagDelegate(self.ctags, say=self._cfg_tag_tip))
-        self.ctags.header().setStretchLastSection(False)
-        self.ctags.header().setSectionResizeMode(0, m.QHeaderView.ResizeMode.Stretch)
-        self.ctags.header().setSectionResizeMode(1, m.QHeaderView.ResizeMode.ResizeToContents)
-        self.ctags.itemSelectionChanged.connect(self._cfg_filter)
-        self.ctags.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        self.ctags.customContextMenuRequested.connect(self._cfg_label_menu)
-        sl.addWidget(self.ctags, 1)
-        b = QPushButton(tr('+ New label'))
-        b.setToolTip(tr('Your own label for config files, like "Testing"'))
-        b.clicked.connect(lambda: self._label_new())
-        sl.addWidget(b)
+        from .installer import FlowLayout
+        bar = QWidget()
+        self.ctags = FlowLayout(bar, 2)
+        self._cchips = {}
+        self.ctags_new = QPushButton(tr('+ New label'))
+        self.ctags_new.setToolTip(tr('Your own label for config files, like "Testing"'))
+        self.ctags_new.clicked.connect(lambda: self._label_new())
+        self.ctags.addWidget(self.ctags_new)
+        lay.addWidget(bar)
+        side = self._build_which()
 
         self.configs = m.make_tree([tr('File'), tr('Tags')], stretch=(0, 1), name='cfg_tree', tree=BoxTree())
         self.configs.setItemDelegate(m.TallRow(self.configs))
@@ -249,10 +237,10 @@ class ConfigPage:
         row.addWidget(self.cf_open, 1)
         rl.addLayout(row)
         sp = QSplitter()
-        for x, size, grow in ((side, 200, 0), (self.configs, 560, 1), (right, 420, 1)):
+        for x, size, grow in ((side, 320, 1), (self.configs, 460, 1), (right, 420, 1)):
             sp.addWidget(x)
             sp.setStretchFactor(sp.count() - 1, grow)
-        sp.setSizes([200, 560, 420])
+        sp.setSizes([320, 460, 420])
         lay.addWidget(sp, 1)
         self.cf_note = QLabel()
         lay.addWidget(self.cf_note)
@@ -285,7 +273,7 @@ class ConfigPage:
         st, c, out = self._cfg_state.get(os.path.normcase(r['path'])), r.get('conflict'), []
         if (c and not c['wins']) or st in ('changed', 'missing'):
             out.append('replaced')
-        if c and c['wins'] and st != 'missing':
+        if (c and c['wins'] or self._use_over(r)) and st != 'missing':
             out.append('used')
         if st:
             out.append('edited')
@@ -305,6 +293,7 @@ class ConfigPage:
             self.p.build_configs(done)
         mine = self._cfg_projects(search=False)
         self._cfg_state = self._cfg_states(mine)
+        self._use_find()
         known = {os.path.normcase(r['path']) for r in self.p._config_rows}
         rows = list(self.p._config_rows) + [r for r in mine if os.path.normcase(r['path']) not in known]
         L, q, counts, groups = self._labels(), self.csearch.text().strip().lower(), {}, {}
@@ -371,6 +360,7 @@ class ConfigPage:
                 t.scrollToItem(pick)
             if not getattr(self, '_cfg_running', False):            # until the list has been read, keep looking for it
                 self._cfg_want = self._cfg_select_file = None
+        self._use_fill()
         self._cfg_show()
         n_main = sum(r.get('section') != 'Other' for r in self.p._config_rows)
         self.tabs.setTabText(self.TAB_CONFIGS, tr('Config files ({n_main})', n_main=n_main) if self.p._config_rows else tr('Config files'))
@@ -379,27 +369,30 @@ class ConfigPage:
                              tr('{n} files in {m} mods', n=shown, m=len(groups)) + (tr(' · <b style="color:#f0dc00">{lost} of your edits replaced or missing</b>', lost=lost) if lost else ''))
 
     def _cfg_tag_list(self, counts):
-        m, t = ui(), self.ctags
-        t.blockSignals(True)
-        t.clear()
-        for title, found in ((tr('Standard tags'), [(('auto', k), tags.tag(k)) for k in ['replaced'] + tags.in_set('configs')]),
-                             (tr('Labels'), [(('label', x['name']), (*tags.label(x['name'], x['color'])[:4], 'label:' + x['name'])) for x in self._labels().list])):
-            h = m.header_item(title, cols=2)
-            h.setSizeHint(0, QSize(0, 26))
-            t.addTopLevelItem(h)
-            for k, s in found:
-                it = QTreeWidgetItem(['', f'{counts.get(k, 0)}  '])
-                it.setData(0, m.KEY_ROLE, k)
-                it.setData(0, TAGS_ROLE, [s])
-                it.setSizeHint(0, QSize(0, 24))
-                it.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                t.addTopLevelItem(it)
-                it.setSelected(k in self._cpick)
-        t.blockSignals(False)
+        """The row of tags above the lists"""
+        want = [(('auto', k), tags.tag(k)) for k in ['replaced'] + tags.in_set('configs')] + [(('label', x['name']), tags.label(x['name'], x['color'])) for x in self._labels().list]
+        if [(k, c.shape) for k, c in self._cchips.items()] != want:
+            for c in self._cchips.values():
+                self.ctags.removeWidget(c)
+                c.hide()
+                c.deleteLater()
+            self._cchips = {}
+            for k, s in want:
+                c = self._cchips[k] = whichfile.Chip(self.ctags_new.parentWidget(), k, s)
+                c.setToolTip(self._cfg_tag_tip(None, (*s[:4], 'label:') if k[0] == 'label' else s))
+                c.clicked.connect(self._cfg_filter)
+                c.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                c.customContextMenuRequested.connect(lambda pos, c=c: self._cfg_label_menu(c.key, c.mapToGlobal(pos)))
+                self.ctags.addWidget(c)
+                c.show()
+            self.ctags.removeWidget(self.ctags_new)                 # always the last one
+            self.ctags.addWidget(self.ctags_new)
+        for k, c in self._cchips.items():
+            c.count(counts.get(k, 0))
+            c.setChecked(k in self._cpick)
 
     def _cfg_filter(self):
-        k = ui().KEY_ROLE
-        self._cpick = {tuple(it.data(0, k)) for it in self.ctags.selectedItems() if it.data(0, k)}
+        self._cpick = {k for k, c in self._cchips.items() if c.isChecked()}
         QTimer.singleShot(0, self._fill_configs)
 
     def _cfg_opened(self, it, opened):
@@ -456,6 +449,7 @@ class ConfigPage:
             QTimer.singleShot(0, back)
             return
         self._cfg_show()
+        self._use_follow()
 
     # ---- this mod's file, or the one the game uses
     def _cfg_used(self, r):
@@ -560,9 +554,9 @@ class ConfigPage:
             t.append(tr('<b style="color:#f0dc00">This isn\'t your version any more.</b> An update or another program changed it. Yours is kept.') + '<br>'
                      + ' · '.join((link('back', tr('Put my copy back')), link('take', tr('Keep it like this')), link('mine', tr('Compare with my copy')))))
         elif c and not c['wins']:
-            t.append(tr('<b style="color:#f0dc00">The game uses the copy from {mod}</b>, so changes in this one do nothing.', mod=e(c['to'][0])) + '<br>' + link('jump', tr('Go to that one')) + ' · ' + link('cmp', tr('Compare')))
+            t.append(tr('<b style="color:#f0dc00">The game uses the copy from {mod}</b>, so changes in this one do nothing.', mod=e(c['to'][0])) + '<br>' + link('use', tr('Use this one instead')) + ' · ' + link('jump', tr('Go to that one')) + ' · ' + link('cmp', tr('Compare')))
         else:
-            t.append(tr('<span style="color:#6fd083">✓ The game uses this copy.</span>') + (tr(' It wins over {mods}.', mods=e(', '.join(o for o, _p in c['over']))) + ' ' + link('cmp', tr('Compare')) if c else ''))
+            t.append(tr('<span style="color:#6fd083">✓ The game uses this copy.</span>') + (tr(' It wins over {mods}.', mods=e(', '.join(o for o, _p in c['over']))) + ' ' + link('cmp', tr('Compare')) if c else tr(' You picked it over {mods}.', mods=e(', '.join(x['mod'] for x in self._use_over(r)))) + ' ' + link('cmp', tr('Compare')) if self._use_over(r) else ''))
         if st == 'found':
             t.append(tr('Edited in another program.') + ' ' + link('notme', tr('Not my edit')))
         if r['affects']:
@@ -651,6 +645,8 @@ class ConfigPage:
             self._edit_item(self.configs.currentItem())
         elif a == 'jump':
             self._cfg_jump(r)
+        elif a == 'use':
+            self._use_pick(r)
 
     def _cfg_jump(self, r):
         """To the copy the game uses, or the first one that loses to this."""
@@ -738,6 +734,7 @@ class ConfigPage:
             menu.add(tr('Take the label off'), lambda: (L.put([r], only[1], False), self._labels_done()))
             menu.add(tr('Name and color…'), lambda: self._label_edit(L.get(only[1])))
         elif k == 'replaced' and c and not c['wins']:
+            menu.add(tr('Use this copy'), lambda: self._use_pick(r))
             menu.add(tr('Go to the copy that\'s used'), lambda: self._cfg_jump(r))
             menu.add(tr('Compare the two'), self._cfg_compare)
         elif k == 'used' and c:
@@ -761,9 +758,7 @@ class ConfigPage:
         self._cpick = set() if self._cpick == {key} else {key}
         self._fill_configs()
 
-    def _cfg_label_menu(self, pos):
-        it = self.ctags.itemAt(pos)
-        k = it.data(0, ui().KEY_ROLE) if it is not None else None
+    def _cfg_label_menu(self, k, pos):
         menu, acts, L = QMenu(self), {}, self._labels()
         if k and k[0] == 'label':
             x = L.get(k[1])
@@ -779,7 +774,7 @@ class ConfigPage:
             acts[menu.addAction(tr('Remove label'))] = remove
         else:
             acts[menu.addAction(tr('New label…'))] = self._label_new
-        got = menu.exec(self.ctags.viewport().mapToGlobal(pos))
+        got = menu.exec(pos)
         if got in acts:
             acts[got]()
 
@@ -803,6 +798,8 @@ class ConfigPage:
                 if os.path.isfile(r['path']):
                     add(tr('Open in the big editor'), lambda: self._edit_item(it))
                 add(tr('Open folder'), lambda: self._open_path(r['path'], folder=True))
+                if c and not c['wins']:
+                    add(tr('Use this copy'), lambda: self._use_pick(r))
                 if c:
                     add(tr('Go to the copy that\'s used') if not c['wins'] else tr('Go to the other copy'), lambda: self._cfg_jump(r))
                     add(tr('Compare the two'), self._cfg_compare)

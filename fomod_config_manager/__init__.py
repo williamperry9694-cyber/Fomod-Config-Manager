@@ -32,6 +32,7 @@ from .installer import SHARED, PatchWatchInstaller, wrap_tips
 from . import editor as cfg_editor
 from . import fomod as fm
 from . import forms
+from . import whichfile
 from . import loaddrag
 from . import loadorder
 from . import patcher
@@ -293,7 +294,7 @@ class PatchWatch(mobase.IPluginTool):
                               [tr('Moved {s} → {d}', s=os.path.basename(s_), d=d) for s_, d in moved])
         self._configs = engine.ConfigIndex()
         self._form_scan = forms.Scan()
-        self._config_rows = []
+        self._config_rows, self._config_hidden = [], []
         self._scanner.records = SHARED['records']
         SHARED['tool'] = self
         self._results_path = os.path.join(data, f'results - {inst}.json')
@@ -467,7 +468,7 @@ class PatchWatch(mobase.IPluginTool):
                     'rows': self._rows, 'problems': self._problems,
                     'fomods': getattr(self._scanner, 'fomods', {}),
                     'prefs': getattr(self._scanner, 'prefs', {}),
-                    'config_rows': self._config_rows, 'check_rows': self._check_rows, 'check_label': self._check_label, 'print': self._print}
+                    'config_rows': self._config_rows, 'config_hidden': self._config_hidden, 'check_rows': self._check_rows, 'check_label': self._check_label, 'print': self._print}
             packed.write(self._results_path, packed.dumps(data, 1, list))
             engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
                                                      'so the window opens instantly next start')
@@ -494,6 +495,7 @@ class PatchWatch(mobase.IPluginTool):
                 if r['conflict'] and k in r['conflict']:
                     r['conflict'][k] = [tuple(x) for x in r['conflict'][k]] if k == 'over' else tuple(r['conflict'][k])
             self._config_rows.append(r)
+        self._config_hidden = d.get('config_hidden') or []
         self._results_time = tr('{saved} (last session)', saved=d.get("saved", "?"))
         engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
 
@@ -517,9 +519,24 @@ class PatchWatch(mobase.IPluginTool):
 
         def done(rows):
             if rows is not None:
-                self._config_rows = rows
+                self._config_rows, self._config_hidden = rows, self._configs.hidden
             then()
         self.run_bg(work, done)
+
+    def config_moved(self, k, copies, mods):
+        """Other copies of settings file k are hidden now. The lists are right again at once, without reading anything."""
+        rest = [r for r in self._config_rows if whichfile.key(r) != k]
+        self._config_rows = sorted(rest + [r for r in copies if not r['hidden']], key=lambda r: (r.get('at', 0), r['rel'].lower()))
+        self._config_hidden = [r for r in self._config_hidden if whichfile.key(r) != k] + [r for r in copies if r['hidden']]
+        for m in mods:
+            if m != 'Overwrite':
+                self._scanner.forget(m)
+                self._dirty_mods.add(m)
+        self._look_key = None                           # look through the settings files again
+        saving.later('results', self._write_results)
+
+    def look_again(self):
+        self._rescan_async(lambda todo: setattr(self, '_known_todo', todo), changed=())
 
     def storage_rows(self):
         """Every place Fomod & Config Manager reads or writes."""
@@ -562,6 +579,7 @@ class PatchWatch(mobase.IPluginTool):
              tr('Form 43 converter: the original of every plugin you converted, and a report of what was changed.')),
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
             (tr('Your separators'), os.path.join(data, f'unavailable - {self._paths()[2]}.json'), tr('read / write'), tr('The separators on the Unavailable page, and what you moved between options and patches')),
+            (tr('Settings files you picked'), os.path.join(data, f'config picks - {self._paths()[2]}.json'), tr('read / write'), tr('Which mod\'s copy of a settings file the game uses, and the copies that are hidden for it')),
             (tr('Your labels'), os.path.join(data, f'config labels - {self._paths()[2]}.json'), tr('read / write'), tr('Your labels for config files, and the files that have them')),
             (tr('Categories you changed'), os.path.join(data, f'category changes - {self._paths()[2]}.json'), tr('read / write'), tr('Which mods you gave another category, and what they had before')),
             (tr('What locked plugins are tied to'), self.ties.path, tr('read / write'), tr('Which plugins change the same things as the ones you locked, so they don\'t have to be read again')),
@@ -713,7 +731,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'unavailable - {inst}.json', f'config labels - {inst}.json', f'category changes - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'unavailable - {inst}.json', f'config labels - {inst}.json', f'config picks - {inst}.json', f'category changes - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -1020,7 +1038,7 @@ class PatchWatch(mobase.IPluginTool):
         def done(res):
             self._detecting = False
             if res is not None:
-                self._config_rows = res[0]
+                self._config_rows, self._config_hidden = res[0], self._configs.hidden
                 saving.later('results', self._write_results)
                 if res[1] is not None:
                     self._detect_done(edits, data, res[1])
@@ -6330,6 +6348,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             if os.path.isdir(root) and rel.lower().endswith(engine.CONFIG_EXTS):
                 folder, _, name = rel.rpartition('/')
                 path = os.path.normpath(os.path.join(root, *rel.split('/')))
+                if cfg_editor.Backups.there(path) != path:      # hidden: another copy is used, see the list on the left
+                    continue
                 out.append({'mod': mod, 'rel': rel, 'name': name, 'location': folder + '/' if folder else tr('(mod root)'),
                             'path': path, 'affects': [], 'section': 'Settings',
                             'type': tr('In a mod that\'s off') if os.path.isfile(path) else tr('Deleted from the mod')})
@@ -6384,6 +6404,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         r = self._cfg_current()
         c = r.get('conflict') if r else None
         if not c:
+            for x in reversed(self._use_over(r) if r else []):
+                return self._use_compare(x)
             return
         if c['wins']:
             other_mod, other_path = c['over'][0]

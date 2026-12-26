@@ -2529,6 +2529,7 @@ class ConfigIndex:
     def __init__(self):
         self._refs = {}            # path -> (mtime, [plugin names found in the file])
         self._of = {}              # mod -> (its list of files, what's in there that matters here)
+        self.hidden = []           # copies that MO2 leaves out (.mohidden), like the ones build() returns
 
     # NOTE: Reads the rules in a file and collects the plugins they name. Comments are skipped.
     # More: docs/how-it-was-made/config-files.md#what-does-a-file-affect
@@ -2598,13 +2599,14 @@ class ConfigIndex:
                     cnt[tree_key(f)] = cnt.get(tree_key(f), 0) + 1
             return ([f for f in out if exempt(f) or cnt.get(tree_key(f), 0) <= DATA_PACK],
                     [f.split('/')[-1][:-4] for f in fs if f.startswith('skse/plugins/') and f.endswith('.dll') and f.count('/') == 2],
-                    list(dict.fromkeys(f.split('/')[2] for f in fs if f.startswith('mcm/config/') and f.count('/') >= 3)))
-        looked = 0
+                    list(dict.fromkeys(f.split('/')[2] for f in fs if f.startswith('mcm/config/') and f.count('/') >= 3)),
+                    [f[:-9] for f in fs if f.endswith('.mohidden') and f[:-9] not in fs and f[:-9].endswith(CONFIG_EXTS) and _is_config(f[:-9])])
+        looked, away = 0, {}
         for m, fs in files.items():
             if self._of.get(m, (None,))[0] is not fs:           # the list of files is made again when something in the mod changed
                 self._of[m] = fs, of(fs)
                 looked += len(fs)
-            cfg[m], dlls, menus = self._of[m][1]
+            cfg[m], dlls, menus, away[m] = self._of[m][1]
             if m != 'Overwrite':
                 dll.update(dict.fromkeys(dlls, m))
                 for x in menus:
@@ -2613,11 +2615,12 @@ class ConfigIndex:
             for f in fs:
                 owner.setdefault(f, []).append(m)
         origin = {k.lower(): v for k, v in ctx.origin.items()}
-        out = []
+        out, hidden = [], []
         for m, fs in cfg.items():
             base = overwrite_path if m == 'Overwrite' else os.path.join(ctx.mods_path, m)
-            for f in sorted(fs):
-                real = cases.get(m, {}).get(f, f)
+            gone = set(away[m])
+            for f in sorted(gone.union(fs)):
+                real = cases.get(m, {}).get(f, f) if f not in gone else cases.get(m, {}).get(f + '.mohidden', f + '.mohidden')[:-9]
                 parts = real.split('/')
                 name = parts[-1]
                 stem = name.rsplit('.', 1)[0]
@@ -2633,7 +2636,7 @@ class ConfigIndex:
                         aff.append((tgt, tr('MCM settings for {tgt}', tgt=tgt)))
                 missing = []
                 if DISTRIBUTOR.search(name):
-                    full = os.path.join(base, *parts)
+                    full = os.path.join(base, *parts) + '.mohidden' * (f in gone)
                     for pl in self._plugins_in(full):
                         tgt = origin.get(pl.lower())
                         if tgt and tgt not in [a for a, _ in aff]:
@@ -2648,14 +2651,15 @@ class ConfigIndex:
                     b = overwrite_path if o == 'Overwrite' else os.path.join(ctx.mods_path, o)
                     return os.path.join(b, *cases.get(o, {}).get(f, real).split('/'))
                 conflict = None
-                if others:
+                if others and f not in gone:
                     conflict = ({'wins': True, 'over': [(o, path_in(o)) for o in others]} if win == m else
                                 {'wins': False, 'to': (win, path_in(win))})
                 folder = '/'.join(parts[:-1])
-                out.append({'mod': m, 'rel': real, 'name': parts[-1], 'location': folder + '/' if folder else tr('(mod root)'),
+                (hidden if f in gone else out).append({'mod': m, 'rel': real, 'name': parts[-1], 'at': pos[m], 'hidden': f in gone, 'location': folder + '/' if folder else tr('(mod root)'),
                             'path': os.path.join(base, *parts), 'affects': aff, 'not_installed': missing,
                             'section': config_section(real), 'type': config_type(real, files.get(m, ())),
-                            'conflict': conflict, 'wins': win == m, 'overridden_by': None if win == m else win})
+                            'conflict': conflict, 'wins': win == m and f not in gone, 'overridden_by': None if win == m else win})
+        self.hidden = hidden
         act('read', ctx.mods_path, f'Config files: looked through {looked} files ({sum(map(len, files.values())) - looked} remembered). Took {time.perf_counter() - t0:.1f} s')
         return out
 
