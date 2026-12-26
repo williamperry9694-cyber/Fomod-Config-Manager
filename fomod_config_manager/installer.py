@@ -13,7 +13,7 @@ import threading
 
 import mobase
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
+from PyQt6.QtGui import QColor, QCursor, QFont, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QComboBox, QDialog, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
@@ -859,7 +859,7 @@ class InstallerDialog(QDialog):
         self.b_back.setToolTip(tr('Go back to the previous page. The left arrow key does it too'))
         self.b_back.clicked.connect(self._back)
         self.b_next = look.style(QPushButton(tr('Next')), 'main')
-        self.b_next.setToolTip(tr('Go to the next page, or press the right arrow key. On the summary this installs your choices'))
+        self.b_next.setToolTip(tr('Go to the next page, or press the right arrow key. On the summary this installs your choices, and so does Enter'))
         self.b_next.setDefault(True)
         self.b_next.setMinimumWidth(96)
         self.b_next.clicked.connect(self._next)
@@ -874,6 +874,8 @@ class InstallerDialog(QDialog):
         lay.addLayout(bb)
         for key, by in ((Qt.Key.Key_Left, -1), (Qt.Key.Key_Right, 1)):
             QShortcut(QKeySequence(key), self, activated=lambda by=by: self._turn(by)).setAutoRepeat(False)
+        for key, by in ((Qt.Key.Key_Up, -1), (Qt.Key.Key_Down, 1)):
+            QShortcut(QKeySequence(key), self, activated=lambda by=by: self._move(by))
         from .engine import fill_missing_tips
         fill_missing_tips(self)
 
@@ -955,7 +957,7 @@ class InstallerDialog(QDialog):
         self._buttons = {}
         self._chips = {}
         self._marks = {}
-        self._rows, self._lit = {}, None
+        self._rows, self._lit, self._walk = {}, None, []
         self._hovers = []
         first = None
         self._memo = {i: types}
@@ -979,6 +981,7 @@ class InstallerDialog(QDialog):
                 line.lay.addWidget(none)
                 line.lay.addStretch()
                 bl.addWidget(line)
+                self._walk.append((none, line, gi, None))
             for p in g.plugins:
                 line = instlook.Row()
                 row = line.lay
@@ -1031,8 +1034,9 @@ class InstallerDialog(QDialog):
                     b.setProperty('pwprev', '1')
                     b.setToolTip((b.toolTip() + '\n' if b.toolTip() else '') + tr('You picked this last time.'))
                 self._rows[(gi, p.name)] = line
+                self._walk.append((b, line, gi, p))
                 bl.addWidget(line)
-                h = _Hover(lambda p=p, gi=gi, ty=ty: self._hover_preview(p, i, gi, ty))
+                h = _Hover(lambda p=p, gi=gi, ty=ty: self._hovered(p, i, gi, ty))
                 line.installEventFilter(h)
                 b.installEventFilter(h)
                 self._hovers.append(h)
@@ -1044,7 +1048,6 @@ class InstallerDialog(QDialog):
         pl.addStretch()
         self.scroll.setWidget(page)
         self.stack.setCurrentIndex(0)
-        self.scroll.setFocus()                          # not the name: then the arrow keys would move in there
         self.b_back.setEnabled(self.pos > 0)
         self.b_next.setText(tr('Next'))
         self.b_clear.setVisible(True)
@@ -1053,8 +1056,9 @@ class InstallerDialog(QDialog):
         self._update_note()
         self._refresh_dots()
         if first:
-            self._preview(*first)
+            self._stand(next(n for n, x in enumerate(self._walk) if x[3] is first[0]))     # ready for the keys
         else:
+            self.scroll.setFocus()                      # not the name: then the arrow keys would move in there
             self.p_text.setHtml('')
             self.p_img.setVisible(self._set_pix(self.p_img, self.m.image, 220))
 
@@ -1816,12 +1820,9 @@ class InstallerDialog(QDialog):
 
     def _point(self, gi, p):
         """Shows this option of the current page"""
-        b, i = self._buttons.get((gi, p.name)), self._cur()
+        b = self._buttons.get((gi, p.name))
         if b is not None:
-            self.scroll.ensureWidgetVisible(b, 50, 80)
-            b.setFocus()
-            self._pv_timer.stop()
-            self._preview(p, i, gi, self.s.types(i).get((gi, p.name)))
+            self._stand(next(n for n, x in enumerate(self._walk) if x[0] is b))
 
     def _says(self, i, gi, p):
         """The first line on the right: what its tag means for you. (color, bold part, the rest)"""
@@ -1871,11 +1872,7 @@ class InstallerDialog(QDialog):
             self._files_open = False
         self._shown = (i, gi, p)
         line = self._rows.get((gi, p.name))
-        if self._lit is not line:
-            for x, on in ((self._lit, False), (line, True)):
-                if x is not None:
-                    x.light_up(on)
-            self._lit = line
+        self._light(line)
         self.p_img.setVisible(bool(p.image and self._set_pix(self.p_img, p.image, 240) or self._set_pix(self.p_img, self.m.image, 240)))
         need = ''
         for d in self._deps(i, gi, p):
@@ -1913,6 +1910,59 @@ class InstallerDialog(QDialog):
             self._next()
         elif by < 0 and self.b_back.isEnabled():
             self._back()
+
+    # NOTE: Up and down go from option to option, also into the next group. Going over an option never picks it: that's what Space is for.
+    # In a normal installer the arrows change your pick in a "pick one" group, and then it's easy to lose a choice without noticing.
+    # More: docs/how-it-was-made/installer.md#without-the-mouse
+    def _move(self, by):
+        at = QApplication.focusWidget()
+        if at in (self.name_edit, self.name_box):
+            n = self.name_box.currentIndex() + by
+            if 0 <= n < self.name_box.count():
+                self.name_box.setCurrentIndex(n)
+            return
+        area = self.p_text if at is self.p_text else self.summary if self.stack.currentIndex() == 1 else None
+        if area is not None:
+            bar = area.verticalScrollBar()
+            bar.setValue(bar.value() + by * 3 * bar.singleStep())
+            return
+        now = next((n for n, x in enumerate(self._walk) if x[0] is at), self._at)
+        if 0 <= now + by < len(self._walk):
+            self._stand(now + by)
+
+    def _stand(self, n):
+        """Go to this option: it's the one that Space ticks"""
+        b, line, gi, p = self._walk[n]
+        self._at, self._still = n, QCursor.pos()
+        self._pv_timer.stop()
+        (b if b.isEnabled() else self.scroll).setFocus()        # a locked one can't be ticked, so Space must not tick the one before it
+        self.scroll.ensureWidgetVisible(line, 0, 60)
+        if p is not None:
+            i = self._cur()
+            self._preview(p, i, gi, self.s.types(i).get((gi, p.name)))
+        else:
+            self._light(line)
+
+    def _light(self, line):
+        """The line you're on is a bit lighter"""
+        if self._lit is not line:
+            for x, on in ((self._lit, False), (line, True)):
+                if x is not None:
+                    x.light_up(on)
+            self._lit = line
+
+    def _hovered(self, *a):
+        """The mouse is over an option. Not if the list moved under a mouse that lies still, because of the arrow keys"""
+        if QCursor.pos() != self._still:
+            self._still = None
+            self._hover_preview(*a)
+
+    _walk, _at, _still = (), 0, None                    # every option of this page, top to bottom: [(button, line, group, option or None)]
+
+    def keyPressEvent(self, ev):
+        if ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and ev.isAutoRepeat():
+            return                                      # held down, it would go through all pages and install
+        super().keyPressEvent(ev)
 
     def _back(self):
         if self.stack.currentIndex() == 1:
