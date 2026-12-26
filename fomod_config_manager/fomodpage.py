@@ -34,7 +34,7 @@ class FomodsPage:
         m = ui()
         fw = QWidget()
         fl = QVBoxLayout(fw)
-        fl.addWidget(self._intro(tr('Every mod you installed with a FOMOD. The ones that <b>need something</b> are on top.')))
+        fl.addWidget(self._intro(tr('Every mod you installed with a FOMOD. The ones that <b>need something</b> are on top. <b>Double-click</b> one to open its installer.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
         self.fsearch = self._search(lambda: self._fill_fomods(), tr('mod, patch or option…'))
@@ -56,6 +56,7 @@ class FomodsPage:
         self.fopts.currentItemChanged.connect(lambda c, p_: self._fom_details())
         act = (engine.STATUS_TODO, engine.STATUS_INFO, engine.STATUS_UNNEEDED)
         tags.button(self.fopts, 2, m.CHIP_ROLE, self._fom_click, lambda it: (it.data(0, m.MOD_ROLE) or {}).get('status') in act)
+        self.fmods.itemDoubleClicked.connect(self._fom_open)
         tags.button(self.fmods, 2, m.CHIP_ROLE, lambda it: self._fom_do(it.data(0, m.MOD_ROLE)))
         self.fopts.itemExpanded.connect(lambda it: self._fom_group(it, True))
         self.fopts.itemCollapsed.connect(lambda it: self._fom_group(it, False))
@@ -245,6 +246,12 @@ class FomodsPage:
         self._fom_details()
 
     DEFINE = (('need', tr('I need it')), ('skip', tr('I don\'t need it')), ('setting', tr('It\'s not a patch')))
+
+    def _fom_open(self, it, col):
+        """A double click on a mod opens its installer, like Reinstall. Not on the star or on a tag: those have a click of their own."""
+        mod = it.data(0, ui().MOD_ROLE)
+        if isinstance(mod, str) and col != 0 and not (col == 2 and it.data(2, ui().CHIP_ROLE)):
+            QTimer.singleShot(0, lambda: self.p.reinstall(mod))         # after the click: the installer waits for you
 
     def _fom_do(self, mod):
         """The tag of a mod: install what it needs, or take out what's left over. Both ask first."""

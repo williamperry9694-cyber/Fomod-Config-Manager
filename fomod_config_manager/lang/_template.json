@@ -2728,7 +2728,7 @@
    "This mod is from Nexus. Only share your own work, or share it with permission.": ""
   },
   "FOMODs tab": {
-   "Every mod you installed with a FOMOD. The ones that <b>need something</b> are on top.": "",
+   "Every mod you installed with a FOMOD. The ones that <b>need something</b> are on top. <b>Double-click</b> one to open its installer.": "",
    "mod, patch or option…": "",
    "Add only the needed patches to this mod: no reinstall, no Merge/Replace question.\nAnything it overwrites is backed up, and you can undo it.": "",
    "Take out only the patches tagged \"Not needed\" (their mod isn't active): no reinstall.\nRemoved files are backed up, and you can undo it.": "",
