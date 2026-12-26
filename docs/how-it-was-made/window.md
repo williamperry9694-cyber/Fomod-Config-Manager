@@ -169,7 +169,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-26 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+27 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -199,6 +199,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;18:18 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | All the new pages checked in a test language: two words in the installer could not be translated | So that a translation covers everything |
 | Dec&nbsp;25,&nbsp;19:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A column edge no longer gets stuck halfway when you drag it to the left | It stopped once it had moved as far as its own column is wide, even with room left |
 | Dec&nbsp;25,&nbsp;19:07 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Russian, translated by subirs | The first language besides English. What is newer than the translation still shows in English |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Moving the window is smooth, also while mods are read in the background | A glowing tag could freeze it for 0.2 seconds, again and again |
 
 <!-- /timeline -->
 

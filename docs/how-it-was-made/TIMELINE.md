@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 56 · 🔵 Better: 44 · 🟠 Fix: 21
+🟢 New: 57 · 🔵 Better: 46 · 🟠 Fix: 22
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -304,6 +304,10 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | The padlock says that a plugin is locked relative to the relevant mod above it | It sounded like the plugin stays at one fixed spot |
 | Dec&nbsp;25,&nbsp;19:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | A column edge no longer gets stuck halfway when you drag it to the left | It stopped once it had moved as far as its own column is wide, even with room left |
 | Dec&nbsp;25,&nbsp;19:07 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Russian, translated by subirs | The first language besides English. What is newer than the translation still shows in English |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Moving the window is smooth, also while mods are read in the background | A glowing tag could freeze it for 0.2 seconds, again and again |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
 
 [↑ Navigator](#timeline)
 

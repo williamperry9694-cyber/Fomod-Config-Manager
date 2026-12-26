@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -31,6 +31,30 @@ A scan starts by asking Mod Organizer for your mod and plugin list. That has to 
 ![Mod Organizer only does the two short parts, the rest runs next to it](../images/making/speed-lanes.png)
 
 *Mock-up. The lengths are not measured. They only show what waits for what.*
+
+Next to it isn't the same as free. Python does one thing at a time, so the window has to wait for its turn while mods are read. Python hands out turns every 5 thousandths of a second, and drawing a list full of tags needs dozens of them. With a glowing tag in view, the window could freeze for 0.2 seconds, again and again. You noticed it most when you moved the window. Now the turns are much shorter while something is being read, and the glow holds still while you move the window.
+
+## While you play
+
+The game gets the whole PC. If mods are still being read when you press Run, that stops where it is, and goes on after you've closed the game. Unlocking Mod Organizer doesn't start it again: the plugin looks if the game is really gone. If you want it anyway, press Full rescan.
+
+This only counts for work that starts by itself. What you ask for yourself is done right away. And there was never a check that runs all the time: mods are only read after something changed.
+
+## Only when something changed
+
+A log of one busy day showed 43 starts of Mod Organizer. Each time, all mods were read again, and nearly every time nothing had changed.
+
+So now it first looks at the dates of the mods, their order, and which plugins are on. If all of that is the same as last time, the saved results are still right, and nothing is read. After a day it reads everything once anyway, for a change that this quick look can't see, such as a file deep inside a mod that you edited by hand. Full rescan does it right away.
+
+- **Your config files** are gone through when you open the window, if that wasn't done at the start. After that at most every ten minutes, and only when the window opens.
+- **Turning plugins on or off:** it waits until you've stopped for 2.5 seconds, then looks once. Config files are left out, because a plugin changes nothing about them.
+- **Installing or updating a mod** is still looked at right away.
+
+## Saving
+
+What you do yourself is saved right away: a config file, a tag, a moved mod, a locked plugin. But most of what was written wasn't that. It was what the plugin had looked up, and a log of it. Selecting a mod on the Updates page wrote a file of 1 MB, every time.
+
+Those notes can always be looked up again. So they wait, and are written together, at most once every two minutes. They're also written when Mod Organizer closes and just before the game starts. If the PC crashes, you lose two minutes of notes and nothing of your own. The one thing that's still written at every click is the tiny crash record, because it's only useful if a crash can't lose it.
 
 ## Reading each thing once
 
@@ -171,6 +195,10 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L379-L401)<br><sub>\_\_init\_\_.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
 |  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L450-L463)<br><sub>\_\_init\_\_.py</sub> | Shows the results from last time, until the new scan is done. |
 |  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L774-L803)<br><sub>\_\_init\_\_.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
+|  | `start` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds. While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting. |
+| [While you play](#while-you-play) | `started` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The game gets the whole PC. If mods are still being read when you start it, that stops where it is, and goes on when the game has closed. MO2 says when the game starts. That it closed is looked up in Windows, because you can unlock MO2 while the game runs. |
+| [Only when something changed](#only-when-something-changed) | `fingerprint` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
+| [Saving](#saving) | `later` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
 |  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L608-L652)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
@@ -184,7 +212,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -195,6 +223,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
 | Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
 | Dec&nbsp;25,&nbsp;03:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Load order page stays smooth with thousands of plugins | Dragging stuttered in a test with 3,000 |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
+| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
 
 <!-- /timeline -->
 
@@ -470,7 +501,7 @@ def index_archive(self, path):
     return self.store.cache[key]
 ```
 
-Not out yet: `walk`. The code shows up here with the next update.
+Not out yet: `walk`, `fingerprint`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
@@ -490,7 +521,7 @@ def of(self, plugin):
 
 </details>
 
-The parts in `packed.py` aren't out yet. They show up here with the next update.
+The parts in `aside.py` and `packed.py` and `saving.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
