@@ -2,15 +2,16 @@
 that uses it. Used by the load order and the Mods page."""
 import time
 
-from PyQt6.QtCore import QEvent, QRect, QRectF, Qt, QTimer
-from PyQt6.QtGui import QColor, QPainter, QPen
-from PyQt6.QtWidgets import QAbstractItemView, QStyleOptionViewItem
+from PyQt6.QtCore import QEvent, QPointF, QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QHoverEvent, QPainter, QPen, QPixmap, QRegion
+from PyQt6.QtWidgets import QAbstractItemView, QApplication, QStyleOptionViewItem
 
 from . import look, tags
 
 EDGE = 30                       # this close to the top or bottom, the list scrolls by itself
 SLIDE, GLOW = .22, 1.1          # seconds: a row making room, and the light on the one you let go
 ASIDE = 18                      # the dragged rows hang this far to the right, so you can see the gap they came from
+TEAL = '#1fc4b8'                # where the dragged rows came from
 SHOWN = 5                       # this many of the dragged rows hang on the mouse. Of more, it says how many
 
 
@@ -30,6 +31,9 @@ class Lift:
         self._roll.timeout.connect(self._scroll)
         self._items, self._grab, self._press = [], 0, None      # what's dragged, how far into the block of rows the mouse has it, where it began
         self._slide, self._land, self._lit = {}, {}, {}         # {row or name: (pixels, since when)} and {name: since when}
+        self._left, self._moved, self._low, self._ok = [], False, False, True   # where they came from: see _leave()
+        self._dy, self._home, self._teal = {}, True, []         # how it's drawn right now: see _lay_out()
+        self._pix, self._look, self._plain = {}, {}, False      # pictures of the dragged rows, as they were and as you pick them up
         self._tick = QTimer(self)
         self._tick.setInterval(16)
         self._tick.timeout.connect(self._step)
@@ -58,6 +62,7 @@ class Lift:
         k = next(i for i, x in enumerate(show) if x is held)
         self._grab = k * self._high() + max(0, min(self._at.y() - self.visualItemRect(held).y(), self._high() - 1))
         self._held = held
+        self._leave()
         self.setAutoScroll(False)
         self.setFocus()
         self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor)
@@ -68,8 +73,10 @@ class Lift:
         p = self._at
         p.setY(max(0, min(p.y(), h - 1)))
         p.setX(max(0, min(p.x(), self.viewport().width() - 1)))
-        ok = self.over(self.itemAt(p))
-        self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor if ok else Qt.CursorShape.ForbiddenCursor)
+        it = self._aim(p.y())
+        if it is not None:
+            self._ok = self.over(it)
+        self.viewport().setCursor(Qt.CursorShape.ClosedHandCursor if self._ok else Qt.CursorShape.ForbiddenCursor)
         self.viewport().update()
 
     def _scroll(self):
@@ -80,20 +87,25 @@ class Lift:
         near = EDGE - (y if step < 0 else h - y)
         if step and bar.minimum() < bar.value() + step <= bar.maximum() or step < 0 and bar.value() > bar.minimum():
             bar.setValue(bar.value() + step * (1 + near // 12))
+            self._low = False
+            self._over()
+        elif step and self._low != (step > 0):              # at the very end: up a bit, or the teal row keeps the last ones out of sight
+            self._low = step > 0
             self._over()
 
     def _stop(self, ok):
-        top, show = self._top(), self._hanging(self._held)
+        top, show, was = self._top(), self._hanging(self._held), self._named()
         names = [self.label(x) for x in self._items]
         hung = {self.label(x): top + i * self._high() for i, x in enumerate(show)}
         self.live, self._at, self._items, self._held, self._mine = False, None, [], None, set()
+        self._left, self._pix, self._look, self._dy, self._teal, self._moved, self._low, self._ok = [], {}, {}, {}, [], False, False, True
         self._slide.clear()
         self._roll.stop()
         self.setAutoScroll(True)
         self.viewport().unsetCursor()
         self.setState(QAbstractItemView.State.NoState)
         self.finish(ok)
-        self._landed(names, hung, ok)
+        self._landed(names, hung, ok, was)
 
     def mouseMoveEvent(self, e):
         if self._no and e.buttons():
@@ -117,6 +129,11 @@ class Lift:
             return self._stop(False)
         self._press = e.position().toPoint()
         super().mousePressEvent(e)
+
+    def viewportEvent(self, e):                             # orange only means "it lands here" while dragging
+        if self.live and e.type() in (QEvent.Type.HoverEnter, QEvent.Type.HoverMove):
+            return True
+        return super().viewportEvent(e)
 
     def event(self, e):                                     # Esc would close the window otherwise
         if self.live and e.type() == QEvent.Type.ShortcutOverride and e.key() == Qt.Key.Key_Escape:
@@ -154,17 +171,165 @@ class Lift:
     def _top(self):
         return self._at.y() - self._grab if self._at is not None else 0
 
+    # NOTE: The dragged rows leave a teal copy where they came from. That copy isn't a row of the list: the rows below it are only
+    # drawn lower, and the mouse is told the same. So whatever counts rows never sees it.
+    # More: docs/how-it-was-made/load-order.md#what-you-see-while-dragging
+    def _leave(self):
+        """Remembers where the dragged rows are now, and what they look like: [(the row above, [the rows])]"""
+        self._left, self._moved, self._pix = [], False, {}
+        for it in self._items:
+            up = self.itemAbove(it)
+            while up is not None and (self.key(up) is None or self.key(up) in self._mine):
+                up = self.itemAbove(up)
+            k = self.key(up) if up is not None else None
+            if self._left and self._left[-1][0] == k:
+                self._left[-1][1].append(it)
+            else:
+                self._left.append((k, [it]))
+        QApplication.sendEvent(self.viewport(), QHoverEvent(QEvent.Type.HoverLeave, QPointF(-1, -1), QPointF(-1, -1), QPointF(self._at)))     # no mouse-over color in the pictures
+        self._look = {self.key(it): self._picture(it) for it in self._hanging(self._held)}
+        sel, keep = self.selectionModel(), [it for it in self._items if it.isSelected()]
+        sel.blockSignals(True)                          # drawn as they are when they're not selected
+        try:
+            for it in keep:
+                it.setSelected(False)
+            for _k, rows in self._left:
+                for it in rows[:max(0, 80 - len(self._pix))]:         # more don't fit on a screen
+                    self._pix[self.key(it)] = self._picture(it)
+        finally:
+            for it in keep:
+                it.setSelected(True)
+            sel.blockSignals(False)
+
+    def _picture(self, it):
+        """What a row looks like. Qt takes how far it's indented from the row it painted last, so Qt has to go to that row itself.
+        It can't for one that's scrolled out of sight: that gets the indent of the row you have."""
+        h, w, ratio = self._high(), self.viewport().width(), self.devicePixelRatioF()
+        px = QPixmap(max(1, round(w * ratio)), max(1, round(h * ratio)))
+        px.setDevicePixelRatio(ratio)
+        px.fill(self.palette().base().color())
+        y = self.visualItemRect(it).y()
+        seen = 0 <= y < self.viewport().height()
+        p = QPainter(px)
+        p.setFont(self.font())
+        self._plain = True
+        try:
+            p.save()
+            at = y if seen else self.visualItemRect(self._held).y()
+            p.translate(0, -at)
+            self.drawTree(p, QRegion(0, at, w, h))
+            p.restore()
+            if not seen:
+                opt = QStyleOptionViewItem()
+                self.initViewItemOption(opt)
+                opt.rect = QRect(0, y, w, h)
+                p.fillRect(0, 0, w, h, self.palette().base())
+                p.translate(0, -y)
+                super().drawRow(p, opt, self.indexFromItem(it))
+        finally:
+            self._plain = False
+            p.end()
+        return px
+
+    def _lay_out(self):
+        """Where everything is drawn: self._dy {y of a row: how much lower}, self._teal [(y, rows)]. The same without the dragged rows is
+        returned, for the mouse: (where it starts, [a row, or None for a teal one])."""
+        h, rows = self._high(), list(self._seen())
+        self._dy, self._teal, out, off = {}, [], [], 0
+        if not rows:
+            return 0, out
+        # still where they were, or back there
+        first = next((it for it in rows if self.key(it) in self._mine), None)
+        self._home = not self._moved
+        if self._moved and len(self._left) == 1 and first is not None:
+            up = self.itemAbove(first)
+            while up is not None and self.key(up) is None:
+                up = self.itemAbove(up)
+            self._home = (self.key(up) if up is not None else None) == self._left[0][0]
+        left = dict(self._left)
+        wait = left.get(None) if self.itemAbove(rows[0]) is None else None
+
+        def teal(y):
+            nonlocal off
+            n = len(wait)
+            if not self._home:
+                self._teal.append((y, wait))
+                off += n * h
+            out.extend([None] * n)
+        for it in rows:
+            y, k = self.visualItemRect(it).y(), self.key(it)
+            if wait and k is not None:
+                teal(y + off)
+                wait = None
+            self._dy[y] = off
+            if k is None or k not in self._mine:
+                out.append(it)
+                wait = left.get(k) if k is not None and k in left else wait
+        end = y + off + h
+        if wait:
+            teal(end)
+            end = y + off + h
+        if self._low and self.itemBelow(rows[-1]) is None and end > self.viewport().height():
+            up = end - self.viewport().height()
+            self._dy = {y: d - up for y, d in self._dy.items()}
+            self._teal = [(y - up, x) for y, x in self._teal]
+        return self.visualItemRect(rows[0]).y() + self._dy[self.visualItemRect(rows[0]).y()] - (len(out) and out[0] is None and not self._home) * h * len(left.get(None) or ()), out
+
+    def _spot(self, it):
+        """Its place in the whole list, to compare two rows"""
+        out = []
+        while it is not None:
+            up = it.parent()
+            out.insert(0, up.indexOfChild(it) if up is not None else self.indexOfTopLevelItem(it))
+            it = up
+        return tuple(out)
+
+    # NOTE: The gap opens where the mouse is: the row there makes room. This is worked out as if the dragged rows weren't in the list,
+    # only their teal copy. So a row that makes room can't change the answer, or the list would jump back and forth.
+    # More: docs/how-it-was-made/load-order.md#what-you-see-while-dragging
+    def _aim(self, y):
+        """The row that over() is asked about, or None if they're there already"""
+        start, rows = self._lay_out()
+        if not any(x is not None for x in rows):
+            return None
+        at = (y - start) / self._high()
+        k = max(0, min(int(at), len(rows) - 1))
+        here = rows[k]
+        # half of a row is enough where there's no gap to point at yet: right below the teal one, and at the very end
+        b = k + (here is not None and at - k >= .5 and (k == len(rows) - 1 or k > 0 and rows[k - 1] is None))
+        above = next((x for x in reversed(rows[:b]) if x is not None), None)
+        below = next((x for x in rows[b:] if x is not None), None)
+        own = self.pick(here, above, next((x for x in rows[k + 1:] if x is not None), None))
+        if own is False:
+            self._ok = True
+            return None
+        if own is not None:
+            return own
+        mine = [self._spot(x) for x in (self._items[0], self._items[-1])]
+        if (self._moved or len(self._left) == 1) and (above is None or self._spot(above) < mine[0]) and (below is None or mine[1] < self._spot(below)):
+            self._ok = True
+            return None
+        return below if below is not None and (above is None or self._spot(below) < mine[0]) else above
+
+    def pick(self, here, above, after):
+        """For rows that mean more than a place: the row over() is asked about, or False if they're there already. here: under the mouse,
+        None for the teal one. after: the row below that."""
+
+    def _named(self):
+        """{label: where it's drawn right now}"""
+        self._lay_out()
+        return {self.label(it): y + self._dy.get(y, 0) for it, y in ((it, self.visualItemRect(it).y()) for it in self._seen())
+                if self.label(it) is not None and self.key(it) not in self._mine}
+
     def _places(self):
         """{row: where it's drawn right now}, of the ones you can see"""
-        out, it, h, now = {}, self.itemAt(1, 1), self.viewport().height(), time.monotonic()
-        while it is not None:
-            y = self.visualItemRect(it).y()
-            if y > h:
-                break
-            k = self.key(it)
+        if self.live:
+            self._lay_out()
+        out, now = {}, time.monotonic()
+        for it in self._seen():
+            y, k = self.visualItemRect(it).y(), self.key(it)
             if k is not None:
-                out[k] = y + self._part(self._slide.get(k), now)
-            it = self.itemBelow(it)
+                out[k] = y + (self._dy.get(y, 0) if self.live else 0) + self._part(self._slide.get(k), now)
         return out
 
     @staticmethod
@@ -176,10 +341,13 @@ class Lift:
         return x[0] * left ** 3 if left > 0 else 0
 
     def _make_room(self, was):
+        if self.live:
+            self._moved = True
+            self._lay_out()
         if not self.live or not tags.animated():
             return
         now = time.monotonic()
-        new = {k: was[k] - y for k, y in ((self.key(it), self.visualItemRect(it).y()) for it in self._seen()) if k in was and k not in self._mine}
+        new = {k: was[k] - y - self._dy.get(y, 0) for k, y in ((self.key(it), self.visualItemRect(it).y()) for it in self._seen()) if k in was and k not in self._mine}
         self._slide = {k: (d, now) for k, d in new.items() if abs(d) >= 1}
         if self._slide:
             self._tick.start()
@@ -191,7 +359,7 @@ class Lift:
             yield it
             it = self.itemBelow(it)
 
-    def _landed(self, names, hung, ok):
+    def _landed(self, names, hung, ok, was):
         """You let go. The list may be filled again by now, so this goes by name."""
         if not tags.animated():
             return
@@ -200,6 +368,8 @@ class Lift:
             n = self.label(it)
             if n is not None and n in hung:
                 self._land[n] = (max(-h, min(hung[n] - self.visualItemRect(it).y(), h)), now)
+            elif n is not None and 1 <= abs(was.get(n, self.visualItemRect(it).y()) - self.visualItemRect(it).y()) <= h:
+                self._land[n] = was[n] - self.visualItemRect(it).y(), now           # the teal row is gone: the others close up
         if ok:
             self._lit = {n: now for n in names}
         self._tick.start()
@@ -214,11 +384,14 @@ class Lift:
         self.viewport().update()
 
     def drawRow(self, p, opt, index):
-        if not (self.live or self._slide or self._land or self._lit):
+        if self._plain or not (self.live or self._slide or self._land or self._lit):
             return super().drawRow(p, opt, index)
         it = self.itemFromIndex(index)
-        if self.live and self.key(it) in self._mine:                 # the gap
-            r = QRectF(opt.rect).adjusted(4, 2.5, -4, -2.5)
+        low = self._dy.get(opt.rect.y(), 0) if self.live else 0
+        if self.live and self.key(it) in self._mine:
+            if self._home:                                          # it's still there, or back there: teal
+                return self._draw_teal(p, opt.rect.y() + low, self._pix.get(self.key(it)))
+            r = QRectF(opt.rect).adjusted(4, 2.5, -4, -2.5).translated(0, low)       # where it would land
             c = QColor(look.accent())
             p.save()
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -233,7 +406,7 @@ class Lift:
         while own is not None and not off:                          # what's under a line goes with it
             off = self._part(self._slide.get(self.key(own)), now) + (self._part(self._land.get(self.label(own)), now) if self._land else 0)
             own = own.parent()
-        off = round(off)
+        off = round(off) + low
         p.save()
         if off:
             p.translate(0, off)
@@ -244,7 +417,25 @@ class Lift:
             p.fillRect(opt.rect, QColor(255, 255, 255, round(120 * left * left)))
         p.restore()
 
+    def _draw_teal(self, p, y, px):
+        r = QRect(0, y, self.viewport().width(), self._high())
+        p.save()
+        p.fillRect(r, self.palette().base())
+        if px is not None:
+            p.setOpacity(.55)
+            p.drawPixmap(0, y, px)
+            p.setOpacity(1)
+        c = QColor(TEAL)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(c, 1.4))
+        c.setAlpha(70)
+        p.setBrush(c)
+        p.drawRoundedRect(QRectF(r).adjusted(4, 1.5, -4, -1.5), 4, 4)
+        p.restore()
+
     def paintEvent(self, e):
+        if self.live:
+            self._lay_out()
         super().paintEvent(e)
         if not self.live or self._at is None:
             return
@@ -252,17 +443,16 @@ class Lift:
         top = max(-h // 2, min(self._top(), self.viewport().height() - h // 2))
         box = QRect(ASIDE, top, w, h * len(show))
         p = QPainter(self.viewport())
+        for y, rows in self._teal:
+            for i, it in enumerate(rows):
+                if -h < y + i * h < self.viewport().height():
+                    self._draw_teal(p, y + i * h, self._pix.get(self.key(it)))
         for i in range(7, 0, -1):                                   # a soft shadow, a bit lower than the rows
             p.fillRect(box.adjusted(0, 3 - i, 0, 3 + i), QColor(0, 0, 0, 20))
         p.fillRect(box, self.palette().base())
-        opt = QStyleOptionViewItem()
-        self.initViewItemOption(opt)
         for i, it in enumerate(show):
-            opt.rect = QRect(0, self.visualItemRect(it).y(), w, h)
-            p.save()
-            p.translate(ASIDE, top + i * h - opt.rect.y())
-            super().drawRow(p, opt, self.indexFromItem(it))
-            p.restore()
+            if self.key(it) in self._look:
+                p.drawPixmap(ASIDE, top + i * h, self._look[self.key(it)])
         p.setPen(QPen(QColor(look.text_color()), 1))
         p.drawRect(box.adjusted(0, 0, 0, -1))
         if len(self._items) > len(show):

@@ -107,6 +107,15 @@ class ModTree(dragging.Lift, BoxTree):
     def over(self, it):
         return self.page._mm_over(it)
 
+    def pick(self, here, _above, after):
+        """A closed separator: the mods go into it, at the end"""
+        if here is None or not here.data(0, SEP_NAME) or here.isExpanded() or self.page._mdrag['sep']:
+            return None
+        first = self._items[0]
+        if first.parent() is here and here.indexOfChild(self._items[-1]) == here.childCount() - 1:
+            return False
+        return here if after is None or self._spot(first) < self._spot(here) else after     # below it: "above the next one" is the end of this one
+
     def finish(self, ok):
         self.page._mm_finish(ok)
 

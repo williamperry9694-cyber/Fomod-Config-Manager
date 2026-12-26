@@ -25,6 +25,14 @@ class DragList(Lift, QTreeWidget):
     def over(self, it):
         return self.page.drag_over(it)
 
+    def pick(self, here, above, _after):
+        """Above the plugins that are on, it's the group that counts, not the place: turned off, locked, or with a problem"""
+        ok = self.indexOfTopLevelItem(self.page.l_heads['ok'])
+        own = here if here is not None else above
+        while own is not None and own.parent() is not None:
+            own = own.parent()
+        return own if own is not None and self.indexOfTopLevelItem(own) < ok else None
+
     def finish(self, ok):
         self.page.drag_end(ok)
 

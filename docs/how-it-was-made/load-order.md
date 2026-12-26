@@ -99,6 +99,8 @@ The plugin lifts off and hangs on your mouse, a bit to the side. An open gap wit
 
 Before this, the rows jumped to their new place at once. That was correct, but with 200 rows that look alike you could hardly tell that anything had moved.
 
+A teal copy stays where the plugin came from, for as long as you hold it. So **teal is where it was, and orange is where it lands**. The teal copy isn't really in the list: the rows below it are only drawn lower, and the mouse is told the same. Drop it on the teal row, or press Esc, and nothing has changed. The Mods page does the same, also for separators and for several mods from different places.
+
 If you drag several, up to five of them hang on the mouse, with the number next to them. If animations are turned off in Windows, nothing slides or lights up, but you still see the gap.
 
 ## Locked
