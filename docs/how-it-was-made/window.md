@@ -57,13 +57,14 @@ Now they go to the page itself. Every page remembers the part you used last: a l
 
 ## Dragging a column
 
-This took five builds, because "share the space" can mean many things:
+This took six builds, because "share the space" can mean many things:
 
 1. An edge only traded space with the column next to it. Once that one was as narrow as it could get, the edge stopped.
 2. Every column to the right gave a little. Better, but columns you didn't touch moved too.
 3. Only the side you drag towards gives way, and no column gets narrower than its own name.
 4. The edge now follows the mouse exactly. Before that, each step was worked out from the last one, so small differences added up while you were dragging.
 5. The columns push each other from the far end, one after another. The one next to your mouse shrinks last, because that's probably the one you're reading.
+6. An edge could still get stuck on its way to the left. Qt never lets the dragged column get smaller than 30 pixels, and then stops reporting, even when the columns before it have room. Now the plugin follows the mouse itself.
 
 ## Hiding a column
 
@@ -149,7 +150,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `Side.fit` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. |
 | [Minimize and maximize](#minimize-and-maximize) | `full_window` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>look.py</sub> | A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. |
 | [The arrow keys](#the-arrow-keys) | `Arrows` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>arrows.py</sub> | After a click on a button, the button keeps the keyboard. In a group of buttons, like the menu, up and down then went to the next button, and that opened another page. Now they go to the part of the page you clicked last. A page you haven't clicked in yet starts with its first list. |
-| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. |
+| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. |
 | [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2382-L2436)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
 | [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L379-L400)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
 | [Right-click](#right-click) | `FomodsPage._opt_row_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
@@ -168,7 +169,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-24 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+25 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -196,6 +197,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
 | Dec&nbsp;25,&nbsp;18:18 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | All the new pages checked in a test language: two words in the installer could not be translated | So that a translation covers everything |
+| Dec&nbsp;25,&nbsp;19:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A column edge no longer gets stuck halfway when you drag it to the left | It stopped once it had moved as far as its own column is wide, even with room left |
 
 <!-- /timeline -->
 
@@ -236,7 +238,7 @@ def display(self, start_tab=0, why=None):
     self._dialog.activateWindow()
 ```
 
-**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. [Lines 2214 to 2251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)
+**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. [Lines 2214 to 2251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L2214-L2251)
 
 ```python
 def _col_moved(t, i, old, new):

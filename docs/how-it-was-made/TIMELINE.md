@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 55 · 🔵 Better: 44 · 🟠 Fix: 20
+🟢 New: 55 · 🔵 Better: 44 · 🟠 Fix: 21
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -302,6 +302,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:48 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | With a mod's conflicts open, the mods it wins over are green in the list and the ones it loses to are red | You had to look them up by name |
 | Dec&nbsp;25,&nbsp;18:48 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Mods: your whole list](mods-page.md) | The panel opens as wide as you made it | It went back to its own width every time |
 | Dec&nbsp;25,&nbsp;18:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | The padlock says that a plugin is locked relative to the relevant mod above it | It sounded like the plugin stays at one fixed spot |
+| Dec&nbsp;25,&nbsp;19:04 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | A column edge no longer gets stuck halfway when you drag it to the left | It stopped once it had moved as far as its own column is wide, even with room left |
 
 [↑ Navigator](#timeline)
 
