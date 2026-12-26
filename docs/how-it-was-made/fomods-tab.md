@@ -79,6 +79,8 @@ The first page showed everything at once. A patch hub like Lux has over 700 patc
 
 Now both lists have groups, with what needs you on top. The long ones that need nothing start closed. The panel on the right says why a patch has its tag, where it is in the installer, and what it adds. The changes to a mod are there too, each with its own Undo. They used to have a table that was empty most of the time.
 
+A double-click on a mod opens its installer, with your earlier choices filled in. It's the same as **Reinstall…**, and nothing changes until you finish it.
+
 ## The tags
 
 For a few hours this page had a box that explained the tags, always in view. Now every tag explains itself when you point at it, so the box is gone and the lists have the space.
@@ -118,7 +120,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-20 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+21 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -142,6 +144,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;04:08 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New FOMODs page: groups, one panel that explains the patch, and the tags always in view | A hub showed 709 patches you can't use between the 30 you have |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A click on a tag does what it says, and the box with the tags is gone | The tags explain themselves now |
 | Dec&nbsp;25,&nbsp;15:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Extras of the mod itself get their tag by themselves, unless the text says it is a patch for something | The plugin wrote that it was not a patch, and then still asked |
+| Dec&nbsp;25,&nbsp;16:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A double click on a mod opens its installer | It did nothing, and the button for it is on the other side of the window |
 
 <!-- /timeline -->
 
