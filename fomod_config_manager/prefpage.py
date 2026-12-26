@@ -1,5 +1,6 @@
 """The Preferences page: your mods on the left, what you picked and the files that were replaced in the middle, and what it means on the right."""
 import html
+import json
 import os
 
 from PyQt6.QtCore import Qt
@@ -74,8 +75,8 @@ class PrefPage:
         self.pb_body = button(tr('Open BodySlide'), tr('Start BodySlide through MO2; the option name is copied to the clipboard'), self._pref_bodyslide)
         self.pb_cfg = button(tr('Edit config'), tr('Open the physics/config file the game uses'), self._pref_edit_config)
         self.pb_conf = button(tr('Conflicts…'), tr('Every copy of this choice\'s files, which one loads, and ways to resolve it'), self._pref_conflicts, 'main')
-        self.pb_set = button(tr('Set my choice…'), tr('Tell the plugin which option you picked when it can\'t work it out. Only the saved record changes; no files are touched.'),
-                             self._pref_set_choice, 'main')
+        self.pb_set = button(tr('Set my choice'), tr('This isn\'t what you picked? Click the right one in the panel. Only what the plugin remembers changes. No files are touched.'),
+                             self._pref_ask)
         self.pb_change = button(tr('Change choices'), tr('Reopen this mod\'s installer with your choices restored'),
                                 lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True), 'main')
         self.p_small = (self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder, self.pb_body, self.pb_cfg)
@@ -85,6 +86,9 @@ class PrefPage:
         sl.setContentsMargins(0, 0, 0, 0)
         self.p_text = QTextBrowser()
         self.p_text.setOpenLinks(False)
+        self.p_text.document().setDefaultStyleSheet('a { color: #e8a04a; }')
+        self.p_text.anchorClicked.connect(self._pref_link)
+        self._p_ask = None
         sl.addWidget(self.p_text, 1)
         for b in (self.pb_conf, self.pb_set, self.pb_change):
             sl.addWidget(b)
@@ -96,8 +100,8 @@ class PrefPage:
         self.prefs.currentItemChanged.connect(lambda c, p_: self._fill_pref_files())
         self.pfiles.currentItemChanged.connect(lambda c, p_: self._pref_buttons())
         self.prefs.itemDoubleClicked.connect(lambda it, c: self._pref_conflicts())
-        tags.button(self.prefs, 2, m.CHIP_ROLE, lambda it: self._pref_set_choice() if it.data(0, m.MOD_ROLE)['st'] == 'unknown' else self._pref_conflicts(),
-                    lambda it: (it.data(0, m.MOD_ROLE) or {}).get('st') in ('unknown', *OVER))
+        tags.button(self.prefs, 2, m.CHIP_ROLE, lambda _it: self._pref_conflicts(),
+                    lambda it: (it.data(0, m.MOD_ROLE) or {}).get('st') in OVER)
         tags.button_menu(self.prefs, (self.pb_conf, self.pb_set, self.pb_change, self.pb_body, self.pb_cfg))
         tags.button_menu(self.pfiles, (self.pb_cmp, self.pb_view, self.pb_edit, self.pb_folder))
 
@@ -178,11 +182,19 @@ class PrefPage:
         out = [f'<p><b>{e(g["group"])}</b> {grey("(" + e(engine.GROUP_TYPES.get(g["gtype"], g["gtype"])) + ")")}<br>{grey(e(tr("in {mod}", mod=r["mod"])))}</p>']
         out.append(f'<p>{e(tr("A physics preset (CBPC / SMP).") if st == "physics" else " ".join(m.PREF_STYLE[st][3].split()))}</p>')
 
-        out.append(tr('<p><b>You picked:</b><br>') + ('<br>'.join('&nbsp;&nbsp;' + e(o) + (f'<br>{grey(short(about[o]))}' if about.get(o) else '') for o in g['picked'])
-                   or '&nbsp;&nbsp;' + (tr('nothing') if st == 'notchosen' else tr('not known yet'))) + '</p>')
+        asks = self._pref_asks(r)
+        if asks:
+            out.append(f'<p><b>{e(tr("Which one did you pick?"))}</b><br>{grey(e(tr("Click it. Only what the plugin remembers changes. No files are touched.")))}</p>')
+            out.extend(f'<p>{"✓ " * (c["option"] in g["picked"])}<a href="pick:{i}">{e(c["option"])}</a>' + (f'<br>{grey(short(about[c["option"]]))}' if about.get(c['option']) else '') + '</p>'
+                       for i, c in enumerate(g['choices']))
+        else:
+            out.append(tr('<p><b>You picked:</b><br>') + ('<br>'.join('&nbsp;&nbsp;' + e(o) + (f'<br>{grey(short(about[o]))}' if about.get(o) else '') for o in g['picked'])
+                       or '&nbsp;&nbsp;' + (tr('nothing') if st == 'notchosen' else tr('not known yet'))) + '</p>')
         if g['how'] in ('files', 'size') and g['picked']:
             out.append(f'<p>{grey(e(tr("Nothing was saved for this mod, so this was worked out from the sizes of its files.") if g["how"] == "size" else tr("Nothing was saved for this mod, so this was worked out from its files.")))}</p>')
         others = [c['option'] for c in g['choices'] if c['option'] not in g['picked']]
+        if asks:
+            others = []
         if others:
             out.append(tr('<p><b>Other options:</b><br>') + few(others) + '</p>')
 
@@ -202,15 +214,104 @@ class PrefPage:
         out.append(tr('<p><b>Where it is:</b><br>page "{step}", group "{group}"</p>', step=e(g['step']), group=e(g['group'])))
         return ''.join(out)
 
+    # ---------------------------------------------------------------- right: telling it which one you picked
+    @staticmethod
+    def _pref_key(r):
+        return r['mod'], r['g']['step'], r['g']['group']
+
+    def _pref_asks(self, r):
+        """The panel asks which one you picked: the files don't show it, or you clicked Set my choice"""
+        g = r['g']
+        return g['gtype'] in engine.SINGLE and len(g['choices']) > 1 and (not g['picked'] and g['how'] != 'record' or self._p_ask == self._pref_key(r))
+
+    def _pref_ask(self):
+        r = self._pref_cur()
+        if r:
+            self._p_ask = self._pref_key(r)
+            self._fill_pref_files()
+
+    def _pref_link(self, url):
+        r, (a, _, n) = self._pref_cur(), url.toString().partition(':')
+        if r and a == 'pick' and n.isdigit() and int(n) < len(r['g']['choices']):
+            self._pref_say(r, r['g']['choices'][int(n)]['option'])
+
+    def _pref_record(self, mod):
+        """What's remembered for a mod. If that's nothing, or a guess, everything the page shows now is written down with it.
+        Otherwise saving one answer would turn all the others into "not chosen"."""
+        p, rec = self.p, ui().SHARED['records'].get(mod)
+        if rec is None:
+            rec = (engine.read_meta(os.path.join(p._org.modsPath(), mod)).get('choices') or {}).get('rec')
+        rec = json.loads(json.dumps(rec)) if rec else None
+        if rec and rec.get('source') in engine.TRUSTED_SOURCES:
+            return rec
+        if not rec:
+            arch = (getattr(p._scanner, 'fomods', {}) or {}).get(mod)
+            try:
+                res = p._scanner.index_archive(arch)
+                rec = engine.infer_record(res['xml'], res['names'], p._scanner._files(p._org.modsPath(), mod))[0]
+                rec['archive'] = os.path.basename(arch)
+            except Exception:                               # the download is gone
+                rec = {'v': 1, 'steps': []}
+        for g in p._scanner.prefs.get(mod, []):
+            x = self._pref_group(rec, g)
+            if g['picked']:
+                shown = {c['option'].lower() for c in g['choices']}     # patches in the same group aren't on this page
+                x['selected'] = g['picked'] + [s for s in x.get('selected') or [] if s.lower() not in shown]
+                x.pop('unsure', None)
+                if g.get('identical'):
+                    x['identical'] = True
+            elif g['how'] == 'unknown' or g['gtype'] in engine.SINGLE:
+                x['selected'], x['unsure'] = [], True
+        rec['source'] = 'resolved'
+        return rec
+
+    @staticmethod
+    def _pref_group(rec, g):
+        """Its place in the record, made if it isn't there"""
+        steps = rec.setdefault('steps', [])
+        st = next((x for x in steps if (x.get('name') or '').lower() == g['step'].lower()), None)
+        if st is None:
+            st = {'name': g['step'], 'groups': []}
+            steps.append(st)
+        x = next((x for x in st.setdefault('groups', []) if (x.get('name') or '').lower() == g['group'].lower()), None)
+        if x is None:
+            x = {'name': g['group'], 'selected': []}
+            st['groups'].append(x)
+        return x
+
+    # NOTE: You say which option you picked. Only what the plugin remembers changes, and the page shows it right away.
+    # More: docs/how-it-was-made/preferences.md#which-option-did-you-pick
+    def _pref_say(self, r, v):
+        mod, g, p = r['mod'], r['g'], self.p
+        rec = self._pref_record(mod)
+        x = self._pref_group(rec, g)
+        x['selected'] = [v]
+        x.pop('unsure', None)
+        x.pop('identical', None)
+        x['set_by_user'] = True
+        p._save_record(mod, rec)
+        p._history.add(tr('Set a choice by hand'), [tr('{mod}: {step} → {group}: {old} → {v} (record only, no files changed)', mod=mod, step=g['step'], group=g['group'],
+                                                       old=', '.join(g['picked']) or tr('unknown'), v=v)])
+        self._p_ask, key = None, self._pref_key(r)
+        new = {**g, 'picked': [v], 'how': 'record', 'identical': False, 'overridden': None, 'expected': None, 'winners': []}
+        p._scanner.prefs[mod] = [new if o is g or (o['step'], o['group']) == key[1:] else o for o in p._scanner.prefs.get(mod, [])]
+        self._fill_prefs()
+        for i in range(self.prefs.topLevelItemCount()):
+            it = self.prefs.topLevelItem(i)
+            if self._pref_key(it.data(0, ui().MOD_ROLE)) == key:
+                self.prefs.setCurrentItem(it)
+                self.prefs.scrollToItem(it)
+        p._rescan_async(changed=[mod])
+
     def _pref_buttons(self):
         """Only the buttons that can do something, and the one that makes the most sense in orange"""
         r, f = self._pref_cur(), self._pf()
         g, st = (r['g'], r['st']) if r else ({}, None)
         text, ub = bool(f and f['actual'].lower().endswith(engine.CONFIG_EXTS)), g.get('used_by') or ''
         self.pb_conf.setVisible(bool(g.get('picked')))
-        self.pb_set.setVisible(bool(r and g['gtype'] in engine.SINGLE and len(g['choices']) > 1))
+        self.pb_set.setVisible(bool(r and g['gtype'] in engine.SINGLE and len(g['choices']) > 1 and not self._pref_asks(r)))
         self.pb_change.setVisible(bool(self._pref_mod()))
-        first = self.pb_set if st == 'unknown' else self.pb_conf if st in OVER else self.pb_change
+        first = self.pb_conf if st in OVER else self.pb_change
         for b in (self.pb_conf, self.pb_set, self.pb_change):
             look.switch(b, 'main' if b is first else 'quiet')
         want = [b for b, on in zip(self.p_small, (text, text, f, f, ub == 'BodySlide', ub.endswith('physics'))) if on]

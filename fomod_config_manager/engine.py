@@ -1175,10 +1175,11 @@ def parse_record(v):
             return None
     if not isinstance(rec, dict):
         return None
-    sel, same, unsure, groups = set(), set(), set(), set()
+    sel, same, unsure, groups, places = set(), set(), set(), set(), {}
     for st in rec.get('steps', []):
         for g in st.get('groups', []):
             gn = (g.get('name') or '').lower()
+            places.setdefault(((st.get('name') or '').lower(), gn), []).append(g)
             groups.add(gn)
             for p in g.get('selected', []):
                 sel.add((gn, p.lower()))
@@ -1187,7 +1188,7 @@ def parse_record(v):
             if g.get('unsure'):
                 unsure.add(gn)
     return {'selected': sel, 'deselected': set(), 'source': rec.get('source', ''), 'rec': rec, 'identical': same,
-            'unsure': unsure, 'groups': groups}
+            'unsure': unsure, 'groups': groups, 'places': {k: v[0] for k, v in places.items() if len(v) == 1}}
 
 
 # NOTE: No saved choices? Then work them out: an option whose files are all in the mod was probably picked.
@@ -1973,7 +1974,12 @@ class Scanner:
                 continue
             picked, how = [], None
             identical = False
-            if fp and g['group'].lower() in fp.get('unsure', ()):
+            own = (fp or {}).get('places', {}).get(((g.get('step') or '').lower(), g['group'].lower()))
+            if own is not None:                     # pages can have groups with the same name: this is the one on its own page
+                how = 'unknown' if own.get('unsure') else 'record'
+                have = {str(x).lower() for x in own.get('selected') or []} if how == 'record' else ()
+                picked, identical = [c['option'] for c in ch if c['option'].lower() in have], bool(own.get('identical')) and how == 'record'
+            elif fp and g['group'].lower() in fp.get('unsure', ()):
                 how = 'unknown'
             elif fp:
                 how = 'record'

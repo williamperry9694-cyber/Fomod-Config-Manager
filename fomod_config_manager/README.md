@@ -352,7 +352,7 @@ texture size, colours, outfits, physics presets.
 picked (XPMSSE's animation choices all install the same names), the plugin compares the
 *contents* of your installed files with each option's files in the download, in the
 background. The result is saved and only redone when the mod or its download changes. If
-that still can't decide, **Set my choice…** lets you say which one you picked: only the saved
+that still can't decide, you click the one you picked in the panel on the right: only the saved
 record changes, no files are touched. Once settled, **Install needed patches** and **Swap**
 work for the mod like for any other.
 

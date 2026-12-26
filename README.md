@@ -202,7 +202,7 @@ The choices that aren't patches: body type, armor style, texture size, physics p
 - Your copy is shown next to the one the game actually loads.
 - **Used by** names the mods in your load order that read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed.
 - A **conflicts window** shows every copy of every file and lets you **make yours win**, **hide the other copy** or mark it **expected**, and edit, compare or open files in your own editor.
-- *Can't tell* choices are settled by comparing file contents in the background, or by **Set my choice**.
+- *Can't tell* choices are settled by comparing file contents in the background, or by clicking the one you picked.
 - **Compare** them, **open BodySlide**, or **change your choices**.
 
 ![Preferences](docs/images/preferences.png)
@@ -395,7 +395,7 @@ On GitHub now, and on Nexus with the next upload. The plugin follows Mod Organiz
 - **A "Needs patch" that isn't a patch for another mod?** Right-click the option or its tag and pick what it should be: it's fixed for you straight away. Before you install, the summary page lists your tag changes with **Report these on GitHub** — one [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with all of them. Please send all reports to GitHub Issues.
 - **Did it crash Mod Organizer?** From the next update, the plugin tells you at the next start if a crash points at it, and **Report it…** fills in what's known.
 - **Found a bug?** The **Report an issue…** button (main window, installer, Make a FOMOD and config editor) opens a GitHub issue with your version, what you had selected and the kind of problem filled in. If the plugin just ran into an error, the entry from its own **crash log** is added too.
-- If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Can't tell* until you use **Set my choice**.
+- If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Which one?* until you click the one you picked.
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 

@@ -44,7 +44,11 @@ For mods installed with this plugin, that's saved. For the rest, it's worked out
 2. **Sizes.** Two options have the same file names? Compare the file sizes. That's quick, because the download's file list has them.
 3. **Contents.** Still the same? A few of the files that differ are unpacked, and compared with yours by checksum.
 4. **Really the same.** If the files are identical, it doesn't matter which one you picked. It says **Either (identical)**.
-5. **Can't tell.** You choose, with **Set my choice**.
+5. **Which one?** The files don't show it. The panel on the right lists the options, and you click the one you picked.
+
+This used to have the tag **Please Define**, and a click on it opened a small window. But Please Define means the plugin doesn't know what an option *is*. Here it knows the options, only not which one is yours. So it has its own tag, and no window.
+
+If something is wrong, **Set my choice** lets you pick again in the same place. Only what the plugin remembers changes. If nothing was remembered for the mod yet, all its other answers on the page are written down too. Without that, one answer made all the others say **Not chosen**.
 
 ![Names, sizes, contents, identical](../images/making/pref-ladder.png)
 

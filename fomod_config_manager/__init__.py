@@ -961,7 +961,7 @@ class PatchWatch(mobase.IPluginTool):
                     rec = json.loads(json.dumps(rec))
                     for st in rec.get('steps', []):
                         for g in st.get('groups', []):
-                            if (g.get('name') or '').lower() in unknown:
+                            if (g.get('name') or '').lower() in unknown and not g.get('set_by_user'):
                                 g['unsure'] = True
                     res = self._scanner.index_archive(arch)
                     if not res.get('xml') or not res.get('names'):
@@ -992,7 +992,7 @@ class PatchWatch(mobase.IPluginTool):
                 lines.append(tr('{mod}: {d} worked out', mod=mod, d=d) + (tr(', {i} identical options', i=i) if i else '')
                              + (tr(", {still} still can't tell", still=still) if still else ''))
             elif still:
-                lines.append(tr("{mod}: {still} still can't tell (use Set my choice in Preferences)", mod=mod, still=still))
+                lines.append(tr("{mod}: {still} still can't tell (click the right one in Preferences)", mod=mod, still=still))
         self._scanner._dirty = True
         try:
             self._scanner.save_if_dirty()
@@ -2062,9 +2062,8 @@ PREF_STYLE = {
     'active': (tr('In use'), *tags.quiet('#3c9a4a'), tr('Your pick is what loads in game.')),
     'overridden': (*tags.style('replaced')[:3], tr('Another mod later in your list replaces your pick. Fine if you meant it.')),
     'notchosen': (tr('Not chosen'), *tags.quiet('#77777c'), tr('An optional extra you didn\'t install.')),
-    'unknown': (*tags.style('info')[:3],
-                tr('Not worked out yet: the installed files didn\'t settle which option you picked (the contents\n'
-                   'check runs in the background). Set my choice tells the plugin yourself.')),
+    'unknown': (tr('Which one?'), *tags.quiet('#4f8fd6'),
+                tr('The mod\'s files don\'t show which option you picked.')),
     'either': (tr('Either (identical)'), *tags.quiet('#3a8f8f'),
                tr('These options install byte-for-byte identical files, so it makes no difference which one you picked.')),
     'expected': (tr('Replaced (expected)'), *tags.quiet('#77777c'),
@@ -3436,43 +3435,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         dlg = ConflictsDialog(self, r['mod'], r['g'])
         dlg.exec()
         self._fill_prefs(check=True)
-
-    def _pref_set_choice(self):
-        r = self._pref_cur()
-        if not r:
-            return
-        mod, g = r['mod'], r['g']
-        opts = [c['option'] for c in g['choices']]
-        cur = g['picked'][0] if g['picked'] else opts[0]
-        v, ok = QInputDialog.getItem(self, tr('Set my choice'),
-                                     tr('{mod}\n{step} → {group}\n\nWhich option did you pick?\n(Only the saved record changes. No files are '
-                                        'touched.)', mod=mod, step=g["step"], group=g["group"]),
-                                     opts, opts.index(cur) if cur in opts else 0, False)
-        if not ok or not v:
-            return
-        p = self.p
-        rec = SHARED['records'].get(mod)
-        if rec is None:
-            rec = (engine.read_meta(os.path.join(p._org.modsPath(), mod)).get('choices') or {}).get('rec')
-        rec = json.loads(json.dumps(rec)) if rec else {'v': 1, 'steps': []}
-        st = next((x for x in rec.setdefault('steps', []) if (x.get('name') or '').lower() == g['step'].lower()), None)
-        if st is None:
-            st = {'name': g['step'], 'groups': []}
-            rec['steps'].append(st)
-        gr = next((x for x in st.setdefault('groups', []) if (x.get('name') or '').lower() == g['group'].lower()), None)
-        if gr is None:
-            gr = {'name': g['group']}
-            st['groups'].append(gr)
-        old = gr.get('selected') or []
-        gr['selected'] = [v]
-        gr.pop('unsure', None)
-        gr.pop('identical', None)
-        gr['set_by_user'] = True
-        if rec.get('source') != 'installer':
-            rec['source'] = 'resolved'
-        p._save_record(mod, rec)
-        p._history.add(tr('Set a choice by hand'), [tr('{mod}: {step} → {group}: {old} → {v} (record only, no files changed)', mod=mod, step=g["step"], group=g["group"], old=", ".join(old) or tr("unknown"), v=v)])
-        p._rescan_async(changed=[mod])
 
     def _pref_bodyslide(self):
         r = self._pref_cur()
