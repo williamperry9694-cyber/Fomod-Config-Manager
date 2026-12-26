@@ -215,6 +215,17 @@ class AskPanel(QWidget):
 
     def _fill(self):
         w, k = self.win, self.kind
+        if k == 'fight':                                # conflicts: in modmanage.py
+            self.give_back()
+            self.head.setText(f'<b>{html.escape(self.mod)}</b><br><span style="color:#9b9b9b">{tr("Conflicts")}</span>')
+            self.head.setToolTip(self.mod)
+            for b in (self.b_back, self.b_next):
+                b.hide()
+            self._offer(())
+            at = self.text.verticalScrollBar().value() if self._put == ('fight', self.mod) else 0
+            self._put = 'fight', self.mod
+            self.text.setHtml(w._mm_fight_html(self.mod, self.at))
+            return self.text.verticalScrollBar().setValue(at)
         rows, r = self.waiting(self.mod, k), self.current()
         if r is None and k == 'update' and self._pick_update():
             r = w._update_cur()                         # just updated: undoing it is still there
@@ -307,7 +318,10 @@ class AskPanel(QWidget):
         self.fill()
 
     def _link(self, url):
-        a, w, r = url.toString(), self.win, self.current()
+        a, w = url.toString(), self.win
+        if a.startswith('fight:'):
+            return w._mm_fight_link(a[6:])
+        r = self.current()
         if a == 'mod':
             n = self.next_mod()
             if n:

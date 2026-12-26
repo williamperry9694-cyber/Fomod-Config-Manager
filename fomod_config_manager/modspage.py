@@ -147,7 +147,7 @@ class ModsPage:
         self.modlist = m.make_tree([tr('Mod'), tr('Tags'), tr('Conflicts')], stretch=(0, 1), name='mod_list', mins={2: 185}, tree=ModTree(self))
         self.modlist.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.modlist.setItemDelegateForColumn(1, TagDelegate(self.modlist, self._mod_tag, self._mod_tag_tip))
-        self.modlist.setItemDelegateForColumn(2, TagDelegate(self.modlist, say=self._mm_fight_tip))
+        self.modlist.setItemDelegateForColumn(2, TagDelegate(self.modlist, self._mm_fight_open, self._mm_fight_tip))
         self.modlist.setIndentation(18)
         self.modlist.setExpandsOnDoubleClick(False)
         self.modlist.itemExpanded.connect(self._mod_opened)

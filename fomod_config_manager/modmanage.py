@@ -19,6 +19,8 @@ from .tags import TAGS_ROLE
 SEP = '_separator'
 SEP_NAME = Qt.ItemDataRole.UserRole + 83                # a heading: the separator's full name in MO2
 FIGHT = 2                                               # the column with the conflicts
+MANY = 60                                               # files listed for one mod
+PL = lambda n: 's' * (n != 1)
 WAIT = 12                                               # seconds that MO2 gets to show a new or renamed one
 WIN, LOSE = '#2fd47b', '#ff5146'
 COLORS = tuple((tags.bright(c), tags.quiet(c, .16)) for c in (WIN, LOSE))       # while you drag, and the rest of the time
@@ -186,6 +188,8 @@ class ModManager:
             if got is not None:
                 self._mm_shares, self._mm_seen = got, at
                 self._mm_fights()
+                if self.asker.kind == 'fight':
+                    self.asker.fill()
         self.p.run_bg(work, done)
 
     def _mm_rows(self):
@@ -208,7 +212,7 @@ class ModManager:
             glow = n in live
             if glow:
                 win, lose = live[n]
-                text = [('▲ ' + tr('{n} files · {mod}', n=sum(k for _m, k in win), mod=many(win))) if win else '', ('▼ ' + tr('{n} files · {mod}', n=sum(k for _m, k in lose), mod=many(lose))) if lose else '']
+                text = [('▲ ' + tr('{n} file{s} · {mod}', n=sum(k for _m, k in win), s=PL(sum(k for _m, k in win)), mod=many(win))) if win else '', ('▼ ' + tr('{n} file{s} · {mod}', n=sum(k for _m, k in lose), s=PL(sum(k for _m, k in lose)), mod=many(lose))) if lose else '']
             else:
                 with_ = shares.get(n, {})
                 win = [(m, k) for m, k in with_.items() if m in place and place[n] > place[m]]
@@ -224,8 +228,57 @@ class ModManager:
         """Which mods, when you point at one of the arrows"""
         win = tag[4] == 'win'
         x = sorted(self._mm_who.get(mod, ((), ()))[0 if win else 1], key=lambda y: -y[1])
-        rows = '<br>'.join(tr('{mod}: {n} files', mod=html.escape(m), n=n) for m, n in x[:12]) + (tr('<br>… and {n} more', n=len(x) - 12) if len(x) > 12 else '')
+        rows = '<br>'.join(tr('{mod}: {n} file{s}', mod=html.escape(m), n=n, s=PL(n)) for m, n in x[:12]) + (tr('<br>… and {n} more', n=len(x) - 12) if len(x) > 12 else '')
         return '<p style="white-space:nowrap; font-size:small; margin:0"><b>' + (tr('It wins over:') if win else tr('It loses to:')) + '</b><br>' + rows + '</p>'
+
+    def _mm_fight_open(self, mod, key):
+        """A click on an arrow"""
+        self._mm_unfold = set()                         # the mods whose files are listed
+        self.ask_about(mod, key, 'fight')
+
+    # NOTE: Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods
+    # that have the same file, only the last one counts.
+    # More: docs/how-it-was-made/managing-mods.md#what-it-wins-and-loses
+    def _mm_fight_html(self, mod, first=None):
+        e, sc, base = html.escape, self.p._scanner, self.p._org.modsPath()
+        if self._mm_shares is None:
+            return tr('<p>⏳ Still reading which mods have the same files…</p>')
+        with_ = self._mm_shares.get(mod, {})
+        if not with_:
+            return tr('<p style="color:#6fd083">✓ No other mod has the same files.</p>')
+        place = {n: i for i, n in enumerate(self._mm_tree_order())}
+        files = lambda n: only_files(sc._files(base, n))
+        mine = files(mod)
+        after = [n for n in with_ if n in place and place[n] > place.get(mod, 0)]
+        others = {n: mine & files(n) for n in with_}
+        lost = set().union(*(others[n] for n in after)) if after else set()
+        out = ['<p>' + (tr('The game uses all of its {n} files.', n=len(mine)) if not lost else
+                        tr('The game uses <b>{used}</b> of its {n} files. The rest ({lost}) comes from the mods it loses to.', used=len(mine) - len(lost), n=len(mine), lost=len(lost))) + '</p>']
+        opened, self._mm_listed = getattr(self, '_mm_unfold', set()), sorted(with_, key=str.lower)
+        for key in ('win', 'lose') if first == 'win' else ('lose', 'win'):
+            some = sorted((n for n in with_ if n in place and (n in after) == (key == 'lose')), key=lambda n: (-len(others[n]), n.lower()))
+            if not some:
+                continue
+            out.append(f'<p style="margin-bottom:2px"><b style="color:{WIN if key == "win" else LOSE}">{"▲" if key == "win" else "▼"} ' + (
+                tr('Wins over {n} mod{s}', n=len(some), s=PL(len(some))) if key == 'win' else tr('Loses to {n} mod{s}', n=len(some), s=PL(len(some)))) + '</b><br><span style="color:#9b9b9b">'
+                + (tr('Further up in the list') if key == 'win' else tr('Further down in the list')) + '</span></p>')
+            for n in some:
+                i, on = self._mm_listed.index(n), n in opened
+                out.append(f'<p style="margin-top:4px; margin-bottom:0"><a href="fight:files:{i}" style="text-decoration:none">{"▾" if on else "▸"} <b>{e(n)}</b></a> · '
+                           + tr('{n} file{s}', n=len(others[n]), s=PL(len(others[n]))) + f' · <a href="fight:go:{i}">{tr("Go to it")}</a></p>')
+                if on:
+                    names = sorted((sc.real_case(mod, f) for f in others[n]), key=str.lower)
+                    out.append('<p style="margin:0 0 4px 16px; color:#b9b9bd">' + '<br>'.join(e(f) for f in names[:MANY]) + (tr('<br>… and {n} more', n=len(names) - MANY) if len(names) > MANY else '') + '</p>')
+        return ''.join(out)
+
+    def _mm_fight_link(self, a):
+        what, i = a.split(':')
+        n = self._mm_listed[int(i)]
+        if what == 'files':
+            self._mm_unfold = getattr(self, '_mm_unfold', set()) ^ {n}
+            self.asker.fill()
+        else:
+            self._mm_fight_open(n, None)
 
     # ---------------------------------------------------------------- dragging
     def _mm_foreign(self, name):
@@ -367,7 +420,7 @@ class ModManager:
     def _mm_html(self, d):
         e, some = html.escape, [n for n in d['names'] if not n.endswith(SEP)]
         sep = self._mm_where(d['names'][0], d['now'])
-        head = tr('{name}, with {n} mods', name=e(d['names'][0][:-len(SEP)]), n=len(some)) if d['sep'] else e(some[0]) if len(some) == 1 else tr('{n} mods', n=len(some))
+        head = tr('{name}, with {n} mod{s}', name=e(d['names'][0][:-len(SEP)]), n=len(some), s=PL(len(some))) if d['sep'] else e(some[0]) if len(some) == 1 else tr('{n} mods', n=len(some))
         out = [f'<p><b>{head}</b>' + ('' if d['sep'] or not sep else '<br><span style="color:#9b9b9b">' + tr('goes to {name}', name=e(sep)) + '</span>') + '</p>']
         if self._mm_shares is None:
             out.append(tr('<p>⏳ Still reading which mods have the same files…</p>'))
@@ -381,7 +434,7 @@ class ModManager:
             for text, x in ((tr('It loses files to:') if len(some) == 1 else tr('They lose files to:'), lose), (tr('It now wins over:') if len(some) == 1 else tr('They now win over:'), win)):
                 if x:
                     rows = sorted(x.items(), key=lambda y: -y[1])
-                    out.append(f'<p><b style="color:{LOSE if x is lose else WIN}">{"▼" if x is lose else "▲"} {text}</b><br>' + '<br>'.join(tr('{mod}: {n} files', mod=e(m), n=n) for m, n in rows[:8]) + (tr('<br>… and {n} more', n=len(rows) - 8) if len(rows) > 8 else '') + '</p>')
+                    out.append(f'<p><b style="color:{LOSE if x is lose else WIN}">{"▼" if x is lose else "▲"} {text}</b><br>' + '<br>'.join(tr('{mod}: {n} file{s}', mod=e(m), n=n, s=PL(n)) for m, n in rows[:8]) + (tr('<br>… and {n} more', n=len(rows) - 8) if len(rows) > 8 else '') + '</p>')
         out.append(tr('<p style="color:#8a8a8a">Let go to keep it. Esc puts it back.</p>'))
         return ''.join(out)
 
@@ -612,7 +665,7 @@ class ModManager:
         """Takes a separator away. Its mods stay, under the one above."""
         name, order = full[:-len(SEP)], self._mm_order()
         n = next((len(mods) for s, mods in self._mod_groups if s == name), 0)
-        if QMessageBox.question(self, tr('Remove separator'), tr('Remove the separator "{name}"?\n\nIts {n} mods stay where they are, under the separator above it.\n\n↩ You can undo this.', name=name, n=n),
+        if QMessageBox.question(self, tr('Remove separator'), tr('Remove the separator "{name}"?\n\nIts {n} mod{s} stay where they are, under the separator above it.\n\n↩ You can undo this.', name=name, n=n, s=PL(n)),
                                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes) != QMessageBox.StandardButton.Yes or not self._mm_backup():
             return
         i = order.index(full)
@@ -630,14 +683,14 @@ class ModManager:
             return
         if not on:
             need = self._mm_needed(mods)
-            if QMessageBox.question(self, tr('Turn off'), tr('Turn off {n} mods under "{name}"?', n=len(mods), name=sep)
+            if QMessageBox.question(self, tr('Turn off'), tr('Turn off {n} mod{s} under "{name}"?', n=len(mods), s=PL(len(mods)), name=sep)
                                     + (tr('\n\n⚠ These mods need them, and stay on:\n{list}\n\nThe game can crash when it starts.', list='\n'.join(f'  • {x}' for x in need[:10])) if need else '') + tr('\n\n↩ You can undo this.'),
                                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No if need else QMessageBox.StandardButton.Yes) != QMessageBox.StandardButton.Yes:
                 return
         if not self._mm_backup():
             return
         self._mm_switch(mods, on)
-        what = tr('Turned on {n} mods', n=len(mods)) if on else tr('Turned off {n} mods', n=len(mods))
+        what = tr('Turned on {n} mod{s}', n=len(mods), s=PL(len(mods))) if on else tr('Turned off {n} mod{s}', n=len(mods), s=PL(len(mods)))
         self._mm_done(what, lambda: self._mm_switch(mods, not on))
         self.p._history.add(what, mods)
         self._mm_after()
