@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 40 · 🔵 Better: 34 · 🟠 Fix: 13
+🟢 New: 40 · 🔵 Better: 36 · 🟠 Fix: 13
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -270,6 +270,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;15:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [FOMODs](fomods-tab.md) | Extras of the mod itself get their tag by themselves, unless the text says it is a patch for something | The plugin wrote that it was not a patch, and then still asked |
 | Dec&nbsp;25,&nbsp;15:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Mods: your whole list](mods-page.md) | A mod with Please Define shows the options it is about when you open it | You saw the tag, but not what it was for |
 | Dec&nbsp;25,&nbsp;16:05 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [FOMODs](fomods-tab.md) | A double click on a mod opens its installer | It did nothing, and the button for it is on the other side of the window |
+| Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The installer](installer.md) | A new look for the installer, with the tags from the other pages, a purple light for last time, and what changes on each line | It showed everything at once, and a big key with twenty tags took up the top half |
+| Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The installer](installer.md) | Pages open more than twice as fast | It worked out again for every option what the whole page allows |
 
 [↑ Navigator](#timeline)
 

@@ -5,7 +5,7 @@
 | ← [Doesn't slow MO2 down](speed.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Missing a mod? It tells you which one](missing-mod.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [The new look](#the-new-look) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -61,8 +61,8 @@ Roughly, these are the questions it asks:
 | Question | Tag |
 |---|---|
 | Did you set a tag yourself? | Yours wins |
-| Is it a patch for another mod, and you have that mod? | **Needs patch**, or **Patch ✓** once it's installed |
-| ...but another version is ticked in a pick-one group? | **Other one picked** |
+| Is it a patch for another mod, and you have that mod? | **Needs patch**, or **Installed** once you have it |
+| ...but another version is ticked in a pick-one group? | **Other option picked** |
 | ...but something you ticked already brings it? | **Covered** |
 | ...but the author says it's old, or only for some setups? | **Read first** |
 | Is it a patch for a mod you don't have? | **Not needed yet**, or **Not needed** if it's ticked |
@@ -70,7 +70,7 @@ Roughly, these are the questions it asks:
 | Is it about how things look? | **Look** |
 | Anything else | Language, Version, Setting, Extra... |
 
-How it decides what counts as a real patch is on the [FOMODs tab page](fomods-tab.md#what-counts-as-a-patch). The page dots add up the tags on each page: gold if something needs you, purple if something can be unticked, and so on.
+How it decides what counts as a real patch is on the [FOMODs tab page](fomods-tab.md#what-counts-as-a-patch). The page dots add up the tags on each page: red if something needs you, purple if something can be unticked, and so on.
 
 ## What does an option do?
 
@@ -81,6 +81,26 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 ![An option with one .patch file: nothing changes in the game yet, DynDOLOD.exe reads it](../images/effect.png)
 
 It goes by the file's name and place, not by what's in it. Some files do nothing in the game until a tool uses them, like DynDOLOD's `.patch` files or BodySlide's. If that's all an option has, it says **Nothing changes in the game yet**, so you don't look for a change that isn't there. If it doesn't know a kind of file, it says that too.
+
+## The new look
+
+The first window did a lot, but it showed all of it at once: a key with twenty tags in as many colors, four lines of explanation, and rows of grey buttons. The page itself only got the lower half.
+
+**The first sample went too far the other way.** It had a menu with the pages on the left, like the main window. The answer was that it no longer felt like an installer. Everybody who mods knows that layout: the options on the left, a picture and a text on the right, Back, Next and Cancel below. So that stayed.
+
+What makes this installer different is on the lines themselves:
+
+- **A small purple light** in front of everything you picked last time. It stays on if you untick it, so you can always see what you had.
+- **A tag on every option.** They have the names and colors from the rest of the plugin. Only the teal ones are special to the installer, because only an installer asks for them: Look, Setting, Version, Language, Extra, Add-on and Recommended.
+- **At the end of the line** what changes: "will be added" or "will be removed".
+- **The page dots.** Red with a number: patches to pick. Yellow: read something first. Bright purple: something to define. Dark purple: something you can untick. Teal: your own choices. Green: sorted. Grey: nothing to do. A hollow one you haven't been to.
+- **On the right** what the tag means for you, what the option needs and from which mod, what it does in your game, and who wins if another mod has the same files.
+
+A right-click shows the answers that fit that tag. The full list of tags is one step further.
+
+The summary has three boxes: added, removed, and the same as last time. A click on a line goes to that option.
+
+It also got faster. For every option, it worked out again what the whole page allows. Now it remembers that while a page is being drawn. On the biggest installer in the test, a page takes 0.14 seconds instead of 0.32.
 
 ## What went wrong first
 
@@ -125,6 +145,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`InstallerDialog._auto_tag`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1393-L1469)<br><sub>installer.py</sub> | Decides an option's tag by asking questions in a fixed order. The first one that fits wins. |
 |  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Gold means something there needs you. |
 | [What does an option do?](#what-does-an-option-do) | [`effects`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py#L59-L75)<br><sub>filekinds.py</sub> | Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. |
+| [The new look](#the-new-look) | [`TAGS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L40-L71)<br><sub>installer.py</sub> | The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer asks for those choices. |
+|  | `_in_one_go` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Which options a page allows depends on everything you picked before it, so it takes a while to work out. It was asked again for every option. Now it's remembered while a page is being drawn, because nothing can change in between. |
+|  | `Light` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>instlook.py</sub> | What you picked last time has a small purple light in front of it. It stays on if you untick it, so you can always see what you had. |
 | [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
 |  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
 |  | [`InstallerDialog._show_summary`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1752-L1821)<br><sub>installer.py</sub> | The last page: runs the same rules once more, to show what will change before you install. |
@@ -136,7 +159,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-20 changes, oldest first. A time with a link opens the code of that build on GitHub.
+22 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -160,6 +183,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;10:16](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/7fc8be2?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | The tag "Setting", and version ranges like "1.5.97-1.6+" | A range that includes your version was marked as wrong |
 | [Dec&nbsp;23,&nbsp;12:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c5bfae1?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | No option is ever locked. You're told why it was marked | The author can't know every setup, so it's your decision |
 | [Dec&nbsp;23,&nbsp;23:09](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0a512bc?short_path=a0df75d#diff-a0df75d31c63a8e5d55fc9dd325a064b032b60ced588a0be1bd57f797593ffaf) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
+| Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A new look for the installer, with the tags from the other pages, a purple light for last time, and what changes on each line | It showed everything at once, and a big key with twenty tags took up the top half |
+| Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages open more than twice as fast | It worked out again for every option what the whole page allows |
 
 <!-- /timeline -->
 
@@ -642,7 +667,44 @@ def previous_from_record(rec):
 
 </details>
 
-<details><summary><code>installer.py</code> (8 parts)</summary>
+<details><summary><code>installer.py</code> (9 parts)</summary>
+
+**`TAGS`**: The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer asks for those choices. [Lines 40 to 71](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L40-L71)
+
+```python
+TAGS = {
+    # gold: needs you
+    'need': (tr('! Needs patch'), 'patch', tr('You have the mod this patch is for, and it isn\'t ticked.')),
+    'unneeded': (tr('○ Not needed'), 'untick', tr('Ticked, but the mod it patches isn\'t active, so you can untick it.')),
+    'conflict': (tr('⚠ Conflicts'), 'patch', tr('The author says not to use this with a mod you have.')),
+    'check': (tr('⚠ Read first'), 'patch', tr('A patch for a mod you have, but the author says it\'s old, replaced, or only '
+                 'for some setups. Read the description before ticking it.')),
+    'wrongver': (tr('⚠ Wrong version'), 'patch', tr('Made for another version of the game or of the other mod.')),
+    # green: patches sorted
+    'patch': (tr('Patch ✓'), 'done', tr('A patch for a mod you have, ticked.')),
+    'covered': (tr('Covered'), 'done', tr('A merged patch you ticked already covers the same mods (and more), so this one '
+                   'isn\'t needed.')),
+    'required': (tr('Required'), 'done', tr('The installer always installs this one.')),
+    # blue: looks
+    'look': (tr('Look'), 'look', tr('A choice about how things look: textures, outfits, body, colours.')),
+    # teal: your choice
+    'setting': (tr('Setting'), 'option', tr('Turns a feature on or off, or changes a value. Your choice.')),
+    'version': (tr('Version'), 'option', tr('Picks an edition of the mod itself (lite / full, with or without a plugin…).')),
+    'extra': (tr('Extra'), 'option', tr('An optional extra that only uses this mod\'s own files.')),
+    'language': (tr('Language'), 'option', 'A translation.'),
+    'addon': (tr('Add-on'), 'option', tr('An optional tweak on top of another patch from this installer. Tick it only if '
+                 'you want what it describes.')),
+    'recommended': (tr('Recommended'), 'option', tr('The mod author recommends this option.')),
+    'nodetect': (tr("Can't detect"), 'option', tr('A patch for a mod with no plugin (textures, animations…), so only you '
+                    'know if you have it. Tick it if you do.')),
+    # grey: nothing to do
+    'wait': (tr('Not needed yet'), 'plain', tr('A patch for a mod you don\'t have (or haven\'t enabled).')),
+    'alt': (tr('Other one picked'), 'plain', tr('A patch for a mod you have, but this group allows only one pick and another '
+               'option is picked, so this one isn\'t needed.')),
+    'skip': (tr('Skipped'), 'plain', tr('On your Fomod & Config Manager ignore list.')),
+    'notpatch': (tr('Not a patch'), 'plain', tr('Not a patch for another mod.')),
+}
+```
 
 **`InstallerDialog._own_risk`**: Options the author marked "not usable" can still be picked. The summary lists them, so you know. [Lines 970 to 981](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)
 
@@ -1217,9 +1279,13 @@ def _install(self, name, tree):
 
 </details>
 
+Not out yet: `_in_one_go`. The code shows up here with the next update.
+
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
 </details>
+
+The parts in `instlook.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

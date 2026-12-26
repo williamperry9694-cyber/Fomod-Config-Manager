@@ -670,9 +670,8 @@ class InstallerDialog(QDialog):
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
 
-        # NOTE: The layout is the one people know from other installers: the options on the left, a picture and the text on the right, and
+        # The layout is the one people know from other installers: the options on the left, a picture and the text on the right, and
         # Back, Next and Cancel below. What's special about this one is on the lines themselves.
-        # More: docs/how-it-was-made/installer.md#the-new-look
         head = QHBoxLayout()
         head.setSpacing(14)
         self.logo = QLabel()
