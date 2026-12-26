@@ -9,7 +9,6 @@ import html
 import json
 import os
 import re
-import threading
 
 import mobase
 from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
@@ -18,7 +17,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCom
                              QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
 
-from . import backups, crashcatch, crashlog, engine, instlook, look, tags
+from . import aside, backups, crashcatch, crashlog, engine, instlook, look, tags
 from . import filekinds
 from . import fomod as fm
 from . import lang
@@ -2471,7 +2470,7 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
                 except Exception:
                     lists[m] = set()
             ready['done'] = True
-        threading.Thread(target=build, daemon=True).start()
+        aside.start(build)
 
         def conflicts(targets):
             """None while the file lists are still being read."""

@@ -203,7 +203,7 @@ class Lists(QObject):
 
     def _end(self):
         if self.done:
-            self.answers.save()
+            self.answers.later()
         self.on_end()
 
     def _answer(self, n, r, code, data):

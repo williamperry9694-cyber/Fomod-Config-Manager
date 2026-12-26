@@ -4,9 +4,9 @@ import time
 
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
-from PyQt6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QMenu, QStyleOptionViewItem, QToolTip
+from PyQt6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QMenu, QStyleOptionViewItem, QToolTip, QWidget
 
-from . import look
+from . import aside, look
 from .lang import tr
 
 TAGS_ROLE = Qt.ItemDataRole.UserRole + 80               # [(text, background, text color, shape, key)]
@@ -111,11 +111,12 @@ def label(text, color):
 # ---------------------------------------------------------------- the beat
 class _Beat(QObject):
     """Lets the pulsing tags that are on the screen move. A tag that's drawn says where it is; every beat only those spots are
-    drawn again. Nothing pulsing in view, or another program in front: nothing happens at all."""
+    drawn again. Nothing pulsing in view, or another program in front: nothing happens at all. While you move the window, or while
+    mods are read in the background, they hold still: drawing them would hold up the window."""
 
     def __init__(self):
         super().__init__()
-        self.spots, self.timer = {}, None
+        self.spots, self.timer, self.places = {}, None, {}
 
     def now(self, bg):
         """0 to 1, and back"""
@@ -134,17 +135,23 @@ class _Beat(QObject):
 
     def step(self):
         spots, self.spots = self.spots, {}
+        wait, places, away = aside.busy(), {}, True
         for view, rects in spots.values():
             try:
                 if not view.isVisible():
                     continue
-                if not view.window().isActiveWindow():          # draw it once more when you come back
+                w = view.window()
+                at = places[id(w)] = QWidget.pos(w)             # the installer has a pos of its own
+                away = away and not w.isActiveWindow()
+                if wait or not w.isActiveWindow() or self.places.get(id(w), at) != at:         # draw it once more when it's quiet
                     self.spots[id(view)] = (view, rects)
                     continue
                 for r in rects:
                     view.update(*r)
             except RuntimeError:                                # the list is gone
                 continue
+        self.places = places
+        self.timer.setInterval(600 if away else 90)             # another program is in front, such as the game
         if not self.spots and not spots:
             self.timer.stop()
 

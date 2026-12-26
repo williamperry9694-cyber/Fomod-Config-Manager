@@ -15,6 +15,7 @@ from PyQt6.QtCore import QObject, QTimer
 
 from . import crashlog
 from . import engine
+from . import saving
 
 MAIN, OLD, REMOVED, ARCHIVED = 1, 4, 6, 7                    # where Nexus files a file: 1 main, 2 update, 3 optional, 5 miscellaneous
 SKSE = '30379'                                      # has to match the game's version, so it's never called outdated
@@ -591,10 +592,13 @@ class Answers:
             self.skips.pop(k, None)
         self.save()
 
+    def later(self):
+        saving.later('answers', self.save)
+
     def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
-            json.dump(dict(self.items, skipped=self.skips, fits=self.fits, yours=self.yours, sent=self.sent), f, ensure_ascii=False)
+            f.write(json.dumps(dict(self.items, skipped=self.skips, fits=self.fits, yours=self.yours, sent=self.sent), ensure_ascii=False))
         os.replace(self.path + '.tmp', self.path)
         engine.act('write', self.path, f'Saved what Nexus said about {sum(not k.endswith("/page") for k in self.items)} files')
 
@@ -668,7 +672,7 @@ class Asker(QObject):
         if self.clock.isActive():
             self.clock.stop()
             if self.done:
-                self.answers.save()
+                self.answers.later()
             self.on_end()
 
     def _take(self, mod_id, file_id):

@@ -6,8 +6,9 @@ import mmap
 import os
 import struct
 import threading
-import time
 import zlib
+
+from . import aside, saving
 
 HEAD = struct.Struct('<4sIII').unpack_from
 PACKED = 0x40000
@@ -131,7 +132,7 @@ class Ties:
                         todo.setdefault(o, []).append(n)
             if todo:
                 self._read(files, at, key, todo)
-                self.save()
+                saving.later('ties', self.save)
             return {n.lower(): {o: c for o in at for c in [self.known[key[n]]['same'].get(key[o])] if c} for n in want}
 
     def _read(self, files, at, key, todo):
@@ -156,7 +157,7 @@ class Ties:
                 pass
         for o, ns in todo.items():
             got = dict.fromkeys(new, 0)
-            time.sleep(0.001)                           # let the window have a turn
+            aside.turn()
             try:
                 with opened(files[o]) as d:
                     ms, _i = masters(d)
@@ -186,7 +187,7 @@ class Ties:
         try:
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
             with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
-                json.dump({'version': VERSION, 'known': self.known}, f, ensure_ascii=False, separators=(',', ':'))
+                f.write(json.dumps({'version': VERSION, 'known': self.known}, ensure_ascii=False, separators=(',', ':')))
             os.replace(self.path + '.tmp', self.path)
         except OSError:
             pass                                        # then it reads them again next time
@@ -199,4 +200,4 @@ class Ties:
             for k in gone:
                 del self.known[k]
             if gone:
-                self.save()
+                saving.later('ties', self.save)

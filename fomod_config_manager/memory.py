@@ -9,7 +9,7 @@ import re
 
 from PyQt6.QtCore import QFile
 
-from . import crashlog, editor, engine, forms, patcher
+from . import crashlog, editor, engine, forms, patcher, saving
 from .installer import SHARED
 from .lang import tr
 
@@ -149,6 +149,7 @@ def drop_change(tool, mod, changes):
 # More: docs/how-it-was-made/storage.md#memory-and-backups
 def items(tool, ui_state, ui_save):
     """[{'kind', 'name', 'detail', 'when', 'size', 'path', 'remove'}]"""
+    saving.now()                                        # so that clearing something doesn't bring it back later
     out, data, store = [], tool._data_dir, tool._store
 
     def add(kind, name, detail, remove, path='', when='', size=None, under=(), tag='', **more):

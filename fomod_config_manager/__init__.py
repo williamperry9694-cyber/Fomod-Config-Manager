@@ -9,7 +9,6 @@ import json
 import re
 import os
 import shutil
-import threading
 import time
 import traceback
 
@@ -25,7 +24,7 @@ from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboB
                              QTextBrowser, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget, QFileDialog)
 
-from . import backups, crashcatch, crashlog, sweep
+from . import aside, backups, crashcatch, crashlog, sweep
 from . import detect
 from . import engine
 from . import entry
@@ -57,6 +56,7 @@ from . import modmanage
 from . import authorpage
 from . import ties
 from . import lang
+from . import saving
 from . import tags
 from .lang import tr
 
@@ -114,6 +114,9 @@ class PatchWatch(mobase.IPluginTool):
         self._full_next = False
         self._facts = {}                # mod -> check facts (cached until the mod changes)
         self._results_time = ''
+        self._print = '', 0                             # how everything was at the last scan, and when that was
+        self._quiet, self._look_due, self._looked, self._look_key = False, True, 0, None
+        self._plug_timer = None
         self._pending_plugins = {}
 
     # ------------------------------------------------------------- plugin identity
@@ -315,6 +318,14 @@ class PatchWatch(mobase.IPluginTool):
             organizer.modList().onModRemoved(lambda name: self._dirty_mods.add(name))
         except Exception:
             pass
+        try:
+            game = organizer.managedGame().binaryName()
+            organizer.onAboutToRun(lambda path, *_a: (aside.started(path, game), saving.soon(), True)[2])
+            organizer.onFinishedRun(lambda *_a: aside.finished())
+        except Exception:
+            pass
+        if QApplication.instance() is not None:
+            QApplication.instance().aboutToQuit.connect(saving.now)
         organizer.modList().onModInstalled(self._on_mod_installed)
         organizer.pluginList().onPluginStateChanged(self._on_plugin_state)
         try:
@@ -410,12 +421,11 @@ class PatchWatch(mobase.IPluginTool):
             except Exception:
                 box['err'] = traceback.format_exc()
                 crashlog.log('Error in the background', box['err'])
-        t = threading.Thread(target=work, daemon=True)
-        t.start()
+        t = aside.start(work)
 
         def poll():
             if t.is_alive():
-                QTimer.singleShot(250, poll)
+                QTimer.singleShot(2000 if aside.held() else 250, poll)
                 return
             if 'err' in box:
                 self._history.add(tr('Fomod & Config Manager error'), [box['err'][-800:]])
@@ -425,18 +435,13 @@ class PatchWatch(mobase.IPluginTool):
         QTimer.singleShot(250, poll)
 
     def _save_ui(self):
-        """Column widths you dragged: saved a second after you stop, so it isn't written on every pixel."""
-        if getattr(self, '_ui_timer', None) is None:
-            self._ui_timer = QTimer()
-            self._ui_timer.setSingleShot(True)
-            self._ui_timer.timeout.connect(self._write_ui)
-            QApplication.instance().aboutToQuit.connect(lambda: self._ui_timer.isActive() and self._write_ui())      # MO2 closed within that second
-        self._ui_timer.start(1000)
+        """Column widths you dragged, the last page"""
+        saving.later('ui', self._write_ui)
 
     def _write_ui(self):
         try:
             with open(self._ui_path, 'w', encoding='utf-8') as f:
-                json.dump(UI_STATE, f, indent=1)
+                f.write(json.dumps(UI_STATE, indent=1))
             engine.act('write', self._ui_path, 'Saved window layout (column widths you set)')
         except Exception:
             pass
@@ -455,12 +460,15 @@ class PatchWatch(mobase.IPluginTool):
                             self._org.modDataChanged(mi)
                     except Exception:
                         pass
+        saving.later('results', self._write_results)
+
+    def _write_results(self):
         try:
             data = {'saved': self._results_time, 'date': __import__('datetime').date.today().isoformat(),
                     'rows': self._rows, 'problems': self._problems,
                     'fomods': getattr(self._scanner, 'fomods', {}),
                     'prefs': getattr(self._scanner, 'prefs', {}),
-                    'check_rows': self._check_rows, 'check_label': self._check_label}
+                    'check_rows': self._check_rows, 'check_label': self._check_label, 'print': self._print}
             packed.write(self._results_path, packed.dumps(data, 1, list))
             engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
                                                      'so the window opens instantly next start')
@@ -480,6 +488,7 @@ class PatchWatch(mobase.IPluginTool):
         self._scanner.prefs = d.get('prefs', {})
         self._check_rows = d.get('check_rows', [])
         self._check_label = d.get('check_label', tr('Not run yet'))
+        self._print = tuple(d.get('print') or ('', 0))
         self._results_time = tr('{saved} (last session)', saved=d.get("saved", "?"))
         engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
 
@@ -682,6 +691,7 @@ class PatchWatch(mobase.IPluginTool):
         """Change where the plugin keeps its own files. '' = default. move=True carries the files over.
         Returns a list of lines describing what happened."""
         old_data, old_hist, inst = self._paths()
+        saving.now()
         old_act = self._activity.path
         self._org.setPluginSetting(self.name(), 'data_folder', data_setting or '')
         self._org.setPluginSetting(self.name(), 'history_file', hist_setting or '')
@@ -806,6 +816,7 @@ class PatchWatch(mobase.IPluginTool):
     # More: docs/how-it-was-made/speed.md#in-the-background
     def _start_scan(self):
         ctx = self._context()           # MO2 API: read on the UI thread
+        self._look_due = self._look_due or self._full_next or bool(self._dirty_mods)
         if self._full_next:
             self._scanner.forget()
             self._facts.clear()
@@ -816,10 +827,12 @@ class PatchWatch(mobase.IPluginTool):
         self._full_next = False
         self._dirty_mods = set()
         box = {}
+        self._quiet = False
         want_records = self._need_records
 
         def work():
             try:
+                box['print'] = self._fingerprint(ctx)               # before reading: what changes meanwhile counts as new
                 box['res'] = self._scanner.scan(ctx)
                 if want_records:
                     box['recs'] = self._compute_records(ctx)
@@ -828,22 +841,21 @@ class PatchWatch(mobase.IPluginTool):
                 box['err'] = traceback.format_exc()
                 crashlog.log('Error in the background', box['err'])
 
-        t = threading.Thread(target=work, name='PatchWatchScan', daemon=True)
-        self._scan_thread = t
         if self._dialog is not None:
             self._dialog.show_scanning(True)
-        t.start()
+        t = self._scan_thread = aside.start(work, 'PatchWatchScan')
         QTimer.singleShot(250, lambda: self._poll_scan(t, box))
 
     def _poll_scan(self, t, box):
         if t.is_alive():
-            QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+            QTimer.singleShot(2000 if aside.held() else 250, lambda: self._poll_scan(t, box))
             return
         self._scan_thread = None
         if 'err' in box:
             self._history.add(tr('Fomod & Config Manager error during scan'), [box['err'][-800:]])
         else:
             self._rows, self._problems = box['res']
+            self._print = box['print'], time.time()
             self._gen = getattr(self, '_gen', 0) + 1
             import datetime
             self._results_time = datetime.datetime.now().strftime('%H:%M')
@@ -917,6 +929,7 @@ class PatchWatch(mobase.IPluginTool):
         def work():
             out = []
             for k_, (mod, arch, rec, unknown, sig) in enumerate(todo):
+                aside.turn()
                 self._scanner.progress = (k_, len(todo), tr('Comparing file contents'), mod)
                 try:
                     rec = json.loads(json.dumps(rec))
@@ -973,8 +986,11 @@ class PatchWatch(mobase.IPluginTool):
         if getattr(self, '_detecting', False):
             self._detect_again = True
             return
-        self._detecting = True
         ctx, edits, data = self._context(), self.edits, self._data_dir
+        key = ctx.mods, ctx.enabled_mods                # a plugin turned on or off changes nothing about config files
+        if not self._look_due and key == self._look_key:
+            return
+        self._detecting, self._look_due, self._look_key, self._looked = True, False, key, time.time()
         try:
             ow = self._org.overwritePath()
         except Exception:
@@ -997,6 +1013,8 @@ class PatchWatch(mobase.IPluginTool):
             if res is not None:
                 self._config_rows = res[0]
                 self._detect_done(edits, data, res[1])
+                if self._dialog is not None and self._dialog.isVisible():
+                    self._dialog._mods_changed()
             if self._dialog is not None:
                 self._dialog._tick_progress()
             if getattr(self, '_detect_again', False):
@@ -1025,7 +1043,7 @@ class PatchWatch(mobase.IPluginTool):
             lines.append(tr('{mod}: {rel} (+{add} −{rem} lines, compared with {archive})', mod=r["mod"], rel=r["rel"], add=add, rem=rem, archive=os.path.basename(x["archive"])))
         edits.seen.update(res['seen'])
         if res['seen']:
-            edits.save()
+            saving.later('edits', edits.save)
             engine.act('write', edits.path, f'Compared {res["checked"]} config files with their downloads')
         if lines:
             self._history.add(tr('Found config files edited outside the plugin'), lines)
@@ -1089,6 +1107,41 @@ class PatchWatch(mobase.IPluginTool):
         return self._check_rows
 
     def _initial_scan(self):
+        ctx = self._context()
+
+        def then(now):
+            if now and now == self._print[0] and time.time() - self._print[1] < AGAIN and not self._waiters and self._scan_thread is None:
+                return self._same_as_before(ctx)
+            self._first_scan()
+        self.run_bg(lambda: self._fingerprint(ctx), then)
+
+    def _fingerprint(self, ctx):
+        s = self._store
+        return engine.fingerprint(ctx, s.ignore_path, s.overrides_path, os.path.join(s.data_dir, 'community tags.json'))
+
+    def _same_as_before(self, ctx):
+        """MO2 started and nothing changed since last time: the saved results are still right, so nothing is read."""
+        self._scanner._ctx = ctx
+        self._known_todo, self._ready, self._quiet = self._todo_set(), True, True
+        engine.act('read', self._org.modsPath(), 'Nothing changed since last time, so nothing had to be read')
+        try:
+            self.orders.daily(loadorder.names(self._org), self.profile_name())
+        except Exception:
+            pass
+        QTimer.singleShot(1500, self._ask_tags)
+        QTimer.singleShot(8000, lambda: release.by_itself(self, UI_STATE))
+        if self._dialog is not None and self._dialog.isVisible():
+            self.look()
+
+    def look(self):
+        """The window opens. Your config files are only gone through now, if that wasn't done at the start or is a while ago."""
+        if self.scanning() or not self._ready:
+            return
+        if self._quiet or time.time() - self._looked > LOOK_AGAIN:
+            self._quiet, self._look_due = False, True
+            self._start_resolve()
+
+    def _first_scan(self):
         self._need_records = True
 
         def done(todo):
@@ -1188,7 +1241,12 @@ class PatchWatch(mobase.IPluginTool):
         if self._busy or not self._ready:
             return
         self._pending_plugins.update(states)
-        QTimer.singleShot(800, self._flush_plugins)
+        if self._plug_timer is None:                    # once, after the last one
+            self._plug_timer = QTimer()
+            self._plug_timer.setSingleShot(True)
+            self._plug_timer.setInterval(2500)
+            self._plug_timer.timeout.connect(self._flush_plugins)
+        self._plug_timer.start()
 
     def _on_order(self):
         """The order changed, or MO2 read it again. A sort moves hundreds of plugins one by one: wait until it's quiet."""
@@ -1776,6 +1834,7 @@ class PatchWatch(mobase.IPluginTool):
         fpdb = None
         items = list((getattr(self._scanner, 'fomods', {}) or {}).items())
         for k_, (mod, arch) in enumerate(items):
+            aside.turn()
             self._scanner.progress = (k_, len(items), tr('Saving earlier choices'), mod)
             meta = engine.read_meta(os.path.join(ctx.mods_path, mod))
             have = SHARED['records'].get(mod) or (meta.get('choices') or {}).get('rec')
@@ -1861,7 +1920,7 @@ class PatchWatch(mobase.IPluginTool):
         """start_tab: None = the page you were on last. why: set when the window opens by itself, and shown at the top."""
         if self._dialog is None:
             self._dialog = PatchWatchDialog(self, self._parentWidget())
-        if not self._rows and not self.scanning():
+        if not self._print[0] and self._ready and not self.scanning():          # never read before
             self._rescan_async()
         self._dialog.show_scanning(self.scanning())
         self._dialog.refresh()
@@ -1869,6 +1928,7 @@ class PatchWatch(mobase.IPluginTool):
         self._dialog.tabs.setCurrentIndex(self._dialog.last_page() if start_tab is None else start_tab)
         self._dialog.by_itself = False
         self._dialog.show_why(why)
+        self.look()
         if self._dialog.isMinimized():                  # back to how it was: normal, maximized or full screen
             self._dialog.setWindowState(self._dialog.windowState() & ~Qt.WindowState.WindowMinimized)
         if not self._dialog.isVisible():
@@ -2128,6 +2188,8 @@ HEADER_TIPS = {'yours': [tr('The option in the installer, or the config file'), 
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
+AGAIN = 24 * 3600                                       # seconds: after a day everything is read again, also if nothing seems to have changed
+LOOK_AGAIN = 600                                        # and your config files are gone through again if the window opens after this long
 UI_STATE = {'columns': {}}
 UI_SAVE = [None]          # set by the plugin: function that writes UI_STATE
 
@@ -2859,7 +2921,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.s_note = QLabel()
         b1 = QPushButton(tr('Open file'))
         b1.setToolTip(tr('Open the selected file'))
-        b1.clicked.connect(lambda: self._storage_loc() and self._open_path(self._storage_loc()))
+        b1.clicked.connect(lambda: self._storage_loc() and (saving.now(), self._open_path(self._storage_loc())))
         b2 = QPushButton(tr('Open folder'))
         b2.setToolTip(tr('Open the selected file\'s folder in Explorer'))
         b2.clicked.connect(lambda: self._storage_loc() and self._open_path(self._storage_loc(), folder=True))
@@ -3909,6 +3971,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if key == 'crash_catcher':
             self.p.catch_crashes(value)
         if key == 'find_edits' and value:
+            self.p._look_due = True
             self.p._start_detect()
         self.set_note.setText(tr('✓ Saved: {label} is {what}', label=label, what=tr("on") if value else tr("off"))
                               + (tr(' (restart MO2 to see it)') if key in ('content_icon', 'edited_icon') else ''))
@@ -4378,7 +4441,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         def work():
             rows = updates.read(ctx, ans.fits)
             if len(ans.fits) != n:
-                ans.save()
+                ans.later()
             return rows
         self.p.run_bg(work, done)
 
@@ -6379,6 +6442,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if not self.progress.isVisible():
             self.progress.show()
             self._prog_timer.start(200)
+        if aside.held():
+            self.progress.setRange(0, 1)                      # nothing moves while you play
+            self._prog_timer.setInterval(2000)
+            self.status.setText(tr('⏸ Waits until you close the game. "Full rescan" does it now.'))
+            return
+        self._prog_timer.setInterval(200)
         pr = getattr(self.p._scanner, 'progress', None)
         if not pr or not pr[1]:
             self.progress.setRange(0, 0)
@@ -6393,6 +6462,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
     # ------------------------------------------------------------- refresh / ignore
     def refresh(self, rescan=False):
         if rescan:
+            aside.go_on()
             self._overrides_done = False
 
             def done(todo):

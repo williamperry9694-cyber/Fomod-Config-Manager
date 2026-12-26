@@ -4,6 +4,7 @@ Finds FOMOD installer options (patches) that apply to plugins you now have,
 remembers what you chose, checks new installs, and keeps a readable history.
 """
 import datetime
+import hashlib
 import json
 import mmap
 import os
@@ -16,7 +17,7 @@ import time
 import zipfile
 import xml.etree.ElementTree as ET
 
-from . import lang, packed
+from . import aside, lang, packed
 from .lang import tr
 
 PLUGIN_EXTS = ('.esp', '.esm', '.esl')
@@ -1497,6 +1498,27 @@ class Context:
         return p in self.active or p in BASE_PLUGINS     # Creation Club plugins count only if you have them
 
 
+# NOTE: Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is
+# now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results
+# from last time are still right.
+# More: docs/how-it-was-made/speed.md#only-when-something-changed
+def fingerprint(ctx, *files):
+    """files: others that matter for the results, such as your own tags"""
+    h = hashlib.blake2b(digest_size=16)
+    say = lambda *x: h.update(repr(x).encode('utf-8', 'surrogatepass'))
+    say(ctx.mods, sorted(ctx.enabled_mods), sorted(ctx.plugins), sorted(ctx.active), sorted(ctx.origin.items()), ctx.game_version, lang.CODE[0])
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths = [os.path.join(ctx.mods_path, m) for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+    paths = [q for p in paths for q in (p, os.path.join(p, 'meta.ini'))]
+    for p in paths + [ctx.downloads_path, *files] + [os.path.join(here, n) for n in sorted(os.listdir(here)) if n.endswith(('.py', '.json'))]:
+        try:
+            st = os.stat(p)
+            say(p, st.st_mtime_ns, 0 if os.path.isdir(p) else st.st_size)
+        except OSError:
+            say(p, None)
+    return h.hexdigest()
+
+
 # --------------------------------------------------------------------------- scanner
 class Scanner:
     def __init__(self, store, extractors=None):
@@ -1513,7 +1535,8 @@ class Scanner:
     def save_if_dirty(self):
         if self._dirty:
             self._dirty = False
-            self.store.save_cache()
+            from . import saving
+            saving.later('cache', self.store.save_cache)
 
     def _files(self, mods_path, mod):
         if mod not in self._walk:
@@ -1634,6 +1657,7 @@ class Scanner:
         todo_mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
         self.progress = (0, len(todo_mods), tr('Reading mods'), '')
         for k, mod in enumerate(todo_mods):
+            aside.turn()
             self.progress = (k, len(todo_mods), tr('Reading mods'), mod)
             mdir = os.path.join(ctx.mods_path, mod)
             meta = read_meta(mdir)
@@ -2222,6 +2246,7 @@ class Activity:
         self.title = title
         self.lock = _threading.Lock()
         self.entries = []          # this session, oldest first: (time, action, target, detail)
+        self.unsaved = []          # not in the file yet
         self.stats = {}            # target -> {'read': time, 'write': time}
 
     @staticmethod
@@ -2240,15 +2265,24 @@ class Activity:
         e = (t, action, target, detail)
         with self.lock:
             self.entries.append(e)
+            self.unsaved.append(e)
             if len(self.entries) > 5000:
                 del self.entries[:1000]
+        from . import saving
+        saving.later('activity', self.save)
+
+    def save(self):
+        with self.lock:
+            es, self.unsaved = self.unsaved, []
+            if not es:
+                return
             try:
                 new = not os.path.exists(self.path)
                 with open(self.path, 'a', encoding='utf-8') as f:
                     if new:
                         f.write(f'# Fomod & Config Manager Activity — {self.title}\n\nEvery file Fomod & Config Manager read or '
                                 f'wrote (oldest first).\n\n| Time | Action | Target | Detail |\n|---|---|---|---|\n')
-                    f.write('| ' + ' | '.join(str(x).replace('|', '/').replace('\n', ' ') for x in e) + ' |\n')
+                    f.write(''.join('| ' + ' | '.join(str(x).replace('|', '/').replace('\n', ' ') for x in e) + ' |\n' for e in es))
             except Exception:
                 pass
 
@@ -2265,6 +2299,7 @@ class Activity:
 
     def by_day(self):
         """Every entry in the log file (all sessions) by day, newest day first: [(day, entries oldest first)]."""
+        self.save()
         try:
             st = os.stat(self.path)
             key = (st.st_mtime_ns, st.st_size)

@@ -7,7 +7,7 @@ import zlib
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QCheckBox, QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout
 
-from . import crashcatch, crashlog, editor, engine, look, patcher
+from . import crashcatch, crashlog, editor, engine, look, patcher, saving
 from .lang import tr
 from .memory import drop_change, trash
 
@@ -82,6 +82,7 @@ def _log_days(path, history):
 # More: docs/how-it-was-made/storage.md#release-space
 def scan(tool, keep_names=(), guesses=True):
     """keep_names: downloads that installed mods came from. Their index is needed for Swap, also when the download is gone."""
+    saving.now()
     s = {'changes': [], 'versions': [], 'orders': [], 'logs': [], 'gone': [], 'total': 0}
     for mod in tool._changes.mods():
         for c in tool._changes.list(mod):

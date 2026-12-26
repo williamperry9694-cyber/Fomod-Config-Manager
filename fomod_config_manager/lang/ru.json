@@ -776,6 +776,7 @@
    "⏳ Reinstalling now…": "⏳ Переустанавливаем…",
    "✓ Just changed": "✓ Только что изменено",
    "⏳ Scanning in the background… (MO2 stays usable)": "⏳ Сканируем в фоне… (MO2 остаётся доступен)",
+   "⏸ Waits until you close the game. \"Full rescan\" does it now.": "",
    "{what}: {done} of {total}": "{what}: {done} из {total}",
    "\nNow: {mod}": "\nСейчас: {mod}",
    "⏳ {what} in the background… (MO2 stays usable)": "⏳ {what} в фоне… (MO2 остаётся доступен)",

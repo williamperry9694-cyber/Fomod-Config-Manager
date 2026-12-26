@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 import tempfile
-import threading
 import zipfile
 import zlib
 
@@ -16,7 +15,7 @@ from PyQt6.QtCore import QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor
 from PyQt6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QProgressBar, QPushButton, QSplitter, QStackedWidget, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
-from . import backups, crashcatch, crashlog, editor, engine, look, merging, updates, sweep
+from . import aside, backups, crashcatch, crashlog, editor, engine, look, merging, updates, sweep
 from .lang import tr
 
 DATA = {'meshes', 'textures', 'scripts', 'source', 'sound', 'music', 'interface', 'skse', 'seq', 'strings', 'video', 'shaders', 'shadersfx',
@@ -520,8 +519,7 @@ class UpdateDialog(QDialog):
             except Exception as x:
                 crashlog.log('Error comparing an update', repr(x))
                 self._box['err'] = str(x)
-        self._t = threading.Thread(target=run, daemon=True)
-        self._t.start()
+        self._t = aside.start(run)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._poll)
         self._timer.start(150)
@@ -637,8 +635,7 @@ class UpdateDialog(QDialog):
             self.pages.setCurrentWidget(self.lists)
         if on and self._peeker is None and self.peek is not None:
             rels = [p for k in ('yours', 'kept', 'changed', 'added', 'gone', 'extra') for p in self.res[k] if p.lower().endswith(SHOWN)]
-            self._peeker = threading.Thread(target=self._read, args=(rels,), daemon=True)
-            self._peeker.start()
+            self._peeker = aside.start(lambda: self._read(rels))
             self._wait = QTimer(self)
             self._wait.timeout.connect(self._read_yet)
             self._wait.start(150)

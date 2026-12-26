@@ -14,7 +14,7 @@ import zipfile
 import zlib
 from collections import Counter
 
-from . import engine
+from . import aside, engine
 from .lang import tr
 
 MAX_SIZE = 2_000_000
@@ -182,7 +182,7 @@ class State:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         tmp = self.path + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
-            json.dump({'seen': self.seen, 'not_mine': self.not_mine}, f, indent=0, ensure_ascii=False)
+            f.write(json.dumps({'seen': self.seen, 'not_mine': self.not_mine}, indent=0, ensure_ascii=False))
         os.replace(tmp, self.path)
 
 
@@ -247,6 +247,7 @@ def find(ctx, rows, scanner, changes, state, tracked):
         if need:
             todo.append((mod, arch, need))
     for n, (mod, arch, need) in enumerate(todo):
+        aside.turn()
         scanner.progress = (n, len(todo), tr('Looking for edited config files'), mod)
         try:
             left, seen, edits = [], {}, []
