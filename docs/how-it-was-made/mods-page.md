@@ -5,7 +5,7 @@
 | ← [Form converter (experimental)](../form-converter.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Tags](tags.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The list](#the-list) · [Categories](#categories) · [Filling in categories](#filling-in-categories) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The list](#the-list) · [Categories](#categories) · [Filling in categories](#filling-in-categories) · [The panel](#the-panel) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -34,7 +34,7 @@ The order and the separators are the ones from Mod Organizer. Nothing can be mov
 
 **[+]** opens a mod and shows its plugins and config files. They're only looked up at that moment, so a long list stays quick. A double-click goes on to the plugin on the Load order page, or opens the config file in the editor.
 
-If a mod has the tag **Please Define**, the options it's about are on top, each with its own tag. A click on one opens [the question](tags.md#please-define) for that option. Without that, you saw the tag, opened the mod to see what it was about, and only found its plugins and texts.
+What the mod's tags are about is on top, each with its own tag. A click on one opens it in [the panel](#the-panel). Without that, you saw the tag, opened the mod to see what it was about, and only found its plugins and texts.
 
 Two mods can bring the same plugin. Mod Organizer then lists it once, under the mod whose copy is used. Here, the other mod shows it too, with a line that says whose copy the game uses. Otherwise that mod would seem to have no plugin at all.
 
@@ -44,7 +44,7 @@ Mod Organizer already has categories, but they sit in a column most people never
 
 They're round, and the plugin's own [tags](tags.md) are square. Those come and go by themselves.
 
-A click on one of the plugin's tags goes to the page where you can fix it. A click on a category shows only the mods that have it.
+A click on one of the plugin's tags opens [the panel](#the-panel) where you can fix it. A click on a category shows only the mods that have it.
 
 In the list this was made with, 245 of 254 mods had no category. So there's a **Fill them in** link under the list.
 
@@ -56,6 +56,22 @@ But Mod Organizer saves the number of a mod's Nexus category with every mod. So 
 
 It only knows the numbers that were checked with real mods. A mod with another one is left alone.
 
+## The panel
+
+A click on a tag opens what it's about in a panel next to the list. It used to take you to another page, and then you had to find your way back for the next mod. That's how Please Define already worked here. Now all of them do.
+
+| Tag | What you get |
+|---|---|
+| Needs patch, Not needed | The patch, why, and the button to install or remove it |
+| Missing master, Load order | What it needs, and **Turn this plugin off** or **Sort with LOOT** |
+| Mod check | What's wrong and how to fix it, with **Fix**, **Find the mod** or **Edit file** if that helps |
+| Update | Everything from the Updates page, with its buttons |
+| Replaced, Edited | The file itself, in the same editor as on the Config files page |
+
+**Updates and Config files aren't made a second time.** Their panel moves over here, and goes back when you open its page. So it always does the same in both places, and text you haven't saved stays in it.
+
+If a mod has several things with the same tag, **‹** and **›** go through them. The orange link on top still takes you to the page.
+
 <!-- code -->
 
 ## In the code
@@ -66,8 +82,11 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |---|---|---|
 | [The list](#the-list) | `plugins_in` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 lists a plugin once, under the mod whose copy is used. This finds the other copies, so that a mod doesn't seem empty. |
 |  | `ModsPage._mod_opened` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | A mod's plugins and config files are only looked up when you open it, so a long list stays quick. |
+|  | `ModsPage._mod_tagged` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. |
 | [Categories](#categories) | `Categories` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. |
 | [Filling in categories](#filling-in-categories) | `ModsPage._cat_guess` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
+| [The panel](#the-panel) | `AskPanel` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
+|  | `AskPanel.borrow` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. |
 
 <!-- /code -->
 
@@ -75,7 +94,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -83,6 +102,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | ON and OFF: one button in front of the tags. It warns if other mods need the one you turn off | You had to go back to the mod list for it |
 | Dec&nbsp;25,&nbsp;15:47 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Fill them in: gives mods the category they have on Nexus | The steps for doing it in Mod Organizer were followed, and nothing happened |
 | Dec&nbsp;25,&nbsp;15:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A mod with Please Define shows the options it is about when you open it | You saw the tag, but not what it was for |
+| Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Every tag opens a panel next to the list | It took you to another page, and then you had to find your way back |
+| Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Open a mod, and the files its tags are about are on top | Only Please Define did that |
 
 <!-- /timeline -->
 
@@ -95,6 +116,6 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `modspage.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `askpage.py` and `modspage.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->

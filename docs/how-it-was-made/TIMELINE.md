@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 47 · 🔵 Better: 38 · 🟠 Fix: 17
+🟢 New: 48 · 🔵 Better: 39 · 🟠 Fix: 17
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -285,6 +285,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
 | Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Tags](tags.md) | Please Define: Change the tag and Report it are right below the question | The answers with Set and Set and report did the same a second time |
 | Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Wrong tags and reports](wrong-tags.md) | A label you selected is never in a report | Report an issue adds the selected line, and that could be a label |
+| Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Mods: your whole list](mods-page.md) | Every tag opens a panel next to the list | It took you to another page, and then you had to find your way back |
+| Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Mods: your whole list](mods-page.md) | Open a mod, and the files its tags are about are on top | Only Please Define did that |
 
 [↑ Navigator](#timeline)
 
