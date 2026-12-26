@@ -103,16 +103,16 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [How a scan works](#how-a-scan-works) | [`Scanner.scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1736-L1959)<br><sub>engine.py</sub> | Asks every installer you own again: with the mods you have now, is there a patch in here you need? |
-| [What counts as a patch](#what-counts-as-a-patch) | [`same_family`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L57-L63)<br><sub>engine.py</sub> | All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. |
-|  | [`is_look_choice`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L73-L86)<br><sub>engine.py</sub> | Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. |
-|  | [`named_mod`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L115-L124)<br><sub>engine.py</sub> | Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing. |
-|  | [`read_archive_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L675-L721)<br><sub>engine.py</sub> | Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. |
-|  | [`parse_moduleconfig`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L817-L924)<br><sub>engine.py</sub> | Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. |
-| [An extra, or a patch?](#an-extra-or-a-patch) | [`FOR_ANOTHER`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L274-L274)<br><sub>engine.py</sub> | An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about. |
-| ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L35-L35)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
-| [The page](#the-page) | [`FomodsPage._fill_fom_opts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L202-L246)<br><sub>fomodpage.py</sub> | The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. |
-|  | [`FomodsPage._fom_changes_html`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L504-L532)<br><sub>fomodpage.py</sub> | The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. |
+| [How a scan works](#how-a-scan-works) | [`Scanner.scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1736-L1959)<br><sub>engine.py</sub> | Asks every installer you own again: with the mods you have now, is there a patch in here you need? |
+| [What counts as a patch](#what-counts-as-a-patch) | [`same_family`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L57-L63)<br><sub>engine.py</sub> | All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. |
+|  | [`is_look_choice`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L73-L86)<br><sub>engine.py</sub> | Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. |
+|  | [`named_mod`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L115-L124)<br><sub>engine.py</sub> | Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing. |
+|  | [`read_archive_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L675-L721)<br><sub>engine.py</sub> | Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. |
+|  | [`parse_moduleconfig`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L817-L924)<br><sub>engine.py</sub> | Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. |
+| [An extra, or a patch?](#an-extra-or-a-patch) | [`FOR_ANOTHER`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L274-L274)<br><sub>engine.py</sub> | An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about. |
+| ["Not needed"](#not-needed) | [`STATUS_UNNEEDED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L35-L35)<br><sub>engine.py</sub> | A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. |
+| [The page](#the-page) | [`FomodsPage._fill_fom_opts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L202-L246)<br><sub>fomodpage.py</sub> | The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. |
+|  | [`FomodsPage._fom_changes_html`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L504-L532)<br><sub>fomodpage.py</sub> | The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. |
 
 <!-- /code -->
 
@@ -166,13 +166,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>engine.py</code> (8 parts)</summary>
 
-**`STATUS_UNNEEDED`**: A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. [Lines 35 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L35-L35)
+**`STATUS_UNNEEDED`**: A patch you installed, for a mod that's gone. Scanner.scan decides when that's really the case. [Lines 35 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L35-L35)
 
 ```python
 STATUS_UNNEEDED = 'unneeded'     # installed, but the mod it patches isn't active
 ```
 
-**`same_family`**: All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. [Lines 57 to 63](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L57-L63)
+**`same_family`**: All the Lux files belong together, so one Lux file needing another isn't a patch for a different mod. [Lines 57 to 63](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L57-L63)
 
 ```python
 def same_family(installer, plugin, origin):
@@ -184,7 +184,7 @@ def same_family(installer, plugin, origin):
     return base in (family_base(origin or ''), family_base(plugin))
 ```
 
-**`is_look_choice`**: Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. [Lines 73 to 86](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L73-L86)
+**`is_look_choice`**: Armor in another mod's style needs that mod too, but it's a choice about looks, not a patch. [Lines 73 to 86](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L73-L86)
 
 ```python
 def is_look_choice(gtype, name, files, siblings, where=''):
@@ -203,7 +203,7 @@ def is_look_choice(gtype, name, files, siblings, where=''):
                if c.get('option') != name)
 ```
 
-**`named_mod`**: Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing. [Lines 115 to 124](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L115-L124)
+**`named_mod`**: Some options are for another mod but never say which plugin they need. If the whole name is a mod you have, that's the one. Only the whole name counts: a word that also happens to be in a mod's name proves nothing. [Lines 115 to 124](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L115-L124)
 
 ```python
 def named_mod(option, names, installer=''):
@@ -218,13 +218,13 @@ def named_mod(option, names, installer=''):
     return ''
 ```
 
-**`FOR_ANOTHER`**: An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about. [Lines 274 to 274](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L274-L274)
+**`FOR_ANOTHER`**: An option that only needs its own mod is an extra, so nobody has to say what it is. But some authors only check for their own plugin, and write the other mod in the text: "Generic patch for X". Those are still asked about. [Lines 274 to 274](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L274-L274)
 
 ```python
 FOR_ANOTHER = re.compile(r"(?<!not )(?<!n't )\b(?:patch(?:es)?|compatib\w+|support)\s+(?:\w+\s+)?(?:for|with|between)\b", re.I)
 ```
 
-**`read_archive_masters`**: Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. [Lines 675 to 721](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L675-L721)
+**`read_archive_masters`**: Many authors don't say what a patch needs. The plugin file does, so it's read inside the download. [Lines 675 to 721](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L675-L721)
 
 ```python
 def read_archive_masters(path, members, extractors, sizes=None):
@@ -276,7 +276,7 @@ def read_archive_masters(path, members, extractors, sizes=None):
     return out
 ```
 
-**`parse_moduleconfig`**: Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. [Lines 817 to 924](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L817-L924)
+**`parse_moduleconfig`**: Needing a plugin isn't enough to be a patch. What the installer brings itself, or nearly every option needs, doesn't count. [Lines 817 to 924](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L817-L924)
 
 <details><summary>Show all 108 lines</summary>
 
@@ -393,7 +393,7 @@ def parse_moduleconfig(raw, names=None, masters=None, sizes=None):
 
 </details>
 
-**`Scanner.scan`**: Asks every installer you own again: with the mods you have now, is there a patch in here you need? [Lines 1736 to 1959](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1736-L1959)
+**`Scanner.scan`**: Asks every installer you own again: with the mods you have now, is there a patch in here you need? [Lines 1736 to 1959](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1736-L1959)
 
 <details><summary>Show all 224 lines</summary>
 
@@ -626,13 +626,13 @@ def scan(self, ctx):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>fomodpage.py</code> (2 parts)</summary>
 
-**`FomodsPage._fill_fom_opts`**: The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. [Lines 202 to 246](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L202-L246)
+**`FomodsPage._fill_fom_opts`**: The options in groups, by tag, with what needs you on top. A patch hub can have hundreds of patches for mods you don't have. Those are in a closed group at the bottom, so you see the ones that matter. [Lines 202 to 246](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L202-L246)
 
 ```python
 def _fill_fom_opts(self):
@@ -682,7 +682,7 @@ def _fill_fom_opts(self):
     self._fom_details()
 ```
 
-**`FomodsPage._fom_changes_html`**: The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. [Lines 504 to 532](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L504-L532)
+**`FomodsPage._fom_changes_html`**: The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most mods. The files are still there, one click away. [Lines 504 to 532](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L504-L532)
 
 ```python
 def _fom_changes_html(self, mod):
@@ -716,7 +716,7 @@ def _fom_changes_html(self, mod):
     return t
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py)
 
 </details>
 

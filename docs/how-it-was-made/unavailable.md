@@ -50,8 +50,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Option or patch?](#option-or-patch) | [`is_patch`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L34-L38)<br><sub>unavailpage.py</sub> | Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. |
-| [Separators](#separators) | [`Separators`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L43-L90)<br><sub>unavailpage.py</sub> | Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. |
+| [Option or patch?](#option-or-patch) | [`is_patch`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/unavailpage.py#L34-L38)<br><sub>unavailpage.py</sub> | Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. |
+| [Separators](#separators) | [`Separators`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/unavailpage.py#L43-L90)<br><sub>unavailpage.py</sub> | Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. |
 
 <!-- /code -->
 
@@ -82,7 +82,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>unavailpage.py</code> (2 parts)</summary>
 
-**`is_patch`**: Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. [Lines 34 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L34-L38)
+**`is_patch`**: Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. [Lines 34 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/unavailpage.py#L34-L38)
 
 ```python
 def is_patch(r, many=False):
@@ -92,7 +92,7 @@ def is_patch(r, many=False):
     return any(PATCH.search(x) for x in words) or any('patch' in d.lower() for d in r.get('dests') or () if d.lower().endswith(engine.PLUGIN_EXTS))
 ```
 
-**`Separators`**: Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. [Lines 43 to 90](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L43-L90)
+**`Separators`**: Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. [Lines 43 to 90](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/unavailpage.py#L43-L90)
 
 ```python
 class Separators:
@@ -145,7 +145,7 @@ class Separators:
         self.seps.insert(self.seps.index(b) if b else len(self.seps), s)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/unavailpage.py)
 
 </details>
 

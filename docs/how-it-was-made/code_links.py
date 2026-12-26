@@ -15,7 +15,7 @@ import textwrap
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 CODE = 'fomod_config_manager'
-ONLINE = 'db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74'
+ONLINE = '72df1bc2d75e63cdb5c635257b96b0e110ddfaac'
 BLOB = f'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/{ONLINE}/{CODE}/'
 CA, CB = '<!-- code -->', '<!-- /code -->'
 PA, PB = '<!-- code parts -->', '<!-- /code parts -->'

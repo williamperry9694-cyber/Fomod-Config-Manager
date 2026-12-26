@@ -68,13 +68,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The four checks](#the-four-checks) | [`plugin_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1375-L1380)<br><sub>engine.py</sub> | Every plugin starts with a list of the files it needs. This reads just that part. |
-|  | [`_DLLS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1403-L1403)<br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
-|  | [`dll_verdict`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1468-L1477)<br><sub>engine.py</sub> | Compares that block with your game version: fine, made for another one, or too old to say. |
-|  | [`move_kid_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2249-L2278)<br><sub>engine.py</sub> | KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. |
-| [Details](#details) | [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3518-L3521)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
-|  | [`check_mod_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2147-L2173)<br><sub>engine.py</sub> | The slow half of a check: read the files. The result is remembered. |
-|  | [`check_rows_from_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2178-L2216)<br><sub>engine.py</sub> | The quick half: judge what was read. It runs again whenever your plugin list changes. |
+| [The four checks](#the-four-checks) | [`plugin_masters`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1375-L1380)<br><sub>engine.py</sub> | Every plugin starts with a list of the files it needs. This reads just that part. |
+|  | [`_DLLS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1403-L1403)<br><sub>engine.py</sub> | A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. |
+|  | [`dll_verdict`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1468-L1477)<br><sub>engine.py</sub> | Compares that block with your game version: fine, made for another one, or too old to say. |
+|  | [`move_kid_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2249-L2278)<br><sub>engine.py</sub> | KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. |
+| [Details](#details) | [`PatchWatchDialog._find_missing`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3521-L3524)<br><sub>\_\_init\_\_.py</sub> | Gives a missing file a name: which mod it's from, and where to get it. |
+|  | [`check_mod_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2147-L2173)<br><sub>engine.py</sub> | The slow half of a check: read the files. The result is remembered. |
+|  | [`check_rows_from_facts`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2178-L2216)<br><sub>engine.py</sub> | The quick half: judge what was read. It runs again whenever your plugin list changes. |
 
 <!-- /code -->
 
@@ -109,7 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatchDialog._find_missing`**: Gives a missing file a name: which mod it's from, and where to get it. [Lines 3518 to 3521](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3518-L3521)
+**`PatchWatchDialog._find_missing`**: Gives a missing file a name: which mod it's from, and where to get it. [Lines 3521 to 3524](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3521-L3524)
 
 ```python
 def _find_missing(self):
@@ -118,13 +118,13 @@ def _find_missing(self):
         open_find(d)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (6 parts)</summary>
 
-**`plugin_masters`**: Every plugin starts with a list of the files it needs. This reads just that part. [Lines 1375 to 1380](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1375-L1380)
+**`plugin_masters`**: Every plugin starts with a list of the files it needs. This reads just that part. [Lines 1375 to 1380](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1375-L1380)
 
 ```python
 def plugin_masters(path):
@@ -135,13 +135,13 @@ def plugin_masters(path):
         return []
 ```
 
-**`_DLLS`**: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. [Lines 1403 to 1403](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1403-L1403)
+**`_DLLS`**: A DLL says which game versions it's for in a small block of data. It's read as a file, the DLL never runs. [Lines 1403 to 1403](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1403-L1403)
 
 ```python
 _DLLS = {}                       # path -> (size and date, what it says)
 ```
 
-**`dll_verdict`**: Compares that block with your game version: fine, made for another one, or too old to say. [Lines 1468 to 1477](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1468-L1477)
+**`dll_verdict`**: Compares that block with your game version: fine, made for another one, or too old to say. [Lines 1468 to 1477](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L1468-L1477)
 
 ```python
 def dll_verdict(info, game_version):
@@ -156,7 +156,7 @@ def dll_verdict(info, game_version):
     return 'ok' if gv in info['compat'] else 'bad'
 ```
 
-**`check_mod_facts`**: The slow half of a check: read the files. The result is remembered. [Lines 2147 to 2173](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2147-L2173)
+**`check_mod_facts`**: The slow half of a check: read the files. The result is remembered. [Lines 2147 to 2173](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2147-L2173)
 
 ```python
 def check_mod_facts(ctx, mod):
@@ -188,7 +188,7 @@ def check_mod_facts(ctx, mod):
     return facts
 ```
 
-**`check_rows_from_facts`**: The quick half: judge what was read. It runs again whenever your plugin list changes. [Lines 2178 to 2216](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2178-L2216)
+**`check_rows_from_facts`**: The quick half: judge what was read. It runs again whenever your plugin list changes. [Lines 2178 to 2216](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2178-L2216)
 
 ```python
 def check_rows_from_facts(ctx, mod, facts, problems=()):
@@ -232,7 +232,7 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
     return rows
 ```
 
-**`move_kid_file`**: KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. [Lines 2249 to 2278](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2249-L2278)
+**`move_kid_file`**: KID only reads its own folder. This moves the file there, and keeps one that's in the way under another name. [Lines 2249 to 2278](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2249-L2278)
 
 ```python
 def move_kid_file(path):
@@ -267,7 +267,7 @@ def move_kid_file(path):
     return {'file': name, 'from': '' if rel == '.' else rel, 'to': 'KeywordItemDistributor', 'note': note}
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py)
 
 </details>
 

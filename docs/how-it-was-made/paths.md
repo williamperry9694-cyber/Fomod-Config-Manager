@@ -54,9 +54,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Asking instead of guessing](#asking-instead-of-guessing) | [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L618-L637)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 where its folders are, so any setup works. |
-| [Moving the files](#moving-the-files) | [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L717-L774)<br><sub>\_\_init\_\_.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
-| [What went wrong first](#what-went-wrong-first) | [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L203-L259)<br><sub>\_\_init\_\_.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
+| [Asking instead of guessing](#asking-instead-of-guessing) | [`PatchWatch.mo2_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L621-L640)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 where its folders are, so any setup works. |
+| [Moving the files](#moving-the-files) | [`PatchWatch.set_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L720-L777)<br><sub>\_\_init\_\_.py</sub> | Moves the plugin's files to another folder. A file that's already there is never overwritten. |
+| [What went wrong first](#what-went-wrong-first) | [`PatchWatch._migrate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L205-L261)<br><sub>\_\_init\_\_.py</sub> | The plugin had other names before. This moves the files from under those names, once. |
 
 <!-- /code -->
 
@@ -91,7 +91,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (3 parts)</summary>
 
-**`PatchWatch._migrate`**: The plugin had other names before. This moves the files from under those names, once. [Lines 203 to 259](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L203-L259)
+**`PatchWatch._migrate`**: The plugin had other names before. This moves the files from under those names, once. [Lines 205 to 261](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L205-L261)
 
 ```python
 def _migrate(self, data, hist, project, inst):
@@ -153,7 +153,7 @@ def _migrate(self, data, hist, project, inst):
     return moved
 ```
 
-**`PatchWatch.mo2_paths`**: Asks MO2 where its folders are, so any setup works. [Lines 618 to 637](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L618-L637)
+**`PatchWatch.mo2_paths`**: Asks MO2 where its folders are, so any setup works. [Lines 621 to 640](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L621-L640)
 
 ```python
 def mo2_paths(self):
@@ -178,7 +178,7 @@ def mo2_paths(self):
     return out
 ```
 
-**`PatchWatch.set_paths`**: Moves the plugin's files to another folder. A file that's already there is never overwritten. [Lines 717 to 774](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L717-L774)
+**`PatchWatch.set_paths`**: Moves the plugin's files to another folder. A file that's already there is never overwritten. [Lines 720 to 777](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L720-L777)
 
 ```python
 def set_paths(self, data_setting, hist_setting, move):
@@ -241,7 +241,7 @@ def set_paths(self, data_setting, hist_setting, move):
     return done
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 

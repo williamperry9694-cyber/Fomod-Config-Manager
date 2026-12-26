@@ -123,15 +123,15 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Is it an update?](#is-it-an-update) | [`PatchWatchInstaller._is_update`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L2245-L2254)<br><sub>installer.py</sub> | Is this download another version of a mod you have? Then the question "only what changed?" comes up. |
-|  | [`find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L30-L54)<br><sub>updating.py</sub> | A download is an update if you have a mod from the same page, made from a file with the same name but another number. |
-| [Comparing three things](#comparing-three-things) | [`compare`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L122-L168)<br><sub>updating.py</sub> | Compares three things: the version you had, the new one, and what's in the mod now. What you changed yourself is therefore known, and a file the old version didn't bring is never touched. |
-| [Seeing what's changing](#seeing-whats-changing) | [`colors`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L182-L192)<br><sub>updating.py</sub> | A line is yours if it's different from the file the old version came with. Everything else that's different is the update's. |
-| [Putting your changes back](#putting-your-changes-back) | [`merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/merging.py#L90-L151)<br><sub>merging.py</sub> | Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. |
-|  | [`CheckDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L742-L848)<br><sub>updating.py</sub> | Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. |
-| [Doing it, and undoing it](#doing-it-and-undoing-it) | [`PatchWatch.update_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1667-L1693)<br><sub>\_\_init\_\_.py</sub> | Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. |
-| [Mod Organizer's own notes](#mod-organizers-own-notes) | [`PatchWatch.fix_notes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1716-L1728)<br><sub>\_\_init\_\_.py</sub> | The mod has the new version, but MO2's note still names the old download. Then the note is set right. |
-|  | [`_write`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modnotes.py#L38-L57)<br><sub>modnotes.py</sub> | MO2 keeps these notes in memory, and writes all of them when one changes. So it saves first, then the file is changed, and the refresh right after makes MO2 read it again. |
+| [Is it an update?](#is-it-an-update) | [`PatchWatchInstaller._is_update`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L2245-L2254)<br><sub>installer.py</sub> | Is this download another version of a mod you have? Then the question "only what changed?" comes up. |
+|  | [`find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L30-L54)<br><sub>updating.py</sub> | A download is an update if you have a mod from the same page, made from a file with the same name but another number. |
+| [Comparing three things](#comparing-three-things) | [`compare`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L122-L168)<br><sub>updating.py</sub> | Compares three things: the version you had, the new one, and what's in the mod now. What you changed yourself is therefore known, and a file the old version didn't bring is never touched. |
+| [Seeing what's changing](#seeing-whats-changing) | [`colors`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L182-L192)<br><sub>updating.py</sub> | A line is yours if it's different from the file the old version came with. Everything else that's different is the update's. |
+| [Putting your changes back](#putting-your-changes-back) | [`merge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/merging.py#L90-L151)<br><sub>merging.py</sub> | Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. |
+|  | [`CheckDialog`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L742-L848)<br><sub>updating.py</sub> | Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. |
+| [Doing it, and undoing it](#doing-it-and-undoing-it) | [`PatchWatch.update_files`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1670-L1696)<br><sub>\_\_init\_\_.py</sub> | Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. |
+| [Mod Organizer's own notes](#mod-organizers-own-notes) | [`PatchWatch.fix_notes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1719-L1731)<br><sub>\_\_init\_\_.py</sub> | The mod has the new version, but MO2's note still names the old download. Then the note is set right. |
+|  | [`_write`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modnotes.py#L38-L57)<br><sub>modnotes.py</sub> | MO2 keeps these notes in memory, and writes all of them when one changes. So it saves first, then the file is changed, and the refresh right after makes MO2 read it again. |
 
 <!-- /code -->
 
@@ -165,7 +165,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (2 parts)</summary>
 
-**`PatchWatch.update_files`**: Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. [Lines 1667 to 1693](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1667-L1693)
+**`PatchWatch.update_files`**: Puts an update into the mod: the files that are different, and the new version number. The old number is kept with the backup, so undoing brings it back too. [Lines 1670 to 1696](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1670-L1696)
 
 ```python
 def update_files(self, info, add, remove, fetch, same, archive, parent, label, lines=(), keep=True):
@@ -197,7 +197,7 @@ def update_files(self, info, add, remove, fetch, same, archive, parent, label, l
     return True
 ```
 
-**`PatchWatch.fix_notes`**: The mod has the new version, but MO2's note still names the old download. Then the note is set right. [Lines 1716 to 1728](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1716-L1728)
+**`PatchWatch.fix_notes`**: The mod has the new version, but MO2's note still names the old download. Then the note is set right. [Lines 1719 to 1731](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1719-L1731)
 
 ```python
 def fix_notes(self, rows):
@@ -215,13 +215,13 @@ def fix_notes(self, rows):
     return bool(fixed)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (1 part)</summary>
 
-**`PatchWatchInstaller._is_update`**: Is this download another version of a mod you have? Then the question "only what changed?" comes up. [Lines 2245 to 2254](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L2245-L2254)
+**`PatchWatchInstaller._is_update`**: Is this download another version of a mod you have? Then the question "only what changed?" comes up. [Lines 2245 to 2254](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L2245-L2254)
 
 ```python
 def _is_update(self):
@@ -236,13 +236,13 @@ def _is_update(self):
     return self._update
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>merging.py</code> (1 part)</summary>
 
-**`merge`**: Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. [Lines 90 to 151](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/merging.py#L90-L151)
+**`merge`**: Where the update left the lines around your change alone, your lines go in as they are. Where it didn't, the setting is looked up by its name and only its value is taken. [Lines 90 to 151](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/merging.py#L90-L151)
 
 <details><summary>Show all 62 lines</summary>
 
@@ -313,13 +313,13 @@ def merge(rel, old, mine, new):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/merging.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/merging.py)
 
 </details>
 
 <details><summary><code>modnotes.py</code> (1 part)</summary>
 
-**`_write`**: MO2 keeps these notes in memory, and writes all of them when one changes. So it saves first, then the file is changed, and the refresh right after makes MO2 read it again. [Lines 38 to 57](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modnotes.py#L38-L57)
+**`_write`**: MO2 keeps these notes in memory, and writes all of them when one changes. So it saves first, then the file is changed, and the refresh right after makes MO2 read it again. [Lines 38 to 57](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modnotes.py#L38-L57)
 
 ```python
 def _write(org, mod, version, change):
@@ -344,13 +344,13 @@ def _write(org, mod, version, change):
         return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modnotes.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modnotes.py)
 
 </details>
 
 <details><summary><code>updating.py</code> (4 parts)</summary>
 
-**`find`**: A download is an update if you have a mod from the same page, made from a file with the same name but another number. [Lines 30 to 54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L30-L54)
+**`find`**: A download is an update if you have a mod from the same page, made from a file with the same name but another number. [Lines 30 to 54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L30-L54)
 
 ```python
 def find(org, archive):
@@ -380,7 +380,7 @@ def find(org, archive):
     return found[0] if len(found) == 1 else next((f for f in found if f['on']), None) if sum(f['on'] for f in found) == 1 else None
 ```
 
-**`compare`**: Compares three things: the version you had, the new one, and what's in the mod now. What you changed yourself is therefore known, and a file the old version didn't bring is never touched. [Lines 122 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L122-L168)
+**`compare`**: Compares three things: the version you had, the new one, and what's in the mod now. What you changed yourself is therefore known, and a file the old version didn't bring is never touched. [Lines 122 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L122-L168)
 
 ```python
 def compare(mdir, new, old, step=lambda done, total: None, edited=()):
@@ -432,7 +432,7 @@ def compare(mdir, new, old, step=lambda done, total: None, edited=()):
     return out
 ```
 
-**`colors`**: A line is yours if it's different from the file the old version came with. Everything else that's different is the update's. [Lines 182 to 192](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L182-L192)
+**`colors`**: A line is yours if it's different from the file the old version came with. Everything else that's different is the update's. [Lines 182 to 192](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L182-L192)
 
 ```python
 def colors(now, new, old=None):
@@ -448,7 +448,7 @@ def colors(now, new, old=None):
     return left, right, blocks
 ```
 
-**`CheckDialog`**: Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. [Lines 742 to 848](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py#L742-L848)
+**`CheckDialog`**: Your changes are in, and this lists them, so you can check each file in the editor. Next to it is the file as the update brought it. [Lines 742 to 848](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py#L742-L848)
 
 <details><summary>Show all 107 lines</summary>
 
@@ -564,7 +564,7 @@ class CheckDialog(QDialog):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updating.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updating.py)
 
 </details>
 

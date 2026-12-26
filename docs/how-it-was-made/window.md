@@ -145,23 +145,23 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The new look](#the-new-look) | [`accent`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L24-L38)<br><sub>look.py</sub> | The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. |
-|  | [`Menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L130-L234)<br><sub>look.py</sub> | The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. |
-|  | [`Side.fit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L281-L283)<br><sub>look.py</sub> | Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. |
-| [Minimize and maximize](#minimize-and-maximize) | [`full_window`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L293-L297)<br><sub>look.py</sub> | A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. |
-| [The arrow keys](#the-arrow-keys) | [`Arrows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/arrows.py#L12-L77)<br><sub>arrows.py</sub> | After a click on a button, the button keeps the keyboard. In a group of buttons, like the menu, up and down then went to the next button, and that opened another page. Now they go to the part of the page you clicked last. A page you haven't clicked in yet starts with its first list. |
-| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L2372-L2410)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. |
-| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L2550-L2604)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
-| [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L383-L419)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
-| [Right-click](#right-click) | [`FomodsPage._opt_row_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L286-L324)<br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
-|  | [`ModsPage._mods_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L662-L724)<br><sub>modspage.py</sub> | What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. |
-| [Shift and drag](#shift-and-drag) | [`Sweep`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L33-L297)<br><sub>sweep.py</sub> | While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. |
-| [Marking with the keys](#marking-with-the-keys) | [`Sweep._one`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L98-L110)<br><sub>sweep.py</sub> | In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt adds with every click, so going from one tag to the next picked both, and hardly anything has both. |
-|  | [`Sweep._keys`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L115-L147)<br><sub>sweep.py</sub> | Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. |
-| [The last page](#the-last-page) | [`PatchWatch.display`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1970-L1990)<br><sub>\_\_init\_\_.py</sub> | Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. |
-| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3707-L3712)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
-|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3740-L3891)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
-| [Author support](#author-support) | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/authorpage.py#L14-L47)<br><sub>authorpage.py</sub> | This page is the only place that mentions it. Nothing pops up, and nothing reminds you. |
+| [The new look](#the-new-look) | [`accent`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L24-L38)<br><sub>look.py</sub> | The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. |
+|  | [`Menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L130-L253)<br><sub>look.py</sub> | The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. |
+|  | [`Side.fit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L300-L302)<br><sub>look.py</sub> | Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. |
+| [Minimize and maximize](#minimize-and-maximize) | [`full_window`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L312-L316)<br><sub>look.py</sub> | A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. |
+| [The arrow keys](#the-arrow-keys) | [`Arrows`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/arrows.py#L12-L77)<br><sub>arrows.py</sub> | After a click on a button, the button keeps the keyboard. In a group of buttons, like the menu, up and down then went to the next button, and that opened another page. Now they go to the part of the page you clicked last. A page you haven't clicked in yet starts with its first list. |
+| [Dragging a column](#dragging-a-column) | [`_col_moved`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L2375-L2413)<br><sub>\_\_init\_\_.py</sub> | Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. |
+| [Hiding a column](#hiding-a-column) | [`HiddenDots`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L2553-L2607)<br><sub>\_\_init\_\_.py</sub> | A yellow dot where a column is hidden, so you don't forget about it. |
+| [Tooltips](#tooltips) | [`_TipWrap`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L383-L419)<br><sub>installer.py</sub> | Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. |
+| [Right-click](#right-click) | [`FomodsPage._opt_row_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L286-L324)<br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
+|  | [`ModsPage._mods_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L662-L724)<br><sub>modspage.py</sub> | What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. |
+| [Shift and drag](#shift-and-drag) | [`Sweep`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L33-L297)<br><sub>sweep.py</sub> | While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. |
+| [Marking with the keys](#marking-with-the-keys) | [`Sweep._one`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L98-L110)<br><sub>sweep.py</sub> | In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt adds with every click, so going from one tag to the next picked both, and hardly anything has both. |
+|  | [`Sweep._keys`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L115-L147)<br><sub>sweep.py</sub> | Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. |
+| [The last page](#the-last-page) | [`PatchWatch.display`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1973-L1993)<br><sub>\_\_init\_\_.py</sub> | Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. |
+| [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3710-L3715)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
+|  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3743-L3897)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
+| [Author support](#author-support) | [`build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/authorpage.py#L14-L47)<br><sub>authorpage.py</sub> | This page is the only place that mentions it. Nothing pops up, and nothing reminds you. |
 
 <!-- /code -->
 
@@ -220,7 +220,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (5 parts)</summary>
 
-**`PatchWatch.display`**: Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. [Lines 1970 to 1990](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1970-L1990)
+**`PatchWatch.display`**: Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. [Lines 1973 to 1993](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1973-L1993)
 
 ```python
 def display(self, start_tab=None, why=None):
@@ -246,7 +246,7 @@ def display(self, start_tab=None, why=None):
     self._dialog.activateWindow()
 ```
 
-**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. [Lines 2372 to 2410](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L2372-L2410)
+**`_col_moved`**: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading shrinks last. How far it goes is measured from the mouse, not taken from Qt. [Lines 2375 to 2413](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L2375-L2413)
 
 ```python
 def _col_moved(t, i, old, new):
@@ -290,7 +290,7 @@ def _col_moved(t, i, old, new):
     _save_props(t)
 ```
 
-**`HiddenDots`**: A yellow dot where a column is hidden, so you don't forget about it. [Lines 2550 to 2604](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L2550-L2604)
+**`HiddenDots`**: A yellow dot where a column is hidden, so you don't forget about it. [Lines 2553 to 2607](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L2553-L2607)
 
 ```python
 class HiddenDots(QObject):
@@ -350,7 +350,7 @@ class HiddenDots(QObject):
             self.dots.append(d)
 ```
 
-**`PatchWatchDialog.show_why`**: When the window opens by itself, this line at the top says why. [Lines 3707 to 3712](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3707-L3712)
+**`PatchWatchDialog.show_why`**: When the window opens by itself, this line at the top says why. [Lines 3710 to 3715](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3710-L3715)
 
 ```python
 def show_why(self, why):
@@ -361,9 +361,9 @@ def show_why(self, why):
         self._why_go()
 ```
 
-**`PatchWatchDialog._build_settings`**: The same switches as in MO2's own settings, each with a sentence that says what it does. [Lines 3740 to 3891](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3740-L3891)
+**`PatchWatchDialog._build_settings`**: The same switches as in MO2's own settings, each with a sentence that says what it does. [Lines 3743 to 3897](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3743-L3897)
 
-<details><summary>Show all 152 lines</summary>
+<details><summary>Show all 155 lines</summary>
 
 ```python
 def _build_settings(self):
@@ -470,6 +470,9 @@ def _build_settings(self):
     tick(me, 'find_edits', tr('Find config files you edited outside this plugin'),
          tr('Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
             'Config files with the tag Edited.'))
+    head(tr('Updates'))
+    tick(me, 'check_self', tr('Look once a day if there\'s a newer version of this plugin'),
+         tr('Asks Nexus for the version on the plugin\'s own page, through Mod Organizer. Nothing is downloaded by itself.'))
     head(tr('In MO2\'s own window'))
     tick(me, 'toolbar_button', tr('Show a button on MO2\'s top bar'),
          tr('The green F, next to your programs. It opens this window.'))
@@ -522,13 +525,13 @@ def _build_settings(self):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>arrows.py</code> (1 part)</summary>
 
-**`Arrows`**: After a click on a button, the button keeps the keyboard. In a group of buttons, like the menu, up and down then went to the next button, and that opened another page. Now they go to the part of the page you clicked last. A page you haven't clicked in yet starts with its first list. [Lines 12 to 77](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/arrows.py#L12-L77)
+**`Arrows`**: After a click on a button, the button keeps the keyboard. In a group of buttons, like the menu, up and down then went to the next button, and that opened another page. Now they go to the part of the page you clicked last. A page you haven't clicked in yet starts with its first list. [Lines 12 to 77](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/arrows.py#L12-L77)
 
 <details><summary>Show all 66 lines</summary>
 
@@ -603,13 +606,13 @@ class Arrows(QObject):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/arrows.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/arrows.py)
 
 </details>
 
 <details><summary><code>authorpage.py</code> (1 part)</summary>
 
-**`build`**: This page is the only place that mentions it. Nothing pops up, and nothing reminds you. [Lines 14 to 47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/authorpage.py#L14-L47)
+**`build`**: This page is the only place that mentions it. Nothing pops up, and nothing reminds you. [Lines 14 to 47](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/authorpage.py#L14-L47)
 
 ```python
 def build():
@@ -648,13 +651,13 @@ def build():
     return w
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/authorpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/authorpage.py)
 
 </details>
 
 <details><summary><code>fomodpage.py</code> (1 part)</summary>
 
-**`FomodsPage._opt_row_menu`**: A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. [Lines 286 to 324](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py#L286-L324)
+**`FomodsPage._opt_row_menu`**: A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. [Lines 286 to 324](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py#L286-L324)
 
 ```python
 def _opt_row_menu(self, tree, pos, item=None):
@@ -698,13 +701,13 @@ def _opt_row_menu(self, tree, pos, item=None):
     menu.show_at(tree, pos)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/fomodpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/fomodpage.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (1 part)</summary>
 
-**`_TipWrap`**: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. [Lines 383 to 419](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L383-L419)
+**`_TipWrap`**: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a window, and has to wait its turn while mods are read in the background. [Lines 383 to 419](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L383-L419)
 
 ```python
 class _TipWrap(QObject):
@@ -746,13 +749,13 @@ class _TipWrap(QObject):
             return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>look.py</code> (4 parts)</summary>
 
-**`accent`**: The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. [Lines 24 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L24-L38)
+**`accent`**: The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu. [Lines 24 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L24-L38)
 
 ```python
 def accent(app=None):
@@ -772,9 +775,9 @@ def accent(app=None):
     return FALLBACK
 ```
 
-**`Menu`**: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. [Lines 130 to 234](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L130-L234)
+**`Menu`**: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right. [Lines 130 to 253](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L130-L253)
 
-<details><summary>Show all 105 lines</summary>
+<details><summary>Show all 124 lines</summary>
 
 ```python
 class Menu(QFrame):
@@ -820,6 +823,14 @@ class Menu(QFrame):
             lay.addLayout(inner)
             lay.addSpacing(6)
         lay.addStretch(1)
+        self.news = QPushButton()                       # only there when there's something to tell
+        self.news.setObjectName('news')
+        self.news.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.news.clicked.connect(lambda: self._news and self._news())
+        self._news = None
+        self.news.hide()
+        lay.addWidget(self.news)
+        lay.addSpacing(6)
         lay.addLayout(self._line())
         for i in seldom:
             lay.addWidget(self._button(i, True))
@@ -869,6 +880,17 @@ class Menu(QFrame):
         b.setToolTip(text)
         self._color(i)
 
+    def tell(self, text, small='', tip='', do=None):
+        """A box above the last pages. No text: no box."""
+        self._news = do
+        self.news.setVisible(bool(text))
+        self.news.setText(text + (f'\n{small}' if small else ''))
+        high = self.news.fontMetrics().lineSpacing() * (1 + bool(small)) + 2
+        self.news.setToolTip(tip)
+        c = QColor(accent())
+        self.news.setStyleSheet(f'QPushButton#news {{ text-align: left; padding: 6px 11px; min-height: {high}px; max-height: {high}px; border: 1px solid {c.name()}; border-radius: 6px; color: {EXPERIMENTAL}; font-weight: bold; '
+                                f'background: rgba({c.red()}, {c.green()}, {c.blue()}, 38); }} QPushButton#news:hover, QPushButton#news:focus {{ background: rgba({c.red()}, {c.green()}, {c.blue()}, 85); }}')
+
     def recolor(self):
         self.on, self.soft = readable(accent()), _soft(text_color())
         self._now(self.tabs.currentIndex())
@@ -886,7 +908,7 @@ class Menu(QFrame):
 
 </details>
 
-**`Side.fit`**: Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. [Lines 281 to 283](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L281-L283)
+**`Side.fit`**: Qt doesn't count how high wrapped text gets, so without this the texts are pushed over each other. [Lines 300 to 302](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L300-L302)
 
 ```python
 def fit(self):
@@ -894,7 +916,7 @@ def fit(self):
     page.setMinimumHeight(max(0, page.layout().heightForWidth(self.viewport().width())))
 ```
 
-**`full_window`**: A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. [Lines 293 to 297](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py#L293-L297)
+**`full_window`**: A window that belongs to another one has no minimize and maximize buttons, and no button on the taskbar. Without that last one, Windows puts a minimized window in the corner of the screen as a small bar. It still belongs to MO2: it closes with it. [Lines 312 to 316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py#L312-L316)
 
 ```python
 def full_window(w):
@@ -904,13 +926,13 @@ def full_window(w):
     QShortcut(QKeySequence('F11'), w, activated=lambda: w.setWindowState(w.windowState() ^ Qt.WindowState.WindowFullScreen))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/look.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/look.py)
 
 </details>
 
 <details><summary><code>modspage.py</code> (1 part)</summary>
 
-**`ModsPage._mods_menu`**: What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. [Lines 662 to 724](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L662-L724)
+**`ModsPage._mods_menu`**: What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. [Lines 662 to 724](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L662-L724)
 
 <details><summary>Show all 63 lines</summary>
 
@@ -982,13 +1004,13 @@ def _mods_menu(self, pos):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py)
 
 </details>
 
 <details><summary><code>sweep.py</code> (3 parts)</summary>
 
-**`Sweep`**: While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. [Lines 33 to 297](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L33-L297)
+**`Sweep`**: While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. [Lines 33 to 297](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L33-L297)
 
 <details><summary>Show all 265 lines</summary>
 
@@ -1262,7 +1284,7 @@ class Sweep(QObject):
 
 </details>
 
-**`Sweep._one`**: In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt adds with every click, so going from one tag to the next picked both, and hardly anything has both. [Lines 98 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L98-L110)
+**`Sweep._one`**: In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt adds with every click, so going from one tag to the next picked both, and hardly anything has both. [Lines 98 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L98-L110)
 
 ```python
 def _one(self, t, ix, ev):
@@ -1280,7 +1302,7 @@ def _one(self, t, ix, ev):
     return True
 ```
 
-**`Sweep._keys`**: Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. [Lines 115 to 147](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py#L115-L147)
+**`Sweep._keys`**: Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. [Lines 115 to 147](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py#L115-L147)
 
 ```python
 def _keys(self, t, ev):
@@ -1318,7 +1340,7 @@ def _keys(self, t, ev):
     return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sweep.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sweep.py)
 
 </details>
 

@@ -111,25 +111,25 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2353-L2434)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
-|  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2442-L2446)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
-| [History](#history) | [`PatchWatchDialog._fill_history`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3614-L3675)<br><sub>\_\_init\_\_.py</sub> | Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. |
-|  | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2288-L2316)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
-|  | [`whole`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/histview.py#L33-L43)<br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
-| [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memory.py#L99-L106)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
-|  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memory.py#L150-L355)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
-| [Two panels](#two-panels) | [`MemoryPage`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memorypage.py#L128-L534)<br><sub>memorypage.py</sub> | Two lists, two jobs. What's on the right can be used right here, with the same undo as on the other pages. |
-| [Total memory](#total-memory) | [`MemoryPage._say_total`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memorypage.py#L480-L491)<br><sub>memorypage.py</sub> | The total turns red over the size you picked. The tooltip says why, and what takes the most space. |
-| [Release space](#release-space) | [`pack`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/patcher.py#L277-L316)<br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
-|  | [`scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/release.py#L83-L121)<br><sub>release.py</sub> | What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. |
-|  | [`by_itself`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/release.py#L285-L298)<br><sub>release.py</sub> | Only if you ticked it: when everything together is over your limit, your last choices are done once more. |
-| [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
-|  | [`log`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L48-L75)<br><sub>crashlog.py</sub> | Writes an error down, with the last things the plugin did before it. |
-|  | [`_ours`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L87-L92)<br><sub>crashlog.py</sub> | Only errors from this plugin's own code are logged. |
-| [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) | [`step`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L45-L53)<br><sub>crashcatch.py</sub> | Writes each click down at once. After a crash it would be too late. |
-|  | [`start`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L83-L98)<br><sub>crashcatch.py</sub> | Lets Python itself write down what was running, at the very moment of a crash. |
-|  | [`judge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L133-L159)<br><sub>crashcatch.py</sub> | Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. |
-|  | [`last_crash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L168-L183)<br><sub>crashcatch.py</sub> | At the next start: reads what was written down, and says something only if it points here. |
+| [Files it uses](#files-it-uses) | [`Activity`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2353-L2434)<br><sub>engine.py</sub> | The list of every file the plugin touches. Things that happen thousands of times become one line. |
+|  | [`act`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2442-L2446)<br><sub>engine.py</sub> | Everything that reads or writes a file calls this, so the list in the Storage tab is complete. |
+| [History](#history) | [`PatchWatchDialog._fill_history`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3617-L3678)<br><sub>\_\_init\_\_.py</sub> | Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. |
+|  | [`History`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2288-L2316)<br><sub>engine.py</sub> | The history is a plain text file, newest entry first, so you can read it without the plugin. |
+|  | [`whole`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/histview.py#L33-L43)<br><sub>histview.py</sub> | Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. |
+| [Memory and Backups](#memory-and-backups) | [`trash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memory.py#L99-L106)<br><sub>memory.py</sub> | Clearing means the recycle bin. If that fails, nothing is deleted. |
+|  | [`items`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memory.py#L150-L355)<br><sub>memory.py</sub> | Lists everything the plugin has saved, with what you'd lose if you clear it. |
+| [Two panels](#two-panels) | [`MemoryPage`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memorypage.py#L128-L534)<br><sub>memorypage.py</sub> | Two lists, two jobs. What's on the right can be used right here, with the same undo as on the other pages. |
+| [Total memory](#total-memory) | [`MemoryPage._say_total`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memorypage.py#L480-L491)<br><sub>memorypage.py</sub> | The total turns red over the size you picked. The tooltip says why, and what takes the most space. |
+| [Release space](#release-space) | [`pack`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L277-L316)<br><sub>patcher.py</sub> | A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. |
+|  | [`scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/release.py#L83-L121)<br><sub>release.py</sub> | What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. |
+|  | [`by_itself`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/release.py#L285-L298)<br><sub>release.py</sub> | Only if you ticked it: when everything together is over your limit, your last choices are done once more. |
+| [Crash log](#crash-log) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`log`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L48-L75)<br><sub>crashlog.py</sub> | Writes an error down, with the last things the plugin did before it. |
+|  | [`_ours`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L87-L92)<br><sub>crashlog.py</sub> | Only errors from this plugin's own code are logged. |
+| [When it crashes Mod Organizer](#when-it-crashes-mod-organizer) | [`step`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L45-L53)<br><sub>crashcatch.py</sub> | Writes each click down at once. After a crash it would be too late. |
+|  | [`start`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L83-L98)<br><sub>crashcatch.py</sub> | Lets Python itself write down what was running, at the very moment of a crash. |
+|  | [`judge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L133-L159)<br><sub>crashcatch.py</sub> | Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. |
+|  | [`last_crash`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L168-L183)<br><sub>crashcatch.py</sub> | At the next start: reads what was written down, and says something only if it points here. |
 
 <!-- /code -->
 
@@ -174,7 +174,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatchDialog._fill_history`**: Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. [Lines 3614 to 3675](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3614-L3675)
+**`PatchWatchDialog._fill_history`**: Every file is in the history. A long list stops with "… and 2 more", and a click shows the rest. [Lines 3617 to 3678](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3617-L3678)
 
 <details><summary>Show all 62 lines</summary>
 
@@ -245,13 +245,13 @@ def _fill_history(self, *_, keep=False):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>crashcatch.py</code> (4 parts)</summary>
 
-**`step`**: Writes each click down at once. After a crash it would be too late. [Lines 45 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L45-L53)
+**`step`**: Writes each click down at once. After a crash it would be too late. [Lines 45 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L45-L53)
 
 ```python
 def step(text):
@@ -265,7 +265,7 @@ def step(text):
         pass
 ```
 
-**`start`**: Lets Python itself write down what was running, at the very moment of a crash. [Lines 83 to 98](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L83-L98)
+**`start`**: Lets Python itself write down what was running, at the very moment of a crash. [Lines 83 to 98](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L83-L98)
 
 ```python
 def start(folder, inst):
@@ -286,7 +286,7 @@ def start(folder, inst):
         stop()
 ```
 
-**`judge`**: Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. [Lines 133 to 159](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L133-L159)
+**`judge`**: Was it this plugin? Only if its code was running, or MO2 crashed right after a click in it. [Lines 133 to 159](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L133-L159)
 
 ```python
 def judge(text, written, dump):
@@ -318,7 +318,7 @@ def judge(text, written, dump):
             'record': tail.strip(), 'dump': dump[1] if dump else ''}
 ```
 
-**`last_crash`**: At the next start: reads what was written down, and says something only if it points here. [Lines 168 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py#L168-L183)
+**`last_crash`**: At the next start: reads what was written down, and says something only if it points here. [Lines 168 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py#L168-L183)
 
 ```python
 def last_crash(folder, inst, dumps):
@@ -339,20 +339,20 @@ def last_crash(folder, inst, dumps):
     return got
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashcatch.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashcatch.py)
 
 </details>
 
 <details><summary><code>crashlog.py</code> (3 parts)</summary>
 
-**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L26-L27)
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L26-L27)
 
 ```python
 def clean_paths(text):
     return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
 ```
 
-**`log`**: Writes an error down, with the last things the plugin did before it. [Lines 48 to 75](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L48-L75)
+**`log`**: Writes an error down, with the last things the plugin did before it. [Lines 48 to 75](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L48-L75)
 
 ```python
 def log(what, text, just_now=True, before=None):
@@ -385,7 +385,7 @@ def log(what, text, just_now=True, before=None):
         pass
 ```
 
-**`_ours`**: Only errors from this plugin's own code are logged. [Lines 87 to 92](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L87-L92)
+**`_ours`**: Only errors from this plugin's own code are logged. [Lines 87 to 92](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L87-L92)
 
 ```python
 def _ours(tb):
@@ -396,13 +396,13 @@ def _ours(tb):
     return False
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (3 parts)</summary>
 
-**`History`**: The history is a plain text file, newest entry first, so you can read it without the plugin. [Lines 2288 to 2316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2288-L2316)
+**`History`**: The history is a plain text file, newest entry first, so you can read it without the plugin. [Lines 2288 to 2316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2288-L2316)
 
 ```python
 class History:
@@ -436,7 +436,7 @@ class History:
             return tr('*No history yet.*')
 ```
 
-**`Activity`**: The list of every file the plugin touches. Things that happen thousands of times become one line. [Lines 2353 to 2434](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2353-L2434)
+**`Activity`**: The list of every file the plugin touches. Things that happen thousands of times become one line. [Lines 2353 to 2434](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2353-L2434)
 
 <details><summary>Show all 82 lines</summary>
 
@@ -527,7 +527,7 @@ class Activity:
 
 </details>
 
-**`act`**: Everything that reads or writes a file calls this, so the list in the Storage tab is complete. [Lines 2442 to 2446](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2442-L2446)
+**`act`**: Everything that reads or writes a file calls this, so the list in the Storage tab is complete. [Lines 2442 to 2446](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L2442-L2446)
 
 ```python
 def act(action, target, detail=''):
@@ -537,13 +537,13 @@ def act(action, target, detail=''):
         ACTIVITY.log(action, target, detail)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>histview.py</code> (1 part)</summary>
 
-**`whole`**: Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. [Lines 33 to 43](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/histview.py#L33-L43)
+**`whole`**: Until this was added, a list stopped after 25 files. The change itself was saved with all of them, so an old entry gets the full list from there: the change with the same mod, and the same first files. [Lines 33 to 43](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/histview.py#L33-L43)
 
 ```python
 def whole(sign, lines, body, changes):
@@ -559,13 +559,13 @@ def whole(sign, lines, body, changes):
     return None
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/histview.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/histview.py)
 
 </details>
 
 <details><summary><code>memory.py</code> (2 parts)</summary>
 
-**`trash`**: Clearing means the recycle bin. If that fails, nothing is deleted. [Lines 99 to 106](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memory.py#L99-L106)
+**`trash`**: Clearing means the recycle bin. If that fails, nothing is deleted. [Lines 99 to 106](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memory.py#L99-L106)
 
 ```python
 def trash(path):
@@ -578,7 +578,7 @@ def trash(path):
     engine.act('delete', path, 'You cleared it (moved to the recycle bin)')
 ```
 
-**`items`**: Lists everything the plugin has saved, with what you'd lose if you clear it. [Lines 150 to 355](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memory.py#L150-L355)
+**`items`**: Lists everything the plugin has saved, with what you'd lose if you clear it. [Lines 150 to 355](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memory.py#L150-L355)
 
 <details><summary>Show all 206 lines</summary>
 
@@ -793,13 +793,13 @@ def items(tool, ui_state, ui_save):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memory.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memory.py)
 
 </details>
 
 <details><summary><code>memorypage.py</code> (2 parts)</summary>
 
-**`MemoryPage`**: Two lists, two jobs. What's on the right can be used right here, with the same undo as on the other pages. [Lines 128 to 534](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memorypage.py#L128-L534)
+**`MemoryPage`**: Two lists, two jobs. What's on the right can be used right here, with the same undo as on the other pages. [Lines 128 to 534](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memorypage.py#L128-L534)
 
 <details><summary>Show all 407 lines</summary>
 
@@ -1215,7 +1215,7 @@ class MemoryPage(QWidget):
 
 </details>
 
-**`MemoryPage._say_total`**: The total turns red over the size you picked. The tooltip says why, and what takes the most space. [Lines 480 to 491](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memorypage.py#L480-L491)
+**`MemoryPage._say_total`**: The total turns red over the size you picked. The tooltip says why, and what takes the most space. [Lines 480 to 491](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memorypage.py#L480-L491)
 
 ```python
 def _say_total(self):
@@ -1232,13 +1232,13 @@ def _say_total(self):
     self.total.setToolTip('\n\n'.join(out))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/memorypage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/memorypage.py)
 
 </details>
 
 <details><summary><code>patcher.py</code> (1 part)</summary>
 
-**`pack`**: A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. [Lines 277 to 316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/patcher.py#L277-L316)
+**`pack`**: A backup becomes one zip. The folder is only deleted after every file in the zip has been read back and is the same. [Lines 277 to 316](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py#L277-L316)
 
 ```python
 def pack(changes, mod, change):
@@ -1283,13 +1283,13 @@ def pack(changes, mod, change):
         return size - left
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/patcher.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/patcher.py)
 
 </details>
 
 <details><summary><code>release.py</code> (2 parts)</summary>
 
-**`scan`**: What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. [Lines 83 to 121](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/release.py#L83-L121)
+**`scan`**: What there is, and how much of it could go. Nothing is changed here, and it runs beside Mod Organizer. [Lines 83 to 121](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/release.py#L83-L121)
 
 ```python
 def scan(tool, keep_names=(), guesses=True):
@@ -1333,7 +1333,7 @@ def scan(tool, keep_names=(), guesses=True):
     return s
 ```
 
-**`by_itself`**: Only if you ticked it: when everything together is over your limit, your last choices are done once more. [Lines 285 to 298](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/release.py#L285-L298)
+**`by_itself`**: Only if you ticked it: when everything together is over your limit, your last choices are done once more. [Lines 285 to 298](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/release.py#L285-L298)
 
 ```python
 def by_itself(tool, ui):
@@ -1352,7 +1352,7 @@ def by_itself(tool, ui):
     tool.run_bg(lambda: scan(tool, names), found)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/release.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/release.py)
 
 </details>
 

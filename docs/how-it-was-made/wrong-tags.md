@@ -86,16 +86,16 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Your tag wins](#your-tag-wins) | [`Store.set_override`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L451-L462)<br><sub>engine.py</sub> | Saves the tag you picked, for that option in that mod. |
-|  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L1405-L1459)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
-|  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L1492-L1499)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
-| [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L497-L510)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
-|  | [`report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L652-L679)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
-| [Asking for it](#asking-for-it) | [`YourTagsPage._y_asks`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/yourtags.py#L155-L168)<br><sub>yourtags.py</sub> | Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there. |
-| [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
-|  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
-| [Tags from the community](#tags-from-the-community) | [`PatchWatch._ask_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1202-L1215)<br><sub>\_\_init\_\_.py</sub> | Once after each update of the plugin, and only if something changed for the mods you have. |
-|  | [`Tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/community.py#L50-L145)<br><sub>community.py</sub> | What you chose, and the list you use now. Your own tags stay in their own file: this only says which one counts. |
+| [Your tag wins](#your-tag-wins) | [`Store.set_override`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L451-L462)<br><sub>engine.py</sub> | Saves the tag you picked, for that option in that mod. |
+|  | [`InstallerDialog._opt_menu`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L1405-L1459)<br><sub>installer.py</sub> | Right-click on a tag: pick the right one. It's saved and goes before every rule. |
+|  | [`InstallerDialog._chip_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L1492-L1499)<br><sub>installer.py</sub> | The tag you see: yours if you set one, otherwise the one the rules picked. |
+| [One report for all of them](#one-report-for-all-of-them) | [`Store.queue_report`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L497-L510)<br><sub>engine.py</sub> | Keeps a changed tag for the next report. If you change your mind, only the last one counts. |
+|  | [`report_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L652-L679)<br><sub>installer.py</sub> | Puts all the tags you changed in one report, so ten fixes don't become ten reports. |
+| [Asking for it](#asking-for-it) | [`YourTagsPage._y_asks`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py#L155-L168)<br><sub>yourtags.py</sub> | Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there. |
+| [How reports are sent](#how-reports-are-sent) | [`clean_paths`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L26-L27)<br><sub>crashlog.py</sub> | Takes your Windows user name out, so you can share the text. |
+|  | [`open_issue`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/report.py#L33-L69)<br><sub>report.py</sub> | Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. |
+| [Tags from the community](#tags-from-the-community) | [`PatchWatch._ask_tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1205-L1218)<br><sub>\_\_init\_\_.py</sub> | Once after each update of the plugin, and only if something changed for the mods you have. |
+|  | [`Tags`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/community.py#L50-L145)<br><sub>community.py</sub> | What you chose, and the list you use now. Your own tags stay in their own file: this only says which one counts. |
 
 <!-- /code -->
 
@@ -134,7 +134,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (1 part)</summary>
 
-**`PatchWatch._ask_tags`**: Once after each update of the plugin, and only if something changed for the mods you have. [Lines 1202 to 1215](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1202-L1215)
+**`PatchWatch._ask_tags`**: Once after each update of the plugin, and only if something changed for the mods you have. [Lines 1205 to 1218](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L1205-L1218)
 
 ```python
 def _ask_tags(self):
@@ -153,13 +153,13 @@ def _ask_tags(self):
     self.tag_news(show)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>community.py</code> (1 part)</summary>
 
-**`Tags`**: What you chose, and the list you use now. Your own tags stay in their own file: this only says which one counts. [Lines 50 to 145](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/community.py#L50-L145)
+**`Tags`**: What you chose, and the list you use now. Your own tags stay in their own file: this only says which one counts. [Lines 50 to 145](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/community.py#L50-L145)
 
 <details><summary>Show all 96 lines</summary>
 
@@ -264,26 +264,26 @@ class Tags:
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/community.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/community.py)
 
 </details>
 
 <details><summary><code>crashlog.py</code> (1 part)</summary>
 
-**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py#L26-L27)
+**`clean_paths`**: Takes your Windows user name out, so you can share the text. [Lines 26 to 27](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py#L26-L27)
 
 ```python
 def clean_paths(text):
     return re.sub(r'(?i)([a-z]:[\\/]+users[\\/]+)[^\\/\n"\']+', r'\1(you)', str(text))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/crashlog.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/crashlog.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (2 parts)</summary>
 
-**`Store.set_override`**: Saves the tag you picked, for that option in that mod. [Lines 451 to 462](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L451-L462)
+**`Store.set_override`**: Saves the tag you picked, for that option in that mod. [Lines 451 to 462](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L451-L462)
 
 ```python
 def set_override(self, mod, group, option, value):
@@ -300,7 +300,7 @@ def set_override(self, mod, group, option, value):
     self.community.touched(mod, group, option)
 ```
 
-**`Store.queue_report`**: Keeps a changed tag for the next report. If you change your mind, only the last one counts. [Lines 497 to 510](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L497-L510)
+**`Store.queue_report`**: Keeps a changed tag for the next report. If you change your mind, only the last one counts. [Lines 497 to 510](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py#L497-L510)
 
 ```python
 def queue_report(self, entry):
@@ -319,13 +319,13 @@ def queue_report(self, entry):
     act('write', self.reports_path, f'Tag change waiting to be reported: {entry["mod"]} | {entry["option"]}')
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>installer.py</code> (3 parts)</summary>
 
-**`report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 652 to 679](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L652-L679)
+**`report_tags`**: Puts all the tags you changed in one report, so ten fixes don't become ten reports. [Lines 652 to 679](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L652-L679)
 
 ```python
 def report_tags(parent=None, items=None):
@@ -358,7 +358,7 @@ def report_tags(parent=None, items=None):
     return True
 ```
 
-**`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1405 to 1459](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L1405-L1459)
+**`InstallerDialog._opt_menu`**: Right-click on a tag: pick the right one. It's saved and goes before every rule. [Lines 1405 to 1459](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L1405-L1459)
 
 ```python
 def _opt_menu(self, w, pos, i, gi, p):
@@ -418,7 +418,7 @@ def _opt_menu(self, w, pos, i, gi, p):
     self._dot_timer.start(20)
 ```
 
-**`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1492 to 1499](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py#L1492-L1499)
+**`InstallerDialog._chip_key`**: The tag you see: yours if you set one, otherwise the one the rules picked. [Lines 1492 to 1499](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py#L1492-L1499)
 
 ```python
 def _chip_key(self, i, gi, p, sel=None):
@@ -431,13 +431,13 @@ def _chip_key(self, i, gi, p, sel=None):
     return self._auto_tag(i, gi, p, sel)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/installer.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/installer.py)
 
 </details>
 
 <details><summary><code>report.py</code> (1 part)</summary>
 
-**`open_issue`**: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. [Lines 33 to 69](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/report.py#L33-L69)
+**`open_issue`**: Opens a GitHub page in your browser with the report filled in. Nothing is sent until you submit it there. [Lines 33 to 69](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/report.py#L33-L69)
 
 ````python
 def open_issue(org, window, kind, subject='', details=(), code='', ask='', error=True):
@@ -479,13 +479,13 @@ def open_issue(org, window, kind, subject='', details=(), code='', ask='', error
     return kind
 ````
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/report.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/report.py)
 
 </details>
 
 <details><summary><code>yourtags.py</code> (1 part)</summary>
 
-**`YourTagsPage._y_asks`**: Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there. [Lines 155 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/yourtags.py#L155-L168)
+**`YourTagsPage._y_asks`**: Asks to report the tags you changed, and says what that does. Only those: what you ignore, and your labels, say nothing about the rules. It opens a page on GitHub that's filled in, and nothing is sent until you submit it there. [Lines 155 to 168](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py#L155-L168)
 
 ```python
 def _y_asks(self):
@@ -504,7 +504,7 @@ def _y_asks(self):
     self.y_ask.setText(text)
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/yourtags.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/yourtags.py)
 
 </details>
 

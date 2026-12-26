@@ -220,27 +220,27 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Going by the file](#going-by-the-file) | [`read`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L251-L311)<br><sub>updates.py</sub> | Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. |
-| [The questions](#the-questions) | [`judge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L440-L493)<br><sub>updates.py</sub> | Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. |
-| [Does it fit your game?](#does-it-fit-your-game) | [`PatchWatchDialog._update_game`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4791-L4814)<br><sub>\_\_init\_\_.py</sub> | Compares three game versions: yours, the one your file is made for, and what's known about the newer file. |
-|  | [`page_fit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L144-L155)<br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
-|  | [`fits`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L335-L338)<br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
-| [Which version is for which game](#which-version-is-for-which-game) | [`by_game`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L171-L204)<br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
-| [Fill it in yourself](#fill-it-in-yourself) | [`told`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L427-L431)<br><sub>updates.py</sub> | What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. |
-| [If one of them is wrong](#if-one-of-them-is-wrong) | [`WrongVersion`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sayversion.py#L120-L184)<br><sub>sayversion.py</sub> | The window of "Report an issue": any version in the list can be wrong, also when it has an answer already. |
-| [Only the version that works](#only-the-version-that-works) | [`PatchWatchDialog._after_failed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4584-L4599)<br><sub>\_\_init\_\_.py</sub> | You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. |
-| [One main file](#one-main-file) | [`one_main`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L209-L225)<br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
-| [Asking Nexus](#asking-nexus) | [`PatchWatchDialog._ask_nexus`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4940-L4964)<br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
-|  | [`Asker`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L642-L755)<br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
-| [The plugin itself](#the-plugin-itself) | `Question` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>newversion.py</sub> | Only asks for the version on the plugin's own page, through MO2's own connection. Nothing is downloaded, and it can't replace itself: MO2 has its files open. |
-| [Your own Nexus key](#your-own-nexus-key) | [`PatchWatchDialog._save_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3938-L3959)<br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
-|  | [`PatchWatchDialog._to_ask`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4706-L4709)<br><sub>\_\_init\_\_.py</sub> | With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. |
-|  | [`load`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L46-L58)<br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
-|  | [`Lists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L166-L229)<br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
-|  | [`look`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L368-L400)<br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
-| [Updating from here](#updating-from-here) | [`PatchWatchDialog._update_go`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4885-L4911)<br><sub>\_\_init\_\_.py</sub> | The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first. |
-|  | [`Getter`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/getting.py#L22-L140)<br><sub>getting.py</sub> | Mod Organizer only says "a download is done", not which one. So the number of the file is looked up in the note it saves next to every download. |
-| [The crash on Check now](#the-crash-on-check-now) | [`_net`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L82-L82)<br><sub>nexuskey.py</sub> | One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. |
+| [Going by the file](#going-by-the-file) | [`read`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L251-L311)<br><sub>updates.py</sub> | Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. |
+| [The questions](#the-questions) | [`judge`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L440-L493)<br><sub>updates.py</sub> | Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. |
+| [Does it fit your game?](#does-it-fit-your-game) | [`PatchWatchDialog._update_game`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4809-L4832)<br><sub>\_\_init\_\_.py</sub> | Compares three game versions: yours, the one your file is made for, and what's known about the newer file. |
+|  | [`page_fit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L144-L155)<br><sub>updates.py</sub> | What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. |
+|  | [`fits`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L335-L338)<br><sub>updates.py</sub> | Unpacks only the DLLs of a download, and reads from them which game versions they're for. |
+| [Which version is for which game](#which-version-is-for-which-game) | [`by_game`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L171-L204)<br><sub>updates.py</sub> | Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. |
+| [Fill it in yourself](#fill-it-in-yourself) | [`told`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L427-L431)<br><sub>updates.py</sub> | What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. |
+| [If one of them is wrong](#if-one-of-them-is-wrong) | [`WrongVersion`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sayversion.py#L120-L184)<br><sub>sayversion.py</sub> | The window of "Report an issue": any version in the list can be wrong, also when it has an answer already. |
+| [Only the version that works](#only-the-version-that-works) | [`PatchWatchDialog._after_failed`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4600-L4615)<br><sub>\_\_init\_\_.py</sub> | You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. |
+| [One main file](#one-main-file) | [`one_main`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L209-L225)<br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
+| [Asking Nexus](#asking-nexus) | [`PatchWatchDialog._ask_nexus`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4964-L4988)<br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
+|  | [`Asker`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L642-L755)<br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
+| [The plugin itself](#the-plugin-itself) | [`Question`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/newversion.py#L70-L106)<br><sub>newversion.py</sub> | Only asks for the version on the plugin's own page, through MO2's own connection. Nothing is downloaded, and it can't replace itself: MO2 has its files open. |
+| [Your own Nexus key](#your-own-nexus-key) | [`PatchWatchDialog._save_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3944-L3965)<br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
+|  | [`PatchWatchDialog._to_ask`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4724-L4727)<br><sub>\_\_init\_\_.py</sub> | With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. |
+|  | [`load`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L46-L58)<br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
+|  | [`Lists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L166-L229)<br><sub>nexuskey.py</sub> | With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. |
+|  | [`look`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L368-L400)<br><sub>updates.py</sub> | With the whole list of files, it can say which file replaces yours, and which one is for your game version. |
+| [Updating from here](#updating-from-here) | [`PatchWatchDialog._update_go`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4903-L4931)<br><sub>\_\_init\_\_.py</sub> | The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first. |
+|  | [`Getter`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/getting.py#L22-L140)<br><sub>getting.py</sub> | Mod Organizer only says "a download is done", not which one. So the number of the file is looked up in the note it saves next to every download. |
+| [The crash on Check now](#the-crash-on-check-now) | [`_net`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L82-L82)<br><sub>nexuskey.py</sub> | One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. |
 
 <!-- /code -->
 
@@ -248,7 +248,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-19 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+19 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -270,7 +270,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;25,&nbsp;15:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c609f83) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
 | [Dec&nbsp;25,&nbsp;15:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c605c30) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It says that the compatibility check failed, and goes on with the version that works | You have to know why you get another version than the newest |
 | [Dec&nbsp;25,&nbsp;15:22](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e910b66) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Report an issue, for any version in the list | An author or the plugin can be wrong about a version that has an answer too |
-| Dec&nbsp;26,&nbsp;00:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu | It checked every mod except itself |
+| [Dec&nbsp;26,&nbsp;00:23](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/322917e?short_path=c431aa4#diff-c431aa4bd34b881783b01bf7c5ec7dd6a36f5ef07336509406798582d29fbd45) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu | It checked every mod except itself |
 
 <!-- /timeline -->
 
@@ -288,7 +288,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (6 parts)</summary>
 
-**`PatchWatchDialog._save_key`**: The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. [Lines 3938 to 3959](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3938-L3959)
+**`PatchWatchDialog._save_key`**: The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. [Lines 3944 to 3965](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L3944-L3965)
 
 ```python
 def _save_key(self):
@@ -315,7 +315,7 @@ def _save_key(self):
     self._key_client.who(then)
 ```
 
-**`PatchWatchDialog._after_failed`**: You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. [Lines 4584 to 4599](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4584-L4599)
+**`PatchWatchDialog._after_failed`**: You pressed Update, and the file turned out to be for another game version. Then it goes on with the one that works, but only if the file itself or its author says that it does. Otherwise yours stays. [Lines 4600 to 4615](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4600-L4615)
 
 ```python
 def _after_failed(self):
@@ -336,7 +336,7 @@ def _after_failed(self):
         self.say_updates(tr('⚠ Compatibility check failed for {mod} {version}. No newer version is known to work, so yours stays: {mine}.', mod=mod, version=version, mine=self._short_ver(r['version'])))
 ```
 
-**`PatchWatchDialog._to_ask`**: With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. [Lines 4706 to 4709](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4706-L4709)
+**`PatchWatchDialog._to_ask`**: With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. [Lines 4724 to 4727](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4724-L4727)
 
 ```python
 def _to_ask(self, r):
@@ -345,7 +345,7 @@ def _to_ask(self, r):
     return time.time() - (self.p.answers.files(r) or {}).get('time', 0) > updates.FRESH
 ```
 
-**`PatchWatchDialog._update_game`**: Compares three game versions: yours, the one your file is made for, and what's known about the newer file. [Lines 4791 to 4814](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4791-L4814)
+**`PatchWatchDialog._update_game`**: Compares three game versions: yours, the one your file is made for, and what's known about the newer file. [Lines 4809 to 4832](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4809-L4832)
 
 ```python
 def _update_game(self, r):
@@ -374,10 +374,12 @@ def _update_game(self, r):
     return out
 ```
 
-**`PatchWatchDialog._update_go`**: The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first. [Lines 4885 to 4911](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4885-L4911)
+**`PatchWatchDialog._update_go`**: The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first. [Lines 4903 to 4931](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4903-L4931)
 
 ```python
 def _update_go(self, ask=False):
+    if self._self_picked():
+        return self._self_open('files')
     r = self._update_cur()
     if not r:
         return
@@ -406,7 +408,7 @@ def _update_go(self, ask=False):
         self._update_page()
 ```
 
-**`PatchWatchDialog._ask_nexus`**: The only place that contacts Nexus for this tab, and only after a click. [Lines 4940 to 4964](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4940-L4964)
+**`PatchWatchDialog._ask_nexus`**: The only place that contacts Nexus for this tab, and only after a click. [Lines 4964 to 4988](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py#L4964-L4988)
 
 ```python
 def _ask_nexus(self, one=False, by_itself=False):
@@ -436,13 +438,13 @@ def _ask_nexus(self, one=False, by_itself=False):
         return self._update_note(tr('This MO2 doesn\'t let plugins ask Nexus: {e}', e=e))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>getting.py</code> (1 part)</summary>
 
-**`Getter`**: Mod Organizer only says "a download is done", not which one. So the number of the file is looked up in the note it saves next to every download. [Lines 22 to 140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/getting.py#L22-L140)
+**`Getter`**: Mod Organizer only says "a download is done", not which one. So the number of the file is looked up in the note it saves next to every download. [Lines 22 to 140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/getting.py#L22-L140)
 
 <details><summary>Show all 119 lines</summary>
 
@@ -570,13 +572,61 @@ class Getter:
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/getting.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/getting.py)
+
+</details>
+
+<details><summary><code>newversion.py</code> (1 part)</summary>
+
+**`Question`**: Only asks for the version on the plugin's own page, through MO2's own connection. Nothing is downloaded, and it can't replace itself: MO2 has its files open. [Lines 70 to 106](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/newversion.py#L70-L106)
+
+```python
+class Question(QObject):
+    def __init__(self, org, known, then):
+        super().__init__()
+        self.known, self.then, self.open = known, then, True
+        self.bridge = org.createNexusBridge()
+        self.bridge.descriptionAvailable.connect(self._answer)
+        self.bridge.requestFailed.connect(self._failed)
+        self.late = QTimer(self)
+        self.late.setSingleShot(True)
+        self.late.timeout.connect(lambda: self._end(False))
+        self.late.start(PATIENCE)
+        known.tried = time.time()
+        engine.act('read', 'nexusmods.com', 'Asking which version of this plugin is the newest')
+        self.bridge.requestDescription(GAME, MOD, '')
+
+    def _answer(self, _game, mod_id, _user, result):
+        try:
+            if not self.open or int(mod_id) != MOD:
+                return
+            v = re.search(r'\d+(?:\.\d+)*', str(dict(result).get('version') or ''))
+            if v:
+                self.known.latest, self.known.time = v[0], time.time()
+            self._end(bool(v))
+        except Exception as e:
+            crashlog.log('Error reading an answer from Nexus', repr(e))
+            self._end(False)
+
+    def _failed(self, _game, mod_id, *_a):
+        if self.open and int(mod_id) == MOD:
+            self._end(False)
+
+    def _end(self, ok):
+        if self.open:
+            self.open = False
+            self.late.stop()
+            self.known.save()
+            self.then(ok)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/newversion.py)
 
 </details>
 
 <details><summary><code>nexuskey.py</code> (3 parts)</summary>
 
-**`load`**: The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. [Lines 46 to 58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L46-L58)
+**`load`**: The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. [Lines 46 to 58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L46-L58)
 
 ```python
 def load():
@@ -594,13 +644,13 @@ def load():
         w.CredFree(got)
 ```
 
-**`_net`**: One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. [Lines 82 to 82](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L82-L82)
+**`_net`**: One connection for as long as MO2 is open, and the questions that are on their way are kept here. If only Qt knows the function that waits for an answer, Python can empty it as garbage, and MO2 crashes when the answer comes. [Lines 82 to 82](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L82-L82)
 
 ```python
 _net = {'manager': None, 'waiting': {}, 'n': 0}
 ```
 
-**`Lists`**: With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. [Lines 166 to 229](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L166-L229)
+**`Lists`**: With a key, one question gets every file of a page. It stops by itself when Nexus says no, or when the limit gets low. [Lines 166 to 229](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py#L166-L229)
 
 <details><summary>Show all 64 lines</summary>
 
@@ -673,13 +723,13 @@ class Lists(QObject):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/nexuskey.py)
 
 </details>
 
 <details><summary><code>sayversion.py</code> (1 part)</summary>
 
-**`WrongVersion`**: The window of "Report an issue": any version in the list can be wrong, also when it has an answer already. [Lines 120 to 184](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sayversion.py#L120-L184)
+**`WrongVersion`**: The window of "Report an issue": any version in the list can be wrong, also when it has an answer already. [Lines 120 to 184](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sayversion.py#L120-L184)
 
 <details><summary>Show all 65 lines</summary>
 
@@ -753,13 +803,13 @@ class WrongVersion(SayVersion):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/sayversion.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/sayversion.py)
 
 </details>
 
 <details><summary><code>updates.py</code> (9 parts)</summary>
 
-**`page_fit`**: What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. [Lines 144 to 155](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L144-L155)
+**`page_fit`**: What a mod's page says about the game version of its newest file: the changelog line of that version, or a sentence like "Compatible only with 1.7.104". A page can be out of date, so a "yes" is never used as proof. [Lines 144 to 155](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L144-L155)
 
 ```python
 def page_fit(lines, version, game_version):
@@ -776,7 +826,7 @@ def page_fit(lines, version, game_version):
     return next((s for s in said if s[0] == 'yes'), said[0] if said else ('', '', []))
 ```
 
-**`by_game`**: Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. [Lines 171 to 204](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L171-L204)
+**`by_game`**: Which version of a mod is for which game version: from the changelog on its page, and from what the author wrote about each file you downloaded. Mod Organizer can't give a plugin the whole list of files safely. [Lines 171 to 204](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L171-L204)
 
 ```python
 def by_game(r, lines):
@@ -815,7 +865,7 @@ def by_game(r, lines):
     return [(v,) + row for v in sorted(out, key=high, reverse=True) for row in out[v]]
 ```
 
-**`one_main`**: Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. [Lines 209 to 225](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L209-L225)
+**`one_main`**: Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. [Lines 209 to 225](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L209-L225)
 
 ```python
 def one_main(r, got):
@@ -837,7 +887,7 @@ def one_main(r, got):
     return rows
 ```
 
-**`read`**: Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. [Lines 251 to 311](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L251-L311)
+**`read`**: Which file from Nexus a mod came from: its number, name and upload date. Nothing is asked online here. [Lines 251 to 311](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L251-L311)
 
 <details><summary>Show all 61 lines</summary>
 
@@ -907,7 +957,7 @@ def read(ctx, known=None):
 
 </details>
 
-**`fits`**: Unpacks only the DLLs of a download, and reads from them which game versions they're for. [Lines 335 to 338](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L335-L338)
+**`fits`**: Unpacks only the DLLs of a download, and reads from them which game versions they're for. [Lines 335 to 338](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L335-L338)
 
 ```python
 def fits(archive, game_version):
@@ -916,7 +966,7 @@ def fits(archive, game_version):
     return 'ok' if 'ok' in said else 'bad' if 'bad' in said else ''
 ```
 
-**`look`**: With the whole list of files, it can say which file replaces yours, and which one is for your game version. [Lines 368 to 400](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L368-L400)
+**`look`**: With the whole list of files, it can say which file replaces yours, and which one is for your game version. [Lines 368 to 400](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L368-L400)
 
 ```python
 def look(r, got):
@@ -954,7 +1004,7 @@ def look(r, got):
     r['best'] = max(good, key=lambda f: f['fid'], default=None)
 ```
 
-**`told`**: What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. [Lines 427 to 431](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L427-L431)
+**`told`**: What you fill in for a version is treated as if its author had written it with the file. So every check that reads those lines uses it too, and there's no second set of rules. [Lines 427 to 431](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L427-L431)
 
 ```python
 def told(got, said):
@@ -964,7 +1014,7 @@ def told(got, said):
     return dict(got, files=[dict(f, says=[line_of(said[_plain(f['version'])])]) if _plain(f['version']) in said else f for f in got['files']])
 ```
 
-**`judge`**: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. [Lines 440 to 493](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L440-L493)
+**`judge`**: Where Nexus keeps your file decides. The page's version and date are only a reason to look, never proof. [Lines 440 to 493](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L440-L493)
 
 ```python
 def judge(r, said=None, page_said=None, files=None, yours=None):
@@ -1023,7 +1073,7 @@ def judge(r, said=None, page_said=None, files=None, yours=None):
     return r
 ```
 
-**`Asker`**: Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. [Lines 642 to 755](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L642-L755)
+**`Asker`**: Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. [Lines 642 to 755](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py#L642-L755)
 
 <details><summary>Show all 114 lines</summary>
 
@@ -1146,11 +1196,9 @@ class Asker(QObject):
 
 </details>
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/updates.py)
 
 </details>
-
-The parts in `newversion.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

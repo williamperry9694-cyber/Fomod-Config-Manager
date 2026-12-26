@@ -64,9 +64,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Up to three](#up-to-three) | [`ModsPage._cat_set`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L816-L840)<br><sub>modspage.py</sub> | A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. |
-| [What you changed](#what-you-changed) | [`Changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L21-L44)<br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
-| [The report](#the-report) | [`CategoryPage._c_reports`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L235-L241)<br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
+| [Up to three](#up-to-three) | [`ModsPage._cat_set`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L816-L840)<br><sub>modspage.py</sub> | A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. |
+| [What you changed](#what-you-changed) | [`Changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/catpage.py#L21-L44)<br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
+| [The report](#the-report) | [`CategoryPage._c_reports`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/catpage.py#L235-L241)<br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
 
 <!-- /code -->
 
@@ -95,7 +95,7 @@ The number of a mod's Nexus category is only there if Mod Organizer asked Nexus 
 
 <details><summary><code>catpage.py</code> (2 parts)</summary>
 
-**`Changes`**: MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. [Lines 21 to 44](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L21-L44)
+**`Changes`**: MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. [Lines 21 to 44](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/catpage.py#L21-L44)
 
 ```python
 class Changes:
@@ -124,7 +124,7 @@ class Changes:
             self.items.pop(mod.lower())
 ```
 
-**`CategoryPage._c_reports`**: The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. [Lines 235 to 241](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L235-L241)
+**`CategoryPage._c_reports`**: The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. [Lines 235 to 241](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/catpage.py#L235-L241)
 
 ```python
 def _c_reports(self):
@@ -136,13 +136,13 @@ def _c_reports(self):
     return new, sent
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/catpage.py)
 
 </details>
 
 <details><summary><code>modspage.py</code> (1 part)</summary>
 
-**`ModsPage._cat_set`**: A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. [Lines 816 to 840](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L816-L840)
+**`ModsPage._cat_set`**: A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. [Lines 816 to 840](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py#L816-L840)
 
 ```python
 def _cat_set(self, mods, name, on):
@@ -172,7 +172,7 @@ def _cat_set(self, mods, name, on):
         self.status.setText(tr('Not changed, they already have {most} categories: {mods}', most=MOST, mods=', '.join(full[:3]) + (' …' if len(full) > 3 else '')))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/72df1bc2d75e63cdb5c635257b96b0e110ddfaac/fomod_config_manager/modspage.py)
 
 </details>
 
