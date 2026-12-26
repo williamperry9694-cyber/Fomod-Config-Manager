@@ -228,7 +228,7 @@ class ConfigPage:
         self.cf_ed.textChanged.connect(self._cfg_typed)
         self._cfg_mark = QTimer(self)
         self._cfg_mark.setSingleShot(True)
-        self._cfg_mark.setInterval(150)
+        self._cfg_mark.setInterval(40)
         self._cfg_mark.timeout.connect(self._cfg_lines)
         rl.addWidget(self.cf_ed, 1)
         self.cf_state = QLabel()
@@ -294,7 +294,7 @@ class ConfigPage:
 
     def _fill_configs(self, build=False):
         m = ui()
-        if build and not getattr(self, '_cfg_built', False) and not getattr(self, '_cfg_running', False):
+        if build and not getattr(self, '_cfg_built', False) and not getattr(self, '_cfg_running', False) and not self.p.configs_ready():
             self._cfg_running = True
 
             def done():

@@ -181,7 +181,7 @@ class UnavailablePage:
         self.n_what.textEdited.connect(lambda _t: self._un_type.start())
         self._un_type = QTimer(self)
         self._un_type.setSingleShot(True)
-        self._un_type.setInterval(250)
+        self._un_type.setInterval(30)
         self._un_type.timeout.connect(self._un_find)
         fl.addWidget(self.n_what)
         self.n_text = QTextBrowser()

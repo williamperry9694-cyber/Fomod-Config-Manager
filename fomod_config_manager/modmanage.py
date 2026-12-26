@@ -568,8 +568,9 @@ class ModManager:
         self._mm_after()
 
     def _mm_after(self):
-        """The list right away. The slow part, what the new order means for all pages, once you stop for a moment."""
+        """The list and the other pages right away. Only MO2 reading everything again itself waits until you stop for a moment."""
         self._fill_mods()
+        self.p._acted()
         if getattr(self, '_mm_timer', None) is None:
             self._mm_timer = QTimer(self)
             self._mm_timer.setSingleShot(True)
@@ -584,7 +585,7 @@ class ModManager:
             self.p._org.refresh(True)                           # MO2 saves the order, and its own conflict marks are right again
         except Exception:
             pass
-        self.p._rescan_async()
+        self.p._acted()
 
     def _mm_until(self, there, then, failed):
         """MO2 shows a new or renamed mod only after it read its folder again"""

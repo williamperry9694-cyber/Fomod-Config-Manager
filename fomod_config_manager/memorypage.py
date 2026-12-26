@@ -140,7 +140,7 @@ class MemoryPage(QWidget):
         self._typing = QTimer(self)
         self._typing.setSingleShot(True)
         self._typing.timeout.connect(self.fill)
-        self.search = win._search(lambda: self._typing.start(200), tr('mod, file or option…'))
+        self.search = win._search(lambda: self._typing.start(30), tr('mod, file or option…'))
         self.search.setFixedWidth(230)
         self.search.setToolTip(tr('Only shows lines with this in them, in both lists'))
         self.b_release = look.style(QPushButton(tr('Release space…')), 'main')

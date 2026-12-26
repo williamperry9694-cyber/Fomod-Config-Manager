@@ -117,7 +117,7 @@ class PatchWatch(mobase.IPluginTool):
         self._part = None
         self._print = '', 0                             # how everything was at the last scan, and when that was
         self._quiet, self._look_due, self._looked, self._look_key = False, True, 0, None
-        self._act_timer = None
+        self._act_timer = self._order_timer = None
         self._pending_plugins = {}
 
     # ------------------------------------------------------------- plugin identity
@@ -424,18 +424,14 @@ class PatchWatch(mobase.IPluginTool):
             except Exception:
                 box['err'] = traceback.format_exc()
                 crashlog.log('Error in the background', box['err'])
-        t = aside.start(work)
 
-        def poll():
-            if t.is_alive():
-                QTimer.singleShot(2000 if aside.held() else 250, poll)
-                return
+        def ready():
             if 'err' in box:
                 self._history.add(tr('Fomod & Config Manager error'), [box['err'][-800:]])
                 then(None)
             else:
                 then(box['res'])
-        QTimer.singleShot(250, poll)
+        aside.start(work, then=ready)
 
     def _save_ui(self):
         """Column widths you dragged, the last page"""
@@ -471,7 +467,7 @@ class PatchWatch(mobase.IPluginTool):
                     'rows': self._rows, 'problems': self._problems,
                     'fomods': getattr(self._scanner, 'fomods', {}),
                     'prefs': getattr(self._scanner, 'prefs', {}),
-                    'check_rows': self._check_rows, 'check_label': self._check_label, 'print': self._print}
+                    'config_rows': self._config_rows, 'check_rows': self._check_rows, 'check_label': self._check_label, 'print': self._print}
             packed.write(self._results_path, packed.dumps(data, 1, list))
             engine.act('write', self._results_path, f'Saved results ({len(self._rows)} patch options) '
                                                      'so the window opens instantly next start')
@@ -492,8 +488,18 @@ class PatchWatch(mobase.IPluginTool):
         self._check_rows = d.get('check_rows', [])
         self._check_label = d.get('check_label', tr('Not run yet'))
         self._print = tuple(d.get('print') or ('', 0))
+        for r in d.get('config_rows') or []:
+            r['affects'] = [tuple(x) for x in r['affects']]
+            for k in ('over', 'to'):
+                if r['conflict'] and k in r['conflict']:
+                    r['conflict'][k] = [tuple(x) for x in r['conflict'][k]] if k == 'over' else tuple(r['conflict'][k])
+            self._config_rows.append(r)
         self._results_time = tr('{saved} (last session)', saved=d.get("saved", "?"))
         engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
+
+    def configs_ready(self):
+        """The list of config files is kept up to date by the search for edits, so a page can show it right away"""
+        return bool(self._config_rows) and self._on('find_edits')
 
     def build_configs(self, then):
         """Config file index (background thread). Re-uses the remembered mod file lists."""
@@ -848,13 +854,9 @@ class PatchWatch(mobase.IPluginTool):
 
         if self._dialog is not None:
             self._dialog.show_scanning(True)
-        t = self._scan_thread = aside.start(work, 'PatchWatchScan')
-        QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+        self._scan_thread = aside.start(work, 'PatchWatchScan', lambda: self._scan_done(box))
 
-    def _poll_scan(self, t, box):
-        if t.is_alive():
-            QTimer.singleShot(2000 if aside.held() else 250, lambda: self._poll_scan(t, box))
-            return
+    def _scan_done(self, box):
         self._scan_thread = None
         if 'err' in box:
             self._history.add(tr('Fomod & Config Manager error during scan'), [box['err'][-800:]])
@@ -894,7 +896,7 @@ class PatchWatch(mobase.IPluginTool):
             if self._dialog.isVisible():
                 self._dialog.refresh()
         if 'err' not in box:
-            QTimer.singleShot(500, self._start_resolve)
+            QTimer.singleShot(0, self._start_resolve)
 
     # ------------------------------------------------------------- settle "can't tell" by file contents
     def _resolve_candidates(self):
@@ -1019,10 +1021,16 @@ class PatchWatch(mobase.IPluginTool):
             self._detecting = False
             if res is not None:
                 self._config_rows = res[0]
+                saving.later('results', self._write_results)
                 if res[1] is not None:
                     self._detect_done(edits, data, res[1])
-                if self._dialog is not None and self._dialog.isVisible():
-                    self._dialog._mods_changed()
+                d = self._dialog
+                if d is not None and d.isVisible():
+                    d._mods_changed()
+                    if d.tabs.currentIndex() == d.TAB_CONFIGS:
+                        d._fill_configs()
+                    else:
+                        d._stale.add(d.TAB_CONFIGS)
             if self._dialog is not None:
                 self._dialog._tick_progress()
             if getattr(self, '_detect_again', False):
@@ -1266,7 +1274,7 @@ class PatchWatch(mobase.IPluginTool):
 
     def _look_at_it(self):
         d = self._dialog
-        if self._busy or d is not None and (d._mdrag is not None or getattr(d, '_mm_timer', None) is not None and d._mm_timer.isActive()):
+        if self._busy or d is not None and d._mdrag is not None:
             return self._act_timer.start()              # you're still at it
         if self._pending_plugins:
             return self._flush_plugins()
@@ -1276,15 +1284,14 @@ class PatchWatch(mobase.IPluginTool):
 
     def _on_order(self):
         """The order changed, or MO2 read it again. A sort moves hundreds of plugins one by one: wait until it's quiet."""
-        if self._dialog is None or getattr(self, '_order_timer', False):
+        if self._dialog is None:
             return
-        self._order_timer = True
-
-        def go():
-            self._order_timer = False
-            if self._dialog is not None and not self._busy:
-                self._dialog.load_changed()
-        QTimer.singleShot(1200, go)
+        if self._order_timer is None:
+            self._order_timer = QTimer()
+            self._order_timer.setSingleShot(True)
+            self._order_timer.setInterval(ACT)
+            self._order_timer.timeout.connect(lambda: self._dialog is not None and not self._busy and self._dialog.load_changed())
+        self._order_timer.start()
 
     def profile_name(self):
         try:
@@ -1955,6 +1962,7 @@ class PatchWatch(mobase.IPluginTool):
         self._dialog.by_itself = False
         self._dialog.show_why(why)
         self.look()
+        QTimer.singleShot(200, self._dialog.get_ready)
         if self._dialog.isMinimized():                  # back to how it was: normal, maximized or full screen
             self._dialog.setWindowState(self._dialog.windowState() & ~Qt.WindowState.WindowMinimized)
         if not self._dialog.isVisible():
@@ -2214,7 +2222,7 @@ HEADER_TIPS = {'yours': [tr('The option in the installer, or the config file'), 
 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
-ACT = 1500                                              # thousandths of a second: how long after your last action it looks
+ACT = 60                                                # thousandths of a second: only so that turning on fifty plugins at once is one check
 AGAIN = 24 * 3600                                       # seconds: after a day everything is read again, also if nothing seems to have changed
 LOOK_AGAIN = 600                                        # and your config files are gone through again if the window opens after this long
 UI_STATE = {'columns': {}}
@@ -4440,6 +4448,11 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         lay.addWidget(self.u_note)
         return w
 
+    def get_ready(self):
+        """What the other pages need is read while you look at the first one, so they're there when you click them"""
+        if self.isVisible() and getattr(self, '_upd_rows', None) is None and not getattr(self, '_upd_running', False):
+            self.updates_scan()
+
     def updates_scan(self):
         self._stale.discard(self.TAB_UPDATES)
         if getattr(self, '_upd_running', False):
@@ -5023,7 +5036,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self._load_same = {}                            # locked plugin (lower) -> {plugin: entries both change differently}
         self._drag_look = QTimer(self)                  # what a move would cause: looked up when the mouse rests for a moment
         self._drag_look.setSingleShot(True)
-        self._drag_look.setInterval(60)
+        self._drag_look.setInterval(30)
         self._drag_look.timeout.connect(self._drag_tell)
         self.l_pick = QComboBox()
         self.l_pick.setToolTip(tr('Orders that were saved for this profile: before each sort, and the first one of each day it changed'))
@@ -6452,12 +6465,16 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def show_scanning(self, on):
         if on:
+            QTimer.singleShot(400, self._scan_slow)           # most checks are done long before that: nothing to see then
+        else:
+            self._tick_progress()
+
+    def _scan_slow(self):
+        if self.p.scanning() and not self.progress.isVisible():
             self.status.setText(tr('⏳ Scanning in the background… (MO2 stays usable)'))
             self.progress.setRange(0, 0)                      # busy until the first count arrives
             self.progress.show()
             self._prog_timer.start(200)
-        else:
-            self._tick_progress()
 
     def _tick_progress(self):
         """Progress bar for background work: the scan, saving earlier choices, the contents check."""

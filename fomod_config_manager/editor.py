@@ -628,7 +628,7 @@ class EditorDialog(QDialog):
         self.orig.verticalScrollBar().valueChanged.connect(lambda _: self._sync(self.orig, self.ed, 1, 3))
         self._live = QTimer(self)                       # a moment after the last key press
         self._live.setSingleShot(True)
-        self._live.setInterval(120)
+        self._live.setInterval(40)
         self._live.timeout.connect(self._show_changes)
 
         right = QWidget()

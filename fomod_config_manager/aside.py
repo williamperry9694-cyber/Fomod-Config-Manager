@@ -93,16 +93,46 @@ def running(exe):
     return False
 
 
+_bell = [None]
+
+
+# NOTE: The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much
+# too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away.
+# More: docs/how-it-was-made/speed.md#right-away
+def _ring():
+    if _bell[0] is None:
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class Bell(QObject):
+            ring = pyqtSignal(object)
+
+            def __init__(self):
+                super().__init__()
+                self.ring.connect(self.heard)
+
+            def heard(self, then):
+                then()
+        _bell[0] = Bell()
+    return _bell[0].ring
+
+
 # NOTE: Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that
 # only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds.
 # While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting.
 # More: docs/how-it-was-made/speed.md#in-the-background
-def start(work, name=None):
-    """A thread that runs work()"""
+def start(work, name=None, then=None):
+    """A thread that runs work(). then() is called in the window's own thread, the moment it's done."""
+    ring = _ring() if then is not None else None
+
     def run():
         try:
             work()
         finally:
+            if ring is not None:
+                try:
+                    ring.emit(then)
+                except RuntimeError:                    # MO2 is closing
+                    pass
             with _lock:
                 _jobs[0] -= 1
                 if not _jobs[0]:

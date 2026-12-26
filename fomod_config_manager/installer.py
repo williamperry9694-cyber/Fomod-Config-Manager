@@ -931,7 +931,7 @@ class InstallerDialog(QDialog):
 
     def _hover_preview(self, *args):
         self._pv_args = args
-        self._pv_timer.start(120)
+        self._pv_timer.start(30)
 
     # ---------------------------------------------------------------- pages
     def _cur(self):
@@ -1116,7 +1116,7 @@ class InstallerDialog(QDialog):
             cur.remove(name)
         self._update_chips(i)
         self._update_note()
-        self._dot_timer.start(150)
+        self._dot_timer.start(20)
         if self._shown and self._shown[0] == i and self.stack.currentIndex() == 0:         # what it says on the right may have changed too
             self._hover_preview(self._shown[2], i, self._shown[1], self.s.types(i).get((self._shown[1], self._shown[2].name)))
 
@@ -1456,7 +1456,7 @@ class InstallerDialog(QDialog):
         self._last_action = (tr('Tag changed. You can report your tag changes on the summary page before you install.')
                              if val else tr('Back to the plugin\'s own tag.'))
         self._update_note()
-        self._dot_timer.start(150)
+        self._dot_timer.start(20)
 
     def _report_page(self):
         """A GitHub issue about this page: the kind of problem comes from the option you're looking at."""
@@ -1889,7 +1889,7 @@ class InstallerDialog(QDialog):
         if conflicts is None:
             conf = tr('<i>checking…</i>')
             self._pv_args = (p, i, gi, ty)
-            self._pv_timer.start(500)        # try again once the file lists are read
+            self._pv_timer.start(60)        # try again once the file lists are read
         else:
             conf = self._wins(conflicts, 6) if conflicts else tr('None with your other mods.') if len(files) <= 25 else tr('none (checked the first 25 files)')
         color, first, rest = self._says(i, gi, p)

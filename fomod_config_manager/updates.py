@@ -28,10 +28,17 @@ PATIENCE = 45
 
 
 # ------------------------------------------------------------------- small readers
+_INI = {}                                               # path -> (size and date, what's in it): most of them never change
+
+
 def ini(path):
     """{section: {key: value}} of a meta file, keys in lower case. Only what's needed here."""
     out, part = {}, ''
     try:
+        st = os.stat(path)
+        sig = st.st_size, st.st_mtime_ns
+        if _INI.get(path, (0,))[0] == sig:
+            return _INI[path][1]
         with open(path, encoding='utf-8', errors='replace') as f:
             for line in f:
                 line = line.rstrip('\r\n')
@@ -41,7 +48,8 @@ def ini(path):
                     k, v = line.split('=', 1)
                     out.setdefault(part, {}).setdefault(k.strip().lower(), v.strip().strip('"'))
     except OSError:
-        pass
+        return out
+    _INI[path] = sig, out
     return out
 
 
