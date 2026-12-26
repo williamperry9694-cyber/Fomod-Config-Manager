@@ -168,7 +168,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-23 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+24 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -195,6 +195,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
+| Dec&nbsp;25,&nbsp;18:18 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | All the new pages checked in a test language: two words in the installer could not be translated | So that a translation covers everything |
 
 <!-- /timeline -->
 

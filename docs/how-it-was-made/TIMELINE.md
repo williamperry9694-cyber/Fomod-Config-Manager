@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 51 · 🔵 Better: 41 · 🟠 Fix: 17
+🟢 New: 51 · 🔵 Better: 41 · 🟠 Fix: 18
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -292,6 +292,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | Dragging is animated: the plugin lifts off, a gap shows where it lands, and the others slide out of the way | The rows jumped to their place, and you could hardly tell that anything had moved |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
+| Dec&nbsp;25,&nbsp;18:18 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | All the new pages checked in a test language: two words in the installer could not be translated | So that a translation covers everything |
 
 [↑ Navigator](#timeline)
 
