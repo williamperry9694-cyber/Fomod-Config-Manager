@@ -5,7 +5,7 @@
 | ← [Tags](tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Badges, filter and the F button](badges.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The page](#the-page) · [What you changed](#what-you-changed) · [The report](#the-report) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The page](#the-page) · [Up to three](#up-to-three) · [What you changed](#what-you-changed) · [The report](#the-report) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -40,6 +40,12 @@ The first sketch had three columns, with the categories on the left and the mods
 
 They stay Mod Organizer's own categories. The plugin only asks it to change them, so both always show the same.
 
+## Up to three
+
+A mod can be more than one thing, like armor and textures. So it can have up to **three** categories. With more than that, they don't say much about the mod any more, and they don't fit next to its name.
+
+Once it has three, the others are grey in the menu, and a line on top says why. If you give a category to several mods at once, the ones that are full stay as they are, and it says which. A mod that already had more in Mod Organizer keeps them.
+
 ## What you changed
 
 Mod Organizer doesn't keep track of who gave a mod its category. So the plugin writes down what a mod had before you changed it. That's what **Put it back** uses. If you change it back by hand, it's off the list again.
@@ -60,6 +66,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
+| [Up to three](#up-to-three) | `ModsPage._cat_set` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. |
 | [What you changed](#what-you-changed) | `Changes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
 | [The report](#the-report) | `CategoryPage._c_reports` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
 
@@ -69,11 +76,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;25,&nbsp;17:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
+| Dec&nbsp;25,&nbsp;18:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A mod can have up to three categories | With more, they say little about the mod and do not fit next to its name |
 
 <!-- /timeline -->
 
@@ -85,7 +93,7 @@ The number of a mod's Nexus category is only there if Mod Organizer asked Nexus 
 
 <!-- code parts -->
 
-**Code:** the parts in `catpage.py` aren't out yet. They show up here with the next update.
+**Code:** the parts in `catpage.py` and `modspage.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
