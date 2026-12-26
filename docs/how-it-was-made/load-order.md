@@ -85,6 +85,14 @@ When you turn one on, it leaves this group for its place further down. The list 
 
 You can drag plugins up and down, into **Turned off**, and out of it again. The list moves while you drag, so you see the new order and the new numbers before you let go. MO2 only gets it when you let go, and Esc puts it back.
 
+### What you see while dragging
+
+The plugin lifts off and hangs on your mouse, a bit to the side. An open gap with an outline shows where it lands if you let go now, and the other rows slide out of the way. Let go, and it glides into the gap and lights up for a moment. If it can't go any further, the gap stays behind while the plugin follows your mouse, so you see right away where the limit is.
+
+Before this, the rows jumped to their new place at once. That was correct, but with 200 rows that look alike you could hardly tell that anything had moved.
+
+If you drag several, up to five of them hang on the mouse, with the number next to them. If animations are turned off in Windows, nothing slides or lights up, but you still see the gap.
+
 **Where it stops.** A plugin has to load below everything it needs, and above everything that needs it. The game's own files come first, and `.esm` and `.esl` files come before the `.esp` files. If you drag past one of those limits, the plugin stays at the last place that works, and the panel on the right says why. MO2 has the same limits, but it doesn't tell you about them.
 
 **What it causes.** Going against LOOT's list is allowed, because the game still starts. So is turning off something that others need. The panel tells you what would go wrong and how to fix it, before you let go. After that it stays there until you select another plugin.
