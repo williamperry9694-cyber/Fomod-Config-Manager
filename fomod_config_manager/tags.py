@@ -51,6 +51,7 @@ _T = {
     'done': ('info', tr('Installed'), quiet(PURPLE), tr('You have this one.'), ''),
     'alt': ('info', tr('Other option picked'), quiet(PURPLE), tr('You chose something else in this group.'), ''),
     'ignored': ('info', tr('Ignored'), quiet(PURPLE), tr('You told the plugin to ignore it.'), ''),
+    'used': ('configs', tr('In use'), bright('#2fd47a'), tr('Several mods have this file. The game uses this one.'), ''),
     'edited': ('configs', tr('Edited'), quiet(GOLD), tr('You changed a file or a choice here.'), tr('The original is backed up.')),
     'rules': ('configs', tr('Rules'), quiet(GOLD), tr('Tells a tool like SPID or KID what to do.'), ''),
     'other': ('configs', tr('Other files'), quiet(GOLD), tr('Probably not a settings file.'), ''),
@@ -59,7 +60,7 @@ _T = {
 }
 # NOTE: Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right.
 # More: docs/how-it-was-made/tags.md#glow-and-pulse
-GLOW = {_T[k][2][0]: None for k in ('update', 'load', 'replaced', 'check', 'unneeded')}
+GLOW = {_T[k][2][0]: None for k in ('update', 'load', 'replaced', 'check', 'unneeded', 'used')}
 PULSE = {_T['todo'][2][0]: 1.4, _T['master'][2][0]: 1.4, _T['info'][2][0]: 2.2}         # background: seconds for one beat
 
 

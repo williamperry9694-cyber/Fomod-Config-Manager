@@ -7,7 +7,7 @@ import sys
 from PyQt6.QtCore import QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPixmap
 from PyQt6.QtWidgets import (QAbstractItemView, QColorDialog, QDialog, QDialogButtonBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton,
-                             QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                             QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import editor, engine, look, tags
 from .lang import tr
@@ -212,6 +212,17 @@ class ConfigPage:
         self.cf_text.linkActivated.connect(self._cfg_link)
         bl.addWidget(self.cf_text)
         rl.addWidget(box)
+        self.cf_tabs = QTabBar()
+        self.cf_tabs.setExpanding(False)
+        self.cf_tabs.setDrawBase(False)
+        self.cf_tabs.setUsesScrollButtons(False)
+        self.cf_tabs.setElideMode(Qt.TextElideMode.ElideRight)
+        self.cf_tabs.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.cf_tabs.addTab('')
+        self.cf_tabs.addTab('')
+        self.cf_tabs.currentChanged.connect(self._cfg_side)
+        self._cfg_seen = None                           # the file the tabs are about
+        rl.addWidget(self.cf_tabs)
         self.cf_ed = editor.CodeEdit()
         self.cf_ed._colors = editor.Colors(self.cf_ed)
         self.cf_ed.textChanged.connect(self._cfg_typed)
@@ -230,10 +241,10 @@ class ConfigPage:
         row = QHBoxLayout()
         self.cf_big = QPushButton(tr('Open in the big editor'))
         self.cf_big.setToolTip(tr('With every version of the file, and the original next to yours'))
-        self.cf_big.clicked.connect(lambda: self._edit_item(self.configs.currentItem()))
+        self.cf_big.clicked.connect(self._cfg_big)
         self.cf_open = QPushButton(tr('Open folder'))
         self.cf_open.setToolTip(tr('Open the selected file\'s folder in Explorer'))
-        self.cf_open.clicked.connect(lambda: self._cfg_current() and self._open_path(self._cfg_current()['path'], folder=True))
+        self.cf_open.clicked.connect(lambda: self._cfg_shown() and self._open_path(self._cfg_shown()['path'], folder=True))
         row.addWidget(self.cf_big, 1)
         row.addWidget(self.cf_open, 1)
         rl.addLayout(row)
@@ -274,6 +285,8 @@ class ConfigPage:
         st, c, out = self._cfg_state.get(os.path.normcase(r['path'])), r.get('conflict'), []
         if (c and not c['wins']) or st in ('changed', 'missing'):
             out.append('replaced')
+        if c and c['wins'] and st != 'missing':
+            out.append('used')
         if st:
             out.append('edited')
         s = r.get('section', 'Other')
@@ -431,7 +444,7 @@ class ConfigPage:
         if self._cfill:
             return
         if self._cfg_dirty() and not self._cfg_leave():
-            was = self._cfile['r']['path']
+            was = self._cfile['of']
 
             def back():
                 for it, _p in ui()._walk_items(self.configs):
@@ -444,11 +457,69 @@ class ConfigPage:
             return
         self._cfg_show()
 
+    # ---- this mod's file, or the one the game uses
+    def _cfg_used(self, r):
+        """The file the game uses instead of this one. None: it uses this one."""
+        c = (r or {}).get('conflict')
+        if not c or c['wins']:
+            return None
+        mod, path = c['to']
+        same = os.path.normcase(path)
+        return next((x for x in self.p._config_rows if os.path.normcase(x['path']) == same), None) or {**r, 'mod': mod, 'path': path, 'conflict': None}
+
+    def _cfg_shown(self):
+        """The file you see the text of"""
+        r = self._cfg_current()
+        return (self._cfg_used(r) if self.cf_tabs.currentIndex() == 1 else None) or r
+
+    def _cfg_big(self):
+        r = self._cfg_shown()
+        if r and os.path.isfile(r['path']):
+            self.open_editor(r['path'], r['mod'], r['rel'], r['affects'])
+
+    # NOTE: Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the
+    # text stays the same, so that you see what's different when you go back and forth.
+    # More: docs/how-it-was-made/config-files.md#the-two-tabs
+    def _cfg_tabs(self):
+        r, b = self._cfg_current(), self.cf_tabs
+        used = self._cfg_used(r)
+        b.setVisible(r is not None)
+        b.blockSignals(True)
+        if r is None or r['path'] != self._cfg_seen:        # another file: begin with its own text
+            b.setCurrentIndex(0)
+        self._cfg_seen = r['path'] if r else None
+        if r is not None:
+            b.setTabText(0, tr('This mod').replace('&', '&&'))
+            b.setTabToolTip(0, tags.small(tr('The file from {mod}', mod=r['mod'])))
+            b.setTabEnabled(1, used is not None)
+            if used is None:
+                b.setCurrentIndex(0)
+            b.setTabText(1, (tr('✓ In use: {mod}', mod=used['mod']) if used else tr('✓ In use: this one')).replace('&', '&&'))
+            b.setTabToolTip(1, tags.small(tr('The game uses the copy from {mod}. This is the one to change.', mod=used['mod']) if used else tr('The game uses the file of this mod.')))
+            b.setTabTextColor(1, QColor('#6fd083') if b.currentIndex() == 0 else QColor())      # green can't be read on the colour of the open tab
+        b.blockSignals(False)
+
+    def _cfg_side(self, i):
+        if self._cfg_dirty() and not self._cfg_leave():
+            self.cf_tabs.blockSignals(True)
+            self.cf_tabs.setCurrentIndex(1 - i)
+            self.cf_tabs.blockSignals(False)
+            return
+        bars = self.cf_ed.verticalScrollBar(), self.cf_ed.horizontalScrollBar()
+        at = [x.value() for x in bars]
+        self._cfg_show()
+        for x, v in zip(bars, at):
+            x.setValue(v)
+
     def _cfg_show(self):
         """The selected file: what it is, and its text. One you're typing in stays as it is."""
-        r = self._cfg_current()
+        now = self._cfg_current()
+        if self._cfg_dirty() and (now is None or now['path'] != self._cfile['of']):
+            return
+        self._cfg_tabs()
+        r = self._cfg_shown()
         if self._cfg_dirty():
-            if r is None or r['path'] != self._cfile['r']['path']:
+            if r['path'] != self._cfile['r']['path']:       # what the game uses has changed meanwhile
                 return
         elif r is None or not os.path.isfile(r['path']):
             self._cfile = None
@@ -463,7 +534,7 @@ class ConfigPage:
             except (OSError, ValueError) as e:
                 self._cfile, text = None, str(e)
             else:
-                self._cfile = {'r': r, 'text': text, 'enc': enc, 'nl': nl, 'bk': bk, 'orig': editor.original_of(bk, text)[0]}
+                self._cfile = {'r': r, 'of': now['path'], 'text': text, 'enc': enc, 'nl': nl, 'bk': bk, 'orig': editor.original_of(bk, text)[0]}
             if self.cf_ed.toPlainText() != text:
                 self.cf_ed.setPlainText(text)
             self.cf_ed.document().setModified(False)
@@ -489,14 +560,14 @@ class ConfigPage:
             t.append(tr('<b style="color:#f0dc00">This isn\'t your version any more.</b> An update or another program changed it. Yours is kept.') + '<br>'
                      + ' · '.join((link('back', tr('Put my copy back')), link('take', tr('Keep it like this')), link('mine', tr('Compare with my copy')))))
         elif c and not c['wins']:
-            t.append(tr('<b style="color:#f0dc00">The game uses the copy from {mod}</b>, so changes here do nothing.', mod=e(c['to'][0])) + '<br>' + link('jump', tr('Go to that one')) + ' · ' + link('cmp', tr('Compare')))
+            t.append(tr('<b style="color:#f0dc00">The game uses the copy from {mod}</b>, so changes in this one do nothing.', mod=e(c['to'][0])) + '<br>' + link('jump', tr('Go to that one')) + ' · ' + link('cmp', tr('Compare')))
         else:
             t.append(tr('<span style="color:#6fd083">✓ The game uses this copy.</span>') + (tr(' It wins over {mods}.', mods=e(', '.join(o for o, _p in c['over']))) + ' ' + link('cmp', tr('Compare')) if c else ''))
         if st == 'found':
             t.append(tr('Edited in another program.') + ' ' + link('notme', tr('Not my edit')))
         if r['affects']:
             t.append(tr('Changes: {mods}', mods='<b>' + e(', '.join(a for a, _w in r['affects'][:4])) + '</b>') + (tr(' and {n} more', n=len(r['affects']) - 4) if len(r['affects']) > 4 else ''))
-        if st and self._cfile:
+        if st and self._cfile and self._cfile['r']['path'] == r['path']:
             n = len(self._cfile['bk'].index())
             t.append(tr('{n} versions kept.', n=n) + ' ' + link('big', tr('See them')) if n != 1 else tr('1 version kept.') + ' ' + link('big', tr('See it')))
         self.cf_text.setText('<br>'.join(t))
@@ -595,8 +666,10 @@ class ConfigPage:
         """A click on a tag"""
         if not isinstance(r, dict) or not k:
             return
-        if k == 'replaced':
-            if (r.get('conflict') or {}).get('wins') is False:
+        if k in ('replaced', 'used'):
+            if k == 'used':
+                self._cfg_compare()
+            elif (r.get('conflict') or {}).get('wins') is False:
                 self._cfg_jump(r)
             else:
                 self._cfg_compare_mine()
@@ -613,6 +686,8 @@ class ConfigPage:
         if not isinstance(r, dict):
             return tags.rich(k)
         said = ''
+        if k == 'used' and r.get('conflict'):
+            said = tr('The game uses this one, not the copy from {mods}.', mods=', '.join(o for o, _p in r['conflict']['over']))
         if k == 'replaced':
             c = r.get('conflict')
             said = tr('The game uses the copy from {mod} instead.', mod=c['to'][0]) if c and not c['wins'] else tr('Your version was replaced, but the plugin still has it.')
@@ -663,6 +738,8 @@ class ConfigPage:
         elif k == 'replaced' and c and not c['wins']:
             menu.add(tr('Go to the copy that\'s used'), lambda: self._cfg_jump(r))
             menu.add(tr('Compare the two'), self._cfg_compare)
+        elif k == 'used' and c:
+            menu.add(tr('Compare with the one from {mod}', mod=c['over'][0][0].replace('&', '&&')), self._cfg_compare)
         elif k in ('edited', 'replaced'):
             if st in ('changed', 'missing'):
                 menu.add(tr('Put my copy back'), lambda: self._cfg_put_back([r]))
