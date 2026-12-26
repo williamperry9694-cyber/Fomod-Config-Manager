@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** when you install a newer version of a mod you already have, it asks if you only want what changed, and shows how many files that is.
 
 ## The idea

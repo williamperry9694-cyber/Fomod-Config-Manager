@@ -3840,7 +3840,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         head(tr('Config files'))
         tick(me, 'find_edits', tr('Find config files you edited outside this plugin'),
              tr('Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
-                'Config files → Current projects.'))
+                'Config files with the tag Edited.'))
         head(tr('In MO2\'s own window'))
         tick(me, 'toolbar_button', tr('Show a button on MO2\'s top bar'),
              tr('The green F, next to your programs. It opens this window.'))

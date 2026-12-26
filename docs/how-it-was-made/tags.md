@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** every tag says one thing, looks the same on every page, explains itself when you point at it, and takes you to the fix when you click it.
 
 ## The idea

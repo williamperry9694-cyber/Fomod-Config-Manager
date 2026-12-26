@@ -2,7 +2,7 @@
 
 # Fomod & Config Manager
 
-**A FOMOD installer for Mod Organizer 2 that remembers your choices, tells you when a patch you need is waiting in a mod you already installed, and puts every mod's config files in one place with a safe, backed-up editor.**
+**One window for your mods, patches, config files and load order in Mod Organizer 2, with a FOMOD installer that remembers your choices and tells you when a mod you already have holds a patch you need.**
 
 MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DLLs · MIT licence
 
@@ -11,48 +11,51 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 <table>
 <tr>
 <th align="left">Start here</th>
+<th align="left">Your mods</th>
 <th align="left">Installing mods</th>
-<th align="left">Settings and files</th>
-<th align="left">Checking and fixing</th>
+<th align="left">Settings, checks and backups</th>
 </tr>
 <tr valign="top">
 <td>
 <a href="#why">Why</a><br>
-<a href="#whats-new-in-22">What's new in 2.2</a><br>
+<a href="#whats-new-in-30">What's new in 3.0</a><br>
 <a href="#install">Install</a><br>
+<a href="#coming-from-22">Coming from 2.2</a><br>
 <a href="#requirements">Requirements</a><br>
+<a href="#other-languages">Other languages</a><br>
 <a href="#known-limits">Known limits</a><br>
-<a href="#where-updates-come-out">Where updates come out</a><br>
 <a href="docs/how-it-was-made/README.md">How it was made</a><br>
 <a href="docs/how-it-was-made/TIMELINE.md">Timeline</a><br>
 <a href="#support">Support</a>
 </td>
 <td>
+<a href="#mods-your-whole-list">Mods</a><br>
+<a href="#moving-mods-and-conflicts">Moving mods, and conflicts</a><br>
+<a href="#load-order">Load order</a><br>
+<a href="#updates">Updates</a><br>
+<a href="#tags">Tags</a><br>
+<a href="#categories">Categories</a>
+</td>
+<td>
 <a href="#the-installer">The installer</a><br>
+<a href="#fomods">FOMODs</a><br>
+<a href="#unavailable">Unavailable</a><br>
 <a href="#missing-a-mod-it-tells-you-which-one">Find a missing mod</a><br>
-<a href="#fomods-tab">FOMODs tab</a><br>
-<a href="#all-patch-options">All patch options</a><br>
-<a href="#patch-only-changes-with-undo">Patches without reinstalling</a><br>
+<a href="#only-what-changed-with-undo">Only what changed, with undo</a><br>
 <a href="#make-a-fomod-experimental">Make a FOMOD</a>
 </td>
 <td>
 <a href="#preferences">Preferences</a><br>
 <a href="#config-files">Config files</a><br>
-<a href="#built-in-config-editor">Config editor</a><br>
-<a href="#paths-every-folder-in-one-place">Paths</a>
-</td>
-<td>
 <a href="#mod-checks">Mod checks</a><br>
-<a href="#load-order">Load order</a><br>
-<a href="#forms-old-skyrim-plugins-experimental">Forms (experimental)</a><br>
-<a href="#storage-nothing-hidden">Storage and history</a><br>
-<a href="#doesnt-slow-mo2-down">Speed</a><br>
-<a href="#found-a-wrong-tag-fix-it-and-report-it">Report a wrong tag</a>
+<a href="#forms-old-skyrim-plugins-experimental">Form 43 converter</a><br>
+<a href="#memory-and-backups">Memory and Backups</a><br>
+<a href="#doesnt-slow-mo2-down">Speed</a>
 </td>
 </tr>
 </table>
 
-![The installer](docs/images/installer.png)
+![The Mods page](docs/images/mods-page.png)
 
 ---
 
@@ -60,7 +63,7 @@ MO2 2.5+ · Skyrim Special Edition / Anniversary Edition · Python plugin, no DL
 
 You install a big patch hub, pick the patches for the mods you have, and move on. Fifty mods later you install one of the mods that hub had a patch for, and never go back.
 
-Fomod & Config Manager watches for that. Every time you install, remove or enable something, it re-checks every FOMOD you own and tells you which ones now have a patch you need. One click reopens the installer with your old choices already selected.
+Fomod & Config Manager watches for that. Every time you install, remove or enable something, it asks every FOMOD you own again, and tells you which ones now have a patch you need. One click adds it.
 
 It has its own installer, written from scratch from the public FOMOD format.
 
@@ -68,66 +71,127 @@ It has its own installer, written from scratch from the public FOMOD format.
 
 ---
 
-## What's new in 2.2
+## What's new in 3.0
 
-- **Names the missing mod:** when a plugin is missing, you're told which mod it comes from, with a link to its page or a web search ([how it works](#missing-a-mod-it-tells-you-which-one)).
-- **Never locks an option:** ones the mod author marks "not usable" can be picked, say which plugin they need, and are listed on the summary page.
-- **Settings tab**, and a line at the top that says why whenever the window opens by itself.
-- **Language support:** the window and the installer can be shown in other languages. It follows Mod Organizer's language, or the one you pick in the Settings tab. There are no finished translations yet, and [anyone can make one](docs/translating.md): it's a single text file. (On GitHub now, on Nexus with the next upload.)
-- **History by day:** one page per day, with a date drop-down and a search bar that looks through every day.
-- **One click to get in:** an F button on MO2's top bar opens the window, and clicking a mod's F badge opens it at that mod.
-- **File Edited badge:** mods with config files you edited get a blue pencil in MO2's Content column. Click it to open the file you edited last. There's a *Contains File Edited* filter too.
-- **FOMOD badge and filter:** mods installed from a FOMOD get an F in MO2's Content column, and the Filter panel gets **Contains FOMOD** (suggested by Andyg65; there's a setting to turn it off).
-- **See which files changed:** every change in the FOMODs tab opens up to list the files that were added, replaced or removed.
-- **Better tags:** options that switch a feature on or off show as *Setting*; version ranges like "1.5.97-1.6+" are read properly, and a plain "VR" option is marked *Wrong version*.
-- **Patched** replaces *Up to date* for mods with nothing waiting.
-- **Swap and Merge** no longer fail on .7z downloads or read-only files, and they mark the download as installed in MO2.
-- **Fixing KID files** (Mod checks tab) lists exactly what was changed, and a fixed file no longer comes back as a problem after the next scan.
+Nearly every page is new.
 
-![The FOMOD badge and filter, step by step](docs/images/fomod-badge-steps.png)
+- **Mods page:** your whole mod list, with tags that say what needs you. Drag mods and separators right there, and see the conflicts change while you drag.
+- **Load order page:** it shows what's wrong and why. Drag plugins, turn them on or off, lock them so LOOT can't move them, sort with LOOT, and go back to an earlier order.
+- **Updates page:** which mods are outdated, judged by the file you installed. It also looks whether the new one is for your game version.
+- **Config files:** if two mods have the same settings file, click the one you want. Your mod order stays the same.
+- **Only what changed:** install a newer version of a mod, and only the files that differ are written. You can keep the settings you changed.
+- **The installer looks different:** every option has a tag, a purple light marks what you picked last time, and each line says what will be added or removed. It works without the mouse too.
+- **One set of tags on every page.** Point at a tag to read what it means, click it to do something about it.
+- **Unavailable page:** the options and patches you can't pick yet, and which mod they need.
+- **Categories page**, and **Tags you set:** everything you tagged yourself, in one place.
+- **Memory and Backups:** everything the plugin remembers, and everything you can go back to.
+- **Form 43 converter** (experimental): converts plugins made for the 2011 Skyrim, the ones it safely can.
+- **Faster:** pages open right away, only what you changed is checked again, and nothing runs while you play.
+- **Other languages:** Russian by subirs (partly done). [Anyone can add one](docs/translating.md).
 
-![Show only your FOMOD mods with the filter](docs/images/fomod-filter-steps.png)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-## What's new in 2.1
-
-- **"Needs patch" is far more accurate:** only real patches for another mod you have. The installer's own plugins, the mod being installed and its family, and the base game / Creation Club never count; options whose only requirements are their plugin's masters count only when named after the other mod or called a patch. Checked against 62 real installers.
-- **New tags:** *Other one picked* (pick-one group) and *Covered* (a merged / all-in-one patch you ticked covers it); tags update as you click. Forced options show *(required by the installer)*. **Read first** replaces *Needs patch* when the author says a patch is old, replaced or only for some setups; **Add-on** marks optional tweaks built on another patch from the same installer.
-- **Every option gets a tag, colour-matched to the page dots:** gold = needs you (! Needs patch, ⚠ Conflicts, ⚠ Read first, ⚠ Wrong version), green = patches sorted, blue = looks, teal = your choice (Setting, Version, Extra, Language, Add-on, Recommended, Can't detect), grey = nothing to do.
-- **○ Not needed (purple):** a patch you have installed whose mod is no longer active is marked by the scan and in the installer, so you know you can untick it. **Remove unneeded patches** (next to Install needed patches) takes just those files out, with Revert change to undo.
-- **Change markers:** a ticked patch stays *Needs patch* until it's installed; ✚ adding / − removing show what Install will change.
-- **Fix a wrong tag yourself:** right-click an option or its tag → pick what it should be. It's remembered, and the summary page lists all your tag changes with one **Report these on GitHub** button.
-- **Page dots** in five colours with a legend.
-- **Preferences:** *Can't tell* settled by comparing file contents (*Either (identical)*, **Set my choice**); a **conflicts window** (make yours win, hide the other copy, mark expected, edit / compare / open in your own editor); **Used by** names the mods that read each choice.
-- **Hide columns:** right-click any column name to hide it. A dot marks where a column is hidden, and clicking it brings them all back.
-- **Current projects:** a view in the Config files tab with just the files you've edited, from every mod together, last one first.
-- **Your copy is always kept:** the plugin stores its own copy of every config file you edit. If a mod update replaces the file, **Put my copy back** restores your version and still keeps the copy.
-- **Forms tab (experimental):** finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely can. You see everything it will change first, and the original is kept.
-- **Clean up what it remembers:** Storage → What it remembers lists everything the plugin has saved, and lets you clear any of it.
-- **Config files:** the other mod of a conflict is highlighted, and the Conflict cell links to the winning file.
-- **Tables:** dragging a column edge pushes the columns on that side together from the far end, one after another (never narrower than their name); tooltips on every column name; a progress bar for background scans.
-- **New:** **Make a FOMOD** (experimental), FOMOD Plus choice import, external program setting in the Paths tab.
+The full list is in the [timeline](docs/how-it-was-made/TIMELINE.md).
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Features
 
-### The installer
-- **Remembers what you picked.** When you reinstall, last time's choices are already selected and shown in **purple** with a *↺ last time* tag.
-- **Works out old choices.** For mods installed before you had this plugin, it works out what you picked from the files you have.
-- **Switching from FOMOD Plus?** The choices it saved are imported automatically on first start (read from its saved data in `fomod.db` and `meta.ini`; none of its code is used and nothing of its is changed). Use one installer or the other: if both are installed, MO2 only opens one of them.
-- **Patch options are marked:** *Needs patch*, *Patch ✓*, *Not needed yet*, *Other one picked* (a pick-one group where another version is already ticked), *Covered* (a merged / all-in-one patch you ticked already covers it).
-- **Needs patch only means a real patch:** an option that needs an active plugin from a *different* mod you have. Plugins the installer ships itself (like `Lux - Resources.esp` for Lux), plugins from the mod being installed or its own family, and the base game or Creation Club never count, so a mod's own optional extras are never flagged as patches.
-- **Page dots** jump to any page, with a legend: patch needed (!), patches ticked, looks, options, nothing to choose.
-- **Select needed patches** ticks every patch you need on a page and tells you what it changed.
-- **Hover any option** to see what it needs, which files it installs and what they conflict with.
-- **A summary page before Install**, including what changed since last time.
-- **Use MO2's normal installer** hands any mod back to MO2's own installer.
+### Mods: your whole list
+- **Tags next to every mod:** needs a patch, missing master, wrong place in the load order, has an update, and so on. Click one on the left to see only those mods.
+- **Click a tag** and a panel next to the list says what it's about, with the buttons to fix it.
+- **[+]** shows a mod's plugins and config files.
+- **ON / OFF** turns a mod on or off. It warns you if other mods need the one you turn off.
 
-![Summary page: what changed since last time](docs/images/installer-summary.png)
+[How this was made](docs/how-it-was-made/mods-page.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Moving mods, and conflicts
+- **Drag** mods or whole separators. A teal copy stays where it was, and orange shows where it lands.
+- **While you drag**, you see which files would come from another mod.
+- **Green and red arrows** show how many mods it wins over and loses to. Click one to see which mods, and exactly which files.
+- **Undo** puts everything back.
+
+![Moving a mod](docs/images/moving-a-mod.png)
+
+[How this was made](docs/how-it-was-made/managing-mods.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Load order
+- **Says what's wrong:** a missing master, a plugin that loads before one it needs, or one that goes against LOOT's list.
+- **Drag** plugins to move them, or to turn them on or off.
+- **The padlock:** a locked plugin stays behind the plugin that matters to it, whatever LOOT does.
+- **Sort with LOOT** saves your order first, then shows only the plugins that really moved. Keep it, or put yours back.
+- **Saved orders** let you go back later too.
+
+LOOT does the sorting, so you need to have it for that. Everything else works without it.
+
+![Load order](docs/images/load-order-page.png)
+
+[How this was made](docs/how-it-was-made/load-order.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Updates
+A higher version number on a mod's page doesn't always mean your file is old. So this page looks at the file you installed.
+- **What to do** is written next to each mod: update it, have a look, or leave it.
+- **For your game?** It reads which game version a file is for, where that's written down, and tells you if the new one isn't for yours.
+- **You press the button.** Nothing is asked from Nexus until you click **Check now** or **Check again**. It goes through Mod Organizer's own connection.
+- Downloading straight from here needs Nexus Premium, the same as in Mod Organizer. Otherwise it opens the mod's page.
+
+[How this was made](docs/how-it-was-made/updates.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Tags
+Every tag says one thing and looks the same on every page. Is one wrong? Right-click it and pick what it should be. It's fixed for you straight away, and **Tags you set** lists all of them, with a button to report them on GitHub. **The more reports people send, the better the tags get for everyone.**
+
+[How this was made](docs/how-it-was-made/tags.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Categories
+The Mod Organizer category of every mod on one page. A mod can have up to three. **Fill them in** gives mods without one the category they have on Nexus, where that's known.
+
+[How this was made](docs/how-it-was-made/categories.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### The installer
+- **Remembers what you picked.** Reinstall a mod and last time's choices are selected, with a purple light in front.
+- **Works out old choices.** For mods you installed before you had this plugin, it works out what you picked from the files.
+- **Every option has a tag:** Needs patch, Installed, Not needed yet, Please Define, and more. *Needs patch* only means a real patch, for another mod you have.
+- **What changes** is on each line: will be added, will be removed.
+- **The panel on the right** says what an option needs, what its files do in your game, and which mods it conflicts with.
+- **A summary before Install.**
+- **Without the mouse:** the arrow keys turn pages and go through the options, Space ticks, Enter installs.
+- **Nothing is locked.** An option the author marked "not usable" can still be picked, and it says what it needs.
+- **Switching from FOMOD Plus?** The choices it saved are imported on first start (its saved data only, none of its code). Use one installer or the other.
+- **Use MO2's installer** hands any mod back to MO2's own installer.
+
+![The installer](docs/images/installer.png)
+
+![Summary: what changes when you press Install](docs/images/installer-summary.png)
 
 [How this was made](docs/how-it-was-made/installer.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### FOMODs
+Every mod you installed with a FOMOD, the ones that need a patch on top. Pick one to see each option, what it's for, and why you do or don't need it. **Install the needed patch** adds just those files. **Double-click** a mod to open its installer.
+
+![FOMODs](docs/images/fomods-tab.png)
+
+[How this was made](docs/how-it-was-made/fomods-tab.md)
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+### Unavailable
+The options and patches in your FOMODs that you can't use yet, because a file they need is missing. Click one, and the mod search on the right looks up which mod that file is from.
+
+![Unavailable](docs/images/unavailable.png)
+
+[How this was made](docs/how-it-was-made/unavailable.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -143,7 +207,7 @@ Where it looks, in order:
 4. **Your other installers:** if another FOMOD has an option for the same plugin, the name used there.
 5. **Nothing found?** *Search for it* opens a web search for the exact file name, your game and nexusmods.
 
-It never downloads anything for you. Without LOOT it still works, but knows fewer mods. The FOMODs tab and Mod checks use the same lookup.
+It never downloads anything for you. Without LOOT it still works, but knows fewer mods. The FOMODs page, the Unavailable page and Mod checks use the same lookup.
 
 <a href="docs/images/find-missing-mod.png"><img src="docs/images/guide-missing-mod.png" alt="Picture guide: find a missing mod"></a>
 
@@ -158,21 +222,25 @@ It never downloads anything for you. Without LOOT it still works, but knows fewe
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
-### Make a FOMOD (experimental)
-Right-click a mod → **Make a FOMOD from this mod**. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
+### Only what changed, with undo
+- **A newer version of a mod:** it asks if you only want what changed, and shows which files that is. With **Update + my changes**, your own settings go into the new version.
+- **A patch for a mod you have** is added without reinstalling anything.
+- **Reinstalling a FOMOD:** *Swap* writes only the files that differ and removes only what the old version had. *Merge* and *Rename* are there too.
+- **Undo:** what was there before is kept, and you can put it back. Each question has a **Make a backup** box.
 
-See the [picture guide](#fomods-tab) under **FOMODs tab**.
+<details>
+<summary><b>See it step by step</b> (click to open)</summary>
 
-[How this was made](docs/how-it-was-made/make-a-fomod.md)
+![Updating a mod, step by step](docs/images/update-a-mod.png)
+
+</details>
+
+[How updating was made](docs/how-it-was-made/updating.md) · [How patch-only changes were made](docs/how-it-was-made/patch-only-changes.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
-### FOMODs tab
-Every mod you installed with a FOMOD. The ones that need a patch are listed at the top. Pick one to see each patch option, what it's for, and why it is or isn't needed.
-
-![FOMODs tab](docs/images/fomods-tab.png)
-
-This is also where you can make your own FOMOD: right-click a mod and pick **Make a FOMOD from this mod**.
+### Make a FOMOD (experimental)
+Open the **FOMOD maker** page, or right-click a mod → **Make a FOMOD from this mod**. Your saved projects are on top. An editor laid out like the installer: pages with dots, groups, options with descriptions and pictures, and **Needs** for patches. **Preview installer** shows it exactly as players will see it, and **Pack into downloads** writes a standard FOMOD zip (works in MO2's own installer and Vortex too). Your installed mod is never changed. If the mod came from Nexus, it reminds you to share only your own work or with the author's permission. This is new: feedback and bug reports are very welcome.
 
 <a href="docs/images/make-a-fomod.png"><img src="docs/images/guide-make-a-fomod.png" alt="Picture guide: make your own FOMOD"></a>
 
@@ -183,27 +251,15 @@ This is also where you can make your own FOMOD: right-click a mod and pick **Mak
 
 </details>
 
-[How this was made](docs/how-it-was-made/fomods-tab.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-### All patch options
-Every patch option inside every FOMOD you own, grouped by the mod it patches or by installer. Search for a mod and see every installer that has a patch for it, with the requirements it meets and misses.
-
-![All patch options](docs/images/all-patch-options.png)
-
-[How this was made](docs/how-it-was-made/unavailable.md)
+[How this was made](docs/how-it-was-made/make-a-fomod.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Preferences
 The choices that aren't patches: body type, armor style, texture size, physics presets.
-- See which of your picks are **overridden** by a mod lower in your list, file by file.
-- Your copy is shown next to the one the game actually loads.
-- **Used by** names the mods in your load order that read each choice (FSMP, CBPC, BodySlide, Pandora…), in red when none is installed.
-- A **conflicts window** shows every copy of every file and lets you **make yours win**, **hide the other copy** or mark it **expected**, and edit, compare or open files in your own editor.
-- *Can't tell* choices are settled by comparing file contents in the background, or by clicking the one you picked.
-- **Compare** them, **open BodySlide**, or **change your choices**.
+- See which of your picks are **replaced** by a mod lower in your list, file by file, and what the game really loads.
+- **Which one?** means the files don't show what you picked. Click the right one in the panel. You can undo it.
+- **Conflicts** shows every copy of every file: make yours win, hide the other copy, compare or edit them.
 
 ![Preferences](docs/images/preferences.png)
 
@@ -212,59 +268,22 @@ The choices that aren't patches: body type, armor style, texture size, physics p
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Config files
-The `.ini`, `.toml`, `.yaml` and distributor files your mods ship.
-- Each file is **linked to the mods and DLLs it affects**.
-- Conflicts are paired: the winning copy (green) and the losing copy (orange).
-- **Filter** by file type, and **★ star** the mods you edit often.
+The `.ini`, `.toml`, `.yaml`, `.json` and distributor files of all your mods in one list, with an editor next to it.
+- **Which file is used:** if more than one mod has the same file, click the mod whose copy you want. The others are hidden the way Mod Organizer does it. Nothing is deleted, and your mod order stays the same.
+- **Always backed up:** the original and every version you save are kept. You can compare and restore any of them.
+- **Edited:** files you changed have a tag, also if you did it in another program. If a mod update replaces one, **Put my copy back** restores yours.
+- **Labels:** make your own, with a name and a color.
 
 ![Config files](docs/images/config-files.png)
 
-**Current projects** gathers every file you've edited, from all your mods.
-- Files you changed in another program are found by the scan and marked **Edited outside**.
-- If an update replaces your version, **Put my copy back** restores it.
-
-![Current projects](docs/images/current-projects.png)
-
-[How this was made](docs/how-it-was-made/config-files.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-### Built-in config editor
-- Line numbers, find, and JSON/TOML checking.
-- The original is **backed up before your first save**, and every saved version is kept.
-- You can compare or restore any saved version.
-- **Show original** puts the original next to yours, and each change shows up in it as you type.
-
-![Config editor](docs/images/config-editor.png)
-
-[How this was made](docs/how-it-was-made/config-editor.md)
+[How this was made](docs/how-it-was-made/config-files.md) · [How the editor was made](docs/how-it-was-made/config-editor.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ### Mod checks
-Runs after each install and catches common *crashes on launch* and *mod does nothing* causes:
-- missing masters
-- SKSE DLLs built for another game version
-- KID files in the wrong folder
-- installers that couldn't be read
-
-![Mod checks](docs/images/mod-checks.png)
+Runs after each install and catches common causes of *crashes on launch* and *this mod does nothing*: missing masters, SKSE DLLs for another game version, KID files in the wrong folder, and installers that couldn't be read.
 
 [How this was made](docs/how-it-was-made/mod-checks.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-### Load order
-*Coming with the next update.*
-- **Watches your load order** and says what's wrong: a missing master, a plugin that loads before one it needs, or one that goes against LOOT's list.
-- **Sort with LOOT** saves your order first, lets LOOT sort, and shows only the plugins that really moved. Then you keep it or put yours back.
-- **Saved orders** let you go back later too.
-
-LOOT does the sorting, so you need to have it. Watching works without it.
-
-![Load order](docs/images/load-order.png)
-
-[How this was made](docs/how-it-was-made/load-order.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -278,7 +297,7 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 **Can it convert mods made for the original Skyrim (Legendary Edition)?** Their plugin, usually yes:
 - **Most should convert.** Plugins from the original game are normally form 43, and a few are older.
 - **Weapons and ammo get repaired** along the way. Weapons keep their critical effect, and ammo gets the weight Special Edition added.
-- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone. From the next update, **Report it…** sends what it didn't recognize to GitHub, so a later version can learn it.
+- **Some will be refused.** Very early mods can have fields that were dropped later. If the converter meets something it doesn't recognize, it says **Won't convert**, tells you why, and leaves the file alone. **Report it…** sends what it didn't recognize to GitHub, so a later version can learn it.
 
 **The rest of the mod isn't converted.** Old meshes, animations, `.bsa` archives and SKSE plugins (`.dll`) can still need work or a new version. A Special Edition version of a mod is always better.
 
@@ -293,44 +312,19 @@ Finds plugins made for the 2011 Skyrim (form 43) and converts the ones it safely
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
-### Storage: nothing hidden
-Every file and folder the plugin reads or writes, with when and why, plus a full activity log. There's also a plain-text **history** of every install, reinstall and choice change.
+### Memory and Backups
+- **Memory:** everything the plugin remembers, what you'd lose without it, and a way to clear any of it.
+- **Backups:** everything you can go back to: mods, config files, load orders and converted plugins.
+- **Release space** packs backups, and lets go of the oldest ones if you want.
 
-**What it remembers** lists everything the plugin has saved, says what you'd lose, and lets you clear any of it.
-
-![Storage](docs/images/storage.png)
-![What it remembers](docs/images/storage-remembers.png)
-![History](docs/images/history.png)
+The **Storage** page lists every file and folder the plugin reads or writes, and **History** says in plain text what happened, day by day.
 
 [How this was made](docs/how-it-was-made/storage.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
-### Patch-only changes, with undo
-Adding a patch to a mod you already have no longer needs a reinstall: **Install needed patches** in the FOMODs tab adds just the files that change. And when you install a mod that's already installed (a reinstall or a new version), MO2's *Merge / Replace* question is replaced by the plugin's own **Swap / Merge / Rename**. **Swap** writes only the files that really differ, removes only what the old version had, and leaves everything else alone. Everything overwritten is backed up, every change is listed per mod, and **Revert change** puts the mod back exactly as it was.
-
-![Install needed patches](docs/images/install-needed-patches.png)
-
-![Open in installer: straight to the patch](docs/images/open-in-installer.png)
-
-![Swap / Merge / Rename](docs/images/swap-merge-rename.png)
-
-[How this was made](docs/how-it-was-made/patch-only-changes.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-### Paths: every folder in one place
-
-![The Paths tab](docs/images/paths.png)
-
-The folders MO2 reports (instance, mods, downloads, overwrite, profile, game) with an **Open** button each, plus where the plugin keeps its own files and which 7-Zip and BodySlide it uses, all changeable right in the window.
-
-[How this was made](docs/how-it-was-made/paths.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
 ### Doesn't slow MO2 down
-Scans run in the background and results are cached, so the window opens instantly even with hundreds of mods.
+Mods are read in the background and remembered. After you change something, only the mods it's about are checked again. While you play, it waits.
 
 [How this was made](docs/how-it-was-made/speed.md)
 
@@ -338,64 +332,67 @@ Scans run in the background and results are cached, so the window opens instantl
 
 ---
 
-### Found a wrong tag? Fix it and report it
-
-![Reporting a wrong tag, step by step](docs/images/report-steps.png)
-
-Right-click the tag, pick what it should be, and it's fixed for you straight away. Before you install, one link sends all your changes to [GitHub Issues](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) in a single report. **The more reports people send, the better the rules get for everyone.**
-
-[How this was made](docs/how-it-was-made/wrong-tags.md)
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
-## Where updates come out
-
-- **GitHub gets live updates:** fixes and new features land here as soon as they're ready, so this repo always has the newest version.
-- **Nexus gets batch updates:** once a set of changes has been tested, they're bundled into one numbered release on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
-
-Want the latest fix right away? Grab it from GitHub. Prefer stable, tested releases? Stay with Nexus.
-
-<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
-
 ## Install
 
 1. Close MO2.
 2. Copy the **`fomod_config_manager`** folder into your MO2 **`plugins`** folder, so you have `plugins\fomod_config_manager\__init__.py`.
 3. Start MO2.
-   - The tool is the **F** button on the top bar (orange now, a green rose vine from the next update), and in the **Tools** menu (puzzle-piece icon).
-   - The installer opens automatically for FOMOD mods.
+   - The green **F** on the top bar opens the window. It's in the **Tools** menu (puzzle-piece icon) too.
+   - The installer opens by itself for FOMOD mods.
 
-The first start scans your downloads once in the background. After that it only reads what changed.
+The first start reads your downloads once, in the background. After that it only reads what changed.
 
 **Uninstall:** delete `plugins\fomod_config_manager\`. Saved choices stay in each mod's `meta.ini` and do no harm.
 
-The full guide (every tab, every setting, where each file lives) is in [`fomod_config_manager/README.md`](fomod_config_manager/README.md).
+The full guide is in [`fomod_config_manager/README.md`](fomod_config_manager/README.md).
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
----
+## Coming from 2.2
+
+Close MO2, delete the old `plugins\fomod_config_manager` folder, and put the new one there. Your choices, edited files, backups and history are kept somewhere else, so they stay.
+
+- **All patch options** is now split over **FOMODs** and **Unavailable**.
+- **Current projects** is gone: files you edited have the tag **Edited** on the Config files page.
+- **Unclear** is now called **Please Define**, and **Overridden** is called **Replaced**.
+- The tabs on top are a menu on the left.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Requirements
 
 - Mod Organizer 2 **2.5.0 or newer** (developed and tested on 2.5.2)
-- Skyrim Special Edition / Anniversary Edition. The mod checks are Skyrim-specific; other games are untested.
+- Skyrim Special Edition / Anniversary Edition. Other games are untested.
 - `.7z` / `.rar` downloads are read with Windows' built-in `tar.exe`, or 7-Zip if installed.
+- Optional: **LOOT**, for sorting and for the names of missing mods.
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Other languages
 
-On GitHub now, and on Nexus with the next upload. The plugin follows Mod Organizer's language, or the one you pick in the Settings tab. A translation is one text file, and what isn't translated yet is shown in English. [How to translate it](docs/translating.md)
+The plugin follows Mod Organizer's language, or the one you pick on the Settings page. A translation is one text file, and what isn't translated yet is shown in English.
+
+- **Russian**, by **subirs**. A good part of 3.0 is translated, and the rest is still in English.
+
+[How to translate it](docs/translating.md)
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
 ## Known limits
 
-- Very large non-zip archives (over about 1.2 GB) are skipped during scans to keep them fast. Their choices are recorded the next time you reinstall them through the plugin.
-- **A "Needs patch" that isn't a patch for another mod?** Right-click the option or its tag and pick what it should be: it's fixed for you straight away. Before you install, the summary page lists your tag changes with **Report these on GitHub** — one [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with all of them. Please send all reports to GitHub Issues.
-- **Did it crash Mod Organizer?** From the next update, the plugin tells you at the next start if a crash points at it, and **Report it…** fills in what's known.
-- **Found a bug?** The **Report an issue…** button (main window, installer, Make a FOMOD and config editor) opens a GitHub issue with your version, what you had selected and the kind of problem filled in. If the plugin just ran into an error, the entry from its own **crash log** is added too.
-- If the contents check can't tell two pick-one options apart (download missing or changed), the row says *Which one?* until you click the one you picked.
+- Very large downloads that aren't `.zip` (over about 1.2 GB) are skipped by scans to keep them fast. Their choices are saved the next time you reinstall them.
+- Files packed inside a `.bsa` aren't compared, only loose files.
+- A settings file you hide on the Config files page isn't in the mod any more, as far as an installer can tell. If a FOMOD option is only that one file, the plugin can think you didn't pick it.
+- **A wrong tag?** Right-click it and pick what it should be.
+- **Did it crash Mod Organizer?** The plugin tells you at the next start if a crash points at it, and **Report it…** fills in what's known.
+- **Found a bug?** The **Report an issue…** button opens a [GitHub issue](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues) with your version and what you were looking at filled in.
+
+<p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
+
+## Where updates come out
+
+- **GitHub gets live updates:** fixes and new features land here first.
+- **Nexus gets batch updates:** a tested set of changes, as one numbered release on [Nexus](https://www.nexusmods.com/skyrimspecialedition/mods/204623).
 
 <p align="right"><a href="#jump-to">↑ Back to the menu</a></p>
 
@@ -435,6 +432,13 @@ That's where I'd prefer to get bug reports, so none of them get lost in the comm
 
 - **Andyg65**: the FOMOD badge and filter
 - **IAmJustANeromalHuman**: a way to make your own FOMODs
+
+</details>
+
+<details>
+<summary><b>Translations</b> (click to open)</summary>
+
+- **subirs**: Russian
 
 </details>
 

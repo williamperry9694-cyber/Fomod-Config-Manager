@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update:** the 0.1 weight for ammo, and the **Report it…** button. They're on GitHub already. Version 2.2 on Nexus gives ammo a weight of 0, and has no button yet.
-
 This page explains what the **Forms** tab does to a plugin, why, and how it was tested. The converter is **experimental**. The code is in [`forms.py`](../fomod_config_manager/forms.py), and the tables it checks against are in [`forms_layout.py`](../fomod_config_manager/forms_layout.py).
 
 **In short:** a plugin is a long row of numbers, and each one has a fixed place. A few places moved between the 2011 Skyrim and Special Edition. The converter moves only those, and proves that nothing else changed.

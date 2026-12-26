@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** your whole mod list on one page, with the plugin's tags and Mod Organizer's categories next to each mod.
 
 ## The idea

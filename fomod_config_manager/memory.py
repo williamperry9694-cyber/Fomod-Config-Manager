@@ -25,7 +25,7 @@ KINDS = {
     'ignored': (tr('Ignored options'), tr('The option can show up as a needed patch again.'), True),
     'expected': (tr('Files marked as expected'), tr('The file shows as overridden again in Preferences.'), True),
     'notmine': (tr('Files that aren\'t your edit'), tr('If the file still differs from the mod\'s download, the next scan lists it '
-                   'in Current projects again.'), True),
+                   'with the tag Edited again.'), True),
     'forms': (tr('Originals of converted plugins'), tr('You can\'t put that plugin\'s original back any more, and it leaves the Form 43 converter\'s list. '
                  'The converted plugin stays in the mod.'), True),
     'orders': (tr('Saved load orders'), tr('You can\'t go back to that order any more. The order you have now stays.'), True),

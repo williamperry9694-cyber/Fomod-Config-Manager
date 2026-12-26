@@ -74,8 +74,6 @@ How it decides what counts as a real patch is on the [FOMODs tab page](fomods-ta
 
 ## What does an option do?
 
-> **Coming with the next update.**
-
 "Installs 1 file: DesyncBirdsOfPrey_All.patch" is true, but it only helps if you know what a `.patch` is. So the panel has an **Effect** line, which says what each kind of file does:
 
 ![An option with one .patch file: nothing changes in the game yet, DynDOLOD.exe reads it](../images/effect.png)

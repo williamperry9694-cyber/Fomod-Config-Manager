@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** the Mod Organizer category of every mod on one page, with what you changed yourself on top, and a report that only has those changes in it.
 
 ## The idea

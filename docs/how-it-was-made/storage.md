@@ -88,8 +88,6 @@ If the plugin runs into an error, it's saved with the last few things it did bef
 
 ## When it crashes Mod Organizer
 
-> **Coming with the next update.**
-
 A crash is different from an error: Mod Organizer closes at once, so there's no time to write anything in a log. That became clear when a new version of the top bar button [closed Mod Organizer](badges.md#being-a-good-guest) and the crash log stayed empty. So this is done in two halves:
 
 1. **While Mod Organizer runs,** the plugin keeps one small file with your clicks in it. Python can write to that file at the very moment of a crash, and adds which code was running.

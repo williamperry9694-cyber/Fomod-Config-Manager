@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** move mods, and add or change separators, right on the [Mods page](mods-page.md). While you drag, you see which files would come from another mod.
 
 ## The idea

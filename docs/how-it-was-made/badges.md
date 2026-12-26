@@ -20,8 +20,6 @@
 
 **In short:** two icons in Mod Organizer's own mod list, made clickable.
 
-> **Coming with the next update:** the green rose vine F, and everything about it on this page. Version 2.2 has the orange F.
-
 ## The idea
 
 Andyg65 suggested it: you should see which mods came from a FOMOD without opening another window, and be able to filter for them.

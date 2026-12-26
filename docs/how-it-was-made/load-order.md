@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** it watches your load order and tells you what's wrong, lets LOOT do the sorting, and can always go back.
 
 ## The idea

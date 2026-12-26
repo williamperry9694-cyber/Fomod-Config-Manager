@@ -21,7 +21,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [The installer](installer.md) | reading FOMODs, remembering choices, and giving every option a tag | Dec 22, 14:45 → Dec 25, 17:03 | [28 changes](installer.md#timeline) |
 | [Missing a mod? It tells you which one](missing-mod.md) | from a file name to a mod and its page | Dec 23, 12:15 → Dec 23, 23:01 | [2 changes](missing-mod.md#timeline) |
 | [FOMODs](fomods-tab.md) | asking every installer again, and what counts as a patch | Before → Dec 25, 16:05 | [21 changes](fomods-tab.md#timeline) |
-| [Unavailable](unavailable.md) | the options you can't use yet, and what they need. Planned for the next version | Dec 25, 07:31 → Dec 25, 08:02 | [2 changes](unavailable.md#timeline) |
+| [Unavailable](unavailable.md) | the options you can't use yet, and what they need | Dec 25, 07:31 → Dec 25, 08:02 | [2 changes](unavailable.md#timeline) |
 | [Patch-only changes, with undo](patch-only-changes.md) | installing twice on paper, and applying the difference | Dec 22, 19:08 → Dec 25, 00:23 | [7 changes](patch-only-changes.md#timeline) |
 | [Make a FOMOD (experimental)](make-a-fomod.md) | the installer turned into an editor | Dec 22, 21:06 → Dec 25, 14:25 | [2 changes](make-a-fomod.md#timeline) |
 
@@ -39,21 +39,21 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Mod checks](mod-checks.md) | four things the files can prove | Dec 22, 14:25 → Dec 23, 10:35 | [2 changes](mod-checks.md#timeline) |
-| [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 → Dec 25, 18:49 | [10 changes](load-order.md#timeline) |
-| [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 17:56 → Dec 25, 15:22 | [18 changes](updates.md#timeline) |
-| [Only what changed](updating.md) | updating a mod without installing all of it again. Planned for the next version | Dec 24, 19:55 → Dec 25, 00:36 | [6 changes](updating.md#timeline) |
+| [Load order](load-order.md) | watching it, and letting LOOT sort with a way back | Dec 23, 23:01 → Dec 25, 18:49 | [10 changes](load-order.md#timeline) |
+| [Updates](updates.md) | is the file you have still the current one? | Dec 24, 17:56 → Dec 25, 15:22 | [18 changes](updates.md#timeline) |
+| [Only what changed](updating.md) | updating a mod without installing all of it again | Dec 24, 19:55 → Dec 25, 00:36 | [6 changes](updating.md#timeline) |
 | [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 25, 17:33 | [6 changes](wrong-tags.md#timeline) |
 | [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 25, 01:50 | [12 changes](storage.md#timeline) |
-| [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version | Dec 23, 19:10 → Dec 23, 19:33 | [3 changes](../form-converter.md#timeline) |
+| [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte | Dec 23, 19:10 → Dec 23, 19:33 | [3 changes](../form-converter.md#timeline) |
 
 ### The window and MO2
 
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
-| [Mods: your whole list](mods-page.md) | every mod with its tags and MO2 categories. Planned for the next version | Dec 25, 04:37 → Dec 25, 18:48 | [8 changes](mods-page.md#timeline) |
-| [Managing mods](managing-mods.md) | move mods and separators, and see the conflicts while you drag. Planned for the next version | Dec 25, 18:31 → Dec 25, 21:58 | [8 changes](managing-mods.md#timeline) |
-| [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 17:33 | [7 changes](tags.md#timeline) |
-| [Categories](categories.md) | the category of every mod, and what you changed yourself. Planned for the next version | Dec 25, 17:55 → Dec 25, 18:00 | [2 changes](categories.md#timeline) |
+| [Mods: your whole list](mods-page.md) | every mod with its tags and MO2 categories | Dec 25, 04:37 → Dec 25, 18:48 | [8 changes](mods-page.md#timeline) |
+| [Managing mods](managing-mods.md) | move mods and separators, and see the conflicts while you drag | Dec 25, 18:31 → Dec 25, 21:58 | [8 changes](managing-mods.md#timeline) |
+| [Tags](tags.md) | one list for every page, and each one explains itself | Dec 25, 07:31 → Dec 25, 17:33 | [7 changes](tags.md#timeline) |
+| [Categories](categories.md) | the category of every mod, and what you changed yourself | Dec 25, 17:55 → Dec 25, 18:00 | [2 changes](categories.md#timeline) |
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
 | [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 20:26 | [27 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 21:33 | [14 changes](speed.md#timeline) |

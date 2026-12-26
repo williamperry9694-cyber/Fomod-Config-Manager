@@ -18,8 +18,6 @@
 
 <!-- /navigator -->
 
-> **Coming with the next update.**
-
 **In short:** the options in your FOMODs that you can't use yet, and what's missing for each of them.
 
 ## The idea

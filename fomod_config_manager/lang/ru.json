@@ -2415,7 +2415,7 @@
    "Files marked as expected": "Файлы, помеченные как ожидаемые",
    "The file shows as overridden again in Preferences.": "Файл снова будет показан как «Перекрыто» в «Предпочтениях».",
    "Files that aren't your edit": "Файлы «не моя правка»",
-   "If the file still differs from the mod's download, the next scan lists it in Current projects again.": "Если файл всё ещё отличается от загрузки мода, следующее сканирование снова внесёт его в «Текущие проекты».",
+   "If the file still differs from the mod's download, the next scan lists it with the tag Edited again.": "",
    "Originals of converted plugins": "Оригиналы сконвертированных плагинов",
    "You can't put that plugin's original back any more, and it leaves the Form 43 converter's list. The converted plugin stays in the mod.": "",
    "You can't go back to that order any more. The order you have now stays.": "Вернуться к этому порядку будет нельзя. Останется текущий порядок.",
@@ -2526,7 +2526,7 @@
    "Make a backup before changing a mod's files": "",
    "Every question that changes files has a \"Make a backup\" box, and this is how the box starts. You can still change it each time. Without a backup, a change can't be undone.": "",
    "Show what changed…": "",
-   "Each scan compares new and changed config files with their mod's download. The ones you edited show up in Config files → Current projects.": "Каждое сканирование сравнивает новые и изменённые конфиги с загрузкой их мода. Отредактированные вами показываются в Config files → Текущие проекты.",
+   "Each scan compares new and changed config files with their mod's download. The ones you edited show up in Config files with the tag Edited.": "",
    "In MO2's own window": "В собственном окне MO2",
    "Show a button on MO2's top bar": "Показывать кнопку на верхней панели MO2",
    "The green F, next to your programs. It opens this window.": "Зелёная F рядом с вашими программами. Открывает это окно.",
@@ -2979,6 +2979,8 @@
   }
  },
  "old": {
+  "If the file still differs from the mod's download, the next scan lists it in Current projects again.": "Если файл всё ещё отличается от загрузки мода, следующее сканирование снова внесёт его в «Текущие проекты».",
+  "Each scan compares new and changed config files with their mod's download. The ones you edited show up in Config files → Current projects.": "Каждое сканирование сравнивает новые и изменённые конфиги с загрузкой их мода. Отредактированные вами показываются в Config files → Текущие проекты.",
   "{mod}: {still} still can't tell (use Set my choice in Preferences)": "{mod}: {still} всё ещё неясно (используйте «Задать мой выбор» в разделе «Предпочтения»)",
   "Not worked out yet: the installed files didn't settle which option you picked (the contents\ncheck runs in the background). Set my choice tells the plugin yourself.": "Ещё не вычислено: установленные файлы не определили, какую опцию вы выбрали (проверка\nсодержимого идёт в фоне). «Задать мой выбор» сообщит это плагину вручную.",
   "Set my choice…": "Выбрать вручную…",
