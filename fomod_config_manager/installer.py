@@ -876,6 +876,7 @@ class InstallerDialog(QDialog):
             QShortcut(QKeySequence(key), self, activated=lambda by=by: self._turn(by)).setAutoRepeat(False)
         for key, by in ((Qt.Key.Key_Up, -1), (Qt.Key.Key_Down, 1)):
             QShortcut(QKeySequence(key), self, activated=lambda by=by: self._move(by))
+            QShortcut(QKeySequence(Qt.Modifier.SHIFT | key), self, activated=lambda by=by: self._row(by))
         from .engine import fill_missing_tips
         fill_missing_tips(self)
 
@@ -1098,6 +1099,7 @@ class InstallerDialog(QDialog):
         return out
 
     def _set(self, i, gi, name, on, single):
+        self._tap = False                               # a Shift+click already ticked it: letting go of Shift must not do it again
         cur = self.s.sel.setdefault((i, gi), [])
         if on and name:
             if self.s.types(i).get((gi, name)) == fm.NOT_USABLE:
@@ -1962,7 +1964,46 @@ class InstallerDialog(QDialog):
     def keyPressEvent(self, ev):
         if ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and ev.isAutoRepeat():
             return                                      # held down, it would go through all pages and install
+        if ev.key() == Qt.Key.Key_Shift:
+            if not ev.isAutoRepeat():
+                self._tap, self._from = not ev.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier), None
+        else:
+            self._tap = False
         super().keyPressEvent(ev)
+
+    def keyReleaseEvent(self, ev):
+        if ev.key() == Qt.Key.Key_Shift and not ev.isAutoRepeat():
+            at = QApplication.focusWidget()
+            if self._tap and self.stack.currentIndex() == 0 and any(x[0] is at for x in self._walk):
+                at.click()                              # the same as Space
+            self._tap, self._from = False, None
+        super().keyReleaseEvent(ev)
+
+    _tap, _from, _had = False, None, {}                 # Shift is down and nothing else yet, where Shift + arrows began, how the boxes were before
+
+    # NOTE: Shift and an arrow key tick one box after the other, and going back puts them back to how they were. In a "pick one" group
+    # it only moves: ticking them all is impossible, and it would leave you with the last one.
+    # More: docs/how-it-was-made/installer.md#without-the-mouse
+    def _row(self, by):
+        self._tap = False
+        if self.stack.currentIndex() == 1 or QApplication.focusWidget() in (self.name_edit, self.name_box, self.p_text) or not self._walk:
+            return
+        at = QApplication.focusWidget()
+        now = next((n for n, x in enumerate(self._walk) if x[0] is at), self._at)
+        if self._from is None:
+            self._from, self._had = now, {}
+        to = max(0, min(now + by, len(self._walk) - 1))
+        mine = range(min(self._from, to), max(self._from, to) + 1)
+        for n, (b, _line, _gi, p) in enumerate(self._walk):
+            if p is None or not isinstance(b, instlook.Check) or not b.isEnabled():
+                continue
+            if n in mine:
+                self._had.setdefault(n, b.isChecked())
+                b.setChecked(True)
+            elif n in self._had:
+                b.setChecked(self._had.pop(n))
+        if to != now:
+            self._stand(to)
 
     def _back(self):
         if self.stack.currentIndex() == 1:

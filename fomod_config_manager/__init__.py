@@ -25,7 +25,7 @@ from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, Q
                              QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget, QFileDialog)
 
-from . import arrows, backups, crashcatch, crashlog, sweep
+from . import backups, crashcatch, crashlog, sweep
 from . import detect
 from . import engine
 from . import entry
@@ -2976,7 +2976,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         wrap_tips(self)
         self.tabs.tabBarClicked.connect(lambda i: crashcatch.step(f'Clicked the {self.tabs.tabText(i)} tab'))
         sweep.everywhere(self)
-        self.arrows = arrows.Arrows(self)
 
     def changeEvent(self, e):
         super().changeEvent(e)
