@@ -170,6 +170,14 @@ class Menu(QFrame):
             lay.addLayout(inner)
             lay.addSpacing(6)
         lay.addStretch(1)
+        self.news = QPushButton()                       # only there when there's something to tell
+        self.news.setObjectName('news')
+        self.news.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.news.clicked.connect(lambda: self._news and self._news())
+        self._news = None
+        self.news.hide()
+        lay.addWidget(self.news)
+        lay.addSpacing(6)
         lay.addLayout(self._line())
         for i in seldom:
             lay.addWidget(self._button(i, True))
@@ -218,6 +226,17 @@ class Menu(QFrame):
         n.setProperty('warn', warn)
         b.setToolTip(text)
         self._color(i)
+
+    def tell(self, text, small='', tip='', do=None):
+        """A box above the last pages. No text: no box."""
+        self._news = do
+        self.news.setVisible(bool(text))
+        self.news.setText(text + (f'\n{small}' if small else ''))
+        high = self.news.fontMetrics().lineSpacing() * (1 + bool(small)) + 2
+        self.news.setToolTip(tip)
+        c = QColor(accent())
+        self.news.setStyleSheet(f'QPushButton#news {{ text-align: left; padding: 6px 11px; min-height: {high}px; max-height: {high}px; border: 1px solid {c.name()}; border-radius: 6px; color: {EXPERIMENTAL}; font-weight: bold; '
+                                f'background: rgba({c.red()}, {c.green()}, {c.blue()}, 38); }} QPushButton#news:hover, QPushButton#news:focus {{ background: rgba({c.red()}, {c.green()}, {c.blue()}, 85); }}')
 
     def recolor(self):
         self.on, self.soft = readable(accent()), _soft(text_color())

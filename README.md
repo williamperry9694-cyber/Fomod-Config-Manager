@@ -136,7 +136,8 @@ LOOT does the sorting, so you need to have it for that. Everything else works wi
 A higher version number on a mod's page doesn't always mean your file is old. So this page looks at the file you installed.
 - **What to do** is written next to each mod: update it, have a look, or leave it.
 - **For your game?** It reads which game version a file is for, where that's written down, and tells you if the new one isn't for yours.
-- **You press the button.** Nothing is asked from Nexus until you click **Check now** or **Check again**. It goes through Mod Organizer's own connection.
+- **You press the button.** Nexus is only asked about your mods when you click **Check now** or **Check again**. It goes through Mod Organizer's own connection.
+- **This plugin too:** once a day it looks if there's a newer version of itself, and shows it on top of the list and in the menu. You can turn that off in Settings.
 - Downloading straight from here needs Nexus Premium, the same as in Mod Organizer. Otherwise it opens the mod's page.
 
 [How this was made](docs/how-it-was-made/updates.md)

@@ -5,7 +5,7 @@
 | ← [Load order](load-order.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Only what changed](updating.md) → |
 |:---|:---:|---:|
 
-**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [If one of them is wrong](#if-one-of-them-is-wrong) · [Only the version that works](#only-the-version-that-works) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [Going by the file](#going-by-the-file) · [The questions](#the-questions) · [Does it fit your game?](#does-it-fit-your-game) · [Which version is for which game](#which-version-is-for-which-game) · [Fill it in yourself](#fill-it-in-yourself) · [If one of them is wrong](#if-one-of-them-is-wrong) · [Only the version that works](#only-the-version-that-works) · [One main file](#one-main-file) · [Asking Nexus](#asking-nexus) · [The plugin itself](#the-plugin-itself) · [Your own Nexus key](#your-own-nexus-key) · [Updating from here](#updating-from-here) · [False alarms on a real list](#false-alarms-on-a-real-list) · [The crash on Check now](#the-crash-on-check-now) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -133,9 +133,20 @@ One case needs a third line: the main file is for a newer game, and an older fil
 
 ## Asking Nexus
 
-Nothing is asked until you press **Check now** or **Check again**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
+Nothing is asked about your mods until you press **Check now** or **Check again**. It goes through Mod Organizer's own connection, so the plugin never sees your login. Only the numbers of the mod and the file are sent. If your file is outdated and made for one exact game version, it also asks for the text of the mod's page.
 
 Nexus has a limit per hour. So it asks about up to 80 files each time, the ones that were checked longest ago first, and skips what was checked in the last 12 hours. If Nexus stops answering, it stops too.
+
+## The plugin itself
+
+The page checked every mod except the one it's part of. This plugin isn't in the mod list: it sits in Mod Organizer's `plugins` folder. So nobody would have known about a new version.
+
+Now it has its own part, always at the top of the list. You can fold it. Once a day at most, when you open the window, it asks Nexus for the version on the plugin's own page. That's one question, through Mod Organizer's own connection. If there's a newer version, the line says **Update**, and a box in the menu says which one is out. **Not now** hides the box until there's an even newer one.
+
+- It doesn't ask while you play. Without an answer, it tries again after six hours.
+- It can't update itself, because Mod Organizer has its files open. So the panel says how to do it, and opens the page.
+- You can turn it off in Settings. **Check now** still asks then, because you clicked it.
+- It goes by the version that's filled in on the mod's page. If that isn't changed with a new upload, nobody hears about it.
 
 ## Your own Nexus key
 

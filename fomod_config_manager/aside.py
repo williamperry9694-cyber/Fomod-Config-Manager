@@ -40,6 +40,10 @@ def go_on():
     _free.set()
 
 
+def playing():
+    return not _free.is_set()
+
+
 def held():
     """Is work waiting for the game to close?"""
     return _game['held'] > 0

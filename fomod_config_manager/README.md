@@ -121,6 +121,7 @@ They're on the **Settings** and **Paths** pages. The same ones are in MO2 under 
 | `popup_on_change` | on | Open the window when a new patch or problem turns up. |
 | `check_installs` | on | Mod checks after each install. |
 | `find_edits` | on | Find settings files you changed in another program. |
+| `check_self` | on | Look once a day if there's a newer version of this plugin. |
 | `make_backups` | on | Start with "Make a backup" ticked. |
 | `language` | MO2's | The name of a file in `lang`, such as `ru`, or `en`. |
 | `game_version` | auto | Used for the DLL check. |

@@ -32,6 +32,7 @@ from .installer import SHARED, PatchWatchInstaller, wrap_tips
 from . import editor as cfg_editor
 from . import fomod as fm
 from . import forms
+from . import newversion
 from . import whichfile
 from . import loaddrag
 from . import loadorder
@@ -142,6 +143,7 @@ class PatchWatch(mobase.IPluginTool):
             mobase.PluginSetting('popup_on_change', tr('Open the window by itself when a new patch or a problem turns up (it says why at the top)'), True),
             mobase.PluginSetting('check_installs', tr('Check new installs (KID files, masters, DLL version)'), True),
             mobase.PluginSetting('find_edits', tr('Find config files you edited outside this plugin'), True),
+            mobase.PluginSetting('check_self', tr('Look once a day if there\'s a newer version of this plugin'), True),
             mobase.PluginSetting('make_backups', tr('Start with "Make a backup" ticked in every question that has it'), True),
             mobase.PluginSetting('language', tr('Language of this plugin: the name of a file in its lang folder, such as ru, or en for English '
                                              '(blank = the same as MO2)'), ''),
@@ -580,6 +582,7 @@ class PatchWatch(mobase.IPluginTool):
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
             (tr('Your separators'), os.path.join(data, f'unavailable - {self._paths()[2]}.json'), tr('read / write'), tr('The separators on the Unavailable page, and what you moved between options and patches')),
             (tr('Settings files you picked'), os.path.join(data, f'config picks - {self._paths()[2]}.json'), tr('read / write'), tr('Which mod\'s copy of a settings file the game uses, and the copies that are hidden for it')),
+            (tr('The newest version of this plugin'), os.path.join(data, 'plugin version.json'), tr('read / write'), tr('What Nexus said last, and when it was asked')),
             (tr('Your labels'), os.path.join(data, f'config labels - {self._paths()[2]}.json'), tr('read / write'), tr('Your labels for config files, and the files that have them')),
             (tr('Categories you changed'), os.path.join(data, f'category changes - {self._paths()[2]}.json'), tr('read / write'), tr('Which mods you gave another category, and what they had before')),
             (tr('What locked plugins are tied to'), self.ties.path, tr('read / write'), tr('Which plugins change the same things as the ones you locked, so they don\'t have to be read again')),
@@ -2812,7 +2815,7 @@ def why_text(r):
 FIXED_TIP = tr('One of the game\'s own files. The game always loads it here, so it can\'t be unlocked.')
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, modmanage.ModManager, QDialog):
+class PatchWatchDialog(newversion.NewVersion, fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, modmanage.ModManager, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
         TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS, TAB_CATS, TAB_AUTHOR = range(18)
 
@@ -3841,6 +3844,9 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         tick(me, 'find_edits', tr('Find config files you edited outside this plugin'),
              tr('Each scan compares new and changed config files with their mod\'s download. The ones you edited show up in '
                 'Config files with the tag Edited.'))
+        head(tr('Updates'))
+        tick(me, 'check_self', tr('Look once a day if there\'s a newer version of this plugin'),
+             tr('Asks Nexus for the version on the plugin\'s own page, through Mod Organizer. Nothing is downloaded by itself.'))
         head(tr('In MO2\'s own window'))
         tick(me, 'toolbar_button', tr('Show a button on MO2\'s top bar'),
              tr('The green F, next to your programs. It opens this window.'))
@@ -4335,7 +4341,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.usearch.setToolTip(tr('Only shows mods with this in their name'))
         row.addWidget(self.usearch)
         self.u_check = look.style(QPushButton(tr('Check now')), 'main')
-        self.u_check.clicked.connect(lambda: self._ask_nexus())
+        self.u_check.clicked.connect(self._check_now)
         row.addWidget(self.u_check)
         lay.addLayout(row)
         self.ushow = toggle_row([tr('To look at'), tr('All from Nexus')], lambda i: self._fill_updates(),
@@ -4344,13 +4350,16 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             look.style(b, 'pill')
         self.ushow.addStretch()
         lay.addLayout(self.ushow)
-        self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], chip_cols=(2,), stretch=(0,), name='updates', mins={1: 160, 2: 170})
+        self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], chip_cols=(2,), stretch=(0,), name='updates', mins={1: 160, 2: 170}, tree=newversion.Parts())
         self.upd.setRootIsDecorated(False)
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.upd.setStyleSheet(look.ROWS)
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_go(True))
-        tags.button(self.upd, 2, CHIP_ROLE, lambda it: self._update_go(True), lambda it: (it.data(0, MOD_ROLE) or {}).get('shown') in ('old', 'got'))
+        self.upd.setIndentation(16)
+        self.upd.setExpandsOnDoubleClick(False)
+        self.upd.itemClicked.connect(lambda it, c: self._self_fold(it))
+        tags.button(self.upd, 2, CHIP_ROLE, lambda it: self._update_go(True), lambda it: (it.data(0, MOD_ROLE) or {}).get('shown') in ('old', 'got') or it is self._self_line and bool(self._self_known().newer()))
         # The versions are in a box of their own: always in the same place, eight lines high, and it scrolls. The text around it is
         # plain. Only if the window is too small for all of it, the whole side scrolls.
         self.u_top, self.u_vers_head, self.u_vers, self.u_text = QLabel(), QLabel(), QTextBrowser(), QLabel()
@@ -4407,7 +4416,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.u_note.setToolTip(tr('What was checked, and what\'s happening now. An answer from Nexus counts for 12 hours'))
         self.u_one = look.style(QPushButton(tr('Check again')), 'quiet')
         self.u_one.setToolTip(tr('Ask Nexus about the selected mod now'))
-        self.u_one.clicked.connect(lambda: self._ask_nexus(one=True))
+        self.u_one.clicked.connect(lambda: self._self_look(now=True) if self._self_picked() else self._ask_nexus(one=True))
         self.u_skip = look.style(QPushButton(tr('Leave it as it is')), 'quiet')
         self.u_skip.setToolTip(tr('Takes it off this list until something newer is out. Click again to undo'))
         self.u_skip.clicked.connect(self._update_skip)
@@ -4433,6 +4442,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         """What the other pages need is read while you look at the first one, so they're there when you click them"""
         if self.isVisible() and getattr(self, '_upd_rows', None) is None and not getattr(self, '_upd_running', False):
             self.updates_scan()
+        self._self_look()
         self._warm_up()
 
     # NOTE: A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once
@@ -4534,10 +4544,15 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         cur = self.upd.currentItem()
         keep, pick, t = cur.text(0) if cur is not None else None, None, self.upd
         with bulk(t):
+            mine = cur is not None and cur is self._self_line       # the line of the plugin itself
             t.clear()
-            for r in updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']) + ([] if self.ushow.grp.checkedId() == 1 else [r for r in rows if r['shown'] == 'done']):
-                if q and q not in r['mod'].lower():
-                    continue
+            show = updates.sort(rows if self.ushow.grp.checkedId() == 1 else look + [r for r in rows if r['shown'] == 'other']) + ([] if self.ushow.grp.checkedId() == 1 else [r for r in rows if r['shown'] == 'done'])
+            show = [r for r in show if not q or q in r['mod'].lower()]
+            self._self_fill(t, q, len(show))
+            if mine:
+                pick = self._self_line
+            first = None
+            for r in show:
                 lab, color, tip = UPDATE_DO[r['shown']]
                 if (self._update_target(r)[0] or {}).get('fid') in self.p.getter.wanted:
                     lab = tr('Downloading…')
@@ -4556,11 +4571,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                                   + (tr('\nThe one to get: {version}, uploaded {day}', version=self._short_ver(f['version']), day=self._day(f['date'])) if f else '')))
                 it.setToolTip(2, f'{tip} ' + tr('Checked: {when}', when=asked))
                 t.addTopLevelItem(it)
-                if r['mod'] == keep:
+                first = first or it
+                if r['mod'] == keep and not mine:
                     pick = it
-            if t.topLevelItemCount():
-                t.setCurrentItem(pick or t.topLevelItem(0))
-        self.tabs.setTabText(self.TAB_UPDATES, tr('Updates') + (f' ({len(look)})' if look else ''))
+            t.setCurrentItem(pick or first or (self._self_line if self._self_known().newer() else None))
+        n = len(look) + bool(self._self_known().newer())
+        self.tabs.setTabText(self.TAB_UPDATES, tr('Updates') + (f' ({n})' if n else ''))
         self._update_note()
         self._update_details()
         if self.asker.kind == 'update':
@@ -4627,6 +4643,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         return it.data(0, MOD_ROLE) if it is not None else None
 
     def _update_details(self):
+        if self._self_picked():
+            return self._self_details()
         r, e = self._update_cur(), html.escape
         for b in (self.u_update, self.u_page, self.u_one, self.u_skip):
             b.setVisible(bool(r))
@@ -4883,6 +4901,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
     # NOTE: The Update button, and a double click on a mod. A double click is easily done by accident, so that one asks first.
     # More: docs/how-it-was-made/updates.md#updating-from-here
     def _update_go(self, ask=False):
+        if self._self_picked():
+            return self._self_open('files')
         r = self._update_cur()
         if not r:
             return
@@ -4911,6 +4931,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             self._update_page()
 
     def _update_page(self):
+        if self._self_picked():
+            return self._self_open('logs')
         r = self._update_cur()
         if r:
             f, here = self._update_target(r)
@@ -4930,6 +4952,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 menu.add(text.format(n=len(some)), lambda some=some, skip=skip: ([self.p.answers.skip(r, skip) for r in some], self._fill_updates()))
 
     def _update_skip(self):
+        if self._self_picked():
+            return self._self_skip()
         r = self._update_cur()
         if r:
             self.p.answers.skip(r, r['shown'] != 'skipped')
@@ -4962,6 +4986,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             self._asker = None
             crashlog.log('Error connecting to Nexus through MO2', traceback.format_exc())
             return self._update_note(tr('This MO2 doesn\'t let plugins ask Nexus: {e}', e=e))
+
+    def _check_now(self):
+        a = getattr(self, '_asker', None)
+        if a is None or not a.running():                # otherwise it's the Stop button
+            self._self_look(now=True)
+        self._ask_nexus()
 
     def _asked(self):
         a = self._asker
