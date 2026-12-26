@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c', '2659685', '65c3bb7', '6e7bc98', '780fd57', '0791cf8', '24ddfb0', '0bbf143', 'da40aa0', '7b51b9c', '3058bcb', '930a851', '7213d35', '6da70e9', '84b33ca', '8a37762', 'dd3b36d'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c', '2659685', '65c3bb7', '6e7bc98', '780fd57', '0791cf8', '24ddfb0', '0bbf143', 'da40aa0', '7b51b9c', '3058bcb', '930a851', '7213d35', '6da70e9', '84b33ca', '8a37762', 'dd3b36d', '0c2788f'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -38,6 +38,7 @@ FEATURES = [  # key, name, group, what it's about
     ('../form-converter', 'Form converter (experimental)', 'Checking and fixing', 'what it changes in a plugin, byte by byte. Planned for the next version'),
     ('mods-page', 'Mods: your whole list', 'The window and MO2', 'every mod with its tags and MO2 categories. Planned for the next version'),
     ('tags', 'Tags', 'The window and MO2', 'one list for every page, and each one explains itself. Planned for the next version'),
+    ('categories', 'Categories', 'The window and MO2', 'the category of every mod, and what you changed yourself. Planned for the next version'),
     ('badges', 'Badges, filter and the F button', 'The window and MO2', 'finding an icon by its colour'),
     ('window', 'The window: columns, tooltips and settings', 'The window and MO2', 'making hundreds of rows readable'),
     ('speed', "Doesn't slow MO2 down", 'The window and MO2', 'reading everything once'),
@@ -255,6 +256,7 @@ BUILDS = [
  ('wrong-tags', '25 17:33', 'Fix', 'A label you selected is never in a report', 'Report an issue adds the selected line, and that could be a label', '8a37762'),
  ('mods-page', '25 17:49', 'Better', 'Every tag opens a panel next to the list', 'It took you to another page, and then you had to find your way back', 'dd3b36d'),
  ('mods-page', '25 17:49', 'New', 'Open a mod, and the files its tags are about are on top', 'Only Please Define did that', 'dd3b36d'),
+ ('categories', '25 17:55', 'New', 'A page for categories, like Tags you set, with a report for only those', 'The Mods page has everything in it, so going through just the categories was slow', '0c2788f'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

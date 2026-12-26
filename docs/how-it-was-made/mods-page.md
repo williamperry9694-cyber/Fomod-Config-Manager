@@ -12,7 +12,7 @@
 - **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
 - **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** **Mods: your whole list** (you are here) · [Tags](tags.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** **Mods: your whole list** (you are here) · [Tags](tags.md) · [Categories](categories.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -84,7 +84,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `ModsPage._mod_opened` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | A mod's plugins and config files are only looked up when you open it, so a long list stays quick. |
 |  | `ModsPage._mod_tagged` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. |
 | [Categories](#categories) | `Categories` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. |
-| [Filling in categories](#filling-in-categories) | `ModsPage._cat_guess` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
+| [Filling in categories](#filling-in-categories) | `ModsPage._cat_says` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
 | [The panel](#the-panel) | `AskPanel` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
 |  | `AskPanel.borrow` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. |
 
