@@ -1,6 +1,21 @@
 # How it was made: Categories
 
 <!-- navigator -->
+
+| ← [Tags](tags.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Badges, filter and the F button](badges.md) → |
+|:---|:---:|---:|
+
+**On this page:** [The idea](#the-idea) · [The page](#the-page) · [What you changed](#what-you-changed) · [The report](#the-report) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+
+<details><summary>Go to another feature</summary>
+
+- **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
+- **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
+- **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · **Categories** (you are here) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+
+</details>
+
 <!-- /navigator -->
 
 > **Coming with the next update.**
@@ -38,11 +53,40 @@ The button at the bottom reports your changes, and **only the categories**. For 
 With that, the list that turns a Nexus category into one of Mod Organizer's can get better. It opens a page on GitHub that's filled in, and nothing is sent until you submit it. See [how reports are sent](wrong-tags.md#how-reports-are-sent). A mod you already reported isn't sent twice, unless you change it again.
 
 <!-- code -->
+
+## In the code
+
+The parts that do the work. The links open the exact lines on GitHub. The same notes are in the code, above each part.
+
+| Section | Code | What happens there |
+|---|---|---|
+| [What you changed](#what-you-changed) | `Changes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
+| [The report](#the-report) | `CategoryPage._c_reports` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
+
 <!-- /code -->
 
 <!-- timeline -->
+
+## Timeline
+
+One change so far. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+
+| When | | Version | What changed | Why |
+|---|---|---|---|---|
+| Dec&nbsp;25,&nbsp;17:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
+
 <!-- /timeline -->
 
 ## What isn't certain
 
 The number of a mod's Nexus category is only there if Mod Organizer asked Nexus about that mod. For the others the page says "not known".
+
+---
+
+<!-- code parts -->
+
+**Code:** the parts in `catpage.py` aren't out yet. They show up here with the next update.
+
+<!-- /code parts -->
+
+[← All features](README.md) · [Main page](../../README.md)
