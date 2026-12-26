@@ -12,8 +12,8 @@ import re
 import threading
 
 import mobase
-from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
-from PyQt6.QtGui import QKeySequence, QPixmap, QShortcut
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QKeySequence, QPainter, QPainterPath, QPen, QPixmap, QShortcut
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QComboBox, QDialog, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
@@ -35,8 +35,10 @@ VAGUE_LOOK = re.compile(r'styles?|variants?|models?', re.I)
 NOT_LOOK_FILES = re.compile(r'(?:^|/)(?:nemesis_engine|pandora_engine|skse|scripts|mcm|interface|behaviou?rs)(?:/|$)'
                             r'|\.(?:dll|pex|psc|ini|toml)$', re.I)
 ISSUES = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/issues'
-# What a page's dot says, and its color. The first one that fits counts.
-DOT_COLOURS = {'need': tags.RED, 'warn': tags.YELLOW, 'untick': tags.PURPLE, 'define': '#ab49a6', 'choice': '#2f9688', 'done': '#3f9b57', 'plain': '#6d6d72'}
+# NOTE: A dot only answers one question: is there still something to do on that page? What kind of choices it has doesn't matter for that,
+# so those have no color of their own.
+# More: docs/how-it-was-made/installer.md#the-page-dots
+DOT_COLOURS = {'need': tags.RED, 'warn': tags.YELLOW, 'define': '#ab49a6', 'done': '#3f9b57', 'fresh': '#8a8a8f'}
 # NOTE: The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer
 # asks for those choices.
 # More: docs/how-it-was-made/installer.md#the-new-look
@@ -432,7 +434,7 @@ def wrap_tips(window):
 
 def fill_tag_menu(m, cur, auto=None, mine=False):
     """The list of all tags, by what they mean, each with a heading. Returns {action: tag key}."""
-    from PyQt6.QtGui import QColor, QIcon
+    from PyQt6.QtGui import QIcon
     from PyQt6.QtWidgets import QWidgetAction
     m.setToolTipsVisible(True)
     acts = {}
@@ -554,14 +556,54 @@ class _FitImage(QLabel):
 
 
 class _Dot(QLabel):
-    """A clickable page dot. A label, not a button: themes give buttons minimum sizes and
-    default-button frames that squash a small round dot."""
-    def __init__(self, text, size, cb):
-        super().__init__(text)
-        self._cb = cb
-        self.setFixedSize(size, size)
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    """A clickable page dot. sign: a number, "!", "?" or a check. here: the page you're on. square: the summary"""
+    SIZE = 26
+
+    def __init__(self, kind, sign, here, cb, square=False):
+        super().__init__(sign)
+        self.kind, self.here, self.square, self._cb = kind, here, square, cb
+        self.setFixedSize(self.SIZE, self.SIZE)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        col, mid = QColor(DOT_COLOURS[self.kind]), QRectF(self.rect()).center()
+
+        def shape(r):
+            box = QRectF(mid.x() - r, mid.y() - r, 2 * r, 2 * r)
+            p.drawRoundedRect(box, r * .4, r * .4) if self.square else p.drawEllipse(box)
+        if self.here or self.underMouse():
+            p.setPen(QPen(QColor('#ffffff'), 1.8 if self.here else 1))
+            shape(11.6)
+        full = self.kind != 'fresh'
+        p.setPen(Qt.PenStyle.NoPen if full else QPen(col, 2))
+        p.setBrush(col if full else Qt.BrushStyle.NoBrush)
+        shape(8.6 if full else 7.6)
+        ink = QColor('#16130c' if self.kind == 'warn' else '#ffffff')
+        if self.text() == '✓':
+            t = QPainterPath(mid + QPointF(-3.7, .3))
+            t.lineTo(mid + QPointF(-1.1, 2.9))
+            t.lineTo(mid + QPointF(3.8, -2.7))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(ink, 2, cap=Qt.PenCapStyle.RoundCap, join=Qt.PenJoinStyle.RoundJoin))
+            p.drawPath(t)
+        elif self.text():
+            f = QFont(self.font())
+            f.setPixelSize(12 if len(self.text()) < 2 else 10)
+            f.setBold(True)
+            p.setFont(f)
+            p.setPen(ink)
+            p.drawText(QRectF(self.rect()), Qt.AlignmentFlag.AlignCenter, self.text())
+        p.end()
+
+    def enterEvent(self, ev):
+        self.update()
+        super().enterEvent(ev)
+
+    def leaveEvent(self, ev):
+        self.update()
+        super().leaveEvent(ev)
 
     def mousePressEvent(self, ev):
         if ev.button() == Qt.MouseButton.LeftButton:
@@ -705,7 +747,7 @@ class InstallerDialog(QDialog):
         step.setSpacing(12)
         self.title_label, self.step_label = QLabel(), self._grey('')
         dotw = QWidget()
-        self.dot_box = FlowLayout(dotw, 5)
+        self.dot_box = FlowLayout(dotw, 2)
         self.need_note = QLabel()
         self.b_need = instlook.link(QPushButton(tr('Select it')))
         self.b_need.setToolTip(tr('Select every "Needs patch" option on this page.'))
@@ -1497,66 +1539,66 @@ class InstallerDialog(QDialog):
         return 'setting'
 
     # ---------------------------------------------------------------- page dots
-    # NOTE: Adds up the tags on a page for its dot. Gold means something there needs you.
-    # More: docs/how-it-was-made/installer.md#giving-every-option-a-tag
+    # NOTE: Adds up the tags on a page for its dot. Red: patches to pick. Yellow: something to check. Purple: something to define. Something
+    # you only have to read is done once you've been there. A question stays until it's answered.
+    # More: docs/how-it-was-made/installer.md#the-page-dots
     def _page_info(self, i):
-        """(what its dot says, tooltip, how many). Red: patches to pick. Yellow: something to read first."""
-        st = self.m.steps[i]
-        sel = self.s.sel if i in self.s.visited else self.s.default_pick(i)
+        """(what its dot says, tooltip, how many)"""
+        st, seen, here = self.m.steps[i], i in self.s.visited, self.stack.currentIndex() == 0 and self._cur() == i
+        sel = self.s.sel if seen else self.s.default_pick(i)
         try:
             types = self._types(i)
         except Exception:
             types = {}
-        warn, need, patches, looks, choices, red, nt, ask = [], 0, 0, 0, 0, 0, 0, 0
+        need, ticked, read, untick, ask, mine = 0, 0, [], 0, 0, 0
         for gi, g in enumerate(st.groups):
-            lk = ch = 0
             for p in g.plugins:
-                if types.get((gi, p.name)) == fm.NOT_USABLE and p.name not in sel.get((i, gi), []):
+                on = p.name in sel.get((i, gi), [])
+                if types.get((gi, p.name)) == fm.NOT_USABLE and not on:
                     continue
                 ck = self._chip_key(i, gi, p, sel)
-                red += ck == 'unneeded'
-                ask += ck == 'nodetect' and p.name not in sel.get((i, gi), [])
-                if ck == 'wrongver' and p.name not in sel.get((i, gi), []):
-                    continue                     # not picked, so there's nothing for you to do about it
-                if ck in WARN:
-                    warn.append(ck)
                 if ck == 'need':
-                    need += 1
-                    nt += p.name in sel.get((i, gi), [])
-                if ck in ('patch', 'covered', 'required', 'need', 'alt', 'unneeded'):
-                    patches += ck in ('patch', 'covered', 'need')
-                elif ck == 'look':
-                    lk += 1
-                elif ck != 'notpatch' and TAGS.get(ck, ('', ''))[1] == 'choice':
-                    ch += 1
-            n = lk + ch
-            if g.type != 'SelectAll' and (n >= 2 or (n and g.type not in ('SelectExactlyOne',))):
-                looks += lk
-                choices += ch
-        name = st.name or tr('Page')
-        bits = []
+                    need += not on
+                    ticked += on
+                elif ck in WARN and (on or ck != 'wrongver' and (here or not seen)):
+                    read.append(ck)
+                elif ck == 'unneeded':
+                    untick += 1
+                elif ck == 'nodetect':
+                    ask += not on
+                elif ck != 'notpatch' and TAGS[ck][1] == 'choice':
+                    mine += g.type != 'SelectAll'
+        name, bits = st.name or tr('Page'), []
         if need:
-            bits.append(tr('{need} patch{es} for mods you have, not installed yet', need=need, es="es" * (need != 1))
-                        + (tr(' ({nt} ticked: installed when you press Install)', nt=nt) if nt else ''))
-        if warn:
-            bits.append(tr('{warn} to read first (', warn=len(warn)) + ', '.join(sorted({TAGS[k][0] for k in warn})) + ')')
-        if red:
-            bits.append(tr("{red} ticked patch{es} for mods you don't have active (you can untick)", red=red, es="es" * (red != 1)))
+            bits.append(tr('{need} needed patch{es} not picked yet', need=need, es='es' * (need != 1)))
+        if read:
+            bits.append(tr('{n} to check ({what})', n=len(read), what=', '.join(sorted({TAGS[k][0] for k in read}))))
+        if untick:
+            bits.append(tr("{red} ticked patch{es} for mods you don't have active (you can untick)", red=untick, es='es' * (untick != 1)))
         if ask:
             bits.append(tr("{ask} the plugin isn't sure about", ask=ask))
-        if bits:
-            kind, n = ('need', need) if need else ('warn', len(warn)) if warn else ('untick', red) if red else ('define', ask)
-            return kind, f'{name}: ' + ' · '.join(bits), n
-        done = tr(' · {patches} patch{es} ticked ✓', patches=patches, es="es" * (patches != 1)) if patches else ''
-        if looks and looks >= choices:
-            return 'choice', tr('{name}: {looks} choice{s} about how things look', name=name, looks=looks, s="s" * (looks != 1)) + \
-                (tr(', {choices} other', choices=choices) if choices else '') + done, 0
-        if choices:
-            return 'choice', tr('{name}: {choices} choice{s} up to you (settings, versions…)', name=name, choices=choices, s="s" * (choices != 1)) + \
-                (tr(', {looks} about looks', looks=looks) if looks else '') + done, 0
-        if patches:
-            return 'done', f'{name}{done}', 0
-        return 'plain', tr('{name}: nothing to choose', name=name), 0
+        kind = 'need' if need else 'warn' if read or untick else 'define' if ask else 'done' if seen else 'fresh'
+        if ticked:
+            bits.append(tr('{n} needed patch{es} picked', n=ticked, es='es' * (ticked != 1)))
+        if kind in ('done', 'fresh') and mine:
+            bits.append(tr('{n} choice{s} of your own', n=mine, s='s' * (mine != 1)))
+        if seen and self._changed(i):
+            bits.append(tr('you changed something here'))
+        elif kind == 'done':
+            bits.append(tr('nothing left to do'))
+        elif kind == 'fresh':
+            bits.append(tr('not visited yet'))
+        return kind, f'{name}: ' + ' · '.join(bits), need or len(read) + untick or ask
+
+    def _changed(self, i):
+        """Did you change something on this page? Compared to last time, or for a new mod to what the installer itself picks."""
+        start = self.s.default_pick(i, False)
+        for gi, _g in enumerate(self.m.steps[i].groups):
+            was = self.s.prev_for(i, gi)
+            was = start.get((i, gi), []) if was is None else was
+            if {x.lower() for x in was if x.lower() != 'none'} != {x.lower() for x in self.s.sel.get((i, gi), []) if x.lower() != 'none'}:
+                return True
+        return False
 
     @_in_one_go
     def _refresh_dots(self):
@@ -1570,29 +1612,22 @@ class InstallerDialog(QDialog):
         summary = self.stack.currentIndex() == 1
         if not summary:
             self.order = self.s.visible_steps()
-        colours = DOT_COLOURS
-        for k, i in enumerate(self.order + [None]):
-            cur = (k == len(self.order)) if summary else (i is not None and k == self.pos)
-            if i is None:
-                kind, tip, need = 'plain', tr('Summary: check your choices, then Install'), 0
-            else:
-                kind, tip, need = self._page_info(i)
-            col = colours[kind]
-            seen = i is None and summary or (i in self.s.visited)
-            size, edge = (22, 0) if cur else (22, 3)     # all the same size, so they're level: a small one has room around it
-            b = _Dot({'need': str(need) if need < 10 else '9+', 'warn': '!', 'define': '?'}.get(kind, ''), size, lambda k=k: self._goto(k))
-            b.setToolTip(tr('Step {k}: {tip}', k=k + 1, tip=tip) if i is not None else tip)
-            full = seen or cur or kind in ('need', 'warn')
-            b.setStyleSheet(
-                f'QLabel {{ border: 2px solid {"#ffffff" if cur else col if full else "#8a8a8f"}; border-radius: {size // 2 - edge}px; margin: {edge}px; '
-                f'background: {col if full else "transparent"}; color: {"#16130c" if kind == "warn" and full else "#ffffff"}; '
-                f'font-weight: bold; font-size: 8pt; padding: 0px; }}'
-                f'QLabel:hover {{ border-color: #ffffff; }}')
-            if i is None:
-                sep = QLabel('│')
-                sep.setStyleSheet('color: #777;')
-                box.addWidget(sep)
+        left = changed = False
+        for k, i in enumerate(self.order):
+            kind, tip, n = self._page_info(i)
+            here, was = not summary and k == self.pos, i in self.s.visited and self._changed(i)
+            left, changed = left or kind != 'done', changed or was
+            b = _Dot(kind, {'need': str(n) if n < 10 else '9+', 'warn': '!', 'define': '?', 'done': '✓' if was else ''}.get(kind, ''), here, lambda k=k: self._goto(k))
+            b.setToolTip(tr('Step {k}: {tip}', k=k + 1, tip=tip))
             box.addWidget(b)
+        sep = QLabel('│')
+        sep.setStyleSheet('color: #777;')
+        sep.setFixedHeight(_Dot.SIZE)
+        sep.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        box.addWidget(sep)
+        b = _Dot('done' if summary and not left else 'fresh', '✓' if summary and not left and changed else '', summary, lambda: self._goto(len(self.order)), True)
+        b.setToolTip(tr('Summary: check your choices, then Install'))
+        box.addWidget(b)
 
     def jump_to(self, step, group, option):
         """Open on the page with this option (filling in the pages before it) and point at it."""
