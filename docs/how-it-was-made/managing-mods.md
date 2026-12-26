@@ -102,7 +102,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -112,6 +112,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Moving panel closes when you let go | It stayed open and took room from the list |
 | Dec&nbsp;25,&nbsp;18:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Click an arrow: which mods it wins over and loses to, and exactly which files | The arrows only say how many |
 | Dec&nbsp;25,&nbsp;18:48 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | With a mod's conflicts open, the mods it wins over are green in the list and the ones it loses to are red | You had to look them up by name |
+| Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | While you drag, a teal copy stays where the mod or plugin was. Orange shows where it lands | You could no longer see where it came from |
+| Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Near the end of the list, the name of the row you hold no longer moves to the left | It took the indent of another row |
 
 <!-- /timeline -->
 

@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 58 · 🔵 Better: 49 · 🟠 Fix: 22
+🟢 New: 59 · 🔵 Better: 49 · 🟠 Fix: 23
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -312,6 +312,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
 | Dec&nbsp;25,&nbsp;21:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | Pages and actions update right away | The window waited 0.25 seconds for every answer, and 1.5 seconds after an action |
 | Dec&nbsp;25,&nbsp;21:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | Pages are made ready before you click them | A page was only filled at the click, so the first visit was always a moment late |
+| Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | While you drag, a teal copy stays where the mod or plugin was. Orange shows where it lands | You could no longer see where it came from |
+| Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Managing mods](managing-mods.md) | Near the end of the list, the name of the row you hold no longer moves to the left | It took the indent of another row |
 
 [↑ Navigator](#timeline)
 
