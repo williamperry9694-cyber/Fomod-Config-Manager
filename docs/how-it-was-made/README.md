@@ -29,7 +29,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
-| [Preferences](preferences.md) | what you picked, and what the game really loads | Dec 22, 14:25 → Dec 25, 08:02 | [6 changes](preferences.md#timeline) |
+| [Preferences](preferences.md) | what you picked, and what the game really loads | Dec 22, 14:25 → Dec 25, 22:29 | [9 changes](preferences.md#timeline) |
 | [Config files](config-files.md) | finding settings, what they affect, and what you edited | Dec 22, 15:20 → Dec 25, 22:17 | [12 changes](config-files.md#timeline) |
 | [Built-in config editor](config-editor.md) | an editor built around its history | Dec 22, 15:20 → Dec 23, 17:28 | [4 changes](config-editor.md#timeline) |
 | [Paths: every folder in one place](paths.md) | asking instead of guessing | Dec 22, 17:46 → Dec 22, 17:55 | [3 changes](paths.md#timeline) |

@@ -84,6 +84,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
 |  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
 |  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
+|  | `PrefPage._pref_say` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>prefpage.py</sub> | You say which option you picked. Only what the plugin remembers changes, and the page shows it right away. |
 | [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6425-L6433)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
 |  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L109-L110)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
 |  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1752-L1814)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
@@ -99,7 +100,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -109,6 +110,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;18:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cd5d5cd?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Opening Preferences before the first scan no longer logs an error | It asked for a mod list that wasn't there yet |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Replaced instead of Overridden, and no legend | The same word on every page |
 | Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The same layout: your choices, the replaced files below, and a panel that explains the choice | Six columns that were too narrow to read, and nine buttons |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | An option you haven't told it about has the tag Which one?. You click your answer in the panel, without a window | Please Define means something else: the plugin doesn't know what an option is |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | One answer no longer turns the other answers of that mod into Not chosen | Only that one answer was saved, if nothing was remembered for the mod yet |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
 
 <!-- /timeline -->
 

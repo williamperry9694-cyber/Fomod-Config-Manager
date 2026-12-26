@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 60 · 🔵 Better: 50 · 🟠 Fix: 23
+🟢 New: 60 · 🔵 Better: 51 · 🟠 Fix: 25
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -316,6 +316,9 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Managing mods](managing-mods.md) | Near the end of the list, the name of the row you hold no longer moves to the left | It took the indent of another row |
 | Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | A list of the files that more than one mod has. Click a mod to use its copy | You had to move the whole mod to get one file from it |
 | Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Config files](config-files.md) | The tags and labels are in a row above the lists | That list took their place |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Preferences](preferences.md) | An option you haven't told it about has the tag Which one?. You click your answer in the panel, without a window | Please Define means something else: the plugin doesn't know what an option is |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Preferences](preferences.md) | One answer no longer turns the other answers of that mod into Not chosen | Only that one answer was saved, if nothing was remembered for the mod yet |
+| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Preferences](preferences.md) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
 
 [↑ Navigator](#timeline)
 
