@@ -6232,7 +6232,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 folder, _, name = rel.rpartition('/')
                 path = os.path.normpath(os.path.join(root, *rel.split('/')))
                 out.append({'mod': mod, 'rel': rel, 'name': name, 'location': folder + '/' if folder else tr('(mod root)'),
-                            'path': path, 'affects': [], 'section': tr('Settings'),
+                            'path': path, 'affects': [], 'section': 'Settings',
                             'type': tr('In a mod that\'s off') if os.path.isfile(path) else tr('Deleted from the mod')})
         return out
 

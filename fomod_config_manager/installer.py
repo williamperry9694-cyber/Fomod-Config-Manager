@@ -83,7 +83,7 @@ CHIPS = {k: (lab, *TAG_COLOUR[k], tip) for k, (lab, _set, tip) in TAGS.items()}
 _NOT = ('setting', tr('It\'s not a patch'))
 LIKELY = {'need': (('covered', tr('I already have it')), _NOT), 'unneeded': (('patch', tr('I still need it')), _NOT), 'wait': (('need', tr('I have this mod')), _NOT),
           'patch': (('unneeded', tr('I don\'t need it any more')), _NOT), 'nodetect': (('need', tr('I need it')), ('skip', tr('I don\'t need it')), _NOT)}
-TYPE_NOTE = {fm.REQUIRED: 'required', fm.RECOMMENDED: 'recommended', fm.NOT_USABLE: tr('the installer advises against this'),
+TYPE_NOTE = {fm.REQUIRED: tr('required'), fm.RECOMMENDED: tr('recommended'), fm.NOT_USABLE: tr('the installer advises against this'),
              fm.COULD_BE_USABLE: tr('may not work')}
 FRIENDLY = {'SelectExactlyOne': tr('pick one'), 'SelectAtMostOne': tr('pick one or none'), 'SelectAny': tr('pick any'),
             'SelectAtLeastOne': tr('pick at least one'), 'SelectAll': tr('all included')}
