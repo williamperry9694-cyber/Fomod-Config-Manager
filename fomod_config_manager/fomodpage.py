@@ -4,7 +4,7 @@ import os
 import sys
 
 from PyQt6.QtCore import QPoint, Qt, QTimer, QUrl
-from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtGui import QCursor, QDesktopServices
 from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
@@ -275,7 +275,7 @@ class FomodsPage:
         for v, x in self.DEFINE:
             menu.add(x, lambda v=v: self.define(r, v))
 
-    WRONG = {engine.STATUS_TODO: (('patch', tr('I already have it')), ('setting', tr('It\'s not a patch'))),
+    WRONG = {engine.STATUS_INFO: DEFINE, engine.STATUS_TODO: (('patch', tr('I already have it')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_UNNEEDED: (('patch', tr('I still need it')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_WAIT: (('need', tr('I have this mod')), ('setting', tr('It\'s not a patch'))),
              engine.STATUS_DONE: (('unneeded', tr('I don\'t need it any more')), ('setting', tr('It\'s not a patch')))}
@@ -350,8 +350,8 @@ class FomodsPage:
         elif st == engine.STATUS_UNNEEDED:
             menu.add(tr('Remove the unneeded patch') if n == 1 else tr('Remove {n} unneeded patches', n=n), lambda: self.p.remove_unneeded(mod))
 
-    def _wrong_part(self, menu, to, r):
-        """What it should be instead: the likely answers, all the tags, and back to the plugin's own pick"""
+    def _wrong_part(self, menu, to, r, after=None):
+        """What it should be instead: the likely answers, all the tags, and back to the plugin's own pick. after: once it has a new tag"""
         from . import community, installer as ins
         m, key, st = ui(), (r['installer'], r['group'], r['option']), r['status']
         page = community.page_of(engine.read_meta(os.path.join(self.p._org.modsPath(), key[0]))['general'])
@@ -366,6 +366,8 @@ class FomodsPage:
         def give(v):
             if v != cur and (mine or v != auto):
                 self.give_tag(r, v, auto, page)
+                if after:
+                    after()
         likely = self.WRONG.get(st, ())
         for v, x in likely:
             menu.add(x, lambda v=v: give(v), to)
@@ -394,34 +396,23 @@ class FomodsPage:
                 self._do_part(menu, mod, st)
         menu.show_at(self.fmods, pos)
 
-    def _define_html(self, r):
-        """In the panel: the answers to pick from. The buttons under them only work once you picked one."""
-        key = (r['installer'], r['group'], r['option'])
-        got = self._define_pick[1] if getattr(self, '_define_pick', (None, None))[0] == key else None
-        answers = ' &nbsp; '.join(f'<a href="define:{v}" style="text-decoration:none; color:{"#ffffff" if v == got else "#e8a04a"}">{"●" if v == got else "○"}&nbsp;<b>{x.replace(" ", "&nbsp;")}</b></a>'
-                                  for v, x in self.DEFINE)
-
-        def button(href, text, color):
-            text = '&nbsp;' * 4 + text.replace(' ', '&nbsp;') + '&nbsp;' * 4
-            return f'<td bgcolor="{color if got else "#3c3c40"}" style="padding:6px 0px">' + (
-                f'<a href="{href}" style="text-decoration:none; color:#ffffff"><b>{text}</b></a>' if got else f'<span style="color:#8a8a8f"><b>{text}</b></span>') + '</td>'
-        return (f'<p>{answers}</p><table cellspacing="0" cellpadding="0" style="margin-top:8px; margin-bottom:4px"><tr>' + button('set', tr('Set'), look.accent()) + '<td>&nbsp;&nbsp;</td>'
-                + button('setreport', tr('Set and report'), tags.style('info')[1]) + '</tr></table>'
-                + '<p style="color:#9b9b9b">' + (tr('Reporting opens a page on GitHub that\'s filled in. It helps the plugin get this right for everyone.') if got else tr('Pick an answer first.')) + '</p>')
-
-    def _define_set(self, r, report):
-        key = (r['installer'], r['group'], r['option'])
-        pick, self._define_pick = getattr(self, '_define_pick', (None, None)), (None, None)
-        if pick[0] != key:
-            return
-        self.give_tag(r, pick[1])
-        if report:
+    def _define_report(self, view, r, after=None):
+        """"Report it" on an unclear option: you say what it is, and the report about it opens, filled in"""
+        def send():
             from .installer import report_tags
-            k = engine.override_key(*key)
+            k = engine.override_key(r['installer'], r['group'], r['option'])
             report_tags(self, [x for x in self.p._store.pending_reports() if engine.override_key(x['mod'], x['group'], x['option']) == k])
+            if after:
+                after()
+        menu = tags.Menu(self)
+        menu.addAction(tr('What is it?')).setEnabled(False)
+        self._wrong_part(menu, menu, r, send)
+        menu.addSeparator()
+        menu.add(tr('Report something else…'), self._report_issue)
+        menu.show_at(view, view.viewport().mapFromGlobal(QCursor.pos()) + QPoint(4, 4))
 
     # NOTE: You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin
-    # gets it right for everyone. In the panel it's one step: "Set", or "Set and report". Only this option is reported then.
+    # gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then.
     # More: docs/how-it-was-made/tags.md#please-define
     def define(self, r, what):
         self.give_tag(r, what)
@@ -481,12 +472,13 @@ class FomodsPage:
                 engine.STATUS_IGNORED: ('#cbbfb1', tr('You told the plugin to ignore this one.'))}[k]
         t = [f'<p><b>{e(r["option"])}</b><br>' + grey.format(tr('in {mod}', mod=e(r['installer']))) + '</p>',
              f'<p><b style="color:{head[0]}">{head[1]}</b><br>{e(m.why_text(r))}</p>']
-        if k == engine.STATUS_INFO:
-            t.append(self._define_html(r))
+        links = ' · '.join(f'<a href="{a}">{x}</a>' for a, x in [('tag', tr('Change the tag')), ('report', tr('Report it'))] + ([('skip', tr('Ignore it'))] if k != engine.STATUS_IGNORED else []) + [('how', tr('How tags are picked'))])
+        if k == engine.STATUS_INFO:                     # it's a question, so what you can answer is right below it
+            t.append(f'<p>{links}</p>')
         if k == engine.STATUS_WAIT:
-            links = [x for x in (self.p.finder().html(d) for d in (r.get('missing') or [])[:6]) if x]
-            if links:
-                t.append('<p>' + '<br>'.join(links) + '</p>')
+            found = [x for x in (self.p.finder().html(d) for d in (r.get('missing') or [])[:6]) if x]
+            if found:
+                t.append('<p>' + '<br>'.join(found) + '</p>')
         if k == engine.STATUS_TODO and r.get('reason'):
             t.append(tr('<p><b>Why this tag:</b> {why}</p>', why=e(r['reason'])))
         if r.get('desc'):
@@ -502,8 +494,8 @@ class FomodsPage:
         files = [f for f in r.get('dests', []) if f]
         if files:
             t.append(tr('<p><b>What it adds:</b><br>') + '<br>'.join(e(f) for f in files[:8]) + (tr('<br>… and {n} more', n=len(files) - 8) if len(files) > 8 else '') + '</p>')
-        links = [('tag', tr('Change the tag')), ('report', tr('Report it'))] + ([('skip', tr('Ignore it'))] if k != engine.STATUS_IGNORED else []) + [('how', tr('How tags are picked'))]
-        t.append(tr('<p><b>Is the tag wrong?</b><br>') + ' · '.join(f'<a href="{a}">{x}</a>' for a, x in links) + '</p>')
+        if k != engine.STATUS_INFO:
+            t.append(tr('<p><b>Is the tag wrong?</b><br>') + links + '</p>')
         return t
 
     # NOTE: The changes to this mod, newest first, each with its own Undo. They had a table of their own that was empty for most
@@ -548,13 +540,10 @@ class FomodsPage:
             c = next((c for c in self.p._changes.list(mod) if str(c.get('id')) == a[5:]), None)
             if c is not None:
                 self.p.revert_change(mod, c)
-        elif a.startswith('define:') and r:
-            self._define_pick = ((r['installer'], r['group'], r['option']), a[7:])
-            self._fom_details()
-        elif a in ('set', 'setreport') and r:
-            self._define_set(r, a == 'setreport')
         elif a == 'tag' and r:
             self._opt_row_menu(self.fopts, self.fopts.visualItemRect(self.fopts.currentItem()).bottomLeft() + QPoint(20, 0), self.fopts.currentItem())
+        elif a == 'report' and r and r['status'] == engine.STATUS_INFO:
+            self._define_report(self.f_text, r)
         elif a == 'report':
             self._report_issue()
         elif a == 'skip':

@@ -3184,6 +3184,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         sel = [' | '.join(x for x in r[:5] if x) for r in map(row, page.findChildren(QTreeWidget)) if r]
         if k == self.TAB_FORMS and (self._form_cur() or {}).get('stop'):
             return self._form_report()
+        if k == self.TAB_YOURS and (self._y_cur() or {}).get('kind') == 'label':
+            sel = []                                    # your labels are nobody else's business
         kind, subject = tab, ''
         if k == self.TAB_FOMODS:
             r, left = row(self.fopts), row(self.fmods)

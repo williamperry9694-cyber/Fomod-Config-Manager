@@ -108,13 +108,22 @@ class AskPanel(QWidget):
         self.text.setHtml(''.join(self.win._fom_option_html(r)))
         bar.setValue(at)
 
+    def _answered(self, r):
+        """On to the next one right away, before the scan is done"""
+        keys = [self.key(x) for x in self.waiting(self.mod)]
+        k = self.key(r)
+        i = keys.index(k) if k in keys else len(keys)
+        self.done.add(k)
+        self.at = keys[i + 1] if i + 1 < len(keys) else None
+        self.fill()
+
     def _link(self, url):
         a, w, r = url.toString(), self.win, self.current()
         if a == 'mod':
             n = self.next_mod()
             if n:
                 w.ask_about(n)
-        elif a == 'report':
+        elif a == 'report' and r is None:
             w._report_issue()
         elif a == 'how':
             from .fomodpage import HOW
@@ -123,19 +132,11 @@ class AskPanel(QWidget):
             QDesktopServices.openUrl(url)
         elif r is None:
             return
-        elif a.startswith('define:'):
-            w._define_pick = (self.key(r), a[7:])
-            self.fill()
-        elif a in ('set', 'setreport') and getattr(w, '_define_pick', (None,))[0] == self.key(r):
-            rows = self.waiting(self.mod)
-            i = rows.index(r)
-            self.done.add(self.key(r))
-            self.at = self.key(rows[i + 1]) if i + 1 < len(rows) else None
-            w._define_set(r, a == 'setreport')
-            self.fill()
+        elif a == 'report':
+            w._define_report(self.text, r, lambda: self._answered(r))
         elif a == 'tag':
             menu = tags.Menu(w)
-            w._wrong_part(menu, menu, r)
+            w._wrong_part(menu, menu, r, lambda: self._answered(r))
             menu.show_at(self.text, self.text.viewport().mapFromGlobal(self.text.cursor().pos()) + QPoint(4, 4))
         elif a == 'skip':
             w._ignore_keys({self.key(r)})

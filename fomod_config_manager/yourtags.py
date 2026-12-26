@@ -160,7 +160,7 @@ class YourTagsPage:
                  'and other mods that are written the same way get the right tag too.</p>')
         if new:
             text = why + tr('<p>It opens a page on GitHub that\'s already filled in: the mod, the option, what the plugin said and what you said. You can read and change '
-                            'all of it. <b>Nothing is sent until you submit it there.</b> You need a free GitHub account.</p>')
+                            'all of it. <b>Nothing is sent until you submit it there.</b> You need a free GitHub account. Your labels and what you ignore are <b>never</b> in it.</p>')
         elif sent:
             text = why + tr('<p><b style="color:#5fd47a">✓ You reported all of yours. Thank you!</b><br>Didn\'t submit the page? <a style="color:#e8a04a" href="again">Open it again</a></p>')
         else:
