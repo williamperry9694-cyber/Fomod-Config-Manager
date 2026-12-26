@@ -2268,7 +2268,7 @@ def _save_props(t):
 
 
 # NOTE: Moves a column edge with the mouse. The columns give way from the far end, so the one you're reading
-# shrinks last.
+# shrinks last. How far it goes is measured from the mouse, not taken from Qt.
 # More: docs/how-it-was-made/window.md#dragging-a-column
 def _col_moved(t, i, old, new):
     """Drag an edge and it pushes the columns on that side together, starting at the far end: the last one shrinks
@@ -2292,6 +2292,7 @@ def _col_moved(t, i, old, new):
             if drag is None or drag[0] != i:
                 drag = t._pw_drag = (i, list(cur))
             base = list(drag[1])
+            new = base[i] + t._pw_press.dx              # the mouse itself: Qt stops at the column's own smallest width
         else:
             base = cur                               # resized from code: step from where it is now
         widths = list(base)
@@ -2311,17 +2312,26 @@ def _col_moved(t, i, old, new):
 
 
 class _HeaderPress(QObject):
-    """Knows when a column edge is being dragged, so a drag is measured from where it started."""
+    """Knows when a column edge is being dragged, so a drag is measured from where it started.
+    Qt never lets the dragged column get smaller than 30 pixels, and then stops reporting. But the columns on its left can still
+    have room, and then the edge got stuck halfway. So once Qt has said which edge it is, the mouse is followed here."""
 
     def __init__(self, t):
         super().__init__(t)
-        self.t = t
+        self.t, self.x, self.dx = t, 0, 0
 
     def eventFilter(self, obj, ev):
+        t = self.t
         if ev.type() == QEvent.Type.MouseButtonPress:
-            self.t._pw_pressed, self.t._pw_drag = True, None
+            t._pw_pressed, t._pw_drag, self.x, self.dx = True, None, ev.position().toPoint().x(), 0
+        elif ev.type() == QEvent.Type.MouseMove and getattr(t, '_pw_pressed', False):
+            self.dx = ev.position().toPoint().x() - self.x
+            if getattr(t, '_pw_drag', None):
+                i, base = t._pw_drag
+                _col_moved(t, i, base[i], base[i] + self.dx)
+                return True
         elif ev.type() == QEvent.Type.MouseButtonRelease:
-            self.t._pw_pressed, self.t._pw_drag = False, None
+            t._pw_pressed, t._pw_drag = False, None
         return False
 
 
