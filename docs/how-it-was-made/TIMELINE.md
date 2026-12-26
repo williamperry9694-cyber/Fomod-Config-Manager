@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 53 · 🔵 Better: 43 · 🟠 Fix: 19
+🟢 New: 54 · 🔵 Better: 43 · 🟠 Fix: 19
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -298,6 +298,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Mods: your whole list](mods-page.md) | Filling the list again could leave two mods selected | The line you are on was selected too, next to the one you picked |
 | Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Managing mods](managing-mods.md) | Conflicts are green and red arrows, and the rows light up while you drag | As text, you had to read it to know if it was good or bad |
 | Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Managing mods](managing-mods.md) | The Moving panel closes when you let go | It stayed open and took room from the list |
+| Dec&nbsp;25,&nbsp;18:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | Click an arrow: which mods it wins over and loses to, and exactly which files | The arrows only say how many |
 
 [↑ Navigator](#timeline)
 
