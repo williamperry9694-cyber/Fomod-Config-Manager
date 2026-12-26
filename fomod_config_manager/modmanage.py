@@ -18,6 +18,7 @@ from .tags import TAGS_ROLE
 
 SEP = '_separator'
 SEP_NAME = Qt.ItemDataRole.UserRole + 83                # a heading: the separator's full name in MO2
+WAS = Qt.ItemDataRole.UserRole + 84                     # a heading's own background, while it's colored
 FIGHT = 2                                               # the column with the conflicts
 MANY = 60                                               # files listed for one mod
 PL = lambda n: 's' * (n != 1)
@@ -223,6 +224,36 @@ class ModManager:
             tint = QBrush(QColor(TINTS[bool(lose)])) if glow else QBrush()
             for c in range(t.columnCount()):
                 it.setBackground(c, tint)
+        if moved is None:
+            self._mm_light()
+
+    # NOTE: The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A
+    # closed separator gets the color of what's inside it, else you'd see nothing.
+    # More: docs/how-it-was-made/managing-mods.md#what-it-wins-and-loses
+    def _mm_light(self):
+        """While the conflicts of a mod are open: the mods it's about, in green and red"""
+        t, a = self.modlist, self.asker
+        if a.kind == 'move' or t.columnCount() <= FIGHT:
+            return                                      # while you drag, _mm_fights does it
+        win, lose = getattr(self, '_mm_who', {}).get(a.mod, ((), ())) if a.kind == 'fight' else ((), ())
+        color = {n: TINTS[k] for k, x in enumerate((win, lose)) for n, _files in x}
+        if not color and not getattr(self, '_mm_lit', False):
+            return
+        self._mm_lit = bool(color)
+        for it, _p in ui()._walk_items(t):
+            if it.data(0, SEP_NAME):
+                has = [color[k] for k in (t.key(it.child(i)) for i in range(it.childCount())) if k in color] if not it.isExpanded() else []
+                now = max(has, key=TINTS.index) if has else None
+                if it.data(0, WAS) is None:
+                    if now is None:
+                        continue
+                    it.setData(0, WAS, [it.background(c) for c in range(t.columnCount())])
+                for c, old in enumerate(it.data(0, WAS)):
+                    it.setBackground(c, QBrush(QColor(now)) if now else old)
+            elif t.key(it):
+                now = color.get(t.key(it))
+                for c in range(t.columnCount()):
+                    it.setBackground(c, QBrush(QColor(now)) if now else QBrush())
 
     def _mm_fight_tip(self, mod, tag):
         """Which mods, when you point at one of the arrows"""

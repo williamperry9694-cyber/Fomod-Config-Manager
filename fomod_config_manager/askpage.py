@@ -7,6 +7,7 @@ from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
 from . import engine, loadorder, look, tags
+from .fomodpage import ui
 from .lang import tr
 
 CONFIGS = ('replaced', 'edited')
@@ -16,6 +17,9 @@ STATUS = {'info': engine.STATUS_INFO, 'todo': engine.STATUS_TODO, 'unneeded': en
 # NOTE: One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and
 # the answers are the same as on the page the tag comes from.
 # More: docs/how-it-was-made/mods-page.md#the-panel
+UI_STATE = lambda: ui().UI_STATE
+
+
 class AskPanel(QWidget):
     def __init__(self, win):
         super().__init__()
@@ -98,6 +102,7 @@ class AskPanel(QWidget):
         if fresh:
             self.open_up()
         self.fill()
+        self.win._mm_light()
 
     def tell(self, title, text):
         """Something that isn't about a tag, like a move. Not if a file with unsaved changes is open here."""
@@ -120,8 +125,16 @@ class AskPanel(QWidget):
         self.show()
         sp = self.parentWidget()                        # wide enough to read, taken from the mod list
         w = sp.sizes()
-        take = min(430, max(300, sum(w) // 3))
+        take = min(UI_STATE().get('panel') or min(430, max(300, sum(w) // 3)), max(200, sum(w) - w[0] - 200))    # as wide as you made it
         sp.setSizes([w[0], max(200, w[1] + w[2] - take), take])
+
+    def sized(self, *_):
+        """You dragged a divider: the panel opens this wide from now on"""
+        wide = self.parentWidget().sizes()[2]
+        if not self.isHidden() and wide >= 100 and wide != UI_STATE().get('panel'):
+            UI_STATE()['panel'] = wide
+            if ui().UI_SAVE[0]:
+                ui().UI_SAVE[0]()
 
     def _leave(self):
         """False: there's something in the config editor that isn't saved, and you want to stay with it"""
@@ -133,6 +146,7 @@ class AskPanel(QWidget):
         self.give_back()
         self.hide()
         self.mod = self.at = self.kind = None
+        self.win._mm_light()
 
     def current(self):
         rows = self.waiting(self.mod, self.kind)
