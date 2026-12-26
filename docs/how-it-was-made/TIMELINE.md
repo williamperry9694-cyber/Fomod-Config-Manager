@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 60 · 🔵 Better: 51 · 🟠 Fix: 25
+🟢 New: 61 · 🔵 Better: 51 · 🟠 Fix: 26
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -319,6 +319,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Preferences](preferences.md) | An option you haven't told it about has the tag Which one?. You click your answer in the panel, without a window | Please Define means something else: the plugin doesn't know what an option is |
 | Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Preferences](preferences.md) | One answer no longer turns the other answers of that mod into Not chosen | Only that one answer was saved, if nothing was remembered for the mod yet |
 | Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Preferences](preferences.md) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
+| Dec&nbsp;25,&nbsp;22:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Preferences](preferences.md) | Undo for an answer you set, also after a restart | A wrong click could only be answered again, not taken back |
+| Dec&nbsp;25,&nbsp;22:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Preferences](preferences.md) | The list stays on the row you were on when the page is filled again | It jumped to the first one |
 
 [↑ Navigator](#timeline)
 
