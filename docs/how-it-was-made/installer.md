@@ -5,7 +5,7 @@
 | ← [Doesn't slow MO2 down](speed.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Missing a mod? It tells you which one](missing-mod.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [The new look](#the-new-look) · [The page dots](#the-page-dots) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [The new look](#the-new-look) · [The page dots](#the-page-dots) · [Without the mouse](#without-the-mouse) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -98,7 +98,7 @@ What makes this installer different is on the lines themselves:
 
 A right-click shows the answers that fit that tag. The full list of tags is one step further.
 
-The left and right arrow keys turn the pages. They stop at the summary, so you can't install something by holding a key. In the name field they move in the text, as usual.
+You can also do it all [without the mouse](#without-the-mouse).
 
 The summary has three boxes: added, removed, and the same as last time. A click on a line goes to that option.
 
@@ -124,6 +124,19 @@ Now a dot answers one question: **is there still something to do here?**
 The white ring is the page you're on. The square is the summary. It turns green if every page is.
 
 Behind the dots stands **(module key)**, in small teal text. Point at it to see what every dot, the purple light and the tag colors mean. The old key was always open and took up a quarter of the window.
+
+## Without the mouse
+
+| Key | What it does |
+|---|---|
+| Left, right | The page before, the next page |
+| Up, down | The option above or below, also in the next group |
+| Space | Ticks or unticks that option |
+| Enter | Next. On the summary: Install |
+
+**Going over an option never picks it.** Normally the arrow keys change your pick in a "pick one" group. If you only look around, you can lose a choice without noticing. Here that takes Space.
+
+**The arrows stop at the summary, and Enter only counts once if you hold it.** Otherwise a key that's held a bit too long would go through every page and install. In the name field the keys work on the text, as usual.
 
 ## What went wrong first
 
@@ -174,6 +187,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [The page dots](#the-page-dots) | [`DOT_COLOURS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L37-L37)<br><sub>installer.py</sub> | A dot only answers one question: is there still something to do on that page? What kind of choices it has doesn't matter for that, so those have no color of their own. |
 |  | `module_key` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | What every dot, light and tag color means. The pictures are made by the same code that draws them in the window, so the key can't say something else than what you see. |
 |  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Red: patches to pick. Yellow: something to check. Purple: something to define. Something you only have to read is done once you've been there. A question stays until it's answered. |
+| [Without the mouse](#without-the-mouse) | `InstallerDialog._move` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Up and down go from option to option, also into the next group. Going over an option never picks it: that's what Space is for. In a normal installer the arrows change your pick in a "pick one" group, and then it's easy to lose a choice without noticing. |
 | [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
 |  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
 |  | [`InstallerDialog._show_summary`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1752-L1821)<br><sub>installer.py</sub> | The last page: runs the same rules once more, to show what will change before you install. |
@@ -185,7 +199,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-26 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+27 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -215,6 +229,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;16:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page dots show if there is something left to do, and a check if you changed something | They had eight meanings, and red stayed red after you had picked the patch |
 | Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | (module key): point at it to see what the dots, the light and the tag colors mean | The old key was always open and took up a lot of room |
 | Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Step 1 of 4 stood next to five page dots | Your picks can add a page, and the text was not updated |
+| Dec&nbsp;25,&nbsp;16:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Without the mouse: up and down go through the options, Space ticks, Enter installs on the summary | Going over an option never picks it, and holding a key never installs |
 
 <!-- /timeline -->
 
@@ -1315,7 +1330,7 @@ def _install(self, name, tree):
 
 </details>
 
-Not out yet: `module_key`, `_in_one_go`, `InstallerDialog._turn`. The code shows up here with the next update.
+Not out yet: `module_key`, `_in_one_go`, `InstallerDialog._turn`, `InstallerDialog._move`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
