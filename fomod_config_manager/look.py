@@ -5,7 +5,7 @@ Everything else keeps the look of your MO2 theme. The accent color comes from th
 import os
 import re
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PyQt6.QtWidgets import QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QScrollArea, QTabWidget, QVBoxLayout
 
@@ -67,9 +67,9 @@ def sheet(color):
 QFrame#menu {{ background: rgba(0, 0, 0, 70); border: none; }}
 QFrame#menu QFrame#line {{ background: rgba(128, 128, 128, 130); border: none; }}
 QFrame#menu QLabel {{ background: transparent; border: none; }}
-QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 36px; }}
+QFrame#menu QPushButton {{ background: transparent; color: {text}; border: none; border-radius: 6px; text-align: left; padding: 0px 12px; min-height: 25px; }}
 QFrame#menu QPushButton[big="true"] {{ font-size: {big:g}pt; font-weight: bold; }}
-QFrame#menu QPushButton[small="true"] {{ min-height: 28px; color: {_soft(text)}; }}
+QFrame#menu QPushButton[small="true"] {{ min-height: 20px; color: {_soft(text)}; }}
 QFrame#menu QPushButton:hover, QFrame#menu QPushButton:focus {{ background: rgba(255, 255, 255, 22); }}
 QFrame#menu QPushButton:checked, QFrame#menu QPushButton:checked:hover {{ background: {color}; color: {on}; font-weight: bold; }}
 QPushButton[main="true"] {{ background: {color}; color: {on}; border: none; border-radius: 6px; font-weight: bold; padding: 6px 16px; min-height: 22px; }}
@@ -113,6 +113,16 @@ class Tabs(QTabWidget):
         super().setTabText(i, text)
         if self.menu is not None:
             self.menu.say(i, text)
+
+
+class _Page(QPushButton):
+    """A page in the menu. In a low window they move closer together, down to the min-height in the style sheet."""
+    def __init__(self, high):
+        super().__init__()
+        self.high = high
+
+    def sizeHint(self):
+        return QSize(super().sizeHint().width(), self.high)
 
 
 # NOTE: The menu. A page's title says what's in it ("Updates (14)"): the menu shows that number on the right.
@@ -181,7 +191,7 @@ class Menu(QFrame):
         return row
 
     def _button(self, i, small=False):
-        b = QPushButton()
+        b = _Page(28 if small else 36)
         b.setCheckable(True)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setProperty('small' if small else 'big', True)

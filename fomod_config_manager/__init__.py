@@ -53,6 +53,7 @@ from . import prefpage
 from . import makerpage
 from . import yourtags
 from . import catpage
+from . import authorpage
 from . import ties
 from . import lang
 from . import tags
@@ -2713,7 +2714,7 @@ FIXED_TIP = tr('One of the game\'s own files. The game always loads it here, so 
 
 class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
-        TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS, TAB_CATS = range(17)
+        TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS, TAB_CATS, TAB_AUTHOR = range(18)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -2914,10 +2915,11 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.tabs.addTab(self._build_maker(), tr('FOMOD maker'))
         self.tabs.addTab(self._build_yours(), tr('Tags you set'))
         self.tabs.addTab(self._build_cats(), tr('Categories'))
+        self.tabs.addTab(authorpage.build(), tr('Author support'))
         self.tabs.currentChanged.connect(self._tab_changed)
         self.menu = look.Menu(self.tabs, (self.TAB_MODS, self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES),
-                              (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
+                              (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS, self.TAB_AUTHOR),
                               (self.TAB_MODS, self.TAB_FOMODS, self.TAB_UPDATES, self.TAB_YOURS, self.TAB_CATS), entry.icon(), (self.TAB_FORMS, self.TAB_MAKER), (self.TAB_YOURS, self.TAB_CATS))
         self._middle.insertWidget(0, self.menu)
         self._theme = QApplication.instance().styleSheet()
