@@ -745,7 +745,7 @@ def open_bytes(path):
 class CheckDialog(QDialog):
     def __init__(self, parent, tool, mod, version, results):
         super().__init__(parent)
-        self.tool, self.mod, self.version, self.results = tool, mod, version, results
+        self.tool, self.mod, self.version = tool, mod, version
         self.setWindowTitle(tr('Check your changes: {mod}', mod=mod))
         self.setStyleSheet(look.sheet(look.accent()))
         lay = QVBoxLayout(self)

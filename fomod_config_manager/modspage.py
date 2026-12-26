@@ -245,7 +245,6 @@ class ModsPage:
 
     def _fill_mods(self):
         if self._mdrag is not None:                     # not while you drag: it's filled again when you let go
-            self._mm_wait = True
             return
         m, q = ui(), self.msearch.text().strip().lower()
         has, order = self._auto_tags(), {k: i for i, k in enumerate(('on', 'off') + self.KINDS[:-2])}

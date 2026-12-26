@@ -155,7 +155,7 @@ class ModTree(dragging.Lift, BoxTree):
 
 class ModManager:
     """The part of the main window that changes MO2's mod list."""
-    _mdrag, _mm_wait, _mm_shares, _mm_seen = None, False, None, None
+    _mdrag, _mm_shares, _mm_seen = None, None, None
 
     # ---------------------------------------------------------------- the order, and the conflicts in it
     def _mm_order(self):
@@ -486,7 +486,6 @@ class ModManager:
             what = d['names'][0][:-len(SEP)] if d['sep'] else some[0] if len(some) == 1 else tr('{n} mods', n=len(some))
             if self._mm_apply(d['now'], tr('Moved {what}', what=what)):
                 return self._mm_quiet(d)
-        self._mm_wait = False
         self._fill_mods()
         self._mm_quiet(d)
 

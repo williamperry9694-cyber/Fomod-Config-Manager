@@ -391,7 +391,7 @@ def _same_values(sig, old, new):
 
 
 # --------------------------------------------------------------------------- the words
-def describe(p, mod, name):
+def describe(p, name):
     """What converting will do, in full: [(heading, [lines])]. Shown before converting, and kept in the report."""
     out = []
     n_same = p['entries'] - len(p['changes'])
@@ -525,7 +525,7 @@ class Log:
         item = {'mod': mod, 'name': name, 'time': f'{now:%Y-%m-%d %H:%M:%S}', 'from': p['form'], 'to': max(NEW, p['form']),
                 'weapons': sum(c['sig'] == 'WEAP' for c in p['changes']), 'ammo': sum(c['sig'] == 'AMMO' for c in p['changes']),
                 'entries': p['entries'], 'size': [len(old), len(new)], 'md5': [p['md5'], hashlib.md5(new).hexdigest()],
-                'folder': os.path.relpath(folder, self.root).replace('\\', '/'), 'did': describe(p, mod, name),
+                'folder': os.path.relpath(folder, self.root).replace('\\', '/'), 'did': describe(p, name),
                 'checks': [w for _ok, w in checks], 'back': ''}
         if not keep:
             os.remove(backup)

@@ -377,7 +377,6 @@ def wrap_tip(text, width=80):
     return '\n'.join(out)
 
 
-
 # NOTE: Long tooltips would run off the screen as one line. This wraps them, only in this plugin's windows. It's attached to
 # what's in a window, never to the window itself or to all of MO2: Python would then be asked about every step of moving a
 # window, and has to wait its turn while mods are read in the background.
@@ -722,7 +721,6 @@ class InstallerDialog(QDialog):
         return self._memo[i]
 
     USE_MO2 = 2
-    APPLY_ONLY = 3
 
     def __init__(self, parent, module, session, info, ctx):
         super().__init__(parent)
@@ -2494,7 +2492,6 @@ class PatchWatchInstaller(mobase.IPluginInstallerSimple):
             except Exception:
                 return ''
 
-        from . import patcher
         prev_rec = rec
         from . import community
         ctx = {'origin': origin, 'name': str(name), 'page': community.page_of_download(self._archive)

@@ -9,7 +9,7 @@ import re
 import shutil
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QKeySequence, QPainter, QShortcut, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
+from PyQt6.QtGui import QColor, QFontDatabase, QKeySequence, QPainter, QShortcut, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextDocument, QTextFormat
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
                              QSplitter, QStyle, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
@@ -312,13 +312,6 @@ class Backups:
         shutil.copyfile(self.master_path, tmp)
         os.replace(tmp, path)
         engine.act('restore', path, f'Put your copy back ({self.master_path} is kept)')
-
-    def note_save(self, added, removed):
-        idx = self.index()
-        if idx:
-            idx[-1]['next_change'] = f'+{added} −{removed}'
-            self._save_index(idx)
-
 
 def diff_counts(a, b):
     added = removed = 0

@@ -17,12 +17,12 @@ import mobase
 import html
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer, QUrl
-from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QPainter, QTextCharFormat, QTextCursor, QTextListFormat
-from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QApplication, QCheckBox, QComboBox,
+from PyQt6.QtGui import QBrush, QColor, QDesktopServices, QFont, QFontMetrics, QPainter, QTextCharFormat, QTextCursor, QTextListFormat
+from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox,
                              QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-                             QMenu, QMessageBox, QPushButton, QRadioButton, QScrollArea, QScrollBar, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
+                             QMenu, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem,
-                             QTabBar, QTabWidget, QTextBrowser, QTreeView, QTreeWidget, QTreeWidgetItem,
+                             QTextBrowser, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget, QFileDialog)
 
 from . import backups, crashcatch, crashlog, sweep
@@ -77,24 +77,11 @@ STATUS_TAG = {engine.STATUS_TODO: 'need', engine.STATUS_WAIT: 'wait', engine.STA
               engine.STATUS_ALT: 'alt', engine.STATUS_IGNORED: 'skip', engine.STATUS_INFO: 'notpatch',
               engine.STATUS_CHOICE: 'look', engine.STATUS_UNNEEDED: 'unneeded',
               engine.STATUS_SETTING: 'setting'}
-STATUS_ORDER = [engine.STATUS_TODO, engine.STATUS_UNNEEDED, engine.STATUS_WAIT, engine.STATUS_DONE, 'covered', engine.STATUS_ALT,
-                engine.STATUS_IGNORED, engine.STATUS_SETTING, engine.STATUS_INFO, engine.STATUS_CHOICE]
-STATUS_TEXT = {k: v[0] for k, v in STATUS_STYLE.items()}
 
 
 def shown_status(r):
     return 'covered' if r['status'] == engine.STATUS_ALT and r.get('covered_by') else r['status']
 
-
-def status_chip(status, parent=None, button=False, style=None):
-    label, bg, fg, tip = style or STATUS_STYLE.get(status, (status, '#444', '#fff', ''))
-    w = QPushButton(label, parent) if button else QLabel(label, parent)
-    w.setStyleSheet(f'background:{bg}; color:{fg}; border-radius:3px; padding:2px 8px; font-weight:bold;'
-                    + (f' border:1px solid {look.EDGES[bg]};' if bg in look.EDGES else ' border:none;' if button else ''))
-    if not button:
-        w.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    w.setToolTip(tip)
-    return w
 
 GOLD = 'border: 2px solid #d4a017; border-radius: 3px; font-weight: bold; padding: 1px 4px;'
 BLUE = 'border: 2px dashed #4a90d9; border-radius: 3px; padding: 1px 4px;'
@@ -783,7 +770,7 @@ class PatchWatch(mobase.IPluginTool):
             except Exception as e:
                 QMessageBox.warning(self._parentWidget(), 'Fomod & Config Manager', tr("Couldn't start BodySlide:\n{e}", e=e))
                 return
-        engine.act('read', binary or title, f'Started BodySlide through MO2' + (f' (clipboard: "{hint}")' if hint else ''))
+        engine.act('read', binary or title, 'Started BodySlide through MO2' + (f' (clipboard: "{hint}")' if hint else ''))
 
     def scanning(self):
         return self._scan_thread is not None
@@ -944,7 +931,7 @@ class PatchWatch(mobase.IPluginTool):
                     new, d, i, still = engine.resolve_unsure(rec, res['xml'], res['names'], arch,
                                                              os.path.join(mods_path, mod), self._scanner.extractors)
                     out.append((mod, new, d, i, still, sig))
-                except Exception as e:
+                except Exception:
                     out.append((mod, None, 0, 0, -1, sig))
             return out
         self.run_bg(work, self._resolve_done)
@@ -1082,7 +1069,6 @@ class PatchWatch(mobase.IPluginTool):
         return out
 
     def check_all_mods(self, then=None):
-        import datetime
         ctx = self._context()
         mods = [m for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
 
@@ -1746,10 +1732,10 @@ class PatchWatch(mobase.IPluginTool):
         rec1 = SHARED['records'].get(installer)
         after = engine.parse_record(rec1) if rec1 else engine.read_meta(mdir)['choices']
         added, removed = engine.diff_choices(before, after) if after else ([], [])
-        self._rescan_async(changed=[installer], then=lambda todo: self._reinstall_done(installer, mdir, result, last, before, after,
+        self._rescan_async(changed=[installer], then=lambda todo: self._reinstall_done(installer, mdir, result, last, before,
                                                              added, removed, prefs_before, targets))
 
-    def _reinstall_done(self, installer, mdir, result, last, before, after, added, removed, prefs_before, targets):
+    def _reinstall_done(self, installer, mdir, result, last, before, added, removed, prefs_before, targets):
         lines = []
         if result is None:
             lines.append(tr('Cancelled or failed - nothing changed.'))
@@ -1960,7 +1946,6 @@ KEY_ROLE = Qt.ItemDataRole.UserRole
 GROUP_ROLE = Qt.ItemDataRole.UserRole + 1
 MOD_ROLE = Qt.ItemDataRole.UserRole + 2
 LOCK_ROLE = Qt.ItemDataRole.UserRole + 79
-PATCH_ORDER = [s for s in STATUS_ORDER if s != engine.STATUS_CHOICE]
 PREF_STYLE = {
     'active': (tr('In use'), *tags.quiet('#3c9a4a'), tr('Your pick is what loads in game.')),
     'overridden': (*tags.style('replaced')[:3], tr('Another mod later in your list replaces your pick. Fine if you meant it.')),
@@ -2066,7 +2051,6 @@ class TallRow(QStyledItemDelegate):
         f.setBold(True)
         s.setHeight(max(s.height(), QFontMetrics(f).height() + 8, 23))
         return s
-
 
 
 def _item_key(it):
@@ -2563,16 +2547,6 @@ def make_tree(headers, chip_cols=(), stretch=(), name=None, mins=None, tree=None
     for c in chip_cols:
         t.setItemDelegateForColumn(c, ChipDelegate(t))
     return t
-
-
-def small_button(label, tip=''):
-    """Compact button for table rows."""
-    b = QPushButton(label)
-    b.setToolTip(tip)
-    b.setStyleSheet('QPushButton { padding: 0px 6px; margin: 0px; font-size: 8pt; min-height: 0px; }')
-    b.setFixedHeight(18)
-    b.setSizePolicy(b.sizePolicy().horizontalPolicy(), b.sizePolicy().verticalPolicy())
-    return b
 
 
 def cell(*buttons):
@@ -4408,27 +4382,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             return rows
         self.p.run_bg(work, done)
 
-    def _update_short(self, r):
-        s = r['state']
-        if s == 'got':
-            v = r['got']['version'] or r['got']['name']
-            return tr('{version} is in your downloads', version=v) + (tr(', but isn\'t for your game version') if r['got']['fits'] == 'bad' else '')
-        if s == 'other':
-            return tr('There\'s a new update ({version}), but it\'s not for your game version', version=self._short_ver(r['got']['version'] if r['got'] else r['next']['version'] if r['next'] else r['page']))
-        if s in ('old', 'maybe') and r['best']:
-            return tr('{version} is the newest one for your game version', version=self._short_ver(r['best']['version']))
-        if s in ('old', 'maybe') and r['next']:
-            return tr('Newer file: {name} {version}', name=r['next']['name'], version=self._short_ver(r['next']['version']))
-        if s == 'old' and r['builds']:
-            return tr('Yours is made for {game} only: check the new one first', game=', '.join(r['builds']))
-        if s == 'old':
-            return tr('Has a DLL: check that the new one is for your game version') if r['dll'] else tr('There\'s a newer file on its page')
-        if s == 'maybe':
-            return tr('Its page says {version}', version=r['page'])
-        if s == 'ok' and r['page'] and r['page'] != r['version']:
-            return tr('Its page says {version}, but your file is current', version=r['page'])
-        return ''
-
     @staticmethod
     def _short_ver(v):
         return re.sub(r'(?<=\d)(?:\.0)+$', '', v or '') if (v or '').count('.') > 1 else v or '—'
@@ -4975,7 +4928,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.l_note = QLabel()
         self.l_note.setWordWrap(True)
         self.l_note.linkActivated.connect(lambda _u: self._load_undo())
-        self._load_done, self._drag, self._drag_wait, self._load_told = [], None, False, ('', '')
+        self._load_done, self._drag, self._load_told = [], None, ('', '')
         self._load_tied, self._load_lines, self._load_refs, self.l_club = {}, [], {}, None
         self._load_same = {}                            # locked plugin (lower) -> {plugin: entries both change differently}
         self._drag_look = QTimer(self)                  # what a move would cause: looked up when the mouse rests for a moment
@@ -5109,7 +5062,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def _fill_load(self):
         if self._drag is not None:                      # not while you drag: it's filled again when you let go
-            self._drag_wait = True
             return
         rows, q = getattr(self, '_load_rows', []), self.lsearch.text().strip().lower()
         bad = loadorder.problems(rows)
@@ -5600,7 +5552,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         text, bad = '', False
         if ok and d['zone']:
             text, bad, _more = self._drag_html(done=True)
-        self._drag, self._drag_wait = None, False
+        self._drag = None
         on = off = ()
         if ok and d['zone'] == 'ok' and d['off']:
             on = self._load_ask_on(d['off'])
@@ -5623,7 +5575,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.l_go.setEnabled(self.l_pick.count() > 0)
 
     def _load_details(self):
-        it, e = self.load.currentItem(), html.escape
+        it = self.load.currentItem()
         r = it.data(0, MOD_ROLE) if it is not None else None
         if self._load_told[0]:                          # what your last move caused, until you select another plugin
             if r and r['name'] == self._load_told[0]:
@@ -5811,7 +5763,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             return
         self._forms_running = True
         ctx, log, scan = self.p._context(), self.p.form_log, self.p._form_scan
-        self._form_prog = (0, 0)
         self.o_note.setText(tr('⏳ Reading your plugins in the background…'))
         self._form_buttons()
 
@@ -5893,7 +5844,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def _form_plan_html(self, r, keep=True):
         """Everything converting would do, in words."""
-        return self._form_html(forms.describe(r['plan'], r['mod'], r['name'])
+        return self._form_html(forms.describe(r['plan'], r['name'])
                                + [(tr('What keeps it safe'), forms.SAFETY if keep else forms.SAFETY[1:2]), (tr('Good to know'), forms.risks(keep))])
 
     def _form_details(self):
@@ -6410,7 +6361,6 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                     t.scrollToItem(it)
 
     def show_scanning(self, on):
-        self._scanning_note = on
         if on:
             self.status.setText(tr('⏳ Scanning in the background… (MO2 stays usable)'))
             self.progress.setRange(0, 0)                      # busy until the first count arrives

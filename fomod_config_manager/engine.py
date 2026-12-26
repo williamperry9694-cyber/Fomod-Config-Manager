@@ -22,7 +22,6 @@ from .lang import tr
 PLUGIN_EXTS = ('.esp', '.esm', '.esl')
 BASE_PLUGINS = {'skyrim.esm', 'update.esm', 'dawnguard.esm', 'hearthfires.esm',
                 'dragonborn.esm', '_resourcepack.esl'}
-ARCHIVE_RE = re.compile(r'\.(7z|zip|rar)$', re.I)
 PATCHY = re.compile(r'patch|compat|support|addon|add-on|integration', re.I)
 
 STATUS_DONE, STATUS_TODO, STATUS_WAIT = 'done', 'todo', 'waiting'
@@ -141,7 +140,6 @@ KEY = 'Fomod and Config Manager'          # settings, meta.ini and file/folder n
 OLD_NAMES = ('FOMOD Manager', 'Patch Watch')   # earlier names, newest first: read as fallbacks
 RECORD_KEY = KEY.lower() + '\\choices'
 OLD_RECORD_KEYS = tuple(n.lower() + '\\choices' for n in OLD_NAMES)
-OLD_NAME = OLD_NAMES[-1]
 GROUP_TYPES = {'SelectExactlyOne': tr('pick one'), 'SelectAtMostOne': tr('pick one or none'),
                'SelectAny': tr('pick any'), 'SelectAtLeastOne': tr('pick at least one'), 'SelectAll': tr('all required')}
 SINGLE = ('SelectExactlyOne', 'SelectAtMostOne')
@@ -664,12 +662,6 @@ def read_moduleconfig_sized(path, extractors):
         except Exception as e:
             errs.append(f'{kind}: {e}')
     return None, '; '.join(errs) or tr('no archive tool could read this file (install 7-Zip)'), [], {}
-
-
-def read_moduleconfig(path, extractors):
-    """Return (raw bytes or None, error or None, list of names in the archive)."""
-    raw, err, names, _ = read_moduleconfig_sized(path, extractors)
-    return raw, err, names
 
 
 CHECK_EXTS = PLUGIN_EXTS + ('.bsa', '.ini', '.dll', '.json', '.toml')
@@ -1198,7 +1190,7 @@ def parse_record(v):
 
 # NOTE: No saved choices? Then work them out: an option whose files are all in the mod was probably picked.
 # More: docs/how-it-was-made/installer.md#remembering-your-choices, docs/how-it-was-made/preferences.md#which-option-did-you-pick
-def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
+def infer_record(raw_xml, names, mod_files):
     """Work out which options an already-installed mod was installed with, from its files.
     Returns (record dict, number of groups we couldn't decide)."""
     try:
@@ -1448,7 +1440,7 @@ def _plugin_block(d):
         if not exp_rva:
             return {'legacy': True}
         e = off(exp_rva)
-        nfun, nnames, afun, anames, aord = struct.unpack_from('<IIIII', d, e + 20)
+        _nfun, nnames, afun, anames, aord = struct.unpack_from('<IIIII', d, e + 20)
         names = {}
         for i in range(nnames):
             nrva = struct.unpack_from('<I', d, off(anames) + 4 * i)[0]
@@ -1936,7 +1928,6 @@ class Scanner:
                     hit.update(order[i] for i in idx)
             fw[kind] = sorted(hit, key=lambda m: pos[m])
         fw['Skeleton'] = fw['Animations']
-        self.frameworks = fw
         for mod, groups in self.prefs.items():
             mine = self._files(ctx.mods_path, mod)
             for g in groups:
@@ -2086,11 +2077,6 @@ def check_rows_from_facts(ctx, mod, facts, problems=()):
             rows.append(dict(mod=mod, kind='installer', ok=False, data=None, detail=f'{arch}: {err}',
                              todo=tr('Install 7-Zip, then Rescan (or download the file again)')))
     return rows
-
-
-def check_mod_rows(ctx, mod, problems=()):
-    """Every check that applies to a mod, passes included."""
-    return check_rows_from_facts(ctx, mod, check_mod_facts(ctx, mod), problems)
 
 
 def check_mod(ctx, mod):

@@ -12,10 +12,10 @@ import re
 import zipfile
 from xml.sax.saxutils import escape as _x, quoteattr as _qa
 
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPixmap
 from PyQt6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QGridLayout,
-                             QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+                             QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QMessageBox,
                              QPushButton, QSplitter, QStackedWidget, QTextEdit, QTreeWidget, QTreeWidgetItem,
                              QVBoxLayout, QWidget)
 
