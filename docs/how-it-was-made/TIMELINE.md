@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 57 · 🔵 Better: 46 · 🟠 Fix: 22
+🟢 New: 58 · 🔵 Better: 47 · 🟠 Fix: 22
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -308,6 +308,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
+| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
+| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Doesn't slow MO2 down](speed.md) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
 
 [↑ Navigator](#timeline)
 

@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [The timings](#the-timings) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [Targeted checks](#targeted-checks) · [The timings](#the-timings) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -47,8 +47,26 @@ A log of one busy day showed 43 starts of Mod Organizer. Each time, all mods wer
 So now it first looks at the dates of the mods, their order, and which plugins are on. If all of that is the same as last time, the saved results are still right, and nothing is read. After a day it reads everything once anyway, for a change that this quick look can't see, such as a file deep inside a mod that you edited by hand. Full rescan does it right away.
 
 - **Your config files** are gone through when you open the window, if that wasn't done at the start. After that at most every ten minutes, and only when the window opens.
-- **Turning plugins on or off:** it waits until you've stopped for 2.5 seconds, then looks once. Config files are left out, because a plugin changes nothing about them.
+- **Turning plugins on or off:** it waits until you've stopped for a moment, then looks once. Config files are left out, because a plugin changes nothing about them.
 - **Installing or updating a mod** is still looked at right away.
+
+## Targeted checks
+
+Move a mod, and only what that move is about is checked. The idea came from the user, and the first plan was a list: for this action, check those things. But a list like that forgets something sooner or later.
+
+So the plugin does it the other way around. While it checks a mod, it writes down every question it asks about the rest of your setup, with the answer. Is this plugin on? Which mod is it from? Is there a mod with this name? At the next check, it only asks those questions again. All the same answers means the same result, and that mod is skipped. The same goes for the mod's own files, its download, and the tags you gave it.
+
+| You… | What is checked again |
+|---|---|
+| move a mod | mods that asked about a plugin that now comes from another mod. Usually none. And which config file wins |
+| turn a plugin on or off | mods with an option that asked about it |
+| install or update a mod | that mod, and the ones that asked about its plugins or its name |
+| turn a mod on or off, or remove it | the same |
+| move a plugin | the load order only |
+
+It works from Mod Organizer's own list too. The check comes 1.5 seconds after your last action, so moving ten mods is one check. The line at the bottom says how many mods were checked again.
+
+To be sure that nothing is missed, 24 made-up setups went through 250 random actions each: moving, installing, turning things on and off, changing tags. After every single one, the result was compared with a full check from scratch. All 6,000 were exactly the same.
 
 ## The timings
 
@@ -58,7 +76,7 @@ All in one place, because they may still change:
 |---|---|---|
 | Read all mods again, also if nothing seems to have changed | once a day | `AGAIN` in `__init__.py` |
 | Go through your config files again | when the window opens, at most every 10 minutes | `LOOK_AGAIN` in `__init__.py` |
-| Look at the patches after you turn plugins on or off | 2.5 seconds after the last one | `_on_plugin_state` in `__init__.py` |
+| Look at what your action changed | 1.5 seconds after the last one | `ACT` in `__init__.py` |
 | Look at the load order after plugins moved | 1.2 seconds after the first one | `_on_order` in `__init__.py` |
 | Look at the mods after you moved one on the Mods page | 1.5 seconds after the last one | `_mm_after` in `modmanage.py` |
 | Save what was looked up | at most every 2 minutes, when Mod Organizer closes, and before the game starts | `EVERY` in `saving.py` |
@@ -215,6 +233,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `start` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds. While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting. |
 | [While you play](#while-you-play) | `started` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The game gets the whole PC. If mods are still being read when you start it, that stops where it is, and goes on when the game has closed. MO2 says when the game starts. That it closed is looked up in Windows, because you can unlock MO2 while the game runs. |
 | [Only when something changed](#only-when-something-changed) | `fingerprint` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
+| [Targeted checks](#targeted-checks) | `PatchWatch._acted` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. |
+|  | `Asked` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. |
 | [Saving](#saving) | `later` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
@@ -229,7 +249,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -243,6 +263,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
+| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
+| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
 
 <!-- /timeline -->
 
@@ -359,6 +381,8 @@ def _start_scan(self):
     t.start()
     QTimer.singleShot(250, lambda: self._poll_scan(t, box))
 ```
+
+Not out yet: `PatchWatch._acted`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
@@ -518,7 +542,7 @@ def index_archive(self, path):
     return self.store.cache[key]
 ```
 
-Not out yet: `walk`, `fingerprint`. The code shows up here with the next update.
+Not out yet: `walk`, `fingerprint`, `Asked`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
 
