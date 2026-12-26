@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 50 · 🔵 Better: 40 · 🟠 Fix: 17
+🟢 New: 51 · 🔵 Better: 41 · 🟠 Fix: 17
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -290,6 +290,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;17:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Categories](categories.md) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
 | Dec&nbsp;25,&nbsp;18:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Categories](categories.md) | A mod can have up to three categories | With more, they say little about the mod and do not fit next to its name |
 | Dec&nbsp;25,&nbsp;18:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | Dragging is animated: the plugin lifts off, a gap shows where it lands, and the others slide out of the way | The rows jumped to their place, and you could hardly tell that anything had moved |
+| Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
+| Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
 
 [↑ Navigator](#timeline)
 

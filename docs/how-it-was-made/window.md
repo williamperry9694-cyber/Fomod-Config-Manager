@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [Marking with the keys](#marking-with-the-keys) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [Marking with the keys](#marking-with-the-keys) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [Author support](#author-support) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -130,6 +130,12 @@ Mod Organizer has a place for plugin settings, but it only shows names and value
 
 **The window can open by itself** when a patch is needed or a check found something. A window that just appears is annoying if you don't know why, so a line at the top says which mod it's about. You can turn it off.
 
+## Author support
+
+The last page in the menu says who made this, with a link to Ko-fi. It's small on purpose. It's the only place in the plugin that mentions it: nothing pops up, and nothing reminds you.
+
+With every new page, the menu got longer, and with this one the window had to be 824 pixels high. That doesn't fit on many laptops. So in a low window, the lines in the menu move closer together.
+
 <!-- code -->
 
 ## In the code
@@ -154,6 +160,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [The last page](#the-last-page) | [`PatchWatch.display`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1689-L1703)<br><sub>\_\_init\_\_.py</sub> | Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. |
 | [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
 |  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
+| [Author support](#author-support) | `build` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>authorpage.py</sub> | This page is the only place that mentions it. Nothing pops up, and nothing reminds you. |
 
 <!-- /code -->
 
@@ -161,7 +168,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-21 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+23 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -186,6 +193,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;16:53 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Up and down go through the list you clicked last | They went to the next button in the menu, and that opened another page |
 | Dec&nbsp;25,&nbsp;17:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Mark lines with Shift, go on with the arrow keys | To select several mods without the mouse |
 | Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
+| Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
+| Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
 
 <!-- /timeline -->
 
@@ -480,7 +489,7 @@ class _TipWrap(QObject):
 
 </details>
 
-The parts in `arrows.py` and `fomodpage.py` and `look.py` and `modspage.py` and `sweep.py` aren't out yet. They show up here with the next update.
+The parts in `arrows.py` and `authorpage.py` and `fomodpage.py` and `look.py` and `modspage.py` and `sweep.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
