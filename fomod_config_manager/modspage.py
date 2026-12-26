@@ -129,7 +129,7 @@ class ModsPage:
         self.mtags.setHeaderHidden(True)
         self.mtags.setRootIsDecorated(False)
         self.mtags.setIndentation(0)
-        self.mtags.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)     # a click picks one, another click lets it go
+        self.mtags.setSelectionMode(QAbstractItemView.SelectionMode.MultiSelection)     # a click picks one, Ctrl or Shift adds one: sweep.py
         self.mtags.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.mtags.setItemDelegateForColumn(0, TagDelegate(self.mtags, say=lambda _k, t: tags.rich(t[4]) if t[4] else
                                                       tags.small(tr('A category from MO2.'))))

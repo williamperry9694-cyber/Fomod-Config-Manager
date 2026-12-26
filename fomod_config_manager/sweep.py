@@ -87,9 +87,26 @@ class Sweep(QObject):
                 self.anchor = QPersistentModelIndex(ix.siblingAtColumn(0)) if ix.isValid() else None
                 self.keep = bool(ev.modifiers() & Qt.KeyboardModifier.ControlModifier)
                 self.still = not (self.view.dragEnabled() and ix.isValid())             # lists where you can move lines still do that
-            return False
+            return self._one(t, ix, ev)
         if t != QEvent.Type.MouseButtonRelease and ix.isValid() and self.view.selectionMode() != QAbstractItemView.SelectionMode.NoSelection:
             self._start(ix, ev)
+        return True
+
+    # NOTE: In a list of tags, a click picks only that tag, and another click on it lets it go. Ctrl or Shift adds one to the others. Qt
+    # adds with every click, so going from one tag to the next picked both, and hardly anything has both.
+    # More: docs/how-it-was-made/window.md#marking-with-the-keys
+    def _one(self, t, ix, ev):
+        v = self.view
+        if v.selectionMode() != QAbstractItemView.SelectionMode.MultiSelection or t == QEvent.Type.MouseButtonRelease \
+                or ev.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            return False
+        ix, model = ix.siblingAtColumn(0), v.selectionModel()
+        v.setFocus(Qt.FocusReason.MouseFocusReason)
+        self.over = True                                # and nothing more until the button is let go
+        if self._can(ix):
+            off = [(x.row(), x.parent()) for x in model.selectedRows()] == [(ix.row(), ix.parent())]
+            model.setCurrentIndex(ix, _FLAG.NoUpdate)
+            model.select(ix, (_FLAG.Clear if off else _FLAG.ClearAndSelect) | _FLAG.Rows)
         return True
 
     # NOTE: Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in
