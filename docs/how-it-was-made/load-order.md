@@ -184,7 +184,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;14:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The game's own plugins have a grey padlock | The empty column looked like something was missing |
 | Dec&nbsp;25,&nbsp;14:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Creation Club plugins are together in one line that folds open | There are more than 70, and nothing about them can be changed |
 | Dec&nbsp;25,&nbsp;18:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Dragging is animated: the plugin lifts off, a gap shows where it lands, and the others slide out of the way | The rows jumped to their place, and you could hardly tell that anything had moved |
-| Dec&nbsp;25,&nbsp;18:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The padlock says that a plugin is locked relative to the mod above it | It sounded like the plugin stays at one fixed spot |
+| Dec&nbsp;25,&nbsp;18:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The padlock says that a plugin is locked relative to the relevant mod above it | It sounded like the plugin stays at one fixed spot |
 
 <!-- /timeline -->
 

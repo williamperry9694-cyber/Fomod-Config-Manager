@@ -271,7 +271,7 @@ BUILDS = [
  ('managing-mods', '25 18:42', 'New', 'Click an arrow: which mods it wins over and loses to, and exactly which files', 'The arrows only say how many', '1da153c'),
  ('managing-mods', '25 18:48', 'New', 'With a mod\'s conflicts open, the mods it wins over are green in the list and the ones it loses to are red', 'You had to look them up by name', '9e59bdc'),
  ('mods-page', '25 18:48', 'Fix', 'The panel opens as wide as you made it', 'It went back to its own width every time', '9e59bdc'),
- ('load-order', '25 18:49', 'Better', 'The padlock says that a plugin is locked relative to the mod above it', 'It sounded like the plugin stays at one fixed spot', '1d8ff06'),
+ ('load-order', '25 18:49', 'Better', 'The padlock says that a plugin is locked relative to the relevant mod above it', 'It sounded like the plugin stays at one fixed spot', '1d8ff06'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
