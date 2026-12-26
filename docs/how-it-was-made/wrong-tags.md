@@ -42,7 +42,7 @@ Each change is noted with what the rule said, what you said, and what the option
 
 Few people report a wrong tag, because changing it already solves it for them. So the page **Tags you set** says what a report does: your tag fixes it for you, a report can fix it for everyone. The button next to it takes all the tags you haven't reported yet.
 
-Options you ignore and labels on config files aren't part of it. Those are about your own setup, not about the rules.
+Options you ignore and labels on config files aren't part of it. Those are about your own setup, not about the rules. The page says so above the button. **Report an issue** normally adds the line you selected, but not if that's a label.
 
 ## How reports are sent
 
@@ -103,7 +103,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -112,6 +112,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;13:24](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/bc6dbaf?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | A report button in every main window, with the kind of problem filled in | The plugin already knows what you were looking at |
 | Dec&nbsp;24,&nbsp;22:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Tags from the community, with a choice after an update: all, keep yours, or none | A corrected tag only helped the person who corrected it |
 | Dec&nbsp;25,&nbsp;14:54 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Report your set tags: a button on the page with your tags, and what a report does for others | Few people report a wrong tag, because changing it already solves it for them |
+| Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A label you selected is never in a report | Report an issue adds the selected line, and that could be a label |
 
 <!-- /timeline -->
 

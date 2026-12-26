@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 47 · 🔵 Better: 37 · 🟠 Fix: 16
+🟢 New: 47 · 🔵 Better: 38 · 🟠 Fix: 17
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -283,6 +283,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | A green tag for the file the game uses | Replaced only said which ones it does not use |
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | Two tabs above the text: this mod, and the one in use | To see and change what is really in effect without searching for it |
 | Dec&nbsp;25,&nbsp;17:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | A click on a tag on the left picks only that one | Every click added one, so the list was nearly always empty |
+| Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Tags](tags.md) | Please Define: Change the tag and Report it are right below the question | The answers with Set and Set and report did the same a second time |
+| Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Wrong tags and reports](wrong-tags.md) | A label you selected is never in a report | Report an issue adds the selected line, and that could be a label |
 
 [↑ Navigator](#timeline)
 

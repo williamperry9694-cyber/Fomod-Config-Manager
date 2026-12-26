@@ -42,7 +42,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [Load order](load-order.md) | watching it, and letting LOOT sort with a way back. Planned for the next version | Dec 23, 23:01 → Dec 25, 14:46 | [8 changes](load-order.md#timeline) |
 | [Updates](updates.md) | is the file you have still the current one? Planned for the next version | Dec 24, 17:56 → Dec 25, 15:22 | [18 changes](updates.md#timeline) |
 | [Only what changed](updating.md) | updating a mod without installing all of it again. Planned for the next version | Dec 24, 19:55 → Dec 25, 00:36 | [6 changes](updating.md#timeline) |
-| [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 25, 14:54 | [5 changes](wrong-tags.md#timeline) |
+| [Wrong tags and reports](wrong-tags.md) | your tag wins, and reports with nothing hidden | Dec 22, 22:21 → Dec 25, 17:33 | [6 changes](wrong-tags.md#timeline) |
 | [Storage: nothing hidden](storage.md) | every read and write on a list | Dec 22, 15:20 → Dec 25, 01:50 | [12 changes](storage.md#timeline) |
 | [Form converter (experimental)](../form-converter.md) | what it changes in a plugin, byte by byte. Planned for the next version | Dec 23, 19:10 → Dec 23, 19:33 | [3 changes](../form-converter.md#timeline) |
 
@@ -51,7 +51,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Mods: your whole list](mods-page.md) | every mod with its tags and MO2 categories. Planned for the next version | Dec 25, 04:37 → Dec 25, 15:59 | [4 changes](mods-page.md#timeline) |
-| [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 15:36 | [6 changes](tags.md#timeline) |
+| [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 17:33 | [7 changes](tags.md#timeline) |
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
 | [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 17:26 | [21 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 03:23 | [7 changes](speed.md#timeline) |

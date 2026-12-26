@@ -61,7 +61,7 @@ This tag used to say "Unclear". That told you the plugin wasn't sure, but not th
 
 A click now asks what the option really is. Your answer counts from then on, and you can send it as a report, so the rule gets better for everyone. Few people report wrong tags, so this one asks for it.
 
-In the panel you pick an answer first, and then **Set** or **Set and report**. Before that, one click on an answer saved it right away, and then a window asked if you wanted to report it. A wrong click was saved too, and the window came every time.
+In the panel there's one line right below the question. **Change the tag** opens a small menu with the likely answers on top. **Report it** opens the same menu, and then a page on GitHub that's filled in with your answer. In between, the panel had three answers and the buttons **Set** and **Set and report**. That was a second way to do the same, and it pushed everything else down.
 
 **On the Mods page the same panel opens next to the list.** A click used to take you to the FOMODs page, and then you had to find your way back for the next mod. Now you stay in the list. If a mod has more than one, they come one after the other, and after the last one there's a link to the next mod that's still waiting.
 
@@ -89,7 +89,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Glow and pulse](#glow-and-pulse) | `GLOW` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>tags.py</sub> | Only what's really important pulses, and "Please Define", so that more people tell the plugin what's right. |
 | [On and off](#on-and-off) | `ModsPage.mod_switch` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | The ON/OFF button. Mod Organizer does the switching, so its own list shows the same. Other mods that need this one are named first. |
 | [Please Define](#please-define) | `AskPanel` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | It shows the same text and the same answers as the panel on the FOMODs page. A mod can have several of them: then you get them one after the other. When a mod is done, it offers the next mod that's still waiting. |
-|  | `FomodsPage.define` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel it's one step: "Set", or "Set and report". Only this option is reported then. |
+|  | `FomodsPage.define` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | You say what an unclear option is. It's remembered right away, and then you can report it with one click, so the plugin gets it right for everyone. In the panel, "Change the tag" only sets it, and "Report it" does both. Only this option is reported then. |
 | [Labels](#labels) | `Labels` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Labels are yours: any name, any color, and only for config files. They look like paper labels, so they're never mixed up with the plugin's own tags or MO2's categories. |
 | [Tags you set](#tags-you-set) | `YourTagsPage._y_rows` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>yourtags.py</sub> | Three places know about tags of yours: the tag you picked for an option, the options you ignore, and the labels on config files. They're read again each time you open the page. Taking one off changes only that place. |
 
@@ -99,7 +99,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -109,6 +109,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;14:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Tags you set: a page with every tag, label and ignored option of yours, and a way to take them off | They were spread over three pages, and hard to find again |
 | Dec&nbsp;25,&nbsp;14:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Please Define: pick an answer, then Set, or Set and report | One click saved it right away, and a window came up every time |
 | Dec&nbsp;25,&nbsp;15:36 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Please Define on the Mods page asks in a panel next to the list | A click took you to another page, and you had to find your way back for the next mod |
+| Dec&nbsp;25,&nbsp;17:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Please Define: Change the tag and Report it are right below the question | The answers with Set and Set and report did the same a second time |
 
 <!-- /timeline -->
 
