@@ -6,7 +6,7 @@ Every build of Fomod & Config Manager, from the first script to now. Times are P
 
 **Navigator:** [Before the plugin: a script](#before-the-plugin-a-script) · [1.0: Patch Watch](#10-patch-watch) · [1.1: more than patches](#11-more-than-patches) · [2.0: its own installer](#20-its-own-installer) · [2.1: getting the tags right](#21-getting-the-tags-right) · [2.2: your edits, and Mod Organizer's own window](#22-your-edits-and-mod-organizers-own-window) · [Next version](#next-version)
 
-**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs](fomods-tab.md#timeline) · [Unavailable](unavailable.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Updates](updates.md#timeline) · [Only what changed](updating.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Mods: your whole list](mods-page.md#timeline) · [Tags](tags.md#timeline) · [Categories](categories.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
+**By feature:** [The installer](installer.md#timeline) · [Missing a mod? It tells you which one](missing-mod.md#timeline) · [FOMODs](fomods-tab.md#timeline) · [Unavailable](unavailable.md#timeline) · [Patch-only changes, with undo](patch-only-changes.md#timeline) · [Make a FOMOD (experimental)](make-a-fomod.md#timeline) · [Preferences](preferences.md#timeline) · [Config files](config-files.md#timeline) · [Built-in config editor](config-editor.md#timeline) · [Paths: every folder in one place](paths.md#timeline) · [Mod checks](mod-checks.md#timeline) · [Load order](load-order.md#timeline) · [Updates](updates.md#timeline) · [Only what changed](updating.md#timeline) · [Wrong tags and reports](wrong-tags.md#timeline) · [Storage: nothing hidden](storage.md#timeline) · [Form converter (experimental)](../form-converter.md#timeline) · [Mods: your whole list](mods-page.md#timeline) · [Managing mods](managing-mods.md#timeline) · [Tags](tags.md#timeline) · [Categories](categories.md#timeline) · [Badges, filter and the F button](badges.md#timeline) · [The window: columns, tooltips and settings](window.md#timeline) · [Doesn't slow MO2 down](speed.md#timeline)
 
 ## How to read this
 
@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 51 · 🔵 Better: 41 · 🟠 Fix: 18
+🟢 New: 53 · 🔵 Better: 41 · 🟠 Fix: 19
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -293,6 +293,9 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The window: columns, tooltips and settings](window.md) | Author support: a small page with a link to Ko-fi | For people who want to say thanks. Nothing pops up |
 | Dec&nbsp;25,&nbsp;18:11 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [The window: columns, tooltips and settings](window.md) | In a low window, the pages in the menu move closer together | With all the new pages, the window had to be 824 pixels high |
 | Dec&nbsp;25,&nbsp;18:18 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | All the new pages checked in a test language: two words in the installer could not be translated | So that a translation covers everything |
+| Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | Drag mods and separators on the Mods page, and add, rename or remove separators | You saw a mod in the wrong place there, but had to go back to MO2 to move it |
+| Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | A column that shows which files change hands while you drag | MO2 only shows conflicts after you moved something |
+| Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Mods: your whole list](mods-page.md) | Filling the list again could leave two mods selected | The line you are on was selected too, next to the one you picked |
 
 [↑ Navigator](#timeline)
 

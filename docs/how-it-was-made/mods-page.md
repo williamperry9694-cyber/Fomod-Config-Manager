@@ -2,7 +2,7 @@
 
 <!-- navigator -->
 
-| ← [Form converter (experimental)](../form-converter.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Tags](tags.md) → |
+| ← [Form converter (experimental)](../form-converter.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Managing mods](managing-mods.md) → |
 |:---|:---:|---:|
 
 **On this page:** [The idea](#the-idea) · [The list](#the-list) · [Categories](#categories) · [Filling in categories](#filling-in-categories) · [The panel](#the-panel) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
@@ -12,7 +12,7 @@
 - **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
 - **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · [Load order](load-order.md) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** **Mods: your whole list** (you are here) · [Tags](tags.md) · [Categories](categories.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** **Mods: your whole list** (you are here) · [Managing mods](managing-mods.md) · [Tags](tags.md) · [Categories](categories.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -30,7 +30,7 @@ So this page has the whole list, under your own separators, with labels next to 
 
 ## The list
 
-The order and the separators are the ones from Mod Organizer. Nothing can be moved here, that's what Mod Organizer's own list is for. You can turn a mod [on and off](tags.md#on-and-off).
+The order and the separators are the ones from Mod Organizer. You can turn a mod [on and off](tags.md#on-and-off), and [move it](managing-mods.md).
 
 **[+]** opens a mod and shows its plugins and config files. They're only looked up at that moment, so a long list stays quick. A double-click goes on to the plugin on the Load order page, or opens the config file in the editor.
 
@@ -94,7 +94,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -104,6 +104,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:59 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A mod with Please Define shows the options it is about when you open it | You saw the tag, but not what it was for |
 | Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Every tag opens a panel next to the list | It took you to another page, and then you had to find your way back |
 | Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Open a mod, and the files its tags are about are on top | Only Please Define did that |
+| Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Filling the list again could leave two mods selected | The line you are on was selected too, next to the one you picked |
 
 <!-- /timeline -->
 

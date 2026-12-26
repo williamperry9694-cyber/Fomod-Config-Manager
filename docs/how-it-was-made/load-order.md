@@ -12,7 +12,7 @@
 - **Installing mods:** [The installer](installer.md) · [Missing a mod? It tells you which one](missing-mod.md) · [FOMODs](fomods-tab.md) · [Unavailable](unavailable.md) · [Patch-only changes, with undo](patch-only-changes.md) · [Make a FOMOD (experimental)](make-a-fomod.md)
 - **Settings and files:** [Preferences](preferences.md) · [Config files](config-files.md) · [Built-in config editor](config-editor.md) · [Paths: every folder in one place](paths.md)
 - **Checking and fixing:** [Mod checks](mod-checks.md) · **Load order** (you are here) · [Updates](updates.md) · [Only what changed](updating.md) · [Wrong tags and reports](wrong-tags.md) · [Storage: nothing hidden](storage.md) · [Form converter (experimental)](../form-converter.md)
-- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Tags](tags.md) · [Categories](categories.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
+- **The window and MO2:** [Mods: your whole list](mods-page.md) · [Managing mods](managing-mods.md) · [Tags](tags.md) · [Categories](categories.md) · [Badges, filter and the F button](badges.md) · [The window: columns, tooltips and settings](window.md) · [Doesn't slow MO2 down](speed.md)
 
 </details>
 
@@ -149,11 +149,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `needs` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | A plugin that's turned on needs its masters too. This finds the ones that are off, also the masters of those. |
 | [Dragging](#dragging) | `PatchWatchDialog._load_change` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Everything you change on this page by hand goes through here: MO2 gets it, it's in History, and it can be undone. |
 |  | `PatchWatchDialog.drag_over` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | The mouse is over another row: the dragged plugins take its place, and it moves up or down. If they aren't allowed there, they stop at the last place that is. |
-|  | `DragList` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. |
+|  | `Lift` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>dragging.py</sub> | Moves the rows while you drag, so you see the new order before you let go. It follows the mouse itself instead of using Qt's own drag and drop, because that one only shows a line, and takes the rows out of the list by itself. |
+|  | `DragList` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | The load order list. How dragging looks and follows the mouse is in dragging.py. |
 |  | `DragList.put_rows` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. |
 |  | `place` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. |
 |  | `causes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Checks the order you'd get before anything is changed, and keeps only what's new compared to now. |
-| [What you see while dragging](#what-you-see-while-dragging) | `DragList._high` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. |
+| [What you see while dragging](#what-you-see-while-dragging) | `Lift._high` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>dragging.py</sub> | The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. |
 | [Locked](#locked) | `PatchWatchDialog._load_ties` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. |
 |  | `PatchWatchDialog._load_click` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. |
 |  | `children` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
@@ -450,7 +451,7 @@ Not out yet: `needs`, `place`, `causes`, `children`, `hold`, `save_list`. The co
 
 </details>
 
-The parts in `loaddrag.py` and `ties.py` aren't out yet. They show up here with the next update.
+The parts in `dragging.py` and `loaddrag.py` and `ties.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
