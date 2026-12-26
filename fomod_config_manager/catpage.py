@@ -51,13 +51,13 @@ class CategoryPage:
         m = ui()
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.addWidget(self._intro(tr('The <b>MO2 category</b> of every mod. Right-click a mod to change it, or several at once. MO2 always shows the same.')))
+        lay.addWidget(self._intro(tr('The <b>MO2 category</b> of every mod. Right-click a mod to change it, or several at once. A mod can have <b>up to 3</b>. MO2 always shows the same.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
         self.c_search = self._search(lambda: self._fill_cats(), tr('mod or category…'))
         row.addWidget(self.c_search, 1)
         lay.addLayout(row)
-        self.cats = m.make_tree([tr('Mod'), tr('On Nexus'), tr('Category')], stretch=(0,), name='cats', mins={1: 160, 2: 230})
+        self.cats = m.make_tree([tr('Mod'), tr('On Nexus'), tr('Category')], stretch=(0,), name='cats', mins={1: 150, 2: 320})
         self.cats.setItemDelegateForColumn(2, tags.TagDelegate(self.cats))
         side = QWidget()
         sl = QVBoxLayout(side)
@@ -210,7 +210,7 @@ class CategoryPage:
             self.c_text.setHtml(e(tr('Nothing here with that name.')) if self.c_search.text().strip() else '')
             return self._c_buttons()
         names = lambda a: e(', '.join(a)) or tr('none')
-        out = [f'<p><b>{e(x["mod"])}</b></p>', '<p>' + tr('Its category: <b>{name}</b>', name=names(x['now'])) + '</p>']
+        out = [f'<p><b>{e(x["mod"])}</b></p>', '<p>' + (tr('Its category: <b>{name}</b>', name=names(x['now'])) if len(x['now']) < 2 else tr('Its categories: <b>{name}</b>', name=names(x['now']))) + '</p>']
         if x['change']:
             out.append('<p>' + tr('Before you changed it: <b>{name}</b>', name=names(x['change']['was'])) + '</p>')
         out.append('<p>' + (tr('On Nexus: <b>{name}</b>', name=e(x['says'])) if x['says'] else tr('MO2 doesn\'t know its category on Nexus.')) + '</p>')

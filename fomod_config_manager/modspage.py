@@ -26,6 +26,9 @@ def ui():
     return sys.modules[__package__]
 
 
+MOST = 3                                                # categories for one mod
+
+
 # NOTE: MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks
 # MO2 to give them to a mod or take them away, so both always show the same.
 # More: docs/how-it-was-made/mods-page.md#categories
@@ -727,12 +730,18 @@ class ModsPage:
 
     def _cat_menu(self, cats, add, mods):
         have = [set(self._mod_cats.get(n, ())) for n in mods]
+        full = [h for h in have if len(h) >= MOST]
+        if full:
+            cats.addAction(tr('{n} is the most. Take one off first', n=MOST) if len(full) == len(have) else
+                           tr('{n} of these mods already have {most}', n=len(full), most=MOST)).setEnabled(False)
+            cats.addSeparator()
 
         def cat(to, name):
             has = all(name in h for h in have)
             a = add(name, lambda: self._cat_set(mods, name, not has), to)
             a.setCheckable(True)
             a.setChecked(has)
+            a.setEnabled(has or any(name not in h and len(h) < MOST for h in have))
         used = {}
         for ts in self._mod_cats.values():
             for t in ts:
@@ -752,11 +761,17 @@ class ModsPage:
             else:
                 cat(every, name)
 
+    # NOTE: A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its
+    # name. A mod that already had more in MO2 keeps them.
+    # More: docs/how-it-was-made/categories.md#up-to-three
     def _cat_set(self, mods, name, on):
-        ml, done, bad, before = self.p._org.modList(), [], '', {}
+        ml, done, bad, before, full = self.p._org.modList(), [], '', {}, []
         for n in mods:
             was = self._mod_cats.get(n, [])
             if (name in was) == on:
+                continue
+            if on and len(was) >= MOST:
+                full.append(n)
                 continue
             try:
                 mod = ml.getMod(n)
@@ -772,6 +787,8 @@ class ModsPage:
             QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
         self._c_noted(before)
         self._cats_changed()
+        if full:
+            self.status.setText(tr('Not changed, they already have {most} categories: {mods}', most=MOST, mods=', '.join(full[:3]) + (' …' if len(full) > 3 else '')))
 
     # NOTE: MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can
     # end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online.
