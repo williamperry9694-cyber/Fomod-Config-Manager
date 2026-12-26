@@ -123,6 +123,8 @@ Now a dot answers one question: **is there still something to do here?**
 
 The white ring is the page you're on. The square is the summary. It turns green if every page is.
 
+Behind the dots stands **(module key)**, in small teal text. Point at it to see what every dot, the purple light and the tag colors mean. The old key was always open and took up a quarter of the window.
+
 ## What went wrong first
 
 ![A made-up page: at first almost everything said Needs patch, now only the real patch does](../images/making/installer-tags.png)
@@ -170,6 +172,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `InstallerDialog._turn` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | The left and right arrow keys turn the pages. They stop at the summary: installing always takes a real click or Enter. While you type a name they move in the text, as usual. |
 |  | `Light` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>instlook.py</sub> | What you picked last time has a small purple light in front of it. It stays on if you untick it, so you can always see what you had. |
 | [The page dots](#the-page-dots) | [`DOT_COLOURS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L37-L37)<br><sub>installer.py</sub> | A dot only answers one question: is there still something to do on that page? What kind of choices it has doesn't matter for that, so those have no color of their own. |
+|  | `module_key` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | What every dot, light and tag color means. The pictures are made by the same code that draws them in the window, so the key can't say something else than what you see. |
 |  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Red: patches to pick. Yellow: something to check. Purple: something to define. Something you only have to read is done once you've been there. A question stays until it's answered. |
 | [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
 |  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
@@ -182,7 +185,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-24 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+26 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -210,6 +213,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages open more than twice as fast | It worked out again for every option what the whole page allows |
 | Dec&nbsp;25,&nbsp;16:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The left and right arrow keys turn the pages | Quicker than going back and forth to the buttons |
 | Dec&nbsp;25,&nbsp;16:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page dots show if there is something left to do, and a check if you changed something | They had eight meanings, and red stayed red after you had picked the patch |
+| Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | (module key): point at it to see what the dots, the light and the tag colors mean | The old key was always open and took up a lot of room |
+| Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Step 1 of 4 stood next to five page dots | Your picks can add a page, and the text was not updated |
 
 <!-- /timeline -->
 
@@ -1310,7 +1315,7 @@ def _install(self, name, tree):
 
 </details>
 
-Not out yet: `_in_one_go`, `InstallerDialog._turn`. The code shows up here with the next update.
+Not out yet: `module_key`, `_in_one_go`, `InstallerDialog._turn`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
