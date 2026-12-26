@@ -5,7 +5,7 @@
 | ← [Preferences](preferences.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Built-in config editor](config-editor.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [The page](#the-page) · [The small editor](#the-small-editor) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Which files are settings?](#which-files-are-settings) · [What does a file affect?](#what-does-a-file-affect) · [The page](#the-page) · [In use](#in-use) · [The two tabs](#the-two-tabs) · [The small editor](#the-small-editor) · [Finding edits made in another program](#finding-edits-made-in-another-program) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -52,6 +52,14 @@ When you save, the plugin keeps **its own copy** of your version, outside the mo
 
 The tags on the left filter the list. Files that probably aren't settings are hidden until you click **Other files**. Your own [labels](tags.md#labels) are there too.
 
+## In use
+
+If several mods have the same file, the game only reads one of them. That one has a green, glowing tag: **In use**. The others say **Replaced**. A file that only one mod has gets neither, because nearly every file would be green then.
+
+## The two tabs
+
+Above the text are two tabs: **This mod**, and **In use** with the name of the mod the game takes the file from. Before, you had to look for the other mod in the list to see what's really in effect. You can change the text in both, and the place in the text stays the same, so you see what's different when you go back and forth. If the game already uses the file you're looking at, the second tab says so and is greyed out.
+
 ## The small editor
 
 Most edits are one number in one file. So the file opens next to the list, and you can change it right there. It saves the same way as the [big editor](config-editor.md), with a backup of the version before it. If you go to another file with something not saved, it asks first.
@@ -97,6 +105,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2272-L2362)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
 | [The page](#the-page) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5731-L5748)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
 |  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L261-L274)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
+| [The two tabs](#the-two-tabs) | `ConfigPage._cfg_tabs` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. |
 | [The small editor](#the-small-editor) | `ConfigPage._cfg_leave` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. |
 | [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1011-L1022)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
 |  | [`MANY`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L23-L23)<br><sub>detect.py</sub> | This many differing files usually means another download, not a lot of editing. |
@@ -111,7 +120,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -123,6 +132,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;13:51](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/10e43aa) | 🔵&nbsp;Better | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Smaller sideways steps, and it stops at the end of the text | It scrolled too far |
 | [Dec&nbsp;23,&nbsp;17:25](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/192825b?short_path=b601db9#diff-b601db9fd772907de3bd96ab8257b53fc5b6f8a9a33d146097122a718c17c9c7) | 🟢&nbsp;New | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Edits made in other programs are found by comparing with the download. Not my edit | Not everyone edits in this window |
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New Config files page: one list, your own labels, and an editor next to it. Edited is a tag instead of Current projects | Six columns, and a second view for the same files |
+| Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A green tag for the file the game uses | Replaced only said which ones it does not use |
+| Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Two tabs above the text: this mod, and the one in use | To see and change what is really in effect without searching for it |
 
 <!-- /timeline -->
 
