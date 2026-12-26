@@ -98,6 +98,8 @@ What makes this installer different is on the lines themselves:
 
 A right-click shows the answers that fit that tag. The full list of tags is one step further.
 
+The left and right arrow keys turn the pages. They stop at the summary, so you can't install something by holding a key. In the name field they move in the text, as usual.
+
 The summary has three boxes: added, removed, and the same as last time. A click on a line goes to that option.
 
 It also got faster. For every option, it worked out again what the whole page allows. Now it remembers that while a page is being drawn. On the biggest installer in the test, a page takes 0.14 seconds instead of 0.32.
@@ -147,6 +149,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [What does an option do?](#what-does-an-option-do) | [`effects`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py#L59-L75)<br><sub>filekinds.py</sub> | Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. |
 | [The new look](#the-new-look) | [`TAGS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L40-L71)<br><sub>installer.py</sub> | The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer asks for those choices. |
 |  | `_in_one_go` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Which options a page allows depends on everything you picked before it, so it takes a while to work out. It was asked again for every option. Now it's remembered while a page is being drawn, because nothing can change in between. |
+|  | `InstallerDialog._turn` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | The left and right arrow keys turn the pages. They stop at the summary: installing always takes a real click or Enter. While you type a name they move in the text, as usual. |
 |  | `Light` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>instlook.py</sub> | What you picked last time has a small purple light in front of it. It stays on if you untick it, so you can always see what you had. |
 | [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
 |  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
@@ -159,7 +162,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-22 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+23 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -185,6 +188,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;23,&nbsp;23:09](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0a512bc?short_path=a0df75d#diff-a0df75d31c63a8e5d55fc9dd325a064b032b60ced588a0be1bd57f797593ffaf) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | An Effect line: what the files of an option do, and if they only do something in a tool | A file name like ".patch" says nothing by itself |
 | Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A new look for the installer, with the tags from the other pages, a purple light for last time, and what changes on each line | It showed everything at once, and a big key with twenty tags took up the top half |
 | Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages open more than twice as fast | It worked out again for every option what the whole page allows |
+| Dec&nbsp;25,&nbsp;16:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The left and right arrow keys turn the pages | Quicker than going back and forth to the buttons |
 
 <!-- /timeline -->
 
@@ -1279,7 +1283,7 @@ def _install(self, name, tree):
 
 </details>
 
-Not out yet: `_in_one_go`. The code shows up here with the next update.
+Not out yet: `_in_one_go`, `InstallerDialog._turn`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py)
 
