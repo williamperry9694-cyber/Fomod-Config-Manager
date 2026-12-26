@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [The timings](#the-timings) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -49,6 +49,23 @@ So now it first looks at the dates of the mods, their order, and which plugins a
 - **Your config files** are gone through when you open the window, if that wasn't done at the start. After that at most every ten minutes, and only when the window opens.
 - **Turning plugins on or off:** it waits until you've stopped for 2.5 seconds, then looks once. Config files are left out, because a plugin changes nothing about them.
 - **Installing or updating a mod** is still looked at right away.
+
+## The timings
+
+All in one place, because they may still change:
+
+| What | When | In the code |
+|---|---|---|
+| Read all mods again, also if nothing seems to have changed | once a day | `AGAIN` in `__init__.py` |
+| Go through your config files again | when the window opens, at most every 10 minutes | `LOOK_AGAIN` in `__init__.py` |
+| Look at the patches after you turn plugins on or off | 2.5 seconds after the last one | `_on_plugin_state` in `__init__.py` |
+| Look at the load order after plugins moved | 1.2 seconds after the first one | `_on_order` in `__init__.py` |
+| Look at the mods after you moved one on the Mods page | 1.5 seconds after the last one | `_mm_after` in `modmanage.py` |
+| Save what was looked up | at most every 2 minutes, when Mod Organizer closes, and before the game starts | `EVERY` in `saving.py` |
+| See if the game has closed | every 5 seconds, only if something is waiting for it | `LOOK` in `aside.py` |
+| Redraw a glowing tag | 11 times a second. Not while the window moves, while mods are read, or when another program is in front | `step` in `tags.py` |
+
+Installing a mod, and everything you save yourself, doesn't wait for any of these.
 
 ## Saving
 
