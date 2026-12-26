@@ -13,7 +13,7 @@ import threading
 
 import mobase
 from PyQt6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QKeySequence, QPixmap, QShortcut
 from PyQt6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QComboBox, QDialog, QGridLayout, QGroupBox, QHBoxLayout,
                              QLabel, QMessageBox, QPushButton, QScrollArea, QSplitter,
                              QStackedWidget, QTextBrowser, QVBoxLayout, QWidget, QLayout, QSizePolicy)
@@ -775,10 +775,10 @@ class InstallerDialog(QDialog):
         self.note.setWordWrap(True)
         bb.addWidget(self.note, 1)
         self.b_back = look.style(QPushButton(tr('Back')), 'quiet')
-        self.b_back.setToolTip(tr('Go back to the previous page'))
+        self.b_back.setToolTip(tr('Go back to the previous page. The left arrow key does it too'))
         self.b_back.clicked.connect(self._back)
         self.b_next = look.style(QPushButton(tr('Next')), 'main')
-        self.b_next.setToolTip(tr('Go to the next page (on the last page: install with these choices)'))
+        self.b_next.setToolTip(tr('Go to the next page, or press the right arrow key. On the summary this installs your choices'))
         self.b_next.setDefault(True)
         self.b_next.setMinimumWidth(96)
         self.b_next.clicked.connect(self._next)
@@ -791,6 +791,8 @@ class InstallerDialog(QDialog):
             end.addWidget(b)
         bb.addLayout(end)
         lay.addLayout(bb)
+        for key, by in ((Qt.Key.Key_Left, -1), (Qt.Key.Key_Right, 1)):
+            QShortcut(QKeySequence(key), self, activated=lambda by=by: self._turn(by)).setAutoRepeat(False)
         from .engine import fill_missing_tips
         fill_missing_tips(self)
 
@@ -961,6 +963,7 @@ class InstallerDialog(QDialog):
         pl.addStretch()
         self.scroll.setWidget(page)
         self.stack.setCurrentIndex(0)
+        self.scroll.setFocus()                          # not the name: then the arrow keys would move in there
         self.b_back.setEnabled(self.pos > 0)
         self.b_next.setText(tr('Next'))
         self.b_clear.setVisible(True)
@@ -1821,6 +1824,15 @@ class InstallerDialog(QDialog):
         self.p_text.verticalScrollBar().setValue(at)
 
     # ---------------------------------------------------------------- navigation
+    # NOTE: The left and right arrow keys turn the pages. They stop at the summary: installing always takes a real click or Enter. While
+    # you type a name they move in the text, as usual.
+    # More: docs/how-it-was-made/installer.md#the-new-look
+    def _turn(self, by):
+        if by > 0 and self.stack.currentIndex() == 0:
+            self._next()
+        elif by < 0 and self.b_back.isEnabled():
+            self._back()
+
     def _back(self):
         if self.stack.currentIndex() == 1:
             self.order = self.s.visible_steps()
@@ -1905,6 +1917,7 @@ class InstallerDialog(QDialog):
             pl.addWidget(self._grey(tr('Nothing is picked.')))
         pl.addStretch()
         self.summary.setWidget(page)
+        self.summary.setFocus()
         wrap_tips(page)
         self._sum_text(files, conflicts, reads, asks)
         self._summary_changes = changes
