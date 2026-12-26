@@ -57,6 +57,8 @@ In the first version this was gray and yellow text, like "loses 2 files to SkyUI
 
 A click on an arrow opens a panel about that mod's conflicts. On top it says how many of its files the game really uses. Below that are the mods it loses to and wins over, with the number of files. Click one to see exactly which files, or go straight to that mod.
 
+While the panel is open, those mods light up in the list too: **green** for the ones it wins over, **red** for the ones it loses to. A closed separator lights up if one of them is inside.
+
 The numbers per mod are about the two of them. If three mods have the same file, only the last one counts, and that's in the line on top.
 
 ## How it knows
@@ -90,7 +92,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Moving](#moving) | `ModTree.put` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | The rows really move while you drag, like in the load order. Only the dragged ones are touched. |
 | [Conflicts while you drag](#conflicts-while-you-drag) | `shared_files` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | Which mods have the same files, and how many. Only loose files, because those are what the order of the mods decides. What's packed in a .bsa goes by the load order. Mods that are off don't count. |
 |  | `ModManager._mm_told` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | This runs on every row you pass. It only compares places: which mods share files was looked up before. |
-| [What it wins and loses](#what-it-wins-and-loses) | `ModManager._mm_fight_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. |
+| [What it wins and loses](#what-it-wins-and-loses) | `ModManager._mm_light` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | The rows get the same color as in the panel: green for a mod that this one wins over, red for a mod that it loses to. A closed separator gets the color of what's inside it, else you'd see nothing. |
+|  | `ModManager._mm_fight_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | Per mod it says how many files the two have in common. The line on top is about what the game really uses: with three mods that have the same file, only the last one counts. |
 | [Undo and backups](#undo-and-backups) | `ModManager._mm_backup` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modmanage.py</sub> | The first change of the day makes a backup the way MO2 does it itself, so MO2's own "Restore backup" button finds it. |
 
 <!-- /code -->
@@ -99,7 +102,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-5 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+6 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -108,6 +111,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Conflicts are green and red arrows, and the rows light up while you drag | As text, you had to read it to know if it was good or bad |
 | Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Moving panel closes when you let go | It stayed open and took room from the list |
 | Dec&nbsp;25,&nbsp;18:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Click an arrow: which mods it wins over and loses to, and exactly which files | The arrows only say how many |
+| Dec&nbsp;25,&nbsp;18:48 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | With a mod's conflicts open, the mods it wins over are green in the list and the ones it loses to are red | You had to look them up by name |
 
 <!-- /timeline -->
 

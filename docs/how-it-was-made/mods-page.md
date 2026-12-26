@@ -85,7 +85,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `ModsPage._mod_tagged` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click opens it in the panel next to the list. The rest of its files come after that. |
 | [Categories](#categories) | `Categories` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 has categories, but hides them in a column. Here they work like tags. They stay MO2's: this reads its list, and asks MO2 to give them to a mod or take them away, so both always show the same. |
 | [Filling in categories](#filling-in-categories) | `ModsPage._cat_says` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online. |
-| [The panel](#the-panel) | `AskPanel` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
+| [The panel](#the-panel) | `UI_STATE` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and the answers are the same as on the page the tag comes from. |
 |  | `AskPanel.borrow` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>askpage.py</sub> | Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second time: the panel itself comes over here, and goes back when you open its page or close this one. |
 
 <!-- /code -->
@@ -94,7 +94,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-7 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Every tag opens a panel next to the list | It took you to another page, and then you had to find your way back |
 | Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Open a mod, and the files its tags are about are on top | Only Please Define did that |
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Filling the list again could leave two mods selected | The line you are on was selected too, next to the one you picked |
+| Dec&nbsp;25,&nbsp;18:48 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The panel opens as wide as you made it | It went back to its own width every time |
 
 <!-- /timeline -->
 
