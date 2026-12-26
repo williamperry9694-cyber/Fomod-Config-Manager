@@ -1739,7 +1739,7 @@
    "<p><b>Stay below it:</b> {names}</p>": "",
    "<p style=\"color:#8a8a8a\">You can still drag it yourself.</p>": "",
    "Unlock: Allows LOOT to dictate position.": "",
-   "Lock: Will dynamically lock plugin relative to the mod above it.": "",
+   "Lock: Will dynamically lock plugin relative to the mod above it, despite LOOT's sorting.": "",
    "Locked {n} plugin{s} in the load order": "",
    "Unlocked {n} plugin{s} in the load order": "",
    "Turn on {n} plugins": "",
