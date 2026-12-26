@@ -176,7 +176,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-28 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+30 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -208,6 +208,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;25,&nbsp;19:07](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/404041e) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Russian, translated by subirs | The first language besides English. What is newer than the translation still shows in English |
 | [Dec&nbsp;25,&nbsp;20:26](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e426e32) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Moving the window is smooth, also while mods are read in the background | A glowing tag could freeze it for 0.2 seconds, again and again |
 | Dec&nbsp;26,&nbsp;12:09 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | A selected line in four lists can be seen again without a Mod Organizer theme | It was white on white. Found by subirs |
+| Dec&nbsp;26,&nbsp;12:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Russian translation by subirs is complete | It covered a bit more than half |
+| Dec&nbsp;26,&nbsp;12:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The menu gets wider if names in another language need it | Memory and Backups was cut off in Russian |
 
 <!-- /timeline -->
 

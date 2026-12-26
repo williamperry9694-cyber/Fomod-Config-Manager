@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'6a477e0'}
+NOT_ONLINE = {'4636d57', '0b969d7', '6a477e0'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -293,6 +293,8 @@ BUILDS = [
     ('preferences', '25 22:34', 'Fix', 'The list stays on the row you were on when the page is filled again', 'It jumped to the first one', '9c34e4a'),
     ('updates', '26 00:23', 'New', 'The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu', 'It checked every mod except itself', '322917e'),
     ('window', '26 12:09', 'Fix', 'A selected line in four lists can be seen again without a Mod Organizer theme', 'It was white on white. Found by subirs', '6a477e0'),
+    ('window', '26 12:20', 'New', 'The Russian translation by subirs is complete', 'It covered a bit more than half', '0b969d7'),
+    ('window', '26 12:20', 'Fix', 'The menu gets wider if names in another language need it', 'Memory and Backups was cut off in Russian', '4636d57'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}
