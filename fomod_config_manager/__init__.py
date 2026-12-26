@@ -2223,6 +2223,7 @@ HEADER_TIPS = {'yours': [tr('The option in the installer, or the config file'), 
 
 # column widths you set by dragging are remembered (saved to "ui - <instance>.json" in the data folder)
 ACT = 60                                                # thousandths of a second: only so that turning on fifty plugins at once is one check
+WARM = 100                                              # thousandths of a second: how long after the last change the other pages are made ready
 AGAIN = 24 * 3600                                       # seconds: after a day everything is read again, also if nothing seems to have changed
 LOOK_AGAIN = 600                                        # and your config files are gone through again if the window opens after this long
 UI_STATE = {'columns': {}}
@@ -2808,7 +2809,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         if UI_STATE.get('big'):                         # it was maximized last time
             self.setWindowState(Qt.WindowState.WindowMaximized)
         self._open = {}            # remembered open/closed groups: key -> bool
-        self._stale = set()
+        self._stale, self._warm, self._still, self._drawn = set(), None, None, {}
         self._overrides_done = False
         favs = UI_STATE.setdefault('favorites', [])
         for m in UI_STATE.pop('cfg_favorites', []) or []:      # older single-tab favourites
@@ -4311,8 +4312,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         elif i == self.TAB_PATHS:
             self._fill_paths()
         elif i == self.TAB_MODS:                        # MO2's list may have changed
-            self._stale.discard(i)
-            self.mods_scan()
+            if i in self._stale or not self._mods_shown():
+                self._fill_tab(i)
         elif i in self._stale:
             self._fill_tab(i)
 
@@ -4452,6 +4453,39 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         """What the other pages need is read while you look at the first one, so they're there when you click them"""
         if self.isVisible() and getattr(self, '_upd_rows', None) is None and not getattr(self, '_upd_running', False):
             self.updates_scan()
+        self._warm_up()
+
+    # NOTE: A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once
+    # while you look at this one: one page at a time, and not while you drag something. A click then only shows what's there.
+    # More: docs/how-it-was-made/speed.md#right-away
+    def _warm_up(self, wait=WARM):
+        if self._warm is None:
+            self._warm = QTimer(self)
+            self._warm.setSingleShot(True)
+            self._warm.timeout.connect(self._warm_one)
+        self._warm.start(wait)
+
+    def _warm_one(self):
+        if not self.isVisible() or self.isMinimized():
+            return                                      # get_ready() starts it again
+        at = self.pos()
+        if at != self._still or QApplication.mouseButtons() or QApplication.activeModalWidget() is not None or self._mdrag is not None \
+                or self._drag is not None or self.p.scanning() or aside.busy():
+            self._still = at
+            return self._warm_up(150)
+        here = self.tabs.currentIndex()
+        for i in (self.TAB_MODS, self.TAB_FOMODS, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_ALL, self.TAB_CHECKS, self.TAB_UPDATES):
+            if i != here and i in self._stale:
+                self._fill_tab(i)
+                return self._warm_up(20)
+        size = self.tabs.widget(here).size()
+        for i in range(self.tabs.count()):              # the first time a page is drawn, Qt works out every font and size in it
+            if i != here and self._drawn.get(i) != size:
+                self._drawn[i] = size
+                w = self.tabs.widget(i)
+                w.resize(size)
+                w.grab()
+                return self._warm_up(20)
 
     def updates_scan(self):
         self._stale.discard(self.TAB_UPDATES)
@@ -6549,6 +6583,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self._why_done()
         if self.tabs.currentIndex() == self.TAB_HIST:
             self._fill_history()
+        if self.isVisible():
+            self._warm_up()
 
     def _ignore(self):
         tab = self.tabs.currentIndex()

@@ -236,6 +236,31 @@ class ModsPage:
                 self._fill_mods()
         self.p.run_bg(lambda: plugins_in(base, names), done)
 
+    _mod_from = None
+
+    def _mods_from(self):
+        """Everything the tags and the lines under a mod come from"""
+        load, configs = getattr(self, '_load_rows', None) or [], self.p._config_rows
+        return self._auto_tags(), id(load) if load else 0, len(load), id(configs), len(configs), getattr(self, '_mm_shares', None) is None
+
+    def _mods_shown(self):
+        """Is what this page shows still how it is in MO2? Then it's there right away."""
+        try:
+            if getattr(self, '_mod_groups', None) != self._mod_list() or self._mod_from != self._mods_from():
+                return False
+        except Exception:
+            return False
+
+        def categories():                               # given one in MO2
+            was = self._mod_cats
+            if self._read_cats(self._mod_groups) != was:
+                self._fill_mods()
+            self._mm_look()                             # nothing, if no mod got other files
+        QTimer.singleShot(0, categories)
+        if not self.asker.isHidden():                   # a panel it borrows went back to its own page when you left
+            self.asker.fill()
+        return True
+
     def _mods_changed(self):
         """Something the tags come from was read again."""
         if self.tabs.currentIndex() == self.TAB_MODS:
@@ -247,7 +272,8 @@ class ModsPage:
         if self._mdrag is not None:                     # not while you drag: it's filled again when you let go
             return
         m, q = ui(), self.msearch.text().strip().lower()
-        has, order = self._auto_tags(), {k: i for i, k in enumerate(('on', 'off') + self.KINDS[:-2])}
+        self._mod_from = self._mods_from()
+        has, order = {k: set(v) for k, v in self._mod_from[0].items()}, {k: i for i, k in enumerate(('on', 'off') + self.KINDS[:-2])}
         try:
             groups = self._mod_groups = self._mod_list()
         except Exception as e:
