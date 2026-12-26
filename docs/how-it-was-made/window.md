@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [Marking with the keys](#marking-with-the-keys) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -53,7 +53,7 @@ Trying it out at full size showed an old mistake: once the window had been narro
 
 Up and down go through the list you clicked last. A button that you click keeps the keyboard, so after you had opened a page, up and down went to the next button in the menu. That opened another page each time.
 
-Now they go to the page itself. Every page remembers the part you used last: a list, or a text to scroll. If you haven't clicked in it yet, it starts with the first list. It works from the search field too: type something, then press down.
+Now they go to the page itself. Every page remembers the part you used last: a list, or a text to scroll. If you haven't clicked in it yet, it starts with the first list. It works from the search field too: type something, then press down. The plugin's other windows with a list do the same.
 
 ## Dragging a column
 
@@ -95,6 +95,21 @@ Hold Shift and drag over a list, and every line you pass is selected. It works i
 
 **It only works while Shift is held.** Lists like these normally also select when you drag without it, and that's turned off, so a slip of the mouse doesn't select anything. Let go of Shift while dragging, and it stops at that line.
 
+## Marking with the keys
+
+| Key | What it does |
+|---|---|
+| Shift | Marks the line you're on. Again: takes the mark away |
+| Up, down | Move on. Marked lines stay marked |
+| Shift + up or down | Marks one line after the other. Back lets them go again |
+| Esc | Lets all marks go |
+
+Marking a line doesn't open or change anything. A dashed outline shows the line you're on, because otherwise you couldn't find it between the marked ones. A right-click on a marked line is for all of them.
+
+**Without a mark, the arrow keys work as usual.** They only keep your selection once you've marked something. A click on another line also ends it.
+
+**The mark comes when you let go of Shift.** While you hold it, it could still become a Shift+click. Headings, and the files under a mod, are skipped.
+
 Headings are skipped, and so are lines of another kind. If a mod is open and shows its files, dragging over it selects mods, not the files in between. The page hears about the new selection when you let go, so nothing is loaded for every line you pass.
 
 A right-click on the selected lines then works for all of them: turn mods on or off, ignore options or give them a tag, lock plugins, label files, leave updates as they are, or add mods to your favourites.
@@ -132,6 +147,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Right-click](#right-click) | `FomodsPage._opt_row_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>fomodpage.py</sub> | A right-click on a tag is about that tag: do what it asks for, or say that it's wrong. The answers that fit are on top. The list of all tags is one step further, because few people need it. Next to the tag, the menu is about the option. |
 |  | `ModsPage._mods_menu` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | What you get depends on what you clicked: a mod, a plugin, a config file, a separator, or nothing. What can't be done isn't in the menu. |
 | [Shift and drag](#shift-and-drag) | `Sweep` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | While Shift is held, a click only selects. The list never sees it, so nothing opens, no tag works as a button, and no plugin is dragged by accident. Without Shift, dragging selects nothing. If the mouse was too fast and skipped a line, that one is selected too. Going back lets lines go again. |
+| [Marking with the keys](#marking-with-the-keys) | `Sweep._keys` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>sweep.py</sub> | Shift marks the line you're on, and then the arrow keys only move, so the marked lines stay. Without a mark they select, as in any other list. The mark is set when Shift is let go, because before that it could still become a Shift+click or Shift+arrow. |
 | [The last page](#the-last-page) | [`PatchWatch.display`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1689-L1703)<br><sub>\_\_init\_\_.py</sub> | Opens on the page you were on last. A page that the window opened by itself, to tell you something, doesn't count. |
 | [The Settings tab](#the-settings-tab) | [`PatchWatchDialog.show_why`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4381-L4386)<br><sub>\_\_init\_\_.py</sub> | When the window opens by itself, this line at the top says why. |
 |  | [`PatchWatchDialog._build_settings`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L4414-L4507)<br><sub>\_\_init\_\_.py</sub> | The same switches as in MO2's own settings, each with a sentence that says what it does. |
@@ -142,7 +158,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-19 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+20 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -165,6 +181,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The window can be minimized, maximized and full screen (F11) | It only had a close button |
 | Dec&nbsp;25,&nbsp;15:43 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Columns with tags grow back when the window gets bigger | After the window had been narrow once, tags stayed cut off |
 | Dec&nbsp;25,&nbsp;16:53 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Up and down go through the list you clicked last | They went to the next button in the menu, and that opened another page |
+| Dec&nbsp;25,&nbsp;17:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Mark lines with Shift, go on with the arrow keys | To select several mods without the mouse |
 
 <!-- /timeline -->
 
