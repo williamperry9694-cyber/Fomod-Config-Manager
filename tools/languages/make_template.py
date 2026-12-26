@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.normpath(os.path.join(HERE, '..', '..', 'fomod_config_manager'))
 OUT = os.path.join(PKG, 'lang')
 
-PARTS = {'installer': 'Installer', 'finder': 'Installer: finding a missing mod', 'fomod': 'Installer', 'filekinds': 'Installer: what files do',
+PARTS = {'installer': 'Installer', 'instlook': 'Installer', 'finder': 'Installer: finding a missing mod', 'fomod': 'Installer', 'filekinds': 'Installer: what files do',
          'entry': 'Badges and buttons in MO2', 'editor': 'Config editor', 'detect': 'Config files', 'creator': 'Make a FOMOD',
          'forms': 'Forms tab', 'fomodpage': 'FOMODs tab', 'modspage': 'Mods page', 'askpage': 'Mods page', 'tags': 'Tags', 'unavailpage': 'Unavailable page', 'configpage': 'Config files tab', 'sayversion': 'Updates', 'yourtags': 'Tags', 'makerpage': 'Make a FOMOD', 'sweep': 'Main window', 'prefpage': 'Preferences tab', 'loadorder': 'Load order tab', 'memory': 'Storage tab', 'patcher': 'Changes to a mod',
          'crashcatch': 'Messages and reports', 'report': 'Messages and reports', 'engine': 'Patches: reasons and names'}

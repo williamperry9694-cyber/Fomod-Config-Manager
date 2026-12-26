@@ -110,8 +110,7 @@ class YourTagsPage:
         k = {'need': 'todo', 'patch': 'done', 'unneeded': 'unneeded', 'skip': 'ignored', 'wait': 'wait', 'alt': 'alt'}.get(x['tag'])
         if k:
             return (self._y_name(x), *tags.style(k)[1:3], '')
-        color, dark = TAG_COLOUR.get(x['tag'], ('#5a6875', 0))
-        return (self._y_name(x), color, '#1a1400' if dark else '#ffffff', '')
+        return (self._y_name(x), *TAG_COLOUR.get(x['tag'], tags.quiet(tags.GREY, .3)), '')
 
     def _fill_yours(self):
         m, t, q = ui(), self.yours, self.y_search.text().strip().lower()
