@@ -55,7 +55,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 17:33 | [7 changes](tags.md#timeline) |
 | [Categories](categories.md) | the category of every mod, and what you changed yourself. Planned for the next version | Dec 25, 17:55 → Dec 25, 18:00 | [2 changes](categories.md#timeline) |
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
-| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 19:04 | [25 changes](window.md#timeline) |
+| [The window: columns, tooltips and settings](window.md) | making hundreds of rows readable | Dec 22, 16:54 → Dec 25, 19:07 | [26 changes](window.md#timeline) |
 | [Doesn't slow MO2 down](speed.md) | reading everything once | Dec 22, 13:40 → Dec 25, 03:23 | [7 changes](speed.md#timeline) |
 
 <!-- /navigator -->
