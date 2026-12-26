@@ -200,7 +200,7 @@ class ConfigPage:
         self.configs.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.configs.customContextMenuRequested.connect(self._cfg_menu)
 
-        right = QWidget()
+        right = self.cf_panel = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
         box = QFrame()
@@ -615,6 +615,8 @@ class ConfigPage:
             self._fill_configs()
         else:
             QTimer.singleShot(0, self._fill_configs)
+        if self.tabs.currentIndex() == self.TAB_MODS:               # from the panel over there: its Edited tag shows right away
+            QTimer.singleShot(0, self.mods_scan)
         self.status.setText(tr('Saved {name}. The version from before is kept.', name=r['rel'].split('/')[-1]))
         return True
 

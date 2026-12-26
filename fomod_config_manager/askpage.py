@@ -1,25 +1,32 @@
-"""The panel on the Mods page that asks about a "Please Define": it opens next to the list, so you stay where you are."""
+"""The panel next to the list on the Mods page: what a tag is about, and what you can do about it, without leaving the page."""
 import html
+import os
 
 from PyQt6.QtCore import QPoint, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QTextBrowser, QVBoxLayout, QWidget
 
-from . import engine, tags
+from . import engine, loadorder, look, tags
 from .lang import tr
 
+CONFIGS = ('replaced', 'edited')
+STATUS = {'info': engine.STATUS_INFO, 'todo': engine.STATUS_TODO, 'unneeded': engine.STATUS_UNNEEDED}
 
-# NOTE: It shows the same text and the same answers as the panel on the FOMODs page. A mod can have several of them: then you
-# get them one after the other. When a mod is done, it offers the next mod that's still waiting.
-# More: docs/how-it-was-made/tags.md#please-define
+
+# NOTE: One panel for every tag. A mod can have several things with the same tag: then you get them one after the other. The text and
+# the answers are the same as on the page the tag comes from.
+# More: docs/how-it-was-made/mods-page.md#the-panel
 class AskPanel(QWidget):
     def __init__(self, win):
         super().__init__()
-        self.win, self.mod, self.at, self.done = win, None, None, set()
-        lay = QVBoxLayout(self)
+        self.win, self.mod, self.at, self.done, self.kind = win, None, None, set(), None
+        self.loan, self._home, self._put = None, None, None     # a panel from another page, where it belongs, and what it shows
+        lay = self.lay = QVBoxLayout(self)
         lay.setContentsMargins(6, 0, 0, 0)
         row = QHBoxLayout()
         self.head = QLabel()
+        self.head.setWordWrap(True)
+        self.head.linkActivated.connect(lambda _u: self.win._tag_page(self.mod, self.kind))
         row.addWidget(self.head, 1)
         self.b_back = self._small('‹', tr('The one before'), lambda: self.step(-1))
         self.b_next = self._small('›', tr('The next one'), lambda: self.step(1))
@@ -32,6 +39,13 @@ class AskPanel(QWidget):
         self.text.document().setDefaultStyleSheet('a { color: #e8a04a; }')
         self.text.anchorClicked.connect(self._link)
         lay.addWidget(self.text, 1)
+        self.buttons, self._do = [], [None] * 3
+        for i in range(3):
+            b = look.style(QPushButton(), 'quiet' if i else 'main')
+            b.clicked.connect(lambda _=False, i=i: self._do[i] and self._do[i]())
+            b.hide()
+            lay.addWidget(b)
+            self.buttons.append(b)
         self.setMinimumWidth(300)
         self.hide()
 
@@ -44,22 +58,43 @@ class AskPanel(QWidget):
         b.clicked.connect(lambda: do())
         return b
 
-    @staticmethod
-    def key(r):
-        return r['installer'], r['group'], r['option']
+    # ---- what there is
+    def key(self, r):
+        if 'installer' in r:
+            return r['installer'], r['group'], r['option']
+        if 'rel' in r:
+            return 'file', os.path.normcase(r['path'])
+        if 'kind' in r:
+            return 'check', r['kind'], r['mod'], str(r.get('data')), r['detail']
+        return ('update', r['mod']) if 'fid' in r else ('plugin', r.get('name'))
 
-    def waiting(self, mod=None):
-        """The options that still need an answer. An answered one is off this list right away, before the scan is done."""
-        return [r for r in self.win.p._rows if r['status'] == engine.STATUS_INFO and mod in (None, r['installer']) and self.key(r) not in self.done]
+    def waiting(self, mod=None, kind='info'):
+        """Everything with this tag. An answered "Please Define" is off this list right away, before the scan is done."""
+        w, one = self.win, lambda r: mod in (None, r['mod'])
+        if kind in STATUS:
+            return [r for r in w.p._rows if r['status'] == STATUS[kind] and mod in (None, r['installer']) and not (kind == 'info' and self.key(r) in self.done)]
+        if kind == 'update':
+            from . import updates
+            return [r for r in getattr(w, '_upd_rows', None) or [] if one(r) and r.get('shown') in updates.TO_LOOK_AT]
+        if kind == 'replaced':
+            return [r for r in w.p._config_rows if one(r) and (r.get('conflict') or {}).get('wins') is False and r.get('section') != 'Other']
+        if kind == 'edited':
+            return [r for r in w._cfg_projects(search=False) if one(r)]
+        bad = [r for r in loadorder.problems(getattr(w, '_load_rows', None) or []) if one(r) and (r['state'] == 'missing') == (kind == 'master')] if kind in ('load', 'master') else []
+        have = {r['name'].lower() for r in bad}
+        return bad + [r for r in w.p._check_rows if one(r) and not r['ok'] and kind != 'load' and (r['kind'] == 'master') == (kind == 'master')
+                      and os.path.basename(str(r.get('data') or '')).lower() not in have]
 
-    def ask(self, mod, key=None):
-        """key: start with this option"""
+    def ask(self, mod, key=None, kind='info'):
+        """key: start with this one"""
         fresh = self.isHidden()
-        if fresh or mod != self.mod:
-            self.at = None
+        if (self.mod, self.kind) != (mod, kind) and not self._leave():
+            return
+        if fresh or (mod, kind) != (self.mod, self.kind):
+            self.at = self._put = None
             if fresh:
                 self.done.clear()
-        self.mod, self.at = mod, key or self.at
+        self.mod, self.kind, self.at = mod, kind, key or self.at
         self.show()
         if fresh:
             sp = self.parentWidget()                    # wide enough to read, taken from the mod list
@@ -68,52 +103,186 @@ class AskPanel(QWidget):
             sp.setSizes([w[0], max(200, w[1] + w[2] - take), take])
         self.fill()
 
+    def _leave(self):
+        """False: there's something in the config editor that isn't saved, and you want to stay with it"""
+        return self.kind not in CONFIGS or self.isHidden() or self.win._cfg_leave()
+
     def shut(self):
+        if not self._leave():
+            return
+        self.give_back()
         self.hide()
-        self.mod = self.at = None
+        self.mod = self.at = self.kind = None
 
     def current(self):
-        rows = self.waiting(self.mod)
+        rows = self.waiting(self.mod, self.kind)
         return next((r for r in rows if self.key(r) == self.at), rows[0] if rows else None)
 
     def step(self, n):
-        rows, r = self.waiting(self.mod), self.current()
-        if r is not None:
-            self.at = self.key(rows[(rows.index(r) + n) % len(rows)])
+        rows, r = self.waiting(self.mod, self.kind), self.current()
+        if r is not None and self._leave():
+            keys = [self.key(x) for x in rows]
+            self.at = keys[(keys.index(self.key(r)) + n) % len(rows)]
             self.fill()
 
     def next_mod(self):
         """The next one in the list, from here down, and then from the top"""
-        left = {r['installer'] for r in self.waiting()}
+        left = {r.get('installer') or r['mod'] for r in self.waiting(kind=self.kind)}
         names = [n for _s, mods in getattr(self.win, '_mod_groups', None) or [] for n, on in mods if on and (n in left or n == self.mod)]
         i = names.index(self.mod) if self.mod in names else -1
-        return next((n for n in names[i + 1:] + names[:max(i, 0)] if n in left), None)
+        return next((n for n in names[i + 1:] + names[:max(i, 0)] if n in left and n != self.mod), None)
 
-    def fill(self):
-        if self.isHidden() or not self.mod:
+    # ---- the panel of another page
+    # NOTE: Updates and Config files have a whole panel of their own, with an editor or a list of versions in it. It isn't made a second
+    # time: the panel itself comes over here, and goes back when you open its page or close this one.
+    # More: docs/how-it-was-made/mods-page.md#the-panel
+    def borrow(self, w):
+        if self.loan is w:
             return
-        rows, r = self.waiting(self.mod), self.current()
-        self.head.setText(f'<b>{html.escape(self.mod)}</b>' + ('<br><span style="color:#9b9b9b">' + tr('{n} of {total}', n=rows.index(r) + 1, total=len(rows)) + '</span>' if len(rows) > 1 else ''))
+        self.give_back()
+        sp = w.parentWidget()
+        self._home, self.loan = (sp, sp.indexOf(w), sp.sizes()), w
+        self.text.hide()
+        self.lay.addWidget(w, 1)
+        w.show()
+
+    def give_back(self):
+        if self.loan is None:
+            return
+        (sp, i, sizes), w = self._home, self.loan
+        self.loan = self._home = self._put = None
+        sp.insertWidget(i, w)
+        if any(sizes):
+            sp.setSizes(sizes)
+        w.show()
+        self.text.show()
+
+    def _pick_update(self):
+        w = self.win
+        find = lambda: next((w.upd.topLevelItem(i) for i in range(w.upd.topLevelItemCount()) if w.upd.topLevelItem(i).text(0) == self.mod), None)
+        it = find()
+        if it is None and w.usearch.text():
+            w.usearch.clear()                           # it's hidden by the search on that page
+            w._fill_updates()
+            it = find()
+        if it is None:
+            return False
+        if w.upd.currentItem() is not it:
+            w.upd.setCurrentItem(it)
+        return True
+
+    def _pick_file(self, r):
+        w = self.win
+        if self._put == self.key(r):                    # already there: what you're doing in it stays
+            return
+        self._put = self.key(r)
+        w._cpick, w._cfg_want, w._cfg_select_file = set(), r['mod'], r['path']
+        w.csearch.blockSignals(True)
+        w.csearch.clear()
+        w.csearch.blockSignals(False)
+        w._fill_configs()
+
+    # ---- showing it
+    def fill(self):
+        w = self.win
+        if self.isHidden() or not self.mod or w.tabs.currentIndex() != w.TAB_MODS or getattr(self, '_busy', False):
+            return
+        self._busy = True                               # picking a file or an update fills lists, and those come here again
+        try:
+            self._fill()
+        finally:
+            self._busy = False
+
+    def _fill(self):
+        w, k = self.win, self.kind
+        rows, r = self.waiting(self.mod, k), self.current()
+        if r is None and k == 'update' and self._pick_update():
+            r = w._update_cur()                         # just updated: undoing it is still there
+        page = {'info': tr('FOMODs'), 'todo': tr('FOMODs'), 'unneeded': tr('FOMODs'), 'update': tr('Updates'), 'load': tr('Load order'), 'master': tr('Load order'), 'check': tr('Mod checks')}.get(k, tr('Config files'))
+        if k == 'master' and r is not None and 'kind' in r:
+            page = tr('Mod checks')
+        grey = f'{html.escape(tags.name(k))}' + (' · ' + tr('{n} of {total}', n=[self.key(x) for x in rows].index(self.key(r)) + 1, total=len(rows)) if len(rows) > 1 else '')
+        self.head.setText(f'<b>{html.escape(self.mod)}</b><br><span style="color:#9b9b9b">{grey} · <a style="color:#e8a04a" href="page">{tr("{page} page", page=page)}</a></span>')
         self.head.setToolTip(self.mod)
         for b in (self.b_back, self.b_next):
             b.setVisible(len(rows) > 1)
+        self._offer(())
         if r is None:
-            self.at, n = None, self.next_mod()
-            self.text.setHtml(tr('<p><b style="color:#6fd083">✓ Nothing left to define in this mod.</b></p>') + (
-                tr('<p>{n} mods are still waiting.</p>', n=len({x['installer'] for x in self.waiting()})) + f'<p><a href="mod"><b>{tr("Next: {mod}", mod=html.escape(n))}</b></a></p>' if n else tr('<p>That was the last one. Thank you!</p>')))
-            return
+            return self._none_left()
         moved, self.at = self.at != self.key(r), self.key(r)
+        if k == 'update':
+            if self._pick_update():
+                return self.borrow(w.u_panel)
+            return self._none_left()
+        if k in CONFIGS:
+            self._pick_file(r)
+            return self.borrow(w.cf_panel)
+        self.give_back()
         bar = self.text.verticalScrollBar()
         at = 0 if moved else bar.value()
-        self.text.setHtml(''.join(self.win._fom_option_html(r)))
+        self.text.setHtml(''.join(w._fom_option_html(r)) if k in STATUS else w._load_html(r) if 'state' in r else self._check_html(r))
         bar.setValue(at)
+        self._offer(self._what(k, r, len(rows)))
+
+    def _none_left(self):
+        self.give_back()
+        self.at, n, k = None, self.next_mod(), self.kind
+        left = len({x.get('installer') or x['mod'] for x in self.waiting(kind=k)} - {self.mod})
+        self.text.setHtml((tr('<p><b style="color:#6fd083">✓ Nothing left to define in this mod.</b></p>') if k == 'info' else tr('<p><b style="color:#6fd083">✓ Nothing left to do here.</b></p>')) + (
+            (tr('<p>{n} mods are still waiting.</p>', n=left) if k == 'info' else tr('<p>Mods that still have this tag: {n}</p>', n=left))
+            + f'<p><a href="mod"><b>{tr("Next: {mod}", mod=html.escape(n))}</b></a></p>' if n else tr('<p>That was the last one. Thank you!</p>') if k == 'info' else tr('<p>That was the last one.</p>')))
+
+    def _check_html(self, r):
+        e, (name, what) = html.escape, engine.CHECK_INFO[r['kind']]
+        todo = r['todo']
+        if r.get('miss'):
+            links = [x for x in (self.win.p.finder().html(d) for d in r['miss'][:6]) if x]
+            todo = tr('Install what\'s missing, or turn off {data}', data=os.path.basename(str(r['data'])))
+        else:
+            links = []
+        return (f'<p><b style="color:#f0dc00">{e(name)}</b></p><p>{e(r["detail"])}</p>' + (tr('<p><b>To fix it:</b> {todo}</p>', todo=e(todo)) if todo else '')
+                + ('<p>' + '<br>'.join(links) + '</p>' if links else '') + tr('<p><b>What this check is for:</b><br>{text}</p>', text=what))
+
+    # ---- what you can do
+    def _offer(self, some):
+        """Up to three buttons: [(text, what it does)]"""
+        self._do = [x[1] for x in some] + [None] * 3
+        for i, b in enumerate(self.buttons):
+            b.setVisible(i < len(some))
+            if i < len(some):
+                b.setText(some[i][0].replace('&', '&&'))
+
+    def _what(self, k, r, n):
+        w = self.win
+        if k == 'todo':
+            return [(tr('Install the needed patch') if n == 1 else tr('Install {n} needed patches', n=n), lambda: w.p.install_needed(self.mod))]
+        if k == 'unneeded':
+            return [(tr('Remove the unneeded patch') if n == 1 else tr('Remove {n} unneeded patches', n=n), lambda: w.p.remove_unneeded(self.mod))]
+        if 'state' in r:
+            def off():
+                want = w._load_ask_off([r['name']])
+                if want:
+                    w._load_change(None, off=want)
+            return [(tr('Turn this plugin off'), off)] if r['state'] == 'missing' else [(tr('Sort with LOOT…'), w._load_sort)]
+        if k in ('check', 'master'):
+            out = []
+            if r['kind'] == 'kid' and r.get('data'):
+                out.append((tr('Fix'), lambda: w._fix_one(r)))
+            if r.get('miss'):
+                from .installer import open_find
+                out.append((tr('Find the mod…'), lambda: [open_find(d) for d in r['miss'][:3]]))
+            if str(r.get('data') or '').lower().endswith(engine.CONFIG_EXTS):
+                out.append((tr('Edit file'), lambda: w._edit_path(r['data'])))
+            return out
+        return ()
 
     def _answered(self, r):
         """On to the next one right away, before the scan is done"""
-        keys = [self.key(x) for x in self.waiting(self.mod)]
+        keys = [self.key(x) for x in self.waiting(self.mod, self.kind)]
         k = self.key(r)
         i = keys.index(k) if k in keys else len(keys)
-        self.done.add(k)
+        if self.kind == 'info':
+            self.done.add(k)
         self.at = keys[i + 1] if i + 1 < len(keys) else None
         self.fill()
 
@@ -122,14 +291,14 @@ class AskPanel(QWidget):
         if a == 'mod':
             n = self.next_mod()
             if n:
-                w.ask_about(n)
-        elif a == 'report' and r is None:
-            w._report_issue()
+                w.ask_about(n, kind=self.kind)
         elif a == 'how':
             from .fomodpage import HOW
             QDesktopServices.openUrl(QUrl(HOW))
         elif a.startswith('http'):
             QDesktopServices.openUrl(url)
+        elif a == 'report' and (r is None or self.kind != 'info'):
+            w._report_issue()
         elif r is None:
             return
         elif a == 'report':

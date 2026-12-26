@@ -282,7 +282,7 @@ class ModsPage:
                     it.setToolTip(0, n)
                     if not on:
                         it.setForeground(0, QBrush(QColor('#8a8a8a')))
-                    if not on or 'info' in has.get(n, ()) or n in self._mod_plugins or n in self._mod_configs or n in getattr(self, '_mod_tops', {}):
+                    if not on or has.get(n, set()) - {'on', 'off'} or n in self._mod_plugins or n in self._mod_configs or n in getattr(self, '_mod_tops', {}):
                         it.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
                     items.append((n, on, it))
                 if not items and (self._mfilter or q):
@@ -354,13 +354,18 @@ class ModsPage:
 
     # ---------------------------------------------------------------- clicking a tag
     def _mod_tag(self, mod, k):
-        """A click on a tag goes to where you can do something about it."""
+        """A click on a tag opens what it's about, next to the list."""
         if not isinstance(mod, str):
             return                                              # an option under a mod: a click on its line does it
         if k in ('on', 'off'):
             self.mod_switch(mod, k == 'off')
-        elif k == 'info':
-            self.ask_about(mod)
+        elif k:
+            self.ask_about(mod, kind=k)
+
+    def _tag_page(self, mod, k):
+        """The page a tag comes from, at this mod"""
+        if k == 'info':
+            self._show_fomod(mod)
         elif k in ('todo', 'unneeded'):
             self.tabs.setCurrentIndex(self.TAB_FOMODS)
             self.pick_fomod(mod)
@@ -380,13 +385,13 @@ class ModsPage:
                 if self.upd.topLevelItem(i).text(0) == mod:
                     self.upd.setCurrentItem(self.upd.topLevelItem(i))
 
-    def ask_about(self, mod, key=None):
-        """Please Define: asks in a panel next to the list, so you stay on this page"""
+    def ask_about(self, mod, key=None, kind='info'):
+        """What this tag is about, in a panel next to the list, so you stay on this page"""
         m = ui()
         it = next((it for it, _path in m._walk_items(self.modlist) if it.data(0, m.MOD_ROLE) == mod), None)
         if it is not None:
             self.modlist.setCurrentItem(it)
-        self.asker.ask(mod, key)
+        self.asker.ask(mod, key, kind)
         if it is not None:
             self.modlist.scrollToItem(it)
 
@@ -485,16 +490,10 @@ class ModsPage:
         for r in sorted(configs or [], key=lambda r: r['rel'].lower()):
             rows.append((r['name'], tr('Config file') + (' · ' + r['location'] if r.get('location') else ''), ('config', n, r['rel'], r['path'], [a_ for a_, _w in r.get('affects', [])]) if 'path' in r else None,
                          r['rel'] + ('\n' + tr('Double-click to open it in the editor. It\'s backed up before any change') if 'path' in r else '')))
-        out = []
-        for r in [] if off else self.asker.waiting(n):         # first what the plugin has to ask you
-            key, files = self.asker.key(r), [f for f in r.get('dests', []) if os.path.splitext(f)[1]]      # some installers only name a folder
-            x = QTreeWidgetItem([r['option'] + (' · ' + (os.path.basename(files[0]) if len(files) == 1 else tr('{n} files', n=len(files))) if files else ''), ''])
-            x.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            x.setData(0, m.MOD_ROLE, ('ask', key))
-            x.setData(1, TAGS_ROLE, [tags.tag('info')])
-            x.setToolTip(0, '\n'.join([r['option']] + files[:12] + ([tr('… and {n} more', n=len(files) - 12)] if len(files) > 12 else []) + [tr('Click to say what it is')]))
-            x.setData(0, GO_ROLE, ('ask', key))
-            out.append(x)
+        out, shown = self._mod_tagged(n, off)
+        rows = [x for x in rows if not (x[2] and (x[2][1] if x[2][0] == 'plugin' else os.path.normcase(x[2][3])) in shown)]
+        if off and shown:
+            rows = [x for x in rows if x[3].split('\n')[0] not in shown]
         if not rows and not out:
             rows = [(tr('No plugins or config files'), '', None, '')]
         for a, b, go, tip in rows:
@@ -506,6 +505,48 @@ class ModsPage:
             x.setData(0, GO_ROLE, go)
             out.append(x)
         it.addChildren(out)
+
+    # NOTE: What a mod's tags are about is on top when you open it: the option, the plugin or the file itself, with the tag. A click
+    # opens it in the panel next to the list. The rest of its files come after that.
+    # More: docs/how-it-was-made/mods-page.md#the-list
+    def _mod_tagged(self, mod, off):
+        """([lines], {what they're about, so it isn't listed a second time})"""
+        m, w, out, shown = ui(), self.asker, [], set()
+
+        def line(k, r, text, about, tip, under=None, also=()):
+            x = QTreeWidgetItem([text + (' · ' + about if about else ''), ''])
+            x.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            x.setData(0, m.MOD_ROLE, ('ask', w.key(r)))
+            x.setData(1, TAGS_ROLE, [tags.tag(k)] + [tags.tag(a) for a in also])
+            x.setToolTip(0, '\n'.join(tip))
+            x.setData(0, GO_ROLE, ('ask', w.key(r), k, mod, under))
+            out.append(x)
+        for k in ('update',) if off else ('todo', 'master', 'update', 'load', 'check', 'info', 'unneeded'):
+            for r in w.waiting(mod, k):
+                if k in askpage.STATUS:
+                    files = [f for f in r.get('dests', []) if os.path.splitext(f)[1]]          # some installers only name a folder
+                    line(k, r, r['option'], (os.path.basename(files[0]) if len(files) == 1 else tr('{n} files', n=len(files))) if files else '',
+                         [r['option']] + files[:12] + ([tr('… and {n} more', n=len(files) - 12)] if len(files) > 12 else []) + [tr('Click to say what it is') if k == 'info' else tr('Click to see it')])
+                elif k == 'update':
+                    line(k, r, r.get('name') or mod, self._update_change(r) if r.get('fid') else '', [tr('Click to see it')])
+                elif 'state' in r:
+                    shown.add(r['name'])
+                    line(k, r, r['name'], self._load_short(r), [r['name'], tr('Click to see it')], ('plugin', r['name']))
+                else:
+                    f = os.path.basename(str(r.get('data') or ''))
+                    plugin = f.lower().endswith(engine.PLUGIN_EXTS)
+                    if f:
+                        shown.add(f if plugin else os.path.normcase(str(r['data'])))
+                    line(k, r, f or engine.CHECK_INFO[r['kind']][0], '' if f and f in r['detail'] and k == 'master' else r['detail'].replace(f, '', 1).strip() if f else r['detail'], [r['detail'], tr('Click to see it')],
+                         ('plugin', f) if plugin else None)
+        edited = {w.key(r): r for r in w.waiting(mod, 'edited')}
+        replaced = {} if off else {w.key(r): r for r in w.waiting(mod, 'replaced')}
+        for key, r in {**replaced, **edited}.items():
+            k = 'replaced' if key in replaced else 'edited'
+            shown |= {key[1], r['rel']}
+            line(k, r, r.get('name') or r['rel'], tr('the game uses the one from {mod}', mod=r['conflict']['to'][0]) if k == 'replaced' else '', [r['rel'], tr('Click to see it')],
+                 ('config', mod, r['rel'], r['path'], [a for a, _w in r.get('affects', [])]), ('edited',) if k == 'replaced' and key in edited else ())
+        return out, shown
 
     def _mod_files(self, mod):
         base, plugins, configs = os.path.join(self.p._org.modsPath(), mod), [], []
@@ -525,7 +566,7 @@ class ModsPage:
         if not go:
             return
         if go[0] == 'ask':
-            self.ask_about(go[1][0], go[1])
+            self.ask_about(go[3], go[1], go[2])
         elif go[0] == 'plugin':
             self.show_plugin(go[1])
         else:
@@ -583,9 +624,13 @@ class ModsPage:
         go = at.data(0, GO_ROLE) if at is not None else None
         mod = at.data(0, m.MOD_ROLE) if at is not None else None
         if go and go[0] == 'ask':
-            add(tr('Define it here'), lambda: self.ask_about(go[1][0], go[1]))
-            add(tr('Show on the FOMODs page'), lambda: self._show_fomod(go[1][0]))
-        elif go and go[0] == 'plugin':
+            add(tr('Define it here') if go[2] == 'info' else tr('Show it here'), lambda go=go: self.ask_about(go[3], go[1], go[2]))
+            if go[2] in askpage.STATUS:
+                add(tr('Show on the FOMODs page'), lambda go=go: self._show_fomod(go[3]))
+            elif not go[4]:
+                add(tr('Show on the Updates page') if go[2] == 'update' else tr('Show on the Mod checks page'), lambda go=go: self._tag_page(go[3], go[2]))
+            go = go[4]                                          # and what you can do with the file itself
+        if go and go[0] == 'plugin':
             add(tr('Show in the load order'), lambda: self.show_plugin(go[1]))
             r = next((r for r in getattr(self, '_load_rows', None) or [] if r['name'] == go[1]), None)
             if r and not loadorder.fixed(go[1]):
@@ -600,6 +645,8 @@ class ModsPage:
             add(tr('Open in the editor'), lambda: self.open_editor(go[3], go[1], go[2], go[4]))
             add(tr('Show on the Config files page'), lambda: self.open_config(go[1], go[2]))
             add(tr('Open folder'), lambda: self._open_path(go[3], folder=True))
+        elif acts:
+            pass
         elif isinstance(mod, str):
             self._mod_actions(menu, add, mod)
         elif at is not None and at.data(0, m.GROUP_ROLE):
@@ -635,7 +682,7 @@ class ModsPage:
                 menu.add(tr('Define it here'), lambda: self.ask_about(mod))
             menu.add({'todo': tr('Show on the FOMODs page'), 'unneeded': tr('Show on the FOMODs page'), 'info': tr('Show on the FOMODs page'), 'update': tr('Show on the Updates page'),
                       'edited': tr('Show its config files'), 'replaced': tr('Show its config files'), 'load': tr('Show in the load order'), 'master': tr('Show in the load order')}.get(k, tr('Show on the Mod checks page')),
-                     lambda: self._show_fomod(mod) if k == 'info' else self._mod_tag(mod, k))
+                     lambda: self._tag_page(mod, k))
             url = self.mod_url(mod) if k == 'update' else ''
             if url:
                 from PyQt6.QtCore import QUrl

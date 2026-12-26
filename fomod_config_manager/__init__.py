@@ -353,7 +353,7 @@ class PatchWatch(mobase.IPluginTool):
         d = self._dialog
         if d is None:
             return
-        if d.isVisible() and d.tabs.currentIndex() == d.TAB_UPDATES:
+        if d.isVisible() and (d.tabs.currentIndex() == d.TAB_UPDATES or d.asker.loan is d.u_panel):
             d.updates_scan()
         else:
             d._stale.add(d.TAB_UPDATES)
@@ -4203,6 +4203,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                 UI_SAVE[0]()
 
     def _tab_changed(self, i):
+        if i != self.TAB_MODS:
+            self.asker.give_back()                      # a panel it borrowed from that page
         self._keep_page(i)
         if i == self.TAB_SETTINGS:
             self._fill_settings()
@@ -4324,6 +4326,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         right.setLayout(rl)
         rl.setContentsMargins(4, 0, 0, 0)
         rl.addWidget(side, 1)
+        self.u_panel = right
         sp.addWidget(self.upd)
         sp.addWidget(right)
         sp.setSizes([640, 370])
@@ -4472,6 +4475,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.tabs.setTabText(self.TAB_UPDATES, tr('Updates') + (f' ({len(look)})' if look else ''))
         self._update_note()
         self._update_details()
+        if self.asker.kind == 'update':
+            self.asker.fill()
 
     def _update_change(self, r):
         """'4.2.9 → 4.3.3': yours, and the one to get"""
@@ -4617,7 +4622,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
 
     def _ask_selected(self):
         r, a = self._update_cur(), getattr(self, '_asker', None)
-        if self.tabs.currentIndex() == self.TAB_UPDATES and self.isVisible() and self._to_ask(r) and not (a is not None and a.running()):
+        if (self.tabs.currentIndex() == self.TAB_UPDATES or self.asker.loan is self.u_panel) and self.isVisible() and self._to_ask(r) and not (a is not None and a.running()):
             self._asked_by_itself.add((r['game'], r['id']))
             self._ask_nexus(one=True, by_itself=True)
 
@@ -5616,6 +5621,11 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
                                 tr('<p><b>No problems.</b></p><p>Every plugin loads after the ones it needs.</p><p>LOOT\'s list wasn\'t '
                                    'found, so its rules weren\'t checked. Start LOOT once, and it\'s used from then on.</p>'))
             return
+        self.l_text.setHtml(self._load_html(r))
+
+    def _load_html(self, r):
+        """What's to say about one plugin"""
+        e = html.escape
         t = [f'<p><b>{e(r["name"])}</b><br><span style="color:#8a8a8a">{tr("part of the game") if r["mod"] == "data" else tr("from ") + e(r["mod"])}</span></p>']
         o = '<br>'.join(f'&nbsp;&nbsp;<b>{e(x)}</b>' for x in r['other'])
         if r['state'] == 'missing':
@@ -5640,7 +5650,7 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             t.append(tr('<p><b>What it needs:</b><br>') + '<br>'.join('&nbsp;&nbsp;' + e(x) for x in r['masters']) + '</p>')
         if not r['known'] and r['state'] != 'off':
             t.append(tr('<p style="color:#8a8a8a">LOOT\'s list has nothing about this plugin. LOOT still sorts it, by what it needs and changes.</p>'))
-        self.l_text.setHtml(''.join(t))
+        return ''.join(t)
 
     # NOTE: The whole sort: save your order, let LOOT sort, compare, and show what moved. You decide what happens then.
     # More: docs/how-it-was-made/load-order.md#letting-loot-sort
