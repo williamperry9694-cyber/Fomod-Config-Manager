@@ -16,7 +16,6 @@ WARN = '#f0c04a'
 EXPERIMENTAL = '#e07b1a'
 # the edge of the quiet tags: {background: edge}
 EDGES = {'#38383b': '#77777c', '#2b3a2e': '#3c9a4a', '#2c343c': '#6a7f94', '#37332f': '#8a7f72', '#2c333a': '#5d6d7e', '#1f3a38': '#26a69a', '#323a22': '#7a8b2f'}
-ROWS = 'QTreeView::item, QTreeView::item:selected, QTreeView::item:hover { padding: 5px 4px; border: none; margin: 0px; }'       # airy lists
 
 
 # NOTE: The color a theme gives a selected line is its main color. Orange themes give an orange menu, green ones a green menu.
@@ -46,6 +45,18 @@ def _bright(c):
 def readable(c):
     """Black or white: what can be read on this color."""
     return '#ffffff' if 1.05 / (_bright(c) + .05) >= 3 else '#101010'
+
+
+# NOTE: As soon as a style sheet says anything about a selected line, Qt leaves the theme's own color for it out. The text still gets the
+# color for a selected line. Without a theme that was white on white. So the colors are always said here.
+# More: docs/how-it-was-made/window.md#without-a-theme
+def airy(tree):
+    """A list with more room between the lines"""
+    c, room = accent(), 'padding: 5px 4px; border: none; margin: 0px;'
+    r, g, b = (int(c[i:i + 2], 16) for i in (1, 3, 5))
+    tree.setProperty('airy', True)
+    tree.setStyleSheet(f'QTreeView::item {{ {room} }} QTreeView::item:hover {{ {room} background: rgba({r}, {g}, {b}, 60); }} '
+                       f'QTreeView::item:selected {{ {room} background: {c}; color: {readable(c)}; }}')
 
 
 def text_color():

@@ -3099,6 +3099,9 @@ class PatchWatchDialog(newversion.NewVersion, fomodpage.FomodsPage, modspage.Mod
 
     def _new_theme(self):
         self.setStyleSheet(look.sheet(look.accent()))
+        for x in self.findChildren(QTreeWidget):
+            if x.property('airy'):
+                look.airy(x)
         self.menu.recolor()
 
     # ================================================================ shared layout helpers
@@ -4353,7 +4356,7 @@ class PatchWatchDialog(newversion.NewVersion, fomodpage.FomodsPage, modspage.Mod
         self.upd = make_tree([tr('Mod'), tr('Version'), tr('What to do')], chip_cols=(2,), stretch=(0,), name='updates', mins={1: 160, 2: 170}, tree=newversion.Parts())
         self.upd.setRootIsDecorated(False)
         self.upd.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.upd.setStyleSheet(look.ROWS)
+        look.airy(self.upd)
         self.upd.currentItemChanged.connect(lambda c, p_: self._update_details())
         self.upd.itemDoubleClicked.connect(lambda it, c: self._update_go(True))
         self.upd.setIndentation(16)

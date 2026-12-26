@@ -758,7 +758,7 @@ class CheckDialog(QDialog):
         self.list = QTreeWidget()
         self.list.setRootIsDecorated(False)
         self.list.setHeaderLabels([tr('File'), tr('What happened')])
-        self.list.setStyleSheet(look.ROWS)
+        look.airy(self.list)
         self.list.setMinimumHeight(170)
         for r in results:
             text, ok, tip = self._line(r)

@@ -191,8 +191,8 @@ class NewVersion:
         self._self_head(g)
         h = m.header_item(tr('Your mods ({n})', n=n))
         t.addTopLevelItem(h)
-        g.setData(0, PART, '#5a3a1a' if v else '#444446')
-        h.setData(0, PART, '#444446')
+        g.setData(0, PART, '#59' + look.accent()[1:] if v else '#508a8a8a')
+        h.setData(0, PART, '#508a8a8a')
         for x in (g, h):
             x.setFirstColumnSpanned(True)
 

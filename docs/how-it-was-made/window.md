@@ -5,7 +5,7 @@
 | ← [Badges, filter and the F button](badges.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Doesn't slow MO2 down](speed.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [Marking with the keys](#marking-with-the-keys) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [Author support](#author-support) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [The new look](#the-new-look) · [Without a theme](#without-a-theme) · [Minimize and maximize](#minimize-and-maximize) · [The arrow keys](#the-arrow-keys) · [Dragging a column](#dragging-a-column) · [Hiding a column](#hiding-a-column) · [Tooltips](#tooltips) · [The experimental pages](#the-experimental-pages) · [Right-click](#right-click) · [Shift and drag](#shift-and-drag) · [Marking with the keys](#marking-with-the-keys) · [The last page](#the-last-page) · [The Settings tab](#the-settings-tab) · [Author support](#author-support) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -38,6 +38,12 @@ The pages change one at a time, so that each one can be tried before the next. *
 The colors come from your Mod Organizer theme: the menu uses the color that theme gives to a selected line.
 
 One thing went wrong on the way. Qt doesn't count how high wrapped text gets, so in a small window two texts were drawn over each other. Now the height is worked out first, and the side scrolls if it doesn't fit.
+
+## Without a theme
+
+In four lists, a line you selected turned white, with white text on it. It only happened if Mod Organizer has no theme, or one that doesn't say how a selected line looks. Everything was tested with themes that do. subirs found it, and also why: as soon as a style sheet says anything about a selected line, Qt leaves its own color out. Those lists only asked for more room between the lines.
+
+Now they always say the colors too: the main color of your theme, the same one the menu has. If you switch themes while the window is open, they change with it. The headings on the Updates page were too dark for a light theme, and that's fixed as well.
 
 ## Minimize and maximize
 

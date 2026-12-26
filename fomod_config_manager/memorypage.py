@@ -52,7 +52,7 @@ class Panel(QFrame):
         top.addWidget(self.size)
         lay.addLayout(top)
         self.list = make_tree(headers, stretch=stretch, name=name, mins=mins)
-        self.list.setStyleSheet(look.ROWS)
+        look.airy(self.list)
         self._later = QTimer(self)                      # ticking a group: count once, not for every line in it
         self._later.setSingleShot(True)
         self._later.timeout.connect(self.ticked)
