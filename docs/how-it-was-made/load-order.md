@@ -5,7 +5,7 @@
 | ← [Mod checks](mod-checks.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Updates](updates.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Dragging](#dragging) · [Locked](#locked) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Watching](#watching) · [What counts as a problem](#what-counts-as-a-problem) · [Letting LOOT sort](#letting-loot-sort) · [What really moved](#what-really-moved) · [Turned off](#turned-off) · [Dragging](#dragging) · [What you see while dragging](#what-you-see-while-dragging) · [Locked](#locked) · [Going back](#going-back) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -85,14 +85,6 @@ When you turn one on, it leaves this group for its place further down. The list 
 
 You can drag plugins up and down, into **Turned off**, and out of it again. The list moves while you drag, so you see the new order and the new numbers before you let go. MO2 only gets it when you let go, and Esc puts it back.
 
-### What you see while dragging
-
-The plugin lifts off and hangs on your mouse, a bit to the side. An open gap with an outline shows where it lands if you let go now, and the other rows slide out of the way. Let go, and it glides into the gap and lights up for a moment. If it can't go any further, the gap stays behind while the plugin follows your mouse, so you see right away where the limit is.
-
-Before this, the rows jumped to their new place at once. That was correct, but with 200 rows that look alike you could hardly tell that anything had moved.
-
-If you drag several, up to five of them hang on the mouse, with the number next to them. If animations are turned off in Windows, nothing slides or lights up, but you still see the gap.
-
 **Where it stops.** A plugin has to load below everything it needs, and above everything that needs it. The game's own files come first, and `.esm` and `.esl` files come before the `.esp` files. If you drag past one of those limits, the plugin stays at the last place that works, and the panel on the right says why. MO2 has the same limits, but it doesn't tell you about them.
 
 **What it causes.** Going against LOOT's list is allowed, because the game still starts. So is turning off something that others need. The panel tells you what would go wrong and how to fix it, before you let go. After that it stays there until you select another plugin.
@@ -100,6 +92,14 @@ If you drag several, up to five of them hang on the mouse, with the number next 
 **Undo.** Every change here has an Undo at the bottom, also turning plugins on and off. The order from before your first move of the day is under Saved orders too.
 
 The first plan was the drag and drop that comes with Qt, but that one only draws a line where the plugin will land. Following the mouse ourselves lets the rows move for real.
+
+## What you see while dragging
+
+The plugin lifts off and hangs on your mouse, a bit to the side. An open gap with an outline shows where it lands if you let go now, and the other rows slide out of the way. Let go, and it glides into the gap and lights up for a moment. If it can't go any further, the gap stays behind while the plugin follows your mouse, so you see right away where the limit is.
+
+Before this, the rows jumped to their new place at once. That was correct, but with 200 rows that look alike you could hardly tell that anything had moved.
+
+If you drag several, up to five of them hang on the mouse, with the number next to them. If animations are turned off in Windows, nothing slides or lights up, but you still see the gap.
 
 ## Locked
 
@@ -153,6 +153,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | `DragList.put_rows` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | Puts these rows at these places. Only rows that really have to move are touched, which keeps it smooth. |
 |  | `place` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Where plugins really go when you drag them somewhere. They stop at what would crash the game: a plugin has to stay below everything it needs, and above everything that needs it. An .esm or .esl always stays above the .esp files. |
 |  | `causes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | Checks the order you'd get before anything is changed, and keeps only what's new compared to now. |
+| [What you see while dragging](#what-you-see-while-dragging) | `DragList._high` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loaddrag.py</sub> | The rows really are in their new order already. This only draws them a bit off for a moment, and lets them slide to where they are. The dragged ones hang on the mouse, and an outline shows where they'd land. With animations turned off in Windows, nothing slides or lights up. |
 | [Locked](#locked) | `PatchWatchDialog._load_ties` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | Looks up what the locked plugins are tied to, after the list is already shown. The first time it reads all plugins, which takes a few seconds. After that only changed files are read. |
 |  | `PatchWatchDialog._load_click` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A click on a padlock locks or unlocks. A click on a line under Locked goes to the plugin's real place in the list. |
 |  | `children` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>loadorder.py</sub> | What a locked plugin is tied to: the plugins above it that it needs or that change the same things, and the ones below it that need it or change the same things. The last one above is its anchor. |
@@ -169,7 +170,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-8 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+9 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -181,6 +182,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Turn a plugin on or off with a click on its tag | The tag already said whether it was on |
 | Dec&nbsp;25,&nbsp;14:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The game's own plugins have a grey padlock | The empty column looked like something was missing |
 | Dec&nbsp;25,&nbsp;14:46 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Creation Club plugins are together in one line that folds open | There are more than 70, and nothing about them can be changed |
+| Dec&nbsp;25,&nbsp;18:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Dragging is animated: the plugin lifts off, a gap shows where it lands, and the others slide out of the way | The rows jumped to their place, and you could hardly tell that anything had moved |
 
 <!-- /timeline -->
 

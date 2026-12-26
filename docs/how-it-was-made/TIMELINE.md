@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 50 · 🔵 Better: 39 · 🟠 Fix: 17
+🟢 New: 50 · 🔵 Better: 40 · 🟠 Fix: 17
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -289,6 +289,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;17:49 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Mods: your whole list](mods-page.md) | Open a mod, and the files its tags are about are on top | Only Please Define did that |
 | Dec&nbsp;25,&nbsp;17:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Categories](categories.md) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
 | Dec&nbsp;25,&nbsp;18:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Categories](categories.md) | A mod can have up to three categories | With more, they say little about the mod and do not fit next to its name |
+| Dec&nbsp;25,&nbsp;18:03 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Load order](load-order.md) | Dragging is animated: the plugin lifts off, a gap shows where it lands, and the others slide out of the way | The rows jumped to their place, and you could hardly tell that anything had moved |
 
 [↑ Navigator](#timeline)
 
