@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c', '2659685', '65c3bb7', '6e7bc98', '780fd57', '0791cf8', '24ddfb0', '0bbf143', 'da40aa0', '7b51b9c', '3058bcb', '930a851', '7213d35', '6da70e9', '84b33ca', '8a37762', 'dd3b36d', '0c2788f', 'a96f876', '4561c4b', '64d8363', 'c658c86', '232c083', 'e0bc846', '1da153c', '9e59bdc', '1d8ff06', '0ed6b0c', '404041e', 'e426e32', '8989ef2', 'cb336db'}
+NOT_ONLINE = {'0de5bbc', '139000b', 'b4b9539', '40a8fa0', 'c70303f', 'afa988f', 'fe93967', 'a633175', '8b4bc14', 'b3bc6e3', 'db0145a', '4d37840', '5d90282', '5b1a7aa', '6964937', '626c930', '02868f1', '92c17a1', 'e8770ef', '8db65f3', '9922872', 'ba94197', 'a7f43d8', '43c74b8', '908d091', '773e599', 'b532718', '7c27204', 'b3eff13', '35ac568', '9a6f71f', '46f56dc', '46625a7', 'eca05f4', 'dbaa337', 'c9906c3', '3f27317', '8aa9bc9', '2cb08a4', '2d18d48', '66635e4', '1ce4cbb', '254cd63', 'f76559e', '65a042c', 'c2f06b3', '098772a', 'b10407f', 'c609f83', 'c605c30', 'e910b66', '908820b', 'ed4143c', '2659685', '65c3bb7', '6e7bc98', '780fd57', '0791cf8', '24ddfb0', '0bbf143', 'da40aa0', '7b51b9c', '3058bcb', '930a851', '7213d35', '6da70e9', '84b33ca', '8a37762', 'dd3b36d', '0c2788f', 'a96f876', '4561c4b', '64d8363', 'c658c86', '232c083', 'e0bc846', '1da153c', '9e59bdc', '1d8ff06', '0ed6b0c', '404041e', 'e426e32', '8989ef2', 'cb336db', 'cb96cb8'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -281,6 +281,7 @@ BUILDS = [
  ('speed', '25 20:45', 'Better', 'After an action, only the mods it is about are checked again', 'All mods were checked after everything you did', '8989ef2'),
  ('speed', '25 20:45', 'New', 'Moving a mod in Mod Organizer\'s own list, or turning it on or off, is noticed right away', 'Before, that only counted at the next check', '8989ef2'),
  ('speed', '25 21:13', 'Better', 'Pages and actions update right away', 'The window waited 0.25 seconds for every answer, and 1.5 seconds after an action', 'cb336db'),
+ ('speed', '25 21:33', 'Better', 'Pages are made ready before you click them', 'A page was only filled at the click, so the first visit was always a moment late', 'cb96cb8'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

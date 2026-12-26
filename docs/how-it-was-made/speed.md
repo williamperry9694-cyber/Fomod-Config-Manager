@@ -76,6 +76,8 @@ To be sure that nothing is missed, 24 made-up setups went through 250 random act
 - After an action, the check starts at once. That's possible because targeted checks are so small. Fifty plugins turned on at once are still one check.
 - What the Config files page shows is saved with the other results, so it's there from the first second.
 - The Updates page only reads files that changed since last time, and gets ready while you look at the first page.
+- The other pages are filled and drawn while you look at this one: one at a time, and not while you drag something. So a click only shows a page that's already finished. In the test setup that takes 0.015 to 0.03 seconds, one or two frames of your screen, also the very first time.
+- The Mods page used to fill itself again at every visit. Now it first compares what it shows with how it is, which takes 0.001 seconds.
 - Searching, previews and the marks in the editor react while you type or point.
 
 In the test setup, moving a mod went from about 2 seconds to 0.07. The one thing that still waits is Mod Organizer's own reading of all folders, 1.5 seconds after your last move, because that can make its window stop for a moment.
@@ -91,6 +93,7 @@ All in one place, because they may still change:
 | Look at what your action changed | at once (0.06 seconds, so that many at once are one check) | `ACT` in `__init__.py` |
 | Look at the load order after plugins moved | the same | `_on_order` in `__init__.py` |
 | Ask Mod Organizer to read its folders again after you moved mods on the Mods page | 1.5 seconds after the last one | `_mm_after` in `modmanage.py` |
+| Make the other pages ready | 0.1 seconds after the last change, only while the window is open | `WARM` in `__init__.py` |
 | Save what was looked up | at most every 2 minutes, when Mod Organizer closes, and before the game starts | `EVERY` in `saving.py` |
 | See if the game has closed | every 5 seconds, only if something is waiting for it | `LOOK` in `aside.py` |
 | Redraw a glowing tag | 11 times a second. Not while the window moves, while mods are read, or when another program is in front | `step` in `tags.py` |
@@ -247,7 +250,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Only when something changed](#only-when-something-changed) | `fingerprint` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
 | [Targeted checks](#targeted-checks) | `PatchWatch._acted` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. |
 |  | `Asked` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. |
-| [Right away](#right-away) | `_ring` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. |
+| [Right away](#right-away) | `PatchWatchDialog._warm_up` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once while you look at this one: one page at a time, and not while you drag something. A click then only shows what's there. |
+|  | `_ring` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. |
 | [Saving](#saving) | `later` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
@@ -262,7 +266,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-13 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+14 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -279,6 +283,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
 | Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
 | Dec&nbsp;25,&nbsp;21:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages and actions update right away | The window waited 0.25 seconds for every answer, and 1.5 seconds after an action |
+| Dec&nbsp;25,&nbsp;21:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages are made ready before you click them | A page was only filled at the click, so the first visit was always a moment late |
 
 <!-- /timeline -->
 
@@ -396,7 +401,7 @@ def _start_scan(self):
     QTimer.singleShot(250, lambda: self._poll_scan(t, box))
 ```
 
-Not out yet: `PatchWatch._acted`. The code shows up here with the next update.
+Not out yet: `PatchWatch._acted`, `PatchWatchDialog._warm_up`. The code shows up here with the next update.
 
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
 
