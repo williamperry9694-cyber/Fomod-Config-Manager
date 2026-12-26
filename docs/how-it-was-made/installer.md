@@ -5,7 +5,7 @@
 | ← [Doesn't slow MO2 down](speed.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [Missing a mod? It tells you which one](missing-mod.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [The new look](#the-new-look) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [Reading the installer](#reading-the-installer) · [Remembering your choices](#remembering-your-choices) · [Giving every option a tag](#giving-every-option-a-tag) · [What does an option do?](#what-does-an-option-do) · [The new look](#the-new-look) · [The page dots](#the-page-dots) · [What went wrong first](#what-went-wrong-first) · [If it fails](#if-it-fails) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -70,7 +70,7 @@ Roughly, these are the questions it asks:
 | Is it about how things look? | **Look** |
 | Anything else | Language, Version, Setting, Extra... |
 
-How it decides what counts as a real patch is on the [FOMODs tab page](fomods-tab.md#what-counts-as-a-patch). The page dots add up the tags on each page: red if something needs you, purple if something can be unticked, and so on.
+How it decides what counts as a real patch is on the [FOMODs tab page](fomods-tab.md#what-counts-as-a-patch). The [page dots](#the-page-dots) add up the tags on each page.
 
 ## What does an option do?
 
@@ -93,7 +93,7 @@ What makes this installer different is on the lines themselves:
 - **A small purple light** in front of everything you picked last time. It stays on if you untick it, so you can always see what you had.
 - **A tag on every option.** They have the names and colors from the rest of the plugin. Only the teal ones are special to the installer, because only an installer asks for them: Look, Setting, Version, Language, Extra, Add-on and Recommended.
 - **At the end of the line** what changes: "will be added" or "will be removed".
-- **The page dots.** Red with a number: patches to pick. Yellow: read something first. Bright purple: something to define. Dark purple: something you can untick. Teal: your own choices. Green: sorted. Grey: nothing to do. A hollow one you haven't been to.
+- **The page dots,** which show where there's still something to do.
 - **On the right** what the tag means for you, what the option needs and from which mod, what it does in your game, and who wins if another mod has the same files.
 
 A right-click shows the answers that fit that tag. The full list of tags is one step further.
@@ -103,6 +103,25 @@ The left and right arrow keys turn the pages. They stop at the summary, so you c
 The summary has three boxes: added, removed, and the same as last time. A click on a line goes to that option.
 
 It also got faster. For every option, it worked out again what the whole page allows. Now it remembers that while a page is being drawn. On the biggest installer in the test, a page takes 0.14 seconds instead of 0.32.
+
+## The page dots
+
+The dots had eight meanings. Teal only said "this page has choices of your own", so it looked important while there was nothing to do. And red stayed red after you had ticked the patch, so a page never looked finished.
+
+Now a dot answers one question: **is there still something to do here?**
+
+| Dot | What it says |
+|---|---|
+| Red, with a number | That many needed patches aren't picked yet |
+| Yellow, **!** | Something to check: read it first, or a ticked patch you don't need |
+| Purple, **?** | The plugin has a question for you. It stays until you answer it, or tick the option |
+| Green | You've been here, and nothing is left to do |
+| Green, with a check | The same, and you changed something here |
+| Hollow | You haven't been here yet, and there's nothing special |
+
+"Changed" means different from last time. For a new mod, it means different from what the installer picks by itself. Red, yellow and purple also show on pages you haven't been to, so you can see from the first page where you're needed.
+
+The white ring is the page you're on. The square is the summary. It turns green if every page is.
 
 ## What went wrong first
 
@@ -145,12 +164,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`caution`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L857-L864)<br><sub>engine.py</sub> | Finds the sentence where the author says a patch is old or only for some setups: "Read first". |
 |  | [`covered_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L951-L962)<br><sub>engine.py</sub> | A merged patch can replace several single ones. Those then show as "Covered", not as missing. |
 |  | [`InstallerDialog._auto_tag`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1393-L1469)<br><sub>installer.py</sub> | Decides an option's tag by asking questions in a fixed order. The first one that fits wins. |
-|  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Gold means something there needs you. |
 | [What does an option do?](#what-does-an-option-do) | [`effects`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/filekinds.py#L59-L75)<br><sub>filekinds.py</sub> | Sorts an option's files by what they do. File names alone don't tell you much, and some files only do something in a tool, not in the game. |
 | [The new look](#the-new-look) | [`TAGS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L40-L71)<br><sub>installer.py</sub> | The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer asks for those choices. |
 |  | `_in_one_go` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | Which options a page allows depends on everything you picked before it, so it takes a while to work out. It was asked again for every option. Now it's remembered while a page is being drawn, because nothing can change in between. |
 |  | `InstallerDialog._turn` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>installer.py</sub> | The left and right arrow keys turn the pages. They stop at the summary: installing always takes a real click or Enter. While you type a name they move in the text, as usual. |
 |  | `Light` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>instlook.py</sub> | What you picked last time has a small purple light in front of it. It stays on if you untick it, so you can always see what you had. |
+| [The page dots](#the-page-dots) | [`DOT_COLOURS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L37-L37)<br><sub>installer.py</sub> | A dot only answers one question: is there still something to do on that page? What kind of choices it has doesn't matter for that, so those have no color of their own. |
+|  | [`InstallerDialog._page_info`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)<br><sub>installer.py</sub> | Adds up the tags on a page for its dot. Red: patches to pick. Yellow: something to check. Purple: something to define. Something you only have to read is done once you've been there. A question stays until it's answered. |
 | [What went wrong first](#what-went-wrong-first) | [`InstallerDialog._own_risk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L970-L981)<br><sub>installer.py</sub> | Options the author marked "not usable" can still be picked. The summary lists them, so you know. |
 |  | [`InstallerDialog._everything`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1033-L1043)<br><sub>installer.py</sub> | "Install Everything" brings patches in without ticking them, so they'd look missing without this. |
 |  | [`InstallerDialog._show_summary`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1752-L1821)<br><sub>installer.py</sub> | The last page: runs the same rules once more, to show what will change before you install. |
@@ -162,7 +182,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-23 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+24 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -189,6 +209,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | A new look for the installer, with the tags from the other pages, a purple light for last time, and what changes on each line | It showed everything at once, and a big key with twenty tags took up the top half |
 | Dec&nbsp;25,&nbsp;16:27 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages open more than twice as fast | It worked out again for every option what the whole page allows |
 | Dec&nbsp;25,&nbsp;16:32 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The left and right arrow keys turn the pages | Quicker than going back and forth to the buttons |
+| Dec&nbsp;25,&nbsp;16:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The page dots show if there is something left to do, and a check if you changed something | They had eight meanings, and red stayed red after you had picked the patch |
 
 <!-- /timeline -->
 
@@ -671,7 +692,13 @@ def previous_from_record(rec):
 
 </details>
 
-<details><summary><code>installer.py</code> (9 parts)</summary>
+<details><summary><code>installer.py</code> (10 parts)</summary>
+
+**`DOT_COLOURS`**: A dot only answers one question: is there still something to do on that page? What kind of choices it has doesn't matter for that, so those have no color of their own. [Lines 37 to 37](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L37-L37)
+
+```python
+DOT_COLOURS = {'untick': '#8e6bbf', 'patch': '#d4a017', 'done': '#3c9a4a', 'look': '#4a90d9', 'option': '#26a69a', 'plain': '#7d7d7d'}
+```
 
 **`TAGS`**: The names and colors are the ones from the other pages. Only the teal ones are the installer's own, because only an installer asks for those choices. [Lines 40 to 71](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L40-L71)
 
@@ -829,7 +856,7 @@ def _auto_tag(self, i, gi, p, sel=None):
 
 </details>
 
-**`InstallerDialog._page_info`**: Adds up the tags on a page for its dot. Gold means something there needs you. [Lines 1474 to 1530](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)
+**`InstallerDialog._page_info`**: Adds up the tags on a page for its dot. Red: patches to pick. Yellow: something to check. Purple: something to define. Something you only have to read is done once you've been there. A question stays until it's answered. [Lines 1474 to 1530](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/installer.py#L1474-L1530)
 
 ```python
 def _page_info(self, i):
