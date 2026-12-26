@@ -69,13 +69,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Every version is an ordinary file](#every-version-is-an-ordinary-file) | `UPDATE` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
-| [Saving safely](#saving-safely) | [`write_text`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)<br><sub>editor.py</sub> | Writes the file with the same encoding and line endings it had. Some mods need that. |
-|  | [`validate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L40-L54)<br><sub>editor.py</sub> | Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. |
-|  | `save_file` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>editor.py</sub> | Keeps the version from before, then saves. |
-|  | [`EditorDialog._restore`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L888-L905)<br><sub>editor.py</sub> | Going back to an old version is a save too, so you can undo that as well. |
-| [Show original](#show-original) | [`line_changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L393-L407)<br><sub>editor.py</sub> | Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. |
-|  | [`OriginalView`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L426-L451)<br><sub>editor.py</sub> | The original, with your new value written behind each line you changed. |
+| [Every version is an ordinary file](#every-version-is-an-ordinary-file) | [`UPDATE`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L156-L156)<br><sub>editor.py</sub> | The history of one file: ordinary files with a date as their name. The folder is the history. |
+| [Saving safely](#saving-safely) | [`write_text`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L30-L35)<br><sub>editor.py</sub> | Writes the file with the same encoding and line endings it had. Some mods need that. |
+|  | [`validate`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L40-L54)<br><sub>editor.py</sub> | Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. |
+|  | [`save_file`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L493-L521)<br><sub>editor.py</sub> | Keeps the version from before, then saves. |
+|  | [`EditorDialog._restore`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L970-L989)<br><sub>editor.py</sub> | Going back to an old version is a save too, so you can undo that as well. |
+| [Show original](#show-original) | [`line_changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L408-L422)<br><sub>editor.py</sub> | Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. |
+|  | [`OriginalView`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L441-L466)<br><sub>editor.py</sub> | The original, with your new value written behind each line you changed. |
 
 <!-- /code -->
 
@@ -109,9 +109,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>editor.py</code> (5 parts)</summary>
+<details><summary><code>editor.py</code> (7 parts)</summary>
 
-**`write_text`**: Writes the file with the same encoding and line endings it had. Some mods need that. [Lines 30 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L30-L35)
+**`write_text`**: Writes the file with the same encoding and line endings it had. Some mods need that. [Lines 30 to 35](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L30-L35)
 
 ```python
 def write_text(path, text, enc, nl):
@@ -122,7 +122,7 @@ def write_text(path, text, enc, nl):
     os.replace(tmp, path)
 ```
 
-**`validate`**: Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. [Lines 40 to 54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L40-L54)
+**`validate`**: Checks JSON and TOML before saving. One missing comma can make a mod ignore the whole file. [Lines 40 to 54](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L40-L54)
 
 ```python
 def validate(path, text):
@@ -142,7 +142,13 @@ def validate(path, text):
     return None
 ```
 
-**`line_changes`**: Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. [Lines 393 to 407](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L393-L407)
+**`UPDATE`**: The history of one file: ordinary files with a date as their name. The folder is the history. [Lines 156 to 156](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L156-L156)
+
+```python
+UPDATE = 'from the update'                              # how the note of such a version starts
+```
+
+**`line_changes`**: Finds which lines differ. Equal parts at the top and bottom are skipped, so typing stays quick. [Lines 408 to 422](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L408-L422)
 
 ```python
 def line_changes(old, new):
@@ -162,7 +168,7 @@ def line_changes(old, new):
     return out
 ```
 
-**`OriginalView`**: The original, with your new value written behind each line you changed. [Lines 426 to 451](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L426-L451)
+**`OriginalView`**: The original, with your new value written behind each line you changed. [Lines 441 to 466](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L441-L466)
 
 ```python
 class OriginalView(CodeEdit):
@@ -193,21 +199,57 @@ class OriginalView(CodeEdit):
         p.end()
 ```
 
-**`EditorDialog._restore`**: Going back to an old version is a save too, so you can undo that as well. [Lines 888 to 905](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L888-L905)
+**`save_file`**: Keeps the version from before, then saves. [Lines 493 to 521](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L493-L521)
+
+```python
+def save_file(parent, path, mod, rel, bk, opened, new, enc, nl, history=None):
+    """Both editors save through this. False: you changed your mind."""
+    err = validate(path, new)
+    if err and QMessageBox.warning(
+            parent, tr('Config editor'), tr('This file has a syntax error:\n\n{err}\n\nThe mod may fail to read it. Save anyway?', err=err), QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Cancel
+    ) != QMessageBox.StandardButton.Save:
+        return False
+    try:
+        current, _, _ = read_text(path)
+    except Exception:
+        current = opened
+    keep = True
+    if current != opened:
+        yes, keep = backups.question(parent, tr('Config editor'), tr('This file was changed by something else since you opened it.\nSave anyway?'),
+                                     tr('↩ You can undo this. The version that\'s there now is backed up first.'))
+        if not yes:
+            return False
+    first = not bk.index() and bk.master() is None
+    added, removed = diff_counts(current, new)
+    if keep:
+        bk.add(path, 'original (first backup)' if first else 'before your edit', added, removed)
+    write_text(path, new, enc, nl)
+    bk.set_master(path, mod, rel)
+    engine.act('save', path, f'Saved in the config editor (+{added} −{removed} lines)')
+    if history:
+        history.add(tr('Edited config: {mod} · {rel}', mod=mod, rel=rel),
+                    [tr('+{added} −{removed} lines', added=added, removed=removed),
+                     tr('Backup of the previous version: {dir}', dir=bk.dir) if keep else tr('No backup, as you chose')])
+    return True
+```
+
+**`EditorDialog._restore`**: Going back to an old version is a save too, so you can undo that as well. [Lines 970 to 989](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py#L970-L989)
 
 ```python
 def _restore(self):
     item = self.hist.currentItem()
     if item is None:
         return
-    if QMessageBox.question(self, tr('Config editor'), tr('Restore the version from {item}?\n\nThe current file is backed up first, so you can undo this.', item=item.text(0))) \
-            != QMessageBox.StandardButton.Yes:
+    yes, keep = backups.question(self, tr('Config editor'), tr('Restore the version from {item}?', item=item.text(0)),
+                                 tr('↩ You can undo this. The current file is backed up first.'))
+    if not yes:
         return
     p = item.data(0, Qt.ItemDataRole.UserRole)
     old, _, _ = read_text(p)
     current, _, _ = read_text(self.path)
     added, removed = diff_counts(current, old)
-    self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
+    if keep:
+        self.bk.add(self.path, f'before restoring {item.text(0)}', added, removed)
     write_text(self.path, old, self.enc, self.nl)
     self.bk.set_master(self.path, self.mod, self.rel)
     engine.act('restore', self.path, f'Restored the version from {item.text(0)} ({p})')
@@ -216,9 +258,7 @@ def _restore(self):
     self._load()
 ```
 
-Not out yet: `UPDATE`, `save_file`. The code shows up here with the next update.
-
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/editor.py)
 
 </details>
 

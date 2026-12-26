@@ -80,19 +80,19 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [The page](#the-page) | `PrefPage._pref_html` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>prefpage.py</sub> | What used to be in six columns and their tooltips: what you picked, what else there was, who reads it, and what the game loads. |
-| [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
-|  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
-|  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
-|  | `PrefPage._pref_say` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>prefpage.py</sub> | You say which option you picked. Only what the plugin remembers changes, and the page shows it right away. |
-| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6425-L6433)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
-|  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L109-L110)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
-|  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1752-L1814)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
-|  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1818-L1831)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
-| [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L115-L128)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
-|  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L134-L140)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
-| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6341-L6376)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
-|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6389-L6421)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
+| [The page](#the-page) | [`PrefPage._pref_html`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/prefpage.py#L184-L223)<br><sub>prefpage.py</sub> | What used to be in six columns and their tooltips: what you picked, what else there was, who reads it, and what the game loads. |
+| [Which option did you pick?](#which-option-did-you-pick) | [`infer_record`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1196-L1259)<br><sub>engine.py</sub> | No saved choices? Then work them out: an option whose files are all in the mod was probably picked. |
+|  | [`resolve_unsure`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1288-L1370)<br><sub>engine.py</sub> | Two options with the same file names: unpack a few files that differ, and compare them with yours. |
+|  | [`Scanner._by_size`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2014-L2035)<br><sub>engine.py</sub> | Compares file sizes first. That's quick, because the download's file list already has them. |
+|  | [`PrefPage._pref_say`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/prefpage.py#L292-L301)<br><sub>prefpage.py</sub> | You say which option you picked. Only what the plugin remembers changes, and the page shows it right away. |
+| [Which copy does the game load?](#which-copy-does-the-game-load) | [`ConflictsDialog.toggle_expected`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6856-L6864)<br><sub>\_\_init\_\_.py</sub> | For replacements you're fine with: they stop showing up as a problem. |
+|  | [`GENERATED`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L164-L165)<br><sub>engine.py</sub> | Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. |
+|  | [`Scanner.check_overrides`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2040-L2102)<br><sub>engine.py</sub> | Your pick only counts if the game loads it. This looks for mods later in your list with the same files. |
+|  | [`Scanner.copies`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2106-L2119)<br><sub>engine.py</sub> | Every mod's copy of one file, in your mod order. The last one is what the game loads. |
+| [Used by](#used-by) | [`used_by`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L170-L183)<br><sub>engine.py</sub> | The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. |
+|  | [`FRAMEWORKS`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L189-L195)<br><sub>engine.py</sub> | How a tool is recognized: by a file that only that tool has. |
+| [Changing the winner](#changing-the-winner) | [`ConflictsDialog.make_mine_win`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6772-L6807)<br><sub>\_\_init\_\_.py</sub> | Moves your mod below the other one in MO2's list, so you can see and undo it there. |
+|  | [`ConflictsDialog.toggle_hide`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6820-L6852)<br><sub>\_\_init\_\_.py</sub> | Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. |
 
 <!-- /code -->
 
@@ -100,7 +100,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-11 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+11 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -108,13 +108,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | "Can't tell" is settled by comparing file contents. You can also set it yourself | Some options install files with the same names |
 | [Dec&nbsp;22,&nbsp;20:18](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/77dd28e?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | The conflicts window, and Used by | Seeing a problem isn't much use if you can't fix it there |
 | [Dec&nbsp;23,&nbsp;18:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cd5d5cd?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟠&nbsp;Fix | [2.2](TIMELINE.md#22-your-edits-and-mod-organizers-own-window) | Opening Preferences before the first scan no longer logs an error | It asked for a mod list that wasn't there yet |
-| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Replaced instead of Overridden, and no legend | The same word on every page |
-| Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The same layout: your choices, the replaced files below, and a panel that explains the choice | Six columns that were too narrow to read, and nine buttons |
-| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | An option you haven't told it about has the tag Which one?. You click your answer in the panel, without a window | Please Define means something else: the plugin doesn't know what an option is |
-| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | One answer no longer turns the other answers of that mod into Not chosen | Only that one answer was saved, if nothing was remembered for the mod yet |
-| Dec&nbsp;25,&nbsp;22:29 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
-| Dec&nbsp;25,&nbsp;22:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Undo for an answer you set, also after a restart | A wrong click could only be answered again, not taken back |
-| Dec&nbsp;25,&nbsp;22:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The list stays on the row you were on when the page is filled again | It jumped to the first one |
+| [Dec&nbsp;25,&nbsp;07:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/dbaa337) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Replaced instead of Overridden, and no legend | The same word on every page |
+| [Dec&nbsp;25,&nbsp;08:02](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3f27317) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The same layout: your choices, the replaced files below, and a panel that explains the choice | Six columns that were too narrow to read, and nine buttons |
+| [Dec&nbsp;25,&nbsp;22:29](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3c18e6a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | An option you haven't told it about has the tag Which one?. You click your answer in the panel, without a window | Please Define means something else: the plugin doesn't know what an option is |
+| [Dec&nbsp;25,&nbsp;22:29](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3c18e6a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | One answer no longer turns the other answers of that mod into Not chosen | Only that one answer was saved, if nothing was remembered for the mod yet |
+| [Dec&nbsp;25,&nbsp;22:29](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3c18e6a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
+| [Dec&nbsp;25,&nbsp;22:34](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9c34e4a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Undo for an answer you set, also after a restart | A wrong click could only be answered again, not taken back |
+| [Dec&nbsp;25,&nbsp;22:34](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9c34e4a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟠&nbsp;Fix | [next](TIMELINE.md#next-version) | The list stays on the row you were on when the page is filled again | It jumped to the first one |
 
 <!-- /timeline -->
 
@@ -136,7 +136,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>__init__.py</code> (3 parts)</summary>
 
-**`ConflictsDialog.make_mine_win`**: Moves your mod below the other one in MO2's list, so you can see and undo it there. [Lines 6341 to 6376](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6341-L6376)
+**`ConflictsDialog.make_mine_win`**: Moves your mod below the other one in MO2's list, so you can see and undo it there. [Lines 6772 to 6807](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6772-L6807)
 
 ```python
 def make_mine_win(self):
@@ -177,7 +177,7 @@ def make_mine_win(self):
     self._rescan_then_fill((self._cur()['file'], self.mod))
 ```
 
-**`ConflictsDialog.toggle_hide`**: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. [Lines 6389 to 6421](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6389-L6421)
+**`ConflictsDialog.toggle_hide`**: Hides a copy the way MO2 does it, by adding .mohidden to the name. Click again to undo. [Lines 6820 to 6852](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6820-L6852)
 
 ```python
 def toggle_hide(self):
@@ -215,7 +215,7 @@ def toggle_hide(self):
     self._rescan_then_fill((d['file'], c['mod']))
 ```
 
-**`ConflictsDialog.toggle_expected`**: For replacements you're fine with: they stop showing up as a problem. [Lines 6425 to 6433](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L6425-L6433)
+**`ConflictsDialog.toggle_expected`**: For replacements you're fine with: they stop showing up as a problem. [Lines 6856 to 6864](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L6856-L6864)
 
 ```python
 def toggle_expected(self):
@@ -229,20 +229,20 @@ def toggle_expected(self):
     self.fill(keep=(d['file'], (d.get('copy') or {}).get('mod')))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
 
 </details>
 
 <details><summary><code>engine.py</code> (8 parts)</summary>
 
-**`GENERATED`**: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. [Lines 109 to 110](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L109-L110)
+**`GENERATED`**: Mods with names like these are output of tools. They're supposed to replace files, so it isn't a problem. [Lines 164 to 165](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L164-L165)
 
 ```python
 GENERATED = re.compile(r'output|bodyslide|pandora|nemesis|fnis|dyndolod|texgen|parallaxgen|synthesis|xlodgen|'
                        r'overwrite', re.I)
 ```
 
-**`used_by`**: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. [Lines 115 to 128](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L115-L128)
+**`used_by`**: The kind of file says what reads it. Physics settings, for example, do nothing without a physics mod. [Lines 170 to 183](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L170-L183)
 
 ```python
 def used_by(choices):
@@ -261,7 +261,7 @@ def used_by(choices):
     return None
 ```
 
-**`FRAMEWORKS`**: How a tool is recognized: by a file that only that tool has. [Lines 134 to 140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L134-L140)
+**`FRAMEWORKS`**: How a tool is recognized: by a file that only that tool has. [Lines 189 to 195](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L189-L195)
 
 ```python
 FRAMEWORKS = {
@@ -273,12 +273,12 @@ FRAMEWORKS = {
 }
 ```
 
-**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1077 to 1140](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1077-L1140)
+**`infer_record`**: No saved choices? Then work them out: an option whose files are all in the mod was probably picked. [Lines 1196 to 1259](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1196-L1259)
 
 <details><summary>Show all 64 lines</summary>
 
 ```python
-def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
+def infer_record(raw_xml, names, mod_files):
     """Work out which options an already-installed mod was installed with, from its files.
     Returns (record dict, number of groups we couldn't decide)."""
     try:
@@ -346,7 +346,7 @@ def infer_record(raw_xml, names, mod_files, plugin_state=None, game_version=''):
 
 </details>
 
-**`resolve_unsure`**: Two options with the same file names: unpack a few files that differ, and compare them with yours. [Lines 1169 to 1251](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1169-L1251)
+**`resolve_unsure`**: Two options with the same file names: unpack a few files that differ, and compare them with yours. [Lines 1288 to 1370](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1288-L1370)
 
 <details><summary>Show all 83 lines</summary>
 
@@ -438,7 +438,7 @@ def resolve_unsure(rec, xml, names, archive, mod_dir, extractors, per_group=6):
 
 </details>
 
-**`Scanner._by_size`**: Compares file sizes first. That's quick, because the download's file list already has them. [Lines 1726 to 1747](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1726-L1747)
+**`Scanner._by_size`**: Compares file sizes first. That's quick, because the download's file list already has them. [Lines 2014 to 2035](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2014-L2035)
 
 ```python
 def _by_size(self, ctx, mod, cands):
@@ -465,7 +465,7 @@ def _by_size(self, ctx, mod, cands):
     return win[0] if top > 0 and len(win) == 1 else None
 ```
 
-**`Scanner.check_overrides`**: Your pick only counts if the game loads it. This looks for mods later in your list with the same files. [Lines 1752 to 1814](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1752-L1814)
+**`Scanner.check_overrides`**: Your pick only counts if the game loads it. This looks for mods later in your list with the same files. [Lines 2040 to 2102](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2040-L2102)
 
 <details><summary>Show all 63 lines</summary>
 
@@ -482,7 +482,7 @@ def check_overrides(self, ctx=None):
         owner = {}
         for i, m in enumerate(order):
             for f in self._files(ctx.mods_path, m):
-                if '.' in f.split('/')[-1] and not f.startswith('fomod/') and f != 'meta.ini':
+                if '.' in f[f.rfind('/') + 1:] and not f.startswith('fomod/') and f != 'meta.ini':
                     owner.setdefault(f, []).append(i)
         self._ov_key, self._ov_owner = key, owner
     self._ov_order = order
@@ -491,13 +491,13 @@ def check_overrides(self, ctx=None):
     generated = {i for i, m in enumerate(order) if GENERATED.search(m)}
     fw = {}
     for kind, marks in FRAMEWORKS.items():
-        hit = set()
+        hit, ends = set(), tuple('/' + mk for mk in marks)
+        starts = tuple(mk for mk in marks if mk.endswith('/'))
         for f, idx in owner.items():
-            if any(f == mk or (mk.endswith('/') and f.startswith(mk)) or f.endswith('/' + mk) for mk in marks):
+            if f.endswith(ends) or f.startswith(starts) or f in marks:
                 hit.update(order[i] for i in idx)
         fw[kind] = sorted(hit, key=lambda m: pos[m])
     fw['Skeleton'] = fw['Animations']
-    self.frameworks = fw
     for mod, groups in self.prefs.items():
         mine = self._files(ctx.mods_path, mod)
         for g in groups:
@@ -537,7 +537,7 @@ def check_overrides(self, ctx=None):
 
 </details>
 
-**`Scanner.copies`**: Every mod's copy of one file, in your mod order. The last one is what the game loads. [Lines 1818 to 1831](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1818-L1831)
+**`Scanner.copies`**: Every mod's copy of one file, in your mod order. The last one is what the game loads. [Lines 2106 to 2119](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L2106-L2119)
 
 ```python
 def copies(self, f, mods_path):
@@ -556,11 +556,75 @@ def copies(self, f, mods_path):
     return out
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
 
 </details>
 
-The parts in `prefpage.py` aren't out yet. They show up here with the next update.
+<details><summary><code>prefpage.py</code> (2 parts)</summary>
+
+**`PrefPage._pref_html`**: What used to be in six columns and their tooltips: what you picked, what else there was, who reads it, and what the game loads. [Lines 184 to 223](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/prefpage.py#L184-L223)
+
+```python
+def _pref_html(self, r):
+    m, e, g, st = ui(), html.escape, r['g'], r['st']
+    grey = lambda x: f'<span style="color:#a9a9ad">{x}</span>'
+    few = lambda xs, n=12: '<br>'.join('&nbsp;&nbsp;' + e(x) for x in xs[:n]) + (f'<br>&nbsp;&nbsp;{tr("and {n} more", n=len(xs) - n)}' if len(xs) > n else '')
+    short = lambda x: e(x[:300].rstrip() + '…' if len(x) > 300 else x)
+    about = {c['option']: ' '.join((c.get('desc') or '').split()) for c in g['choices']}
+    out = [f'<p><b>{e(g["group"])}</b> {grey("(" + e(engine.GROUP_TYPES.get(g["gtype"], g["gtype"])) + ")")}<br>{grey(e(tr("in {mod}", mod=r["mod"])))}</p>']
+    out.append(f'<p>{e(tr("A physics preset (CBPC / SMP).") if st == "physics" else " ".join(m.PREF_STYLE[st][3].split()))}</p>')
+
+    asks = self._pref_asks(r)
+    if asks:
+        out.append(f'<p><b>{e(tr("Which one did you pick?"))}</b><br>{grey(e(tr("Click it. Only what the plugin remembers changes. No files are touched.")))}</p>')
+        out.extend(f'<p>{"✓ " * (c["option"] in g["picked"])}<a href="pick:{i}">{e(c["option"])}</a>' + (f'<br>{grey(short(about[c["option"]]))}' if about.get(c['option']) else '') + '</p>'
+                   for i, c in enumerate(g['choices']))
+    else:
+        out.append(tr('<p><b>You picked:</b><br>') + ('<br>'.join('&nbsp;&nbsp;' + e(o) + (f'<br>{grey(short(about[o]))}' if about.get(o) else '') for o in g['picked'])
+                   or '&nbsp;&nbsp;' + (tr('nothing') if st == 'notchosen' else tr('not known yet'))) + '</p>')
+    if g['how'] in ('files', 'size') and g['picked']:
+        out.append(f'<p>{grey(e(tr("Nothing was saved for this mod, so this was worked out from the sizes of its files.") if g["how"] == "size" else tr("Nothing was saved for this mod, so this was worked out from its files.")))}</p>')
+    others = [c['option'] for c in g['choices'] if c['option'] not in g['picked']]
+    if asks:
+        others = []
+    if others:
+        out.append(tr('<p><b>Other options:</b><br>') + few(others) + '</p>')
+
+    if st in OVER or st == 'expected':
+        by = {}
+        for w in g.get('winners') or []:
+            by[w['winner']] = by.get(w['winner'], 0) + 1
+        if by:
+            out.append(tr('<p><b>What the game loads:</b><br>') + '<br>'.join('&nbsp;&nbsp;' + e(tr('{n} file{s} from {m}', n=n, s='s' * (n != 1), m=x)) for x, n in by.items()) + '</p>')
+
+    ub, users = g.get('used_by'), g.get('used_mods') or []
+    if ub or users:
+        base = m.USED_BY_STYLE.get(ub)
+        out.append(tr('<p><b>Used by:</b> ') + (e(base[0]) if base else '') + (f'<br>{grey(e(base[3]))}' if base and base[3] else '') + (f'<br>{few(users, 8)}' if users else '') + '</p>')
+        if g.get('used_missing'):
+            out.append('<p style="color:#ff6b5e">' + e(tr('Nothing in your load order reads these files. Install {why}.', why=engine.FRAMEWORK_NEEDS.get(ub, ''))) + '</p>')
+    out.append(tr('<p><b>Where it is:</b><br>page "{step}", group "{group}"</p>', step=e(g['step']), group=e(g['group'])))
+    return ''.join(out)
+```
+
+**`PrefPage._pref_say`**: You say which option you picked. Only what the plugin remembers changes, and the page shows it right away. [Lines 292 to 301](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/prefpage.py#L292-L301)
+
+```python
+def _pref_say(self, r, v):
+    g, rec = r['g'], self._pref_record(r['mod'])
+    x = self._pref_group(rec, g)
+    if x.get('selected') == [v] and not x.get('unsure'):        # it already says that
+        self._p_ask = None
+        return self._fill_pref_files()
+    was = dict(x)
+    x.clear()
+    x.update(name=was.get('name') or g['group'], selected=[v], set_by_user=True, was=was)
+    self._pref_keep(r, rec, x, tr('Set a choice by hand'))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/prefpage.py)
+
+</details>
 
 <!-- /code parts -->
 

@@ -241,24 +241,24 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [In the background](#in-the-background) | [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L363-L371)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
-|  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L379-L401)<br><sub>\_\_init\_\_.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
-|  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L450-L463)<br><sub>\_\_init\_\_.py</sub> | Shows the results from last time, until the new scan is done. |
-|  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L774-L803)<br><sub>\_\_init\_\_.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
-|  | `start` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds. While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting. |
-| [While you play](#while-you-play) | `started` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The game gets the whole PC. If mods are still being read when you start it, that stops where it is, and goes on when the game has closed. MO2 says when the game starts. That it closed is looked up in Windows, because you can unlock MO2 while the game runs. |
-| [Only when something changed](#only-when-something-changed) | `fingerprint` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
-| [Targeted checks](#targeted-checks) | `PatchWatch._acted` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. |
-|  | `Asked` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. |
-| [Right away](#right-away) | `PatchWatchDialog._warm_up` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once while you look at this one: one page at a time, and not while you drag something. A click then only shows what's there. |
-|  | `_ring` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. |
-| [Saving](#saving) | `later` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
-| [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
-| [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
-|  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L608-L652)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
-| [The first pass](#the-first-pass) | `walk` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything else in a scan together. |
-| [The index stays packed](#the-index-stays-packed) | `Index` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>packed.py</sub> | What's inside every download you have. Unpacked, a few thousand downloads took over 400 MB of Mod Organizer's memory. So each download is a small packed piece, and only the ones that are asked for are unpacked. |
-| [Very large lists](#very-large-lists) | [`Rules.of`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L76-L78)<br><sub>loadorder.py</sub> | The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. |
+| [In the background](#in-the-background) | [`PatchWatch._context`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L402-L410)<br><sub>\_\_init\_\_.py</sub> | Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. |
+|  | [`PatchWatch.run_bg`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L418-L435)<br><sub>\_\_init\_\_.py</sub> | Runs a slow job beside MO2, then hands the result back to the window. |
+|  | [`PatchWatch._load_results`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L480-L500)<br><sub>\_\_init\_\_.py</sub> | Shows the results from last time, until the new scan is done. |
+|  | [`PatchWatch._start_scan`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L844-L875)<br><sub>\_\_init\_\_.py</sub> | The slow part of a scan runs beside MO2, so MO2 doesn't freeze. |
+|  | [`start`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L123-L154)<br><sub>aside.py</sub> | Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds. While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting. |
+| [While you play](#while-you-play) | [`started`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L25-L30)<br><sub>aside.py</sub> | The game gets the whole PC. If mods are still being read when you start it, that stops where it is, and goes on when the game has closed. MO2 says when the game starts. That it closed is looked up in Windows, because you can unlock MO2 while the game runs. |
+| [Only when something changed](#only-when-something-changed) | [`fingerprint`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1510-L1524)<br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
+| [Targeted checks](#targeted-checks) | [`PatchWatch._acted`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1283-L1291)<br><sub>\_\_init\_\_.py</sub> | You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. |
+|  | [`Asked`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1532-L1575)<br><sub>engine.py</sub> | While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. |
+| [Right away](#right-away) | [`PatchWatchDialog._warm_up`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4441-L4446)<br><sub>\_\_init\_\_.py</sub> | A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once while you look at this one: one page at a time, and not while you drag something. A click then only shows what's there. |
+|  | [`_ring`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L102-L116)<br><sub>aside.py</sub> | The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. |
+| [Saving](#saving) | [`later`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/saving.py#L14-L19)<br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
+| [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1640-L1698)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
+| [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
+|  | [`extract_members`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L726-L770)<br><sub>engine.py</sub> | Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. |
+| [The first pass](#the-first-pass) | [`walk`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L219-L237)<br><sub>engine.py</sub> | Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything else in a scan together. |
+| [The index stays packed](#the-index-stays-packed) | [`Index`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/packed.py#L37-L115)<br><sub>packed.py</sub> | What's inside every download you have. Unpacked, a few thousand downloads took over 400 MB of Mod Organizer's memory. So each download is a small packed piece, and only the ones that are asked for are unpacked. |
+| [Very large lists](#very-large-lists) | [`Rules.of`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/loadorder.py#L82-L87)<br><sub>loadorder.py</sub> | The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. |
 
 <!-- /code -->
 
@@ -266,7 +266,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-14 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+14 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -274,16 +274,16 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;22,&nbsp;15:20 | 🔵&nbsp;Better | [2.0](TIMELINE.md#20-its-own-installer) | Results are saved, scans run in the background, and tabs load when you open them | The window should open right away |
 | [Dec&nbsp;22,&nbsp;21:58](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/695601c?short_path=b335630#diff-b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5) | 🟢&nbsp;New | [2.1](TIMELINE.md#21-getting-the-tags-right) | A progress bar for scans in the background | So you know that something is still running |
 | [Dec&nbsp;22,&nbsp;22:01](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/122a0a4) | 🔵&nbsp;Better | [2.1](TIMELINE.md#21-getting-the-tags-right) | New rules run on the saved installers, without opening the downloads | The rules changed several times that evening |
-| Dec&nbsp;24,&nbsp;20:34 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
-| Dec&nbsp;25,&nbsp;01:20 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
-| Dec&nbsp;25,&nbsp;03:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Load order page stays smooth with thousands of plugins | Dragging stuttered in a test with 3,000 |
-| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
-| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
-| Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
-| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
-| Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
-| Dec&nbsp;25,&nbsp;21:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages and actions update right away | The window waited 0.25 seconds for every answer, and 1.5 seconds after an action |
-| Dec&nbsp;25,&nbsp;21:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages are made ready before you click them | A page was only filled at the click, so the first visit was always a moment late |
+| [Dec&nbsp;24,&nbsp;20:34](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a633175) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | First speed pass: the work in the background is 2 to 6 times faster | Before the windows are redesigned |
+| [Dec&nbsp;25,&nbsp;01:20](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a7f43d8?short_path=d25f7a2#diff-d25f7a2e73c85a965b406f76936c4471f7b7bd374e22bfa77722e8817007ba71) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The installer index stays packed. Ticking a big group is quick | Found by filling a test copy with 1 GB |
+| [Dec&nbsp;25,&nbsp;03:23](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9a6f71f?short_path=d25f7a2#diff-d25f7a2e73c85a965b406f76936c4471f7b7bd374e22bfa77722e8817007ba71) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Load order page stays smooth with thousands of plugins | Dragging stuttered in a test with 3,000 |
+| [Dec&nbsp;25,&nbsp;20:26](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e426e32) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It waits while you play, and goes on after the game has closed | The game should get the whole PC |
+| [Dec&nbsp;25,&nbsp;20:26](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e426e32) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | When Mod Organizer starts and nothing changed, nothing is read | All mods were read again at every start |
+| [Dec&nbsp;25,&nbsp;20:26](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e426e32) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
+| [Dec&nbsp;25,&nbsp;20:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8989ef2) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
+| [Dec&nbsp;25,&nbsp;20:45](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/8989ef2) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
+| [Dec&nbsp;25,&nbsp;21:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cb336db) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages and actions update right away | The window waited 0.25 seconds for every answer, and 1.5 seconds after an action |
+| [Dec&nbsp;25,&nbsp;21:33](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/cb96cb8) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages are made ready before you click them | A page was only filled at the click, so the first visit was always a moment late |
 
 <!-- /timeline -->
 
@@ -303,9 +303,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 **Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
 
-<details><summary><code>__init__.py</code> (4 parts)</summary>
+<details><summary><code>__init__.py</code> (6 parts)</summary>
 
-**`PatchWatch._context`**: Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. [Lines 363 to 371](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L363-L371)
+**`PatchWatch._context`**: Asks MO2 for your mods and plugins. It has to happen in the main program, and it's quick. [Lines 402 to 410](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L402-L410)
 
 ```python
 def _context(self):
@@ -319,7 +319,7 @@ def _context(self):
                           mods, enabled, plugins, active, origin, self._game_version())
 ```
 
-**`PatchWatch.run_bg`**: Runs a slow job beside MO2, then hands the result back to the window. [Lines 379 to 401](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L379-L401)
+**`PatchWatch.run_bg`**: Runs a slow job beside MO2, then hands the result back to the window. [Lines 418 to 435](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L418-L435)
 
 ```python
 def run_bg(self, fn, then):
@@ -332,28 +332,22 @@ def run_bg(self, fn, then):
         except Exception:
             box['err'] = traceback.format_exc()
             crashlog.log('Error in the background', box['err'])
-    t = threading.Thread(target=work, daemon=True)
-    t.start()
 
-    def poll():
-        if t.is_alive():
-            QTimer.singleShot(250, poll)
-            return
+    def ready():
         if 'err' in box:
             self._history.add(tr('Fomod & Config Manager error'), [box['err'][-800:]])
             then(None)
         else:
             then(box['res'])
-    QTimer.singleShot(250, poll)
+    aside.start(work, then=ready)
 ```
 
-**`PatchWatch._load_results`**: Shows the results from last time, until the new scan is done. [Lines 450 to 463](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L450-L463)
+**`PatchWatch._load_results`**: Shows the results from last time, until the new scan is done. [Lines 480 to 500](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L480-L500)
 
 ```python
 def _load_results(self):
     try:
-        with open(self._results_path, encoding='utf-8') as f:
-            d = json.load(f)
+        d = packed.read(self._results_path)
     except Exception:
         return
     self._rows = d.get('rows', [])
@@ -362,15 +356,24 @@ def _load_results(self):
     self._scanner.prefs = d.get('prefs', {})
     self._check_rows = d.get('check_rows', [])
     self._check_label = d.get('check_label', tr('Not run yet'))
+    self._print = tuple(d.get('print') or ('', 0))
+    for r in d.get('config_rows') or []:
+        r['affects'] = [tuple(x) for x in r['affects']]
+        for k in ('over', 'to'):
+            if r['conflict'] and k in r['conflict']:
+                r['conflict'][k] = [tuple(x) for x in r['conflict'][k]] if k == 'over' else tuple(r['conflict'][k])
+        self._config_rows.append(r)
+    self._config_hidden = d.get('config_hidden') or []
     self._results_time = tr('{saved} (last session)', saved=d.get("saved", "?"))
     engine.act('read', self._results_path, 'Loaded last results (shown until the background scan finishes)')
 ```
 
-**`PatchWatch._start_scan`**: The slow part of a scan runs beside MO2, so MO2 doesn't freeze. [Lines 774 to 803](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L774-L803)
+**`PatchWatch._start_scan`**: The slow part of a scan runs beside MO2, so MO2 doesn't freeze. [Lines 844 to 875](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L844-L875)
 
 ```python
 def _start_scan(self):
     ctx = self._context()           # MO2 API: read on the UI thread
+    self._look_due = self._look_due or self._full_next or bool(self._dirty_mods)
     if self._full_next:
         self._scanner.forget()
         self._facts.clear()
@@ -381,11 +384,15 @@ def _start_scan(self):
     self._full_next = False
     self._dirty_mods = set()
     box = {}
+    self._quiet = False
     want_records = self._need_records
 
     def work():
         try:
+            box['print'] = self._fingerprint(ctx)               # before reading: what changes meanwhile counts as new
             box['res'] = self._scanner.scan(ctx)
+            n = len(self._scanner.looked), sum(m in ctx.enabled_mods and not m.endswith('_separator') for m in ctx.mods)
+            box['part'] = n if n[0] < n[1] else None        # (how many mods were checked again, of how many)
             if want_records:
                 box['recs'] = self._compute_records(ctx)
                 self._scanner.save_if_dirty()
@@ -393,23 +400,117 @@ def _start_scan(self):
             box['err'] = traceback.format_exc()
             crashlog.log('Error in the background', box['err'])
 
-    t = threading.Thread(target=work, name='PatchWatchScan', daemon=True)
-    self._scan_thread = t
     if self._dialog is not None:
         self._dialog.show_scanning(True)
-    t.start()
-    QTimer.singleShot(250, lambda: self._poll_scan(t, box))
+    self._scan_thread = aside.start(work, 'PatchWatchScan', lambda: self._scan_done(box))
 ```
 
-Not out yet: `PatchWatch._acted`, `PatchWatchDialog._warm_up`. The code shows up here with the next update.
+**`PatchWatch._acted`**: You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. [Lines 1283 to 1291](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L1283-L1291)
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py)
+```python
+def _acted(self):
+    if self._busy or not self._ready:
+        return
+    if self._act_timer is None:
+        self._act_timer = QTimer()
+        self._act_timer.setSingleShot(True)
+        self._act_timer.setInterval(ACT)
+        self._act_timer.timeout.connect(self._look_at_it)
+    self._act_timer.start()
+```
+
+**`PatchWatchDialog._warm_up`**: A page that still has to be filled when you click it is always a moment late. So the other pages are filled and drawn once while you look at this one: one page at a time, and not while you drag something. A click then only shows what's there. [Lines 4441 to 4446](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4441-L4446)
+
+```python
+def _warm_up(self, wait=WARM):
+    if self._warm is None:
+        self._warm = QTimer(self)
+        self._warm.setSingleShot(True)
+        self._warm.timeout.connect(self._warm_one)
+    self._warm.start(wait)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py)
+
+</details>
+
+<details><summary><code>aside.py</code> (3 parts)</summary>
+
+**`started`**: The game gets the whole PC. If mods are still being read when you start it, that stops where it is, and goes on when the game has closed. MO2 says when the game starts. That it closed is looked up in Windows, because you can unlock MO2 while the game runs. [Lines 25 to 30](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L25-L30)
+
+```python
+def started(path, game):
+    """MO2 starts a program. game: the name of the game's own .exe"""
+    name = os.path.basename(str(path).replace('\\', '/')).lower()
+    if game and (name == game.lower() or name.endswith('_loader.exe')):
+        _game.update(exe=game, since=time.monotonic())
+        _free.clear()
+```
+
+**`_ring`**: The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. [Lines 102 to 116](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L102-L116)
+
+```python
+def _ring():
+    if _bell[0] is None:
+        from PyQt6.QtCore import QObject, pyqtSignal
+
+        class Bell(QObject):
+            ring = pyqtSignal(object)
+
+            def __init__(self):
+                super().__init__()
+                self.ring.connect(self.heard)
+
+            def heard(self, then):
+                then()
+        _bell[0] = Bell()
+    return _bell[0].ring
+```
+
+**`start`**: Python does one thing at a time: a window has to wait until the work in the background lets it have a turn. Python does that only every 5 thousandths of a second, and drawing a list full of tags needs dozens of turns. So it could freeze for 0.2 seconds. While there's work, the turns are much shorter. Afterwards it's put back, because all plugins share this setting. [Lines 123 to 154](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py#L123-L154)
+
+```python
+def start(work, name=None, then=None):
+    """A thread that runs work(). then() is called in the window's own thread, the moment it's done."""
+    ring = _ring() if then is not None else None
+
+    def run():
+        try:
+            work()
+        finally:
+            if ring is not None:
+                try:
+                    ring.emit(then)
+                except RuntimeError:                    # MO2 is closing
+                    pass
+            with _lock:
+                _jobs[0] -= 1
+                if not _jobs[0]:
+                    sys.setswitchinterval(_was[0])
+    with _lock:
+        if not _jobs[0]:
+            _was[0] = sys.getswitchinterval()
+            sys.setswitchinterval(min(FAST, _was[0]))
+        _jobs[0] += 1
+    t = threading.Thread(target=run, name=name, daemon=True)
+    try:
+        t.start()
+    except Exception:
+        with _lock:
+            _jobs[0] -= 1
+            if not _jobs[0]:
+                sys.setswitchinterval(_was[0])
+        raise
+    return t
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/aside.py)
 
 </details>
 
 <details><summary><code>detect.py</code> (1 part)</summary>
 
-**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 61 to 89](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)
+**`list_archive`**: Reads the checksums a download already has, so most files are compared without unpacking. [Lines 61 to 89](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/detect.py#L61-L89)
 
 ```python
 def list_archive(path, extractors):
@@ -443,13 +544,37 @@ def list_archive(path, extractors):
     return None
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/detect.py)
 
 </details>
 
-<details><summary><code>engine.py</code> (2 parts)</summary>
+<details><summary><code>engine.py</code> (5 parts)</summary>
 
-**`extract_members`**: Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. [Lines 608 to 652](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L608-L652)
+**`walk`**: Goes through a mod's folder and builds the paths itself. Asking Windows for each file's path took longer than everything else in a scan together. [Lines 219 to 237](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L219-L237)
+
+```python
+def walk(base):
+    """Like os.walk, but gives (folder inside base with '/' at the end or '', [folder names], [file names])."""
+    todo = [('', base)]
+    while todo:
+        rel, full = todo.pop()
+        ds, fs, go = [], [], []
+        try:
+            with os.scandir(full) as it:
+                for e in it:
+                    if e.is_dir():
+                        ds.append(e.name)
+                        if not e.is_symlink():
+                            go.append((f'{rel}{e.name}/', e.path))
+                    else:
+                        fs.append(e.name)
+        except OSError:
+            continue
+        yield rel, ds, fs
+        todo += reversed(go)
+```
+
+**`extract_members`**: Unpacks only the files that are asked for, to a temporary folder that's deleted afterwards. [Lines 726 to 770](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L726-L770)
 
 ```python
 def extract_members(path, members, extractors, why='for a patch-only change'):
@@ -499,7 +624,76 @@ def extract_members(path, members, extractors, why='for a patch-only change'):
     return tmp, out
 ```
 
-**`Scanner.index_archive`**: Reads a download once and remembers it, until its name or size changes. [Lines 1425 to 1481](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)
+**`fingerprint`**: Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. [Lines 1510 to 1524](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1510-L1524)
+
+```python
+def fingerprint(ctx, *files):
+    """files: others that matter for the results, such as your own tags"""
+    h = hashlib.blake2b(digest_size=16)
+    say = lambda *x: h.update(repr(x).encode('utf-8', 'surrogatepass'))
+    say(ctx.mods, sorted(ctx.enabled_mods), sorted(ctx.plugins), sorted(ctx.active), sorted(ctx.origin.items()), ctx.game_version, lang.CODE[0])
+    here = os.path.dirname(os.path.abspath(__file__))
+    paths = [os.path.join(ctx.mods_path, m) for m in ctx.mods if m in ctx.enabled_mods and not m.endswith('_separator')]
+    paths = [q for p in paths for q in (p, os.path.join(p, 'meta.ini'))]
+    for p in paths + [ctx.downloads_path, *files] + [os.path.join(here, n) for n in sorted(os.listdir(here)) if n.endswith(('.py', '.json'))]:
+        try:
+            st = os.stat(p)
+            say(p, st.st_mtime_ns, 0 if os.path.isdir(p) else st.st_size)
+        except OSError:
+            say(p, None)
+    return h.hexdigest()
+```
+
+**`Asked`**: While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. [Lines 1532 to 1575](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1532-L1575)
+
+```python
+class Asked:
+    def __init__(self, ctx, names, mod):
+        self.ctx, self.names, self.mod, self.told = ctx, names, mod, {}
+
+    def _ask(self, kind, x):
+        c = self.ctx
+        if kind == 'on':
+            return c.is_active(x)
+        if kind == 'from':
+            return c.origin.get(x)
+        if kind == 'there':
+            return x in c.plugins
+        if kind == 'game':
+            return x in c.game_data
+        if kind == 'name':
+            return self.names.get(x)
+        return frozenset(c.by_mod.get(self.mod, ()))                # own
+
+    def _tell(self, kind, x=None):
+        k = kind, x
+        if k not in self.told:
+            self.told[k] = self._ask(kind, x)
+        return self.told[k]
+
+    def same(self, told):
+        return all(self._ask(kind, x) == was for (kind, x), was in told.items())
+
+    def is_active(self, p):
+        return self._tell('on', p)
+
+    def origin(self, p):
+        return self._tell('from', p)
+
+    def there(self, p):
+        return self._tell('there', p)
+
+    def game(self, p):
+        return self._tell('game', p)
+
+    def get(self, name):                                # named_mod() uses this as the list of names
+        return self._tell('name', name)
+
+    def own(self):
+        return set(self._tell('own'))
+```
+
+**`Scanner.index_archive`**: Reads a download once and remembers it, until its name or size changes. [Lines 1640 to 1698](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py#L1640-L1698)
 
 ```python
 def index_archive(self, path):
@@ -510,6 +704,7 @@ def index_archive(self, path):
     big = st.st_size > 1_200_000_000 and not path.lower().endswith('.zip')
     if old is not None and old.get('v', 1) < CACHE_VERSION and big:
         old['v'] = CACHE_VERSION          # too slow to re-read a huge solid archive: keep patch data
+        self.store.cache[key] = old
         self._dirty = True
     if old is not None and old.get('v', 1) < CACHE_VERSION and old.get('xml') and old.get('names') \
             and ('masters' in old or old.get('v', 1) >= 5):      # v5+ stores masters whenever it read any
@@ -531,6 +726,7 @@ def index_archive(self, path):
                        and old.get('fomod', bool(old.get('module') or old.get('options')))):
         if old is not None and big:
             old['v'] = CACHE_VERSION
+            self.store.cache[key] = old
             return old
         raw, err, names, sizes = read_moduleconfig_sized(path, self.extractors)
         act('read', path, 'Read installer script (ModuleConfig.xml) and file list'
@@ -561,27 +757,137 @@ def index_archive(self, path):
     return self.store.cache[key]
 ```
 
-Not out yet: `walk`, `fingerprint`, `Asked`. The code shows up here with the next update.
-
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/engine.py)
 
 </details>
 
 <details><summary><code>loadorder.py</code> (1 part)</summary>
 
-**`Rules.of`**: The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. [Lines 76 to 78](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py#L76-L78)
+**`Rules.of`**: The answers are remembered: LOOT's list has hundreds of name patterns, and trying them all on 3,000 plugins again and again made dragging stutter. [Lines 82 to 87](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/loadorder.py#L82-L87)
 
 ```python
 def of(self, plugin):
-    k = plugin.lower()
-    return self.after.get(k, []) + [a for r, key in self.rx if key in self.after and r.match(plugin) for a in self.after[key]]
+    got = self._of.get(plugin)
+    if got is None:
+        got = self._of[plugin] = self.after.get(plugin.lower(), []) + [
+            a for r, key in self.rx if key in self.after and r.match(plugin) for a in self.after[key]]
+    return got
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/loadorder.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/loadorder.py)
 
 </details>
 
-The parts in `aside.py` and `packed.py` and `saving.py` aren't out yet. They show up here with the next update.
+<details><summary><code>packed.py</code> (1 part)</summary>
+
+**`Index`**: What's inside every download you have. Unpacked, a few thousand downloads took over 400 MB of Mod Organizer's memory. So each download is a small packed piece, and only the ones that are asked for are unpacked. [Lines 37 to 115](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/packed.py#L37-L115)
+
+<details><summary>Show all 79 lines</summary>
+
+```python
+class Index(MutableMapping):
+    """Like a dict. Entries come out as copies: to change one, put it back in. Keys with __ in front are the plugin's own small
+    lists: those are kept as they are."""
+
+    def __init__(self, path=None):
+        self._packed, self._own, self._recent, self._lock = {}, {}, OrderedDict(), threading.RLock()
+        self.plain = False                              # read from an older, plain file
+        if path is None:
+            return
+        with open(path, 'rb') as f:
+            data = f.read()
+        if not data.startswith(MARK):
+            self.plain = True
+            for k, v in json.loads(data.decode('utf-8')).items():
+                self[k] = v
+            self._recent.clear()
+            return
+        at = data.index(b'\n', len(MARK))
+        head = json.loads(data[len(MARK):at])
+        self._own, at = head['own'], at + 1
+        for k, n in head['parts']:
+            self._packed[k] = data[at:at + n]
+            at += n
+        if at != len(data):
+            raise ValueError('cut off')
+
+    def save(self, path):
+        with self._lock:
+            parts = list(self._packed.items())
+            head = json.dumps({'own': self._own, 'parts': [(k, len(v)) for k, v in parts]}).encode()
+        write(path, b''.join([head, b'\n'] + [v for _k, v in parts]))
+
+    def __getitem__(self, k):
+        if k.startswith('__'):
+            return self._own[k]
+        with self._lock:
+            if k in self._recent:
+                self._recent.move_to_end(k)
+                return self._recent[k]
+            v = self._recent[k] = loads(self._packed[k])
+            while len(self._recent) > RECENT:
+                self._recent.popitem(last=False)
+            return v
+
+    def __setitem__(self, k, v):
+        if k.startswith('__'):
+            self._own[k] = v
+            return
+        data = dumps(v)
+        with self._lock:
+            self._packed[k] = data
+            self._recent.pop(k, None)
+
+    def __delitem__(self, k):
+        if k.startswith('__'):
+            del self._own[k]
+            return
+        with self._lock:
+            del self._packed[k]
+            self._recent.pop(k, None)
+
+    def __contains__(self, k):
+        return k in self._own or k in self._packed
+
+    def __iter__(self):
+        return iter(list(self._own) + list(self._packed))
+
+    def __len__(self):
+        return len(self._own) + len(self._packed)
+
+    def items(self):
+        """One at a time, without keeping them unpacked."""
+        for k in self:
+            v = self._own.get(k) if k.startswith('__') else self._packed.get(k)
+            if v is not None:
+                yield k, v if k.startswith('__') else loads(v)
+
+    def size(self, k):
+        return len(self._packed.get(k, b''))
+```
+
+</details>
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/packed.py)
+
+</details>
+
+<details><summary><code>saving.py</code> (1 part)</summary>
+
+**`later`**: What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. [Lines 14 to 19](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/saving.py#L14-L19)
+
+```python
+def later(name, write):
+    """name: the same one again replaces the one that waits. write() can be called in the background."""
+    with _lock:
+        _due[name] = write
+        if _timer[0] is None:
+            _wake(EVERY)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/saving.py)
+
+</details>
 
 <!-- /code parts -->
 

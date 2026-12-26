@@ -50,8 +50,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Option or patch?](#option-or-patch) | `is_patch` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. |
-| [Separators](#separators) | `Separators` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. |
+| [Option or patch?](#option-or-patch) | [`is_patch`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L34-L38)<br><sub>unavailpage.py</sub> | Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. |
+| [Separators](#separators) | [`Separators`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L43-L90)<br><sub>unavailpage.py</sub> | Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. |
 
 <!-- /code -->
 
@@ -59,12 +59,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Unavailable page replaces All patch options: options and patches apart, with your own separators | The FOMODs page already shows what you can use. This shows what you're missing |
-| Dec&nbsp;25,&nbsp;08:02 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Options on top, patches below, and the mod search on the whole right side. An empty list folds down | The lists were narrow, and the search was squeezed in below them |
+| [Dec&nbsp;25,&nbsp;07:31](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/dbaa337) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The Unavailable page replaces All patch options: options and patches apart, with your own separators | The FOMODs page already shows what you can use. This shows what you're missing |
+| [Dec&nbsp;25,&nbsp;08:02](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3f27317) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Options on top, patches below, and the mod search on the whole right side. An empty list folds down | The lists were narrow, and the search was squeezed in below them |
 
 <!-- /timeline -->
 
@@ -78,7 +78,76 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <!-- code parts -->
 
-**Code:** the parts in `unavailpage.py` aren't out yet. They show up here with the next update.
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>unavailpage.py</code> (2 parts)</summary>
+
+**`is_patch`**: Installers don't say which options are patches, so this goes by their words. It can be wrong: right-click moves an option to the other side, and that's remembered. [Lines 34 to 38](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L34-L38)
+
+```python
+def is_patch(r, many=False):
+    if many:
+        return True
+    words = [r.get('step') or '', r.get('group') or '', r['option'], (r.get('desc') or '').split('.')[0]]
+    return any(PATCH.search(x) for x in words) or any('patch' in d.lower() for d in r.get('dests') or () if d.lower().endswith(engine.PLUGIN_EXTS))
+```
+
+**`Separators`**: Your own separators, like the ones in MO2, but only for this list. MO2's list and the order of your mods don't change. [Lines 43 to 90](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L43-L90)
+
+```python
+class Separators:
+    """<data>/unavailable - <instance>.json: {'seps': [{'name', 'color', 'open', 'mods'}], 'side': {option key: 'option' | 'patch'}}"""
+
+    def __init__(self, data, inst):
+        self.path = os.path.join(data, f'unavailable - {inst}.json')
+        self.seps, self.side = [], {}
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                d = json.load(f)
+            self.seps = [{'name': str(s['name']), 'color': str(s.get('color') or COLORS[0]), 'open': bool(s.get('open', True)), 'mods': [str(m) for m in s.get('mods', [])]}
+                         for s in d.get('seps', []) if s.get('name')]
+            self.side = {str(k): str(v) for k, v in d.get('side', {}).items()}
+        except (OSError, ValueError, AttributeError, TypeError, KeyError):
+            pass
+
+    def save(self, what='Your separators'):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump({'seps': self.seps, 'side': self.side}, f, ensure_ascii=False, indent=1)
+        os.replace(self.path + '.tmp', self.path)
+        engine.act('write', self.path, what)
+
+    def get(self, name):
+        return next((s for s in self.seps if s['name'].lower() == (name or '').lower()), None)
+
+    def add(self, name, at=None, mods=()):
+        s = {'name': name, 'color': COLORS[len(self.seps) % len(COLORS)], 'open': True, 'mods': []}
+        self.seps.insert(len(self.seps) if at is None else at, s)
+        self.move(mods, name)
+        return s
+
+    def move(self, mods, name, before=None):
+        """Puts mods under a separator ('' is none), in front of another mod or at the end."""
+        for s in self.seps:
+            s['mods'] = [m for m in s['mods'] if m not in mods]
+        s = self.get(name)
+        if s is not None:
+            i = s['mods'].index(before) if before in s['mods'] else len(s['mods'])
+            s['mods'][i:i] = list(mods)
+
+    def shift(self, name, before):
+        """Moves a separator in front of another one, or to the end."""
+        s = self.get(name)
+        if s is None or name == before:
+            return
+        self.seps.remove(s)
+        b = self.get(before)
+        self.seps.insert(self.seps.index(b) if b else len(self.seps), s)
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py)
+
+</details>
 
 <!-- /code parts -->
 

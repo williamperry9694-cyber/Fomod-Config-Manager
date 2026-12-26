@@ -64,9 +64,9 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Up to three](#up-to-three) | `ModsPage._cat_set` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>modspage.py</sub> | A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. |
-| [What you changed](#what-you-changed) | `Changes` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
-| [The report](#the-report) | `CategoryPage._c_reports` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
+| [Up to three](#up-to-three) | [`ModsPage._cat_set`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L816-L840)<br><sub>modspage.py</sub> | A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. |
+| [What you changed](#what-you-changed) | [`Changes`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L21-L44)<br><sub>catpage.py</sub> | MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. |
+| [The report](#the-report) | [`CategoryPage._c_reports`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L235-L241)<br><sub>catpage.py</sub> | The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. |
 
 <!-- /code -->
 
@@ -74,12 +74,12 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+2 changes, oldest first. A time with a link opens the code of that build on GitHub.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
-| Dec&nbsp;25,&nbsp;17:55 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
-| Dec&nbsp;25,&nbsp;18:00 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A mod can have up to three categories | With more, they say little about the mod and do not fit next to its name |
+| [Dec&nbsp;25,&nbsp;17:55](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/0c2788f) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A page for categories, like Tags you set, with a report for only those | The Mods page has everything in it, so going through just the categories was slow |
+| [Dec&nbsp;25,&nbsp;18:00](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/a96f876) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A mod can have up to three categories | With more, they say little about the mod and do not fit next to its name |
 
 <!-- /timeline -->
 
@@ -91,7 +91,90 @@ The number of a mod's Nexus category is only there if Mod Organizer asked Nexus 
 
 <!-- code parts -->
 
-**Code:** the parts in `catpage.py` and `modspage.py` aren't out yet. They show up here with the next update.
+**Code:** click a file to see the parts of it that make this work. This is the real code of the version that's out now.
+
+<details><summary><code>catpage.py</code> (2 parts)</summary>
+
+**`Changes`**: MO2 doesn't say who gave a mod its category. So the plugin writes down what a mod had before you changed it here. That's what "Put it back" and the report need. What you change in MO2's own window isn't in here. [Lines 21 to 44](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L21-L44)
+
+```python
+class Changes:
+    """<data>/category changes - <instance>.json: {mod (lower): {'mod', 'was': [names], 'time', 'sent': [names] or None}}"""
+
+    def __init__(self, data, inst):
+        self.path, self.items = os.path.join(data, f'category changes - {inst}.json'), {}
+        try:
+            with open(self.path, encoding='utf-8') as f:
+                self.items = {str(k): {'mod': str(v['mod']), 'was': [str(x) for x in v['was']], 'time': str(v.get('time', '')), 'sent': v.get('sent')} for k, v in json.load(f).items()}
+        except (OSError, ValueError, AttributeError, TypeError, KeyError):
+            pass
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(self.items, f, ensure_ascii=False, indent=1)
+        os.replace(self.path + '.tmp', self.path)
+        engine.act('write', self.path, 'The categories you changed')
+
+    def note(self, mod, was, now):
+        """You changed it from was to now"""
+        x = self.items.setdefault(mod.lower(), {'mod': mod, 'was': sorted(was), 'time': '', 'sent': None})
+        x['time'] = time.strftime('%Y-%m-%d %H:%M')
+        if sorted(now) == sorted(x['was']):             # back to how it was
+            self.items.pop(mod.lower())
+```
+
+**`CategoryPage._c_reports`**: The report has only categories in it: the mod, what Nexus says, what the plugin would fill in, and what you made of it. Tags have a report of their own on "Tags you set". Nothing is sent until you submit it on GitHub. [Lines 235 to 241](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py#L235-L241)
+
+```python
+def _c_reports(self):
+    """(waiting, sent before): what you changed, if the plugin would have filled in something else"""
+    new, sent = [], []
+    for x in getattr(self, '_c_list', None) or []:
+        if x['change'] and x['now'] and x['now'] != [x['says']]:
+            (sent if x['change']['sent'] is not None and sorted(x['change']['sent']) == sorted(x['now']) else new).append(x)
+    return new, sent
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/catpage.py)
+
+</details>
+
+<details><summary><code>modspage.py</code> (1 part)</summary>
+
+**`ModsPage._cat_set`**: A mod can have up to three categories. With more, they don't say anything about it any more, and they don't fit next to its name. A mod that already had more in MO2 keeps them. [Lines 816 to 840](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py#L816-L840)
+
+```python
+def _cat_set(self, mods, name, on):
+    ml, done, bad, before, full = self.p._org.modList(), [], '', {}, []
+    for n in mods:
+        was = self._mod_cats.get(n, [])
+        if (name in was) == on:
+            continue
+        if on and len(was) >= MOST:
+            full.append(n)
+            continue
+        try:
+            mod = ml.getMod(n)
+            mod.addCategory(name) if on else mod.removeCategory(name)
+            done.append(n)
+            before[n] = was
+        except Exception as e:
+            bad = str(e)
+    if done:
+        self.p._history.add(tr('Gave {n} mod{s} the category {name}', n=len(done), s='s' * (len(done) != 1), name=name) if on else
+                            tr('Took the category {name} from {n} mod{s}', n=len(done), s='s' * (len(done) != 1), name=name), done)
+    if bad:
+        QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
+    self._c_noted(before)
+    self._cats_changed()
+    if full:
+        self.status.setText(tr('Not changed, they already have {most} categories: {mods}', most=MOST, mods=', '.join(full[:3]) + (' …' if len(full) > 3 else '')))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/modspage.py)
+
+</details>
 
 <!-- /code parts -->
 

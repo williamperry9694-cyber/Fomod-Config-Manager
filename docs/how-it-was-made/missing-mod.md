@@ -78,13 +78,13 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 | Section | Code | What happens there |
 |---|---|---|
-| [Where the answer was](#where-the-answer-was) | [`masterlists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L59-L76)<br><sub>finder.py</sub> | Looks for LOOT's list on this PC. Nothing is downloaded. |
-|  | [`read_masterlist`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L101-L129)<br><sub>finder.py</sub> | Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. |
-| [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L43-L53)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
-|  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L183-L189)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
-|  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L207-L231)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
-|  | `UnavailablePage._un_find` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>unavailpage.py</sub> | The same search the installer uses: your mods, your downloads, LOOT's list, names in other installers, and then the web. |
-| [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L235-L243)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
+| [Where the answer was](#where-the-answer-was) | [`masterlists`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L59-L76)<br><sub>finder.py</sub> | Looks for LOOT's list on this PC. Nothing is downloaded. |
+|  | [`read_masterlist`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L101-L129)<br><sub>finder.py</sub> | Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. |
+| [The search, in order](#the-search-in-order) | [`like`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L43-L53)<br><sub>finder.py</sub> | How much a name looks like the file name. Initials count too. |
+|  | [`Finder._from_names`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L183-L189)<br><sub>finder.py</sub> | If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. |
+|  | [`Finder._find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L207-L231)<br><sub>finder.py</sub> | The search itself: your mods, your downloads, LOOT's list, then names used in other installers. |
+|  | [`UnavailablePage._un_find`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L354-L392)<br><sub>unavailpage.py</sub> | The same search the installer uses: your mods, your downloads, LOOT's list, names in other installers, and then the web. |
+| [Details that needed care](#details-that-needed-care) | [`Finder._sibling`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L235-L243)<br><sub>finder.py</sub> | You may have the mod already, just another version of it. Then "install it" would be bad advice. |
 
 <!-- /code -->
 
@@ -119,7 +119,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 <details><summary><code>finder.py</code> (6 parts)</summary>
 
-**`like`**: How much a name looks like the file name. Initials count too. [Lines 43 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L43-L53)
+**`like`**: How much a name looks like the file name. Initials count too. [Lines 43 to 53](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L43-L53)
 
 ```python
 def like(name, plugin):
@@ -135,7 +135,7 @@ def like(name, plugin):
     return difflib.SequenceMatcher(None, a, b).ratio()
 ```
 
-**`masterlists`**: Looks for LOOT's list on this PC. Nothing is downloaded. [Lines 59 to 76](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L59-L76)
+**`masterlists`**: Looks for LOOT's list on this PC. Nothing is downloaded. [Lines 59 to 76](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L59-L76)
 
 ```python
 def masterlists(base='', game='Skyrim Special Edition'):
@@ -158,7 +158,7 @@ def masterlists(base='', game='Skyrim Special Edition'):
     return sorted(set(out), key=lambda p: -os.path.getmtime(p))
 ```
 
-**`read_masterlist`**: Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. [Lines 101 to 129](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L101-L129)
+**`read_masterlist`**: Reads names and links from LOOT's list. It's written in YAML, which MO2's Python can't read, so this small reader does it. [Lines 101 to 129](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L101-L129)
 
 ```python
 def read_masterlist(path):
@@ -192,7 +192,7 @@ def read_masterlist(path):
     return exact, rx
 ```
 
-**`Finder._from_names`**: If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. [Lines 183 to 189](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L183-L189)
+**`Finder._from_names`**: If an option called "Cloaks of Skyrim" needs only Cloaks.esp, that's most likely the mod's name. [Lines 183 to 189](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L183-L189)
 
 ```python
 def _from_names(self, k):
@@ -204,7 +204,7 @@ def _from_names(self, k):
     return best
 ```
 
-**`Finder._find`**: The search itself: your mods, your downloads, LOOT's list, then names used in other installers. [Lines 207 to 231](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L207-L231)
+**`Finder._find`**: The search itself: your mods, your downloads, LOOT's list, then names used in other installers. [Lines 207 to 231](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L207-L231)
 
 ```python
 def _find(self, k, plugin):
@@ -234,7 +234,7 @@ def _find(self, k, plugin):
     return sib
 ```
 
-**`Finder._sibling`**: You may have the mod already, just another version of it. Then "install it" would be bad advice. [Lines 235 to 243](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py#L235-L243)
+**`Finder._sibling`**: You may have the mod already, just another version of it. Then "install it" would be bad advice. [Lines 235 to 243](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py#L235-L243)
 
 ```python
 def _sibling(self, k):
@@ -248,11 +248,59 @@ def _sibling(self, k):
     return best and dict(name=best[1], url='', kind='sibling', sure=False, text=tr('probably another version of a mod you have'))
 ```
 
-[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/finder.py)
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/finder.py)
 
 </details>
 
-The parts in `unavailpage.py` aren't out yet. They show up here with the next update.
+<details><summary><code>unavailpage.py</code> (1 part)</summary>
+
+**`UnavailablePage._un_find`**: The same search the installer uses: your mods, your downloads, LOOT's list, names in other installers, and then the web. [Lines 354 to 392](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py#L354-L392)
+
+```python
+def _un_find(self):
+    what, e = self.n_what.text().strip(), html.escape
+    self.n_web.setVisible(bool(what))
+    self.n_go.setVisible(False)
+    if not what:
+        self.n_text.setHtml(tr('Type the name of a file, or click something on the left.'))
+        return
+    f = self.p.finder()
+    r = f.find(what) if f is not None else None
+    out = []
+    if r is None:
+        out.append(tr('No idea which mod this is from. A web search for the file name may help.'))
+    else:
+        said = r['text'] or (tr('not in your mods, not in your downloads') if r['kind'] == 'loot' else '')
+        if r['kind'] == 'loot':
+            said += tr(' · named by LOOT\'s list')
+        out.append(f'<b style="font-size:large">{"" if r["sure"] else e(tr("Probably "))}{e(r["name"])}</b>' + (f'<br><span style="color:#a9a9ad">{e(said)}</span>' if said else ''))
+        if r['url']:
+            self.n_go.setText(tr('Open its page'))
+            self.n_go.setVisible(True)
+        elif r['kind'] == 'off' and self._mod_is_off(r['name']):
+            self.n_go.setText(tr('Turn it on'))
+            self.n_go.setVisible(True)
+    need = self._un_files.get(os.path.basename(what.replace('\\', '/')).lower(), [])
+    if need:
+        o, p = sum(not x for _r, x in need), sum(x for _r, x in need)
+        parts = ([tr('{n} options', n=o) if o != 1 else tr('1 option')] if o else []) + ([tr('{n} patches', n=p) if p != 1 else tr('1 patch')] if p else [])
+        mods = list(dict.fromkeys(r['installer'] for r, _p in need))
+        out.append(tr('Needed by <b>{what}</b> in {n} of your FOMODs:', what=tr(' and ').join(parts), n=len(mods)))
+        for x in mods[:12]:
+            names = [r['option'] for r, _p in need if r['installer'] == x]
+            out.append(f'<b>{e(x)}</b><br><span style="color:#a9a9ad">' + '<br>'.join('&nbsp;&nbsp;' + e(n) for n in names[:8])
+                       + (f'<br>&nbsp;&nbsp;{tr("and {n} more", n=len(names) - 8)}' if len(names) > 8 else '') + '</span>')
+        if len(mods) > 12:
+            out.append(tr('and {n} more', n=len(mods) - 12))
+        more = sum(len(missing_of(r)) > 1 for r, _p in need)
+        if more:
+            out.append('<span style="color:#a9a9ad">' + (tr('{n} of them also need something else.', n=more) if more != 1 else tr('One of them also needs something else.')) + '</span>')
+    self.n_text.setHtml(''.join(f'<p>{x}</p>' for x in out))
+```
+
+[Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/unavailpage.py)
+
+</details>
 
 <!-- /code parts -->
 
