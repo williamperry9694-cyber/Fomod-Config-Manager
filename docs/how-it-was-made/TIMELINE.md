@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 43 · 🔵 Better: 37 · 🟠 Fix: 14
+🟢 New: 43 · 🔵 Better: 37 · 🟠 Fix: 15
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -277,6 +277,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The installer](installer.md) | (module key): point at it to see what the dots, the light and the tag colors mean | The old key was always open and took up a lot of room |
 | Dec&nbsp;25,&nbsp;16:42 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The installer](installer.md) | Step 1 of 4 stood next to five page dots | Your picks can add a page, and the text was not updated |
 | Dec&nbsp;25,&nbsp;16:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [The installer](installer.md) | Without the mouse: up and down go through the options, Space ticks, Enter installs on the summary | Going over an option never picks it, and holding a key never installs |
+| Dec&nbsp;25,&nbsp;16:53 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [The window: columns, tooltips and settings](window.md) | Up and down go through the list you clicked last | They went to the next button in the menu, and that opened another page |
 
 [↑ Navigator](#timeline)
 
