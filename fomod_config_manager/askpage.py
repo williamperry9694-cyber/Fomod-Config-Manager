@@ -95,13 +95,33 @@ class AskPanel(QWidget):
             if fresh:
                 self.done.clear()
         self.mod, self.kind, self.at = mod, kind, key or self.at
-        self.show()
         if fresh:
-            sp = self.parentWidget()                    # wide enough to read, taken from the mod list
-            w = sp.sizes()
-            take = min(430, max(300, sum(w) // 3))
-            sp.setSizes([w[0], max(200, w[1] + w[2] - take), take])
+            self.open_up()
         self.fill()
+
+    def tell(self, title, text):
+        """Something that isn't about a tag, like a move. Not if a file with unsaved changes is open here."""
+        if self.kind in CONFIGS and not self.isHidden() and self.win._cfg_dirty():
+            return
+        fresh = self.isHidden()
+        self.give_back()
+        self.mod = self.at = None
+        self.kind = 'move'
+        self.head.setText(f'<b>{title}</b>')
+        self.head.setToolTip('')
+        for b in (self.b_back, self.b_next):
+            b.hide()
+        self._offer(())
+        self.text.setHtml(text)
+        if fresh:
+            self.open_up()
+
+    def open_up(self):
+        self.show()
+        sp = self.parentWidget()                        # wide enough to read, taken from the mod list
+        w = sp.sizes()
+        take = min(430, max(300, sum(w) // 3))
+        sp.setSizes([w[0], max(200, w[1] + w[2] - take), take])
 
     def _leave(self):
         """False: there's something in the config editor that isn't saved, and you want to stay with it"""

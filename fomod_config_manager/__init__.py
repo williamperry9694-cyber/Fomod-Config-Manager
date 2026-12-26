@@ -53,6 +53,7 @@ from . import prefpage
 from . import makerpage
 from . import yourtags
 from . import catpage
+from . import modmanage
 from . import authorpage
 from . import ties
 from . import lang
@@ -2712,7 +2713,7 @@ def why_text(r):
 FIXED_TIP = tr('One of the game\'s own files. The game always loads it here, so it can\'t be unlocked.')
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, QDialog):
+class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, modmanage.ModManager, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
         TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS, TAB_CATS, TAB_AUTHOR = range(18)
 

@@ -3,9 +3,9 @@ import html
 import os
 import sys
 
-from PyQt6.QtCore import QSize, Qt, QTimer
+from PyQt6.QtCore import QItemSelectionModel, QSize, Qt, QTimer
 from PyQt6.QtGui import QBrush, QColor, QPainter, QPen
-from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QAbstractItemView, QHBoxLayout, QLabel, QMenu, QMessageBox, QPushButton, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import askpage, engine, loadorder, tags, updates
 from .lang import tr
@@ -26,6 +26,7 @@ def ui():
     return sys.modules[__package__]
 
 
+SEP_NAME = Qt.ItemDataRole.UserRole + 83                # a heading: the separator's full name in MO2 (also in modmanage.py)
 MOST = 3                                                # categories for one mod
 
 
@@ -117,7 +118,7 @@ class ModsPage:
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.addWidget(self._intro(tr('Your whole mod list. Click a tag on the left to show only those mods. <b>Right-click</b> anything for more. '
-                                     '<b>[+]</b> shows a mod\'s plugins and config files.')))
+                                     '<b>[+]</b> shows a mod\'s plugins and config files. <b>Drag</b> mods and separators to move them.')))
         row = QHBoxLayout()
         row.addWidget(QLabel(tr('Search:')))
         self.msearch = self._search(lambda: self._fill_mods(), tr('mod, tag or category…'))
@@ -142,7 +143,8 @@ class ModsPage:
         self.mtags.itemSelectionChanged.connect(self._mods_filter)
         sl.addWidget(self.mtags, 1)
 
-        self.modlist = m.make_tree([tr('Mod'), tr('Tags')], stretch=(0, 1), name='mods', tree=BoxTree())
+        from .modmanage import ModTree
+        self.modlist = m.make_tree([tr('Mod'), tr('Tags'), tr('Conflicts')], stretch=(0, 1), name='mod_list', mins={2: 185}, tree=ModTree(self))
         self.modlist.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.modlist.setItemDelegateForColumn(1, TagDelegate(self.modlist, self._mod_tag, self._mod_tag_tip))
         self.modlist.setIndentation(18)
@@ -164,7 +166,13 @@ class ModsPage:
         lay.addWidget(sp, 1)
         self.m_note = QLabel()
         self.m_note.linkActivated.connect(self._cat_link)
-        lay.addWidget(self.m_note)
+        row = QHBoxLayout()
+        row.addWidget(self.m_note, 1)
+        self.m_new = QPushButton(tr('+ New separator'))
+        self.m_new.setToolTip(tr('A new separator in MO2, above the selected mod. With nothing selected, it goes to the end'))
+        self.m_new.clicked.connect(lambda: self._mm_new(next((self.modlist.key(x) for x in self.modlist.selectedItems()), None)))
+        row.addWidget(self.m_new)
+        lay.addLayout(row)
         self._mfilter, self._mfill, self._cats = set(), False, Categories()
         return w
 
@@ -232,6 +240,9 @@ class ModsPage:
             self._stale.add(self.TAB_MODS)
 
     def _fill_mods(self):
+        if self._mdrag is not None:                     # not while you drag: it's filled again when you let go
+            self._mm_wait = True
+            return
         m, q = ui(), self.msearch.text().strip().lower()
         has, order = self._auto_tags(), {k: i for i, k in enumerate(('on', 'off') + self.KINDS[:-2])}
         try:
@@ -288,7 +299,8 @@ class ModsPage:
                     continue
                 shown += len(items)
                 if sep:
-                    g = m.header_item(f'{sep} ({len(items)})', '#508a8a8a', cols=2)
+                    g = m.header_item(f'{sep} ({len(items)})', '#508a8a8a', cols=3)
+                    g.setData(0, SEP_NAME, sep + '_separator')
                     g.setData(0, m.GROUP_ROLE, ('mods', sep))
                     g.addChildren([x[2] for x in items])
                     lines.append(g)
@@ -306,18 +318,22 @@ class ModsPage:
                     it.setExpanded(True)
                 if n and n == keep:
                     now = it
-            if now is not None:
-                t.setCurrentItem(now)
+            if now is not None:                         # only the line you're on: what's selected is put back below, and nothing else
+                t.setCurrentItem(now, 0, QItemSelectionModel.SelectionFlag.NoUpdate)
             for it, _path in m._walk_items(t):
                 if it.data(0, m.MOD_ROLE) in picked and it.data(0, m.MOD_ROLE):
                     it.setSelected(True)
         self._mfill = False
+        self._mm_alive = [it for it, _path in m._walk_items(t)]        # so that a row stays the same object while you drag
+        self._mm_fights()
+        self._mm_look()
         self.asker.fill()
         bare = sum(not x for x in mine.values())
         self.tabs.setTabText(self.TAB_MODS, tr('Mods ({n})', n=total))
         self.m_note.setText((tr('{n} of {total} mods', n=shown, total=total) if shown != total else tr('{n} mods', n=total)) + tr(' · {n} on', n=on_)
                             + (tr(' · {n} without a category', n=bare) if bare else '') + (' · <a style="color:#e8a04a" href="fill">' + tr('Fill them in…') + '</a>' if bare else '')
-                            + (' · <a style="color:#e8a04a" href="undo">' + tr('Undo') + '</a>' if self._cat_given else ''))
+                            + (' · <a style="color:#e8a04a" href="undo">' + tr('Undo') + '</a>' if self._cat_given else '')
+                            + (' · <a style="color:#e8a04a" href="back">' + tr('Undo: {what}', what=html.escape(self._mm_undos[-1][0])) + '</a>' if getattr(self, '_mm_undos', None) else ''))
 
     def _fill_tag_list(self, counts):
         m, t = ui(), self.mtags
@@ -660,11 +676,14 @@ class ModsPage:
         elif isinstance(mod, str):
             self._mod_actions(menu, add, mod)
         elif at is not None and at.data(0, m.GROUP_ROLE):
+            self._mm_sep_menu(add, at)
+            menu.addSeparator()
             add(tr('Close') if at.isExpanded() else tr('Open'), lambda: at.setExpanded(not at.isExpanded()))
             add(tr('Close all others'), lambda: (every(False), at.setExpanded(True)))
             menu.addSeparator()
             add(tr('Open all'), lambda: every(True))
         else:
+            add(tr('New separator…'), lambda: self._mm_new())
             add(tr('Open all'), lambda: every(True))
             add(tr('Close all'), lambda: every(False))
             if self._mfilter:
@@ -726,6 +745,7 @@ class ModsPage:
                 if some:
                     add(text.format(n=len(some)), lambda some=some, want=want: [self.mod_switch(n, want) for n in some])
         menu.addSeparator()
+        self._mm_mod_menu(menu, add, mods)
         self._cat_menu(menu.addMenu(tr('Category')), add, mods)
 
     def _cat_menu(self, cats, add, mods):
@@ -811,6 +831,8 @@ class ModsPage:
         return got, no
 
     def _cat_link(self, what):
+        if what == 'back':
+            return self._mm_undo()
         if what == 'undo':
             return self._cat_give(self._cat_given, False)
         got, no = self._cat_guess()
