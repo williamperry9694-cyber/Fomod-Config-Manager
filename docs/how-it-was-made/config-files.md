@@ -117,6 +117,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 |  | [`ConfigIndex.build`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L2272-L2362)<br><sub>engine.py</sub> | Lists the settings files of every mod, what each one affects, and which copy wins if two mods have it. |
 | [The page](#the-page) | [`PatchWatchDialog._cfg_put_back`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L5731-L5748)<br><sub>\_\_init\_\_.py</sub> | Puts your version of the file back after a mod update replaced it. |
 |  | [`Backups.set_master`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/editor.py#L261-L274)<br><sub>editor.py</sub> | Keeps your version outside the mod, so an update can't take it away. |
+| [Which file is used](#which-file-is-used) | `plan` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>whichfile.py</sub> | Only the copies above the one you want are hidden, and only as long as that's needed: the ones this list hid before come back as soon as they're not in the way any more. What you hid yourself in MO2 stays hidden, unless you pick it. |
+|  | `WhichFile._use_pick` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>whichfile.py</sub> | The window shows the new state at once. MO2 and the other pages follow a moment later, in the background. |
 | [The two tabs](#the-two-tabs) | `ConfigPage._cfg_tabs` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Two tabs above the text: the file of this mod, and the one the game really uses. You can change either one. The place in the text stays the same, so that you see what's different when you go back and forth. |
 | [The small editor](#the-small-editor) | `ConfigPage._cfg_leave` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>configpage.py</sub> | Going to another file with unsaved changes asks first. Nothing you typed gets lost by a click. |
 | [Finding edits made in another program](#finding-edits-made-in-another-program) | [`PatchWatch.not_my_edit`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/__init__.py#L1011-L1022)<br><sub>\_\_init\_\_.py</sub> | Takes a wrongly found file off the list, and remembers that for later scans. |
@@ -132,7 +134,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-10 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -146,6 +148,8 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;07:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | New Config files page: one list, your own labels, and an editor next to it. Edited is a tag instead of Current projects | Six columns, and a second view for the same files |
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A green tag for the file the game uses | Replaced only said which ones it does not use |
 | Dec&nbsp;25,&nbsp;17:12 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Two tabs above the text: this mod, and the one in use | To see and change what is really in effect without searching for it |
+| Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A list of the files that more than one mod has. Click a mod to use its copy | You had to move the whole mod to get one file from it |
+| Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The tags and labels are in a row above the lists | That list took their place |
 
 <!-- /timeline -->
 
@@ -567,7 +571,7 @@ def build(self, ctx, scanner, overwrite_path=None):
 
 </details>
 
-The parts in `configpage.py` aren't out yet. They show up here with the next update.
+The parts in `configpage.py` and `whichfile.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 

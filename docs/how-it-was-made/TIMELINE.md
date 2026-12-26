@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 59 · 🔵 Better: 49 · 🟠 Fix: 23
+🟢 New: 60 · 🔵 Better: 50 · 🟠 Fix: 23
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -314,6 +314,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;21:33 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Doesn't slow MO2 down](speed.md) | Pages are made ready before you click them | A page was only filled at the click, so the first visit was always a moment late |
 | Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | While you drag, a teal copy stays where the mod or plugin was. Orange shows where it lands | You could no longer see where it came from |
 | Dec&nbsp;25,&nbsp;21:58 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Managing mods](managing-mods.md) | Near the end of the list, the name of the row you hold no longer moves to the left | It took the indent of another row |
+| Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Config files](config-files.md) | A list of the files that more than one mod has. Click a mod to use its copy | You had to move the whole mod to get one file from it |
+| Dec&nbsp;25,&nbsp;22:17 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Config files](config-files.md) | The tags and labels are in a row above the lists | That list took their place |
 
 [↑ Navigator](#timeline)
 
