@@ -4,7 +4,7 @@ import json
 import os
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QBrush, QColor, QFont
+from PyQt6.QtGui import QBrush, QColor, QFont, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QSplitter, QTextBrowser, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from . import engine, look, tags
@@ -77,6 +77,7 @@ class PrefPage:
         self.pb_conf = button(tr('Conflicts…'), tr('Every copy of this choice\'s files, which one loads, and ways to resolve it'), self._pref_conflicts, 'main')
         self.pb_set = button(tr('Set my choice'), tr('This isn\'t what you picked? Click the right one in the panel. Only what the plugin remembers changes. No files are touched.'),
                              self._pref_ask)
+        self.pb_undo = button(tr('Undo'), tr('Takes back the answer you set here (Ctrl+Z). It goes back to what it was before.'), self._pref_undo)
         self.pb_change = button(tr('Change choices'), tr('Reopen this mod\'s installer with your choices restored'),
                                 lambda: self._pref_mod() and self.p.reinstall(self._pref_mod(), prefs=True), 'main')
         self.p_small = (self.pb_view, self.pb_edit, self.pb_cmp, self.pb_folder, self.pb_body, self.pb_cfg)
@@ -88,9 +89,9 @@ class PrefPage:
         self.p_text.setOpenLinks(False)
         self.p_text.document().setDefaultStyleSheet('a { color: #e8a04a; }')
         self.p_text.anchorClicked.connect(self._pref_link)
-        self._p_ask = None
+        self._p_ask = self._p_at = None
         sl.addWidget(self.p_text, 1)
-        for b in (self.pb_conf, self.pb_set, self.pb_change):
+        for b in (self.pb_undo, self.pb_conf, self.pb_set, self.pb_change):
             sl.addWidget(b)
         self.p_grid = QGridLayout()
         sl.addLayout(self.p_grid)
@@ -102,7 +103,7 @@ class PrefPage:
         self.prefs.itemDoubleClicked.connect(lambda it, c: self._pref_conflicts())
         tags.button(self.prefs, 2, m.CHIP_ROLE, lambda _it: self._pref_conflicts(),
                     lambda it: (it.data(0, m.MOD_ROLE) or {}).get('st') in OVER)
-        tags.button_menu(self.prefs, (self.pb_conf, self.pb_set, self.pb_change, self.pb_body, self.pb_cfg))
+        tags.button_menu(self.prefs, (self.pb_undo, self.pb_conf, self.pb_set, self.pb_change, self.pb_body, self.pb_cfg))
         tags.button_menu(self.pfiles, (self.pb_cmp, self.pb_view, self.pb_edit, self.pb_folder))
 
         sp = QSplitter()
@@ -111,6 +112,7 @@ class PrefPage:
             sp.setStretchFactor(sp.count() - 1, grow)
         sp.setSizes([350, 440, 330])
         lay.addWidget(sp, 1)
+        QShortcut(QKeySequence(QKeySequence.StandardKey.Undo), w, activated=self._pref_undo, context=Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.p_note = QLabel()
         lay.addWidget(self.p_note)
         return w
@@ -120,7 +122,9 @@ class PrefPage:
         m, k = ui(), self._sel(self.pmods)
         items = getattr(self, '_pref_groups', {}).get(k, []) if k else []
         by_cat = self.pgroup.grp.checkedId() == 1
-        t = self.prefs
+        t, now, at = self.prefs, self._pref_cur(), None
+        if now:
+            self._p_at = self._pref_key(now)                    # stay on it, also when the list on the left is filled again
         with m.bulk(t):
             t.clear()
             for mod, g, st in sorted(items, key=lambda e: (e[2] not in OVER, e[0].lower(), e[1]['step'].lower(), e[1]['group'].lower())):
@@ -135,8 +139,12 @@ class PrefPage:
                 it.setToolTip(1, it.text(1))
                 m.set_chip(it, 2, m.PREF_STYLE[st])
                 t.addTopLevelItem(it)
-            if t.currentItem() is None and items:
-                t.setCurrentItem(t.topLevelItem(0))
+                if (mod, g['step'], g['group']) == self._p_at:
+                    at = it
+            if items:
+                t.setCurrentItem(at or t.topLevelItem(0))
+        if at is not None:
+            t.scrollToItem(at)
         self.p_heads[0].setText(tr('Your choices ({n})', n=len(items)))
         self.p_note.setText(tr('{k}: {n} choice{s}', k=k, n=len(items), s='s' * (len(items) != 1)) if k else '')
         self._fill_pref_files()
@@ -282,25 +290,46 @@ class PrefPage:
     # NOTE: You say which option you picked. Only what the plugin remembers changes, and the page shows it right away.
     # More: docs/how-it-was-made/preferences.md#which-option-did-you-pick
     def _pref_say(self, r, v):
-        mod, g, p = r['mod'], r['g'], self.p
-        rec = self._pref_record(mod)
+        g, rec = r['g'], self._pref_record(r['mod'])
         x = self._pref_group(rec, g)
-        x['selected'] = [v]
-        x.pop('unsure', None)
-        x.pop('identical', None)
-        x['set_by_user'] = True
+        if x.get('selected') == [v] and not x.get('unsure'):        # it already says that
+            self._p_ask = None
+            return self._fill_pref_files()
+        was = dict(x)
+        x.clear()
+        x.update(name=was.get('name') or g['group'], selected=[v], set_by_user=True, was=was)
+        self._pref_keep(r, rec, x, tr('Set a choice by hand'))
+
+    def _pref_undo(self):
+        """Back to what it was before your last answer. It's kept with the answer, so this also works tomorrow."""
+        r = self._pref_cur()
+        if r is None:
+            return
+        if self._p_ask == self._pref_key(r):                        # you were still choosing
+            self._p_ask = None
+            return self._fill_pref_files()
+        if not r['g'].get('undo'):
+            return
+        rec = self._pref_record(r['mod'])
+        x = self._pref_group(rec, r['g'])
+        was = x.get('was')
+        if was:
+            x.clear()
+            x.update(was)
+            self._pref_keep(r, rec, x, tr('Took back a choice you set by hand'))
+
+    def _pref_keep(self, r, rec, x, title):
+        """Saves it, and shows it at once"""
+        mod, g, p = r['mod'], r['g'], self.p
+        got = [] if x.get('unsure') else [c['option'] for c in g['choices'] if c['option'] in (x.get('selected') or [])]
         p._save_record(mod, rec)
-        p._history.add(tr('Set a choice by hand'), [tr('{mod}: {step} → {group}: {old} → {v} (record only, no files changed)', mod=mod, step=g['step'], group=g['group'],
-                                                       old=', '.join(g['picked']) or tr('unknown'), v=v)])
+        p._history.add(title, [tr('{mod}: {step} → {group}: {old} → {v} (record only, no files changed)', mod=mod, step=g['step'], group=g['group'],
+                                  old=', '.join(g['picked']) or tr('unknown'), v=', '.join(got) or tr('unknown'))])
         self._p_ask, key = None, self._pref_key(r)
-        new = {**g, 'picked': [v], 'how': 'record', 'identical': False, 'overridden': None, 'expected': None, 'winners': []}
+        new = {**g, 'picked': got, 'how': 'unknown' if x.get('unsure') else 'record', 'identical': bool(x.get('identical')), 'undo': bool(x.get('was')),
+               'overridden': None, 'expected': None, 'winners': []}
         p._scanner.prefs[mod] = [new if o is g or (o['step'], o['group']) == key[1:] else o for o in p._scanner.prefs.get(mod, [])]
         self._fill_prefs()
-        for i in range(self.prefs.topLevelItemCount()):
-            it = self.prefs.topLevelItem(i)
-            if self._pref_key(it.data(0, ui().MOD_ROLE)) == key:
-                self.prefs.setCurrentItem(it)
-                self.prefs.scrollToItem(it)
         p._rescan_async(changed=[mod])
 
     def _pref_buttons(self):
@@ -310,9 +339,10 @@ class PrefPage:
         text, ub = bool(f and f['actual'].lower().endswith(engine.CONFIG_EXTS)), g.get('used_by') or ''
         self.pb_conf.setVisible(bool(g.get('picked')))
         self.pb_set.setVisible(bool(r and g['gtype'] in engine.SINGLE and len(g['choices']) > 1 and not self._pref_asks(r)))
+        self.pb_undo.setVisible(bool(g.get('undo') or r and self._p_ask == self._pref_key(r)))
         self.pb_change.setVisible(bool(self._pref_mod()))
         first = self.pb_conf if st in OVER else self.pb_change
-        for b in (self.pb_conf, self.pb_set, self.pb_change):
+        for b in (self.pb_undo, self.pb_conf, self.pb_set, self.pb_change):
             look.switch(b, 'main' if b is first else 'quiet')
         want = [b for b, on in zip(self.p_small, (text, text, f, f, ub == 'BodySlide', ub.endswith('physics'))) if on]
         for b in self.p_small:

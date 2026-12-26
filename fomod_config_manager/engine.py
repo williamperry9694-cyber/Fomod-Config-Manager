@@ -2006,7 +2006,7 @@ class Scanner:
                         'category': used or next((c for c in (guess_category(g['group']), guess_category(g['step']),
                                                               guess_category(*[c['option'] for c in ch[:4]]))
                                                   if c != 'Other'), 'Other'),
-                        'overridden': None, 'identical': identical})
+                        'overridden': None, 'identical': identical, 'undo': bool(own and own.get('was'))})
         return out
 
     # NOTE: Compares file sizes first. That's quick, because the download's file list already has them.

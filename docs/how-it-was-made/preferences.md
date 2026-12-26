@@ -48,7 +48,7 @@ For mods installed with this plugin, that's saved. For the rest, it's worked out
 
 This used to have the tag **Please Define**, and a click on it opened a small window. But Please Define means the plugin doesn't know what an option *is*. Here it knows the options, only not which one is yours. So it has its own tag, and no window.
 
-If something is wrong, **Set my choice** lets you pick again in the same place. Only what the plugin remembers changes. If nothing was remembered for the mod yet, all its other answers on the page are written down too. Without that, one answer made all the others say **Not chosen**.
+If something is wrong, **Set my choice** lets you pick again in the same place, and **Undo** (or Ctrl+Z) goes back to what it was before. What it was is kept with your answer, so that still works after a restart. Only what the plugin remembers changes. If nothing was remembered for the mod yet, all its other answers on the page are written down too. Without that, one answer made all the others say **Not chosen**.
 
 ![Names, sizes, contents, identical](../images/making/pref-ladder.png)
 
