@@ -42,7 +42,16 @@ You can't drag while a search or a tag hides a part of the list, because you wou
 
 If two mods have the same file, the game uses the one from the mod further down. So moving a mod can change files in others. In Mod Organizer you only see that afterwards.
 
-The column **Conflicts** says it while you're dragging, on both mods: "loses 2 files to SkyUI" on one, and "wins 2 files over RaceMenu" on the other. The panel on the right has the whole list. When you're not dragging, the column says over how many mods each one wins, and to how many it loses. Point at it to see which.
+The column **Conflicts** shows it while you're dragging, on both mods:
+
+| | While you drag | The rest of the time |
+|---|---|---|
+| Green ▲ | It now wins these files, and over which mod. The row turns green | Over how many mods it wins |
+| Red ▼ | It now loses these files, and to which mod. The row turns red | To how many mods it loses |
+
+Point at an arrow to see which mods, and how many files. A panel on the right has the whole list while you're dragging. It closes when you let go, and what was open there before comes back.
+
+In the first version this was gray and yellow text, like "loses 2 files to SkyUI". You had to read it to know if something was good or bad, and nobody reads while dragging.
 
 Which mods share files is looked up before, beside Mod Organizer. While you drag, only places are compared, so it takes no time.
 
@@ -81,12 +90,14 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-2 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+4 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Drag mods and separators on the Mods page, and add, rename or remove separators | You saw a mod in the wrong place there, but had to go back to MO2 to move it |
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | A column that shows which files change hands while you drag | MO2 only shows conflicts after you moved something |
+| Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Conflicts are green and red arrows, and the rows light up while you drag | As text, you had to read it to know if it was good or bad |
+| Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | The Moving panel closes when you let go | It stayed open and took room from the list |
 
 <!-- /timeline -->
 

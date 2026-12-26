@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 53 · 🔵 Better: 41 · 🟠 Fix: 19
+🟢 New: 53 · 🔵 Better: 43 · 🟠 Fix: 19
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -296,6 +296,8 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | Drag mods and separators on the Mods page, and add, rename or remove separators | You saw a mod in the wrong place there, but had to go back to MO2 to move it |
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Managing mods](managing-mods.md) | A column that shows which files change hands while you drag | MO2 only shows conflicts after you moved something |
 | Dec&nbsp;25,&nbsp;18:31 <sub>not&nbsp;out&nbsp;yet</sub> | 🟠&nbsp;Fix | [Mods: your whole list](mods-page.md) | Filling the list again could leave two mods selected | The line you are on was selected too, next to the one you picked |
+| Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Managing mods](managing-mods.md) | Conflicts are green and red arrows, and the rows light up while you drag | As text, you had to read it to know if it was good or bad |
+| Dec&nbsp;25,&nbsp;18:40 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [Managing mods](managing-mods.md) | The Moving panel closes when you let go | It stayed open and took room from the list |
 
 [↑ Navigator](#timeline)
 

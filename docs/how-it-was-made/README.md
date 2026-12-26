@@ -51,7 +51,7 @@ The pictures are of two kinds. **Screenshots** show the plugin in Mod Organizer.
 | Feature | What it's about | Built | Timeline |
 |---|---|---|---|
 | [Mods: your whole list](mods-page.md) | every mod with its tags and MO2 categories. Planned for the next version | Dec 25, 04:37 → Dec 25, 18:31 | [7 changes](mods-page.md#timeline) |
-| [Managing mods](managing-mods.md) | move mods and separators, and see the conflicts while you drag. Planned for the next version | Dec 25, 18:31 | [2 changes](managing-mods.md#timeline) |
+| [Managing mods](managing-mods.md) | move mods and separators, and see the conflicts while you drag. Planned for the next version | Dec 25, 18:31 → Dec 25, 18:40 | [4 changes](managing-mods.md#timeline) |
 | [Tags](tags.md) | one list for every page, and each one explains itself. Planned for the next version | Dec 25, 07:31 → Dec 25, 17:33 | [7 changes](tags.md#timeline) |
 | [Categories](categories.md) | the category of every mod, and what you changed yourself. Planned for the next version | Dec 25, 17:55 → Dec 25, 18:00 | [2 changes](categories.md#timeline) |
 | [Badges, filter and the F button](badges.md) | finding an icon by its colour | Dec 23, 10:16 → Dec 24, 22:01 | [10 changes](badges.md#timeline) |
