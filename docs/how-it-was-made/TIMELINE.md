@@ -179,7 +179,7 @@ Built around three questions: which mods are FOMODs, which mod is this missing f
 
 Being built now. It's on GitHub, but not on Nexus yet, and details can still change.
 
-🟢 New: 61 · 🔵 Better: 51 · 🟠 Fix: 26
+🟢 New: 62 · 🔵 Better: 51 · 🟠 Fix: 26
 
 | When | | Feature | What changed | Why |
 |---|---|---|---|---|
@@ -321,6 +321,7 @@ Being built now. It's on GitHub, but not on Nexus yet, and details can still cha
 | [Dec&nbsp;25,&nbsp;22:29](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/3c18e6a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟠&nbsp;Fix | [Preferences](preferences.md) | Questions with the same name on different pages each keep their own answer | They were looked up by name only |
 | [Dec&nbsp;25,&nbsp;22:34](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9c34e4a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟢&nbsp;New | [Preferences](preferences.md) | Undo for an answer you set, also after a restart | A wrong click could only be answered again, not taken back |
 | [Dec&nbsp;25,&nbsp;22:34](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/9c34e4a?short_path=f5d7836#diff-f5d7836672ce9a36e1b3aeb7dce7d0a252e84278a6d62f70785cceb296205486) | 🟠&nbsp;Fix | [Preferences](preferences.md) | The list stays on the row you were on when the page is filled again | It jumped to the first one |
+| Dec&nbsp;26,&nbsp;00:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [Updates](updates.md) | The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu | It checked every mod except itself |
 
 [↑ Navigator](#timeline)
 

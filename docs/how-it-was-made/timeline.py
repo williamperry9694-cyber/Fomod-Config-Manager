@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = 'https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/'
 
 # Builds that aren't on GitHub yet: listed, but without a link. Take them out once they're pushed.
-NOT_ONLINE = set()
+NOT_ONLINE = {'322917e'}
 
 FEATURES = [  # key, name, group, what it's about
     ('installer', 'The installer', 'Installing mods', 'reading FOMODs, remembering choices, and giving every option a tag'),
@@ -291,6 +291,7 @@ BUILDS = [
     ('preferences', '25 22:29', 'Fix', 'Questions with the same name on different pages each keep their own answer', 'They were looked up by name only', '3c18e6a'),
     ('preferences', '25 22:34', 'New', 'Undo for an answer you set, also after a restart', 'A wrong click could only be answered again, not taken back', '9c34e4a'),
     ('preferences', '25 22:34', 'Fix', 'The list stays on the row you were on when the page is filled again', 'It jumped to the first one', '9c34e4a'),
+    ('updates', '26 00:23', 'New', 'The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu', 'It checked every mod except itself', '322917e'),
 ]
 
 KIND = {'New': '🟢 New', 'Better': '🔵 Better', 'Fix': '🟠 Fix', 'Undone': '⚪ Undone'}

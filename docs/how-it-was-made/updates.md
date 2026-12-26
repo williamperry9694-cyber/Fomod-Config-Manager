@@ -232,6 +232,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [One main file](#one-main-file) | [`one_main`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L209-L225)<br><sub>updates.py</sub> | Most pages have one main file. Then there's nothing to pick from, and a list of every old version only looks like it. |
 | [Asking Nexus](#asking-nexus) | [`PatchWatchDialog._ask_nexus`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4940-L4964)<br><sub>\_\_init\_\_.py</sub> | The only place that contacts Nexus for this tab, and only after a click. |
 |  | [`Asker`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py#L642-L755)<br><sub>updates.py</sub> | Asks through MO2's own Nexus connection, a few at a time, and stops by itself if Nexus stops answering. MO2 can also give a mod's whole list of files, but its code for that hands out memory that's already freed, which can crash it. |
+| [The plugin itself](#the-plugin-itself) | `Question` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>newversion.py</sub> | Only asks for the version on the plugin's own page, through MO2's own connection. Nothing is downloaded, and it can't replace itself: MO2 has its files open. |
 | [Your own Nexus key](#your-own-nexus-key) | [`PatchWatchDialog._save_key`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L3938-L3959)<br><sub>\_\_init\_\_.py</sub> | The key goes from this box to Windows' Credential Manager, and is only sent to api.nexusmods.com. The box is emptied. |
 |  | [`PatchWatchDialog._to_ask`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/__init__.py#L4706-L4709)<br><sub>\_\_init\_\_.py</sub> | With a key, the versions of the mod you select are asked for by themselves. Once per mod, and not again for 12 hours. |
 |  | [`load`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/nexuskey.py#L46-L58)<br><sub>nexuskey.py</sub> | The key is kept in Windows' own password store (Credential Manager), like MO2 keeps its own. It's never written to a file, the history, the crash log or a report. |
@@ -247,7 +248,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-18 changes, oldest first. A time with a link opens the code of that build on GitHub.
+19 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -269,6 +270,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Dec&nbsp;25,&nbsp;15:13](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c609f83) | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Only the version that works is used for an update | If the newest download was for another game, an older one that did work was passed over |
 | [Dec&nbsp;25,&nbsp;15:15](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/c605c30) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | It says that the compatibility check failed, and goes on with the version that works | You have to know why you get another version than the newest |
 | [Dec&nbsp;25,&nbsp;15:22](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/commit/e910b66) | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Report an issue, for any version in the list | An author or the plugin can be wrong about a version that has an answer too |
+| Dec&nbsp;26,&nbsp;00:23 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | The plugin looks once a day if there is a newer version of itself, and shows it on top of the list and in the menu | It checked every mod except itself |
 
 <!-- /timeline -->
 
@@ -1147,6 +1149,8 @@ class Asker(QObject):
 [Open the whole file on GitHub](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/db14aab6ff0f5eb4e2ad1bbb689ea61ed1425d74/fomod_config_manager/updates.py)
 
 </details>
+
+The parts in `newversion.py` aren't out yet. They show up here with the next update.
 
 <!-- /code parts -->
 
