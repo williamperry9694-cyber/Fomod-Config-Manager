@@ -610,6 +610,45 @@ class _Dot(QLabel):
             self._cb()
 
 
+_KEY = []
+
+
+# NOTE: What every dot, light and tag color means. The pictures are made by the same code that draws them in the window, so the key
+# can't say something else than what you see.
+# More: docs/how-it-was-made/installer.md#the-page-dots
+def module_key():
+    """The key, as a tooltip"""
+    from PyQt6.QtCore import QBuffer, QByteArray, QIODevice
+
+    def pic(w):
+        w.resize(w.sizeHint() if isinstance(w, instlook.Tag) else w.size())
+        px = QPixmap(w.size())
+        px.fill(Qt.GlobalColor.transparent)
+        w.render(px, flags=QWidget.RenderFlag.DrawChildren)
+        data = QByteArray()
+        buf = QBuffer(data)
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        px.save(buf, 'PNG')
+        w.deleteLater()
+        return f'<img src="data:image/png;base64,{bytes(data.toBase64()).decode()}">'
+    if not _KEY:
+        def dot(kind, sign='', here=False, square=False):
+            return pic(_Dot(kind, sign, here, None, square))
+
+        def table(title, rows):
+            return f'<p style="margin-bottom:2px"><b>{title}</b></p><table cellspacing="0" cellpadding="1">' + ''.join(
+                f'<tr><td style="vertical-align:middle" align="center">{a}</td><td style="vertical-align:middle; white-space:nowrap">&nbsp;{b}</td></tr>' for a, b in rows) + '</table>'
+        _KEY.append(table(tr('Pages'), (
+            (dot('need', '2'), tr('needed patches that aren\'t picked yet')), (dot('warn', '!'), tr('something to check')), (dot('define', '?'), tr('a question for you')),
+            (dot('done'), tr('nothing left to do')), (dot('done', '✓'), tr('nothing left to do, and you changed something')), (dot('fresh'), tr('not visited yet')),
+            (dot('done', here=True), tr('the page you\'re on')), (dot('fresh', square=True), tr('the summary'))))
+            + table(tr('Options'), (
+                (pic(instlook.Light(True)), tr('you picked this last time')),
+                (pic(chip_label('need')), tr('pick this one')), (pic(chip_label('check')), tr('yellow: check it first')), (pic(chip_label('nodetect')), tr('the plugin isn\'t sure, so tell it')),
+                (pic(chip_label('wait')), tr('dark purple: just so you know')), (pic(chip_label('setting')), tr('teal: your own choice')))))
+    return _KEY[0]
+
+
 # NOTE: Puts all the tags you changed in one report, so ten fixes don't become ten reports.
 # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
 def report_tags(parent=None, items=None):
@@ -1611,7 +1650,8 @@ class InstallerDialog(QDialog):
                 w.deleteLater()
         summary = self.stack.currentIndex() == 1
         if not summary:
-            self.order = self.s.visible_steps()
+            self.order = self.s.visible_steps()        # what you pick can add a page, or take one away
+            self.step_label.setText(tr('Step {pos} of {n}', pos=self.pos + 1, n=len(self.order)))
         left = changed = False
         for k, i in enumerate(self.order):
             kind, tip, n = self._page_info(i)
@@ -1628,6 +1668,12 @@ class InstallerDialog(QDialog):
         b = _Dot('done' if summary and not left else 'fresh', '✓' if summary and not left and changed else '', summary, lambda: self._goto(len(self.order)), True)
         b.setToolTip(tr('Summary: check your choices, then Install'))
         box.addWidget(b)
+        key = QLabel(tr('(module key)'))
+        key.setObjectName('modulekey')
+        key.setFixedHeight(_Dot.SIZE)
+        key.setCursor(Qt.CursorShape.WhatsThisCursor)
+        key.setToolTip(module_key())
+        box.addWidget(key)
 
     def jump_to(self, step, group, option):
         """Open on the page with this option (filling in the pages before it) and point at it."""

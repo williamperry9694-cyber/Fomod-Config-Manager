@@ -22,6 +22,8 @@ QLabel[grey="true"] { color: #a5a5a8; }
 QLabel[pwchange="add"] { color: #7ddc8a; font-weight: bold; }
 QLabel[pwchange="remove"] { color: #ff7b72; font-weight: bold; }
 QGroupBox { font-weight: bold; }
+QLabel#modulekey { color: #5cc4b5; font-size: 8pt; padding-left: 4px; }
+QLabel#modulekey:hover { color: #a9e6dc; }
 '''
 
 
