@@ -5,7 +5,7 @@
 | ← [The window: columns, tooltips and settings](window.md) | [All features](README.md) · [Main timeline](TIMELINE.md) | [The installer](installer.md) → |
 |:---|:---:|---:|
 
-**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [Targeted checks](#targeted-checks) · [The timings](#the-timings) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
+**On this page:** [The idea](#the-idea) · [In the background](#in-the-background) · [While you play](#while-you-play) · [Only when something changed](#only-when-something-changed) · [Targeted checks](#targeted-checks) · [Right away](#right-away) · [The timings](#the-timings) · [Saving](#saving) · [Reading each thing once](#reading-each-thing-once) · [Not reading more than needed](#not-reading-more-than-needed) · [The first pass](#the-first-pass) · [The index stays packed](#the-index-stays-packed) · [Very large lists](#very-large-lists) · [Benchmarks](#benchmarks) · [What went wrong first](#what-went-wrong-first) · [In the code](#in-the-code) · [Timeline](#timeline) · [What isn't certain](#what-isnt-certain)
 
 <details><summary>Go to another feature</summary>
 
@@ -47,7 +47,7 @@ A log of one busy day showed 43 starts of Mod Organizer. Each time, all mods wer
 So now it first looks at the dates of the mods, their order, and which plugins are on. If all of that is the same as last time, the saved results are still right, and nothing is read. After a day it reads everything once anyway, for a change that this quick look can't see, such as a file deep inside a mod that you edited by hand. Full rescan does it right away.
 
 - **Your config files** are gone through when you open the window, if that wasn't done at the start. After that at most every ten minutes, and only when the window opens.
-- **Turning plugins on or off:** it waits until you've stopped for a moment, then looks once. Config files are left out, because a plugin changes nothing about them.
+- **Turning plugins on or off:** config files are left out, because a plugin changes nothing about them.
 - **Installing or updating a mod** is still looked at right away.
 
 ## Targeted checks
@@ -64,9 +64,21 @@ So the plugin does it the other way around. While it checks a mod, it writes dow
 | turn a mod on or off, or remove it | the same |
 | move a plugin | the load order only |
 
-It works from Mod Organizer's own list too. The check comes 1.5 seconds after your last action, so moving ten mods is one check. The line at the bottom says how many mods were checked again.
+It works from Mod Organizer's own list too. The check starts at once. The line at the bottom says how many mods were checked again.
 
 To be sure that nothing is missed, 24 made-up setups went through 250 random actions each: moving, installing, turning things on and off, changing tags. After every single one, the result was compared with a full check from scratch. All 6,000 were exactly the same.
+
+## Right away
+
+"Any interaction with the UI must update immediately." That's the rule from the user, and it wasn't true. The work itself was quick, but the window looked only every quarter of a second if something was done. A page that needed two things waited twice. After moving a mod, it waited 1.5 seconds first, to see if you'd move another one.
+
+- The work in the background now rings a bell when it's done, and the page is there at that moment.
+- After an action, the check starts at once. That's possible because targeted checks are so small. Fifty plugins turned on at once are still one check.
+- What the Config files page shows is saved with the other results, so it's there from the first second.
+- The Updates page only reads files that changed since last time, and gets ready while you look at the first page.
+- Searching, previews and the marks in the editor react while you type or point.
+
+In the test setup, moving a mod went from about 2 seconds to 0.07. The one thing that still waits is Mod Organizer's own reading of all folders, 1.5 seconds after your last move, because that can make its window stop for a moment.
 
 ## The timings
 
@@ -76,9 +88,9 @@ All in one place, because they may still change:
 |---|---|---|
 | Read all mods again, also if nothing seems to have changed | once a day | `AGAIN` in `__init__.py` |
 | Go through your config files again | when the window opens, at most every 10 minutes | `LOOK_AGAIN` in `__init__.py` |
-| Look at what your action changed | 1.5 seconds after the last one | `ACT` in `__init__.py` |
-| Look at the load order after plugins moved | 1.2 seconds after the first one | `_on_order` in `__init__.py` |
-| Look at the mods after you moved one on the Mods page | 1.5 seconds after the last one | `_mm_after` in `modmanage.py` |
+| Look at what your action changed | at once (0.06 seconds, so that many at once are one check) | `ACT` in `__init__.py` |
+| Look at the load order after plugins moved | the same | `_on_order` in `__init__.py` |
+| Ask Mod Organizer to read its folders again after you moved mods on the Mods page | 1.5 seconds after the last one | `_mm_after` in `modmanage.py` |
 | Save what was looked up | at most every 2 minutes, when Mod Organizer closes, and before the game starts | `EVERY` in `saving.py` |
 | See if the game has closed | every 5 seconds, only if something is waiting for it | `LOOK` in `aside.py` |
 | Redraw a glowing tag | 11 times a second. Not while the window moves, while mods are read, or when another program is in front | `step` in `tags.py` |
@@ -235,6 +247,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | [Only when something changed](#only-when-something-changed) | `fingerprint` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | Reading all mods at every start is a waste if nothing changed since last time. This says in one short text how everything is now: the mods, their order, the plugins, and the date of every mod and its meta.ini. Is it the same as last time? Then the results from last time are still right. |
 | [Targeted checks](#targeted-checks) | `PatchWatch._acted` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>\_\_init\_\_.py</sub> | You moved a mod, removed one, or turned a mod or plugin on or off, here or in MO2's own list. It looks once, a moment after the last one, so moving ten mods is one check. Which mods that's about is worked out while checking. |
 |  | `Asked` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>engine.py</sub> | While a mod is checked, this writes down every question about your other mods and plugins, with the answer: is this plugin on, which mod is it from, is there a mod with this name? At the next check only those questions are asked again. All the same answers means the same result, so that mod is skipped. So turning on one plugin only checks the mods that ever asked about it. |
+| [Right away](#right-away) | `_ring` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>aside.py</sub> | The windows used to look every quarter of a second if the work in the background was done, so every page came up to that much too late, and some waited twice. Now the work rings a bell. Qt passes that on to the thread of the windows, right away. |
 | [Saving](#saving) | `later` <sub>not&nbsp;out&nbsp;yet</sub><br><sub>saving.py</sub> | What you do yourself is saved right away. What the plugin only looked up (scan results, what Nexus said, the list of what it read) can always be looked up again. So that waits, and is written together, at most once every two minutes. It's also written when MO2 closes and just before the game starts. |
 | [Reading each thing once](#reading-each-thing-once) | [`Scanner.index_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/engine.py#L1425-L1481)<br><sub>engine.py</sub> | Reads a download once and remembers it, until its name or size changes. |
 | [Not reading more than needed](#not-reading-more-than-needed) | [`list_archive`](https://github.com/williamperry9694-cyber/Fomod-Config-Manager/blob/1aa8af9db9ef0b2b8cbb453df6b1a85dc03da165/fomod_config_manager/detect.py#L61-L89)<br><sub>detect.py</sub> | Reads the checksums a download already has, so most files are compared without unpacking. |
@@ -249,7 +262,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 
 ## Timeline
 
-12 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
+13 changes, oldest first. A time with a link opens the code of that build on GitHub. Builds marked "not out yet" come with the next update.
 
 | When | | Version | What changed | Why |
 |---|---|---|---|---|
@@ -265,6 +278,7 @@ The parts that do the work. The links open the exact lines on GitHub. The same n
 | Dec&nbsp;25,&nbsp;20:26 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | What the plugin looked up is saved at most every two minutes. What you do yourself is saved right away | Selecting a mod on the Updates page wrote 1 MB every time |
 | Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | After an action, only the mods it is about are checked again | All mods were checked after everything you did |
 | Dec&nbsp;25,&nbsp;20:45 <sub>not&nbsp;out&nbsp;yet</sub> | 🟢&nbsp;New | [next](TIMELINE.md#next-version) | Moving a mod in Mod Organizer's own list, or turning it on or off, is noticed right away | Before, that only counted at the next check |
+| Dec&nbsp;25,&nbsp;21:13 <sub>not&nbsp;out&nbsp;yet</sub> | 🔵&nbsp;Better | [next](TIMELINE.md#next-version) | Pages and actions update right away | The window waited 0.25 seconds for every answer, and 1.5 seconds after an action |
 
 <!-- /timeline -->
 
