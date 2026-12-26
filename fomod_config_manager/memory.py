@@ -29,6 +29,7 @@ KINDS = {
     'forms': (tr('Originals of converted plugins'), tr('You can\'t put that plugin\'s original back any more, and it leaves the Form 43 converter\'s list. '
                  'The converted plugin stays in the mod.'), True),
     'orders': (tr('Saved load orders'), tr('You can\'t go back to that order any more. The order you have now stays.'), True),
+    'cats': (tr('Categories you changed'), tr('The mod keeps its category in MO2. You can\'t put the old one back any more, and it won\'t be in a report.'), False),
     'reports': (tr('Tag reports'), tr('Tag changes you haven\'t reported on GitHub yet won\'t be offered again.'), False),
     'window': (tr('Window layout and favourites'), tr('Column widths go back to normal, and mods lose their star.'), False),
     'index': (tr('Installer index and last results'), tr('You lose nothing. The next scan just takes longer.'), False),
@@ -52,6 +53,7 @@ MEANS = {
     'notmine': tr('You clicked Not my edit on this file, so scans don\'t list it as edited.'),
     'Edited files check': tr('Which config files were compared with their mod\'s download already. Only new or changed ones are '
                              'compared again.'),
+    'cats': tr('The category this mod had before you changed it.'),
     'reports': tr('"Waiting" means the next installer\'s summary page offers to report it on GitHub. "Already reported" ones are '
                   'only kept as a record.'),
     'Last page': tr('The window opens on the page you were on last. Without this it opens on FOMODs.'),
@@ -288,6 +290,20 @@ def items(tool, ui_state, ui_save):
     for r in reports:
         add('reports', f'{r["mod"]} → {r["option"]}', tr('already reported') if r.get('reported') else tr('waiting to be reported'),
             lambda r=r: forget_report(r), store.reports_path, r.get('time', ''))
+
+    from . import catpage
+    ch = catpage.Changes(data, tool._paths()[2])
+
+    def forget_cat(k):
+        now = catpage.Changes(data, tool._paths()[2])
+        if now.items.pop(k, None):
+            now.save()
+        d = getattr(tool, '_dialog', None)
+        if d is not None:
+            d._c_done = None
+            d._cats_changed()
+    for k, x in sorted(ch.items.items()):
+        add('cats', x['mod'], tr('before: {name}', name=', '.join(x['was']) or tr('none')), lambda k=k: forget_cat(k), ch.path, x['time'])
 
     def forget_ui(fn):
         fn()

@@ -242,11 +242,7 @@ class ModsPage:
                     has.setdefault(n, set()).add('on')
                 else:                                               # its warnings don't matter until you turn it on
                     has[n] = {'off'} | (has.get(n, set()) & {'edited', 'update'})
-        try:
-            self._cats.read(self.p._org.basePath())
-        except OSError:
-            pass
-        mine = self._mod_cats = {n: self._cats_of(n) for _s, mods in groups for n, _on in mods}
+        mine = self._read_cats(groups)
         counts = {}
         for n, ts in mine.items():
             for k in [('cat', t) for t in ts] + [('auto', k) for k in has.get(n, ())]:
@@ -588,6 +584,17 @@ class ModsPage:
         except Exception:                               # one that MO2 has no categories for, like the game's own files
             return []
 
+    def _read_cats(self, groups=None):
+        """{mod: [its categories]}, asked from MO2 again"""
+        try:
+            self._cats.read(self.p._org.basePath())
+        except OSError:
+            pass
+        if groups is None:
+            groups = self._mod_groups = self._mod_list()
+        self._mod_cats = {n: self._cats_of(n) for _s, mods in groups for n, _on in mods}
+        return self._mod_cats
+
     def show_in_mods(self, mod):
         m = ui()
         self.msearch.clear()
@@ -746,14 +753,16 @@ class ModsPage:
                 cat(every, name)
 
     def _cat_set(self, mods, name, on):
-        ml, done, bad = self.p._org.modList(), [], ''
+        ml, done, bad, before = self.p._org.modList(), [], '', {}
         for n in mods:
-            if (name in self._mod_cats.get(n, ())) == on:
+            was = self._mod_cats.get(n, [])
+            if (name in was) == on:
                 continue
             try:
                 mod = ml.getMod(n)
                 mod.addCategory(name) if on else mod.removeCategory(name)
                 done.append(n)
+                before[n] = was
             except Exception as e:
                 bad = str(e)
         if done:
@@ -761,17 +770,23 @@ class ModsPage:
                                 tr('Took the category {name} from {n} mod{s}', n=len(done), s='s' * (len(done) != 1), name=name), done)
         if bad:
             QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
-        self._fill_mods()
+        self._c_noted(before)
+        self._cats_changed()
 
     # NOTE: MO2 saves the number of a mod's Nexus category with every mod, but doesn't use it by itself. Its own way to do that can
     # end with an empty list, without saying so. This goes by the saved numbers: nothing is asked online.
     # More: docs/how-it-was-made/mods-page.md#filling-in-categories
+    @staticmethod
+    def _cat_says(g):
+        """g: what meta.ini says about the mod. Its category on Nexus, by the name MO2 has for it, or ''"""
+        return FROM_NEXUS.get(g.get('nexuscategory'), '') if (g.get('gamename') or '').lower() in ('skyrimse', 'enderalse', 'skyrimvr') else ''
+
     def _cat_guess(self):
         """({category: [mods]}, [mods it can't tell]) for the mods without a category"""
         have, got, no = {n for _i, n, _up in self._cats.list}, {}, []
         for mod in [n for n, x in self._mod_cats.items() if not x]:
             g = updates.ini(os.path.join(self.p._org.modsPath(), mod, 'meta.ini')).get('general', {})
-            name = FROM_NEXUS.get(g.get('nexuscategory')) if (g.get('gamename') or '').lower() in ('skyrimse', 'enderalse', 'skyrimvr') else None
+            name = self._cat_says(g)
             if name in have:
                 got.setdefault(name, []).append(mod)
             else:
@@ -815,4 +830,4 @@ class ModsPage:
         if bad:
             QMessageBox.warning(self, tr('Categories'), tr('MO2 didn\'t change it: {e}', e=html.escape(bad)))
         self._cat_given = done if on else {}            # what Undo takes away again
-        self._fill_mods()
+        self._cats_changed()

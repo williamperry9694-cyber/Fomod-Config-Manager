@@ -653,9 +653,6 @@ def module_key():
 # More: docs/how-it-was-made/wrong-tags.md#one-report-for-all-of-them
 def report_tags(parent=None, items=None):
     """One GitHub issue with every tag change you haven't reported yet, or with these."""
-    import urllib.parse
-    from PyQt6.QtCore import QUrl
-    from PyQt6.QtGui import QDesktopServices
     store = getattr(SHARED.get('tool'), '_store', None)
     items = items or (store.pending_reports() if store else [])
     if not items:
@@ -678,16 +675,23 @@ def report_tags(parent=None, items=None):
     lines += [f'- **{cell(r["option"])}** ({cell(r["mod"])}): {cell(r.get("desc") or "—")}' for r in items]
     lines += ['', '</details>', '', '**Anything to add (why the tag was wrong):** ', '']
     body = '\n'.join(lines)
-    title = (f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
-             else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})')
-    QApplication.clipboard().setText(f'{title}\n\n{body}')
-    url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': 'wrong tag'})
-    if len(url) > 7500:              # too long for a link: the report is on the clipboard
-        short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
-        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': 'wrong tag'})
-    QDesktopServices.openUrl(QUrl(url))
+    open_report((f'Tag changes: {items[0]["mod"]} → {items[0]["option"]}' if len(items) == 1
+             else f'Tag changes: {len(items)} options ({", ".join(sorted({r["mod"] for r in items}))[:80]})'), body, 'wrong tag')
     store.mark_reported(items)
     return True
+
+
+def open_report(title, body, label):
+    """A new issue on GitHub, filled in. Nothing is sent until you submit it there."""
+    import urllib.parse
+    from PyQt6.QtCore import QUrl
+    from PyQt6.QtGui import QDesktopServices
+    QApplication.clipboard().setText(f'{title}\n\n{body}')
+    url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': body, 'labels': label})
+    if len(url) > 7500:              # too long for a link: the report is on the clipboard
+        short = ('The full report is on your clipboard: paste it here (Ctrl+V) in place of this line.')
+        url = ISSUES + '/new?' + urllib.parse.urlencode({'title': title, 'body': short, 'labels': label})
+    QDesktopServices.openUrl(QUrl(url))
 
 
 # NOTE: Which options a page allows depends on everything you picked before it, so it takes a while to work out. It was asked again

@@ -52,6 +52,7 @@ from . import configpage
 from . import prefpage
 from . import makerpage
 from . import yourtags
+from . import catpage
 from . import ties
 from . import lang
 from . import tags
@@ -555,6 +556,7 @@ class PatchWatch(mobase.IPluginTool):
             (tr('Converted plugins list'), self.form_log.path, tr('read / write'), tr('Which plugins you converted, so they stay in the Form 43 converter.')),
             (tr('Your separators'), os.path.join(data, f'unavailable - {self._paths()[2]}.json'), tr('read / write'), tr('The separators on the Unavailable page, and what you moved between options and patches')),
             (tr('Your labels'), os.path.join(data, f'config labels - {self._paths()[2]}.json'), tr('read / write'), tr('Your labels for config files, and the files that have them')),
+            (tr('Categories you changed'), os.path.join(data, f'category changes - {self._paths()[2]}.json'), tr('read / write'), tr('Which mods you gave another category, and what they had before')),
             (tr('What locked plugins are tied to'), self.ties.path, tr('read / write'), tr('Which plugins change the same things as the ones you locked, so they don\'t have to be read again')),
             (tr('Locked plugins'), self.locks.path, tr('read / write'), tr('The plugins you locked on the Load order page, for each profile')),
             (tr('Saved load orders'), self.orders.path, tr('read / write'),
@@ -703,7 +705,7 @@ class PatchWatch(mobase.IPluginTool):
             pairs = []
             if os.path.normcase(os.path.abspath(old_data)) != os.path.normcase(os.path.abspath(data)):
                 for n in ('cache.json', 'ignore.txt', cfg_editor.FOLDER, 'patch backups', 'crash log.txt', f'results - {inst}.json', f'ui - {inst}.json',
-                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'unavailable - {inst}.json', f'config labels - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
+                          f'edited files - {inst}.json', f'load orders - {inst}.json', f'locked plugins - {inst}.json', f'unavailable - {inst}.json', f'config labels - {inst}.json', f'category changes - {inst}.json', 'plugin ties.json', f'updates - {inst}.json', f'converted plugins - {inst}.json', 'Converted plugins'):
                     pairs.append((os.path.join(old_data, n), os.path.join(data, n)))
             pairs += [(old_hist, hist), (old_act, act_path)]
             for src, dst in pairs:
@@ -2709,9 +2711,9 @@ def why_text(r):
 FIXED_TIP = tr('One of the game\'s own files. The game always loads it here, so it can\'t be unlocked.')
 
 
-class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, QDialog):
+class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.UnavailablePage, configpage.ConfigPage, prefpage.PrefPage, makerpage.MakerPage, yourtags.YourTagsPage, catpage.CategoryPage, QDialog):
     TAB_FOMODS, TAB_ALL, TAB_PREFS, TAB_CONFIGS, TAB_CHECKS, TAB_LOAD, TAB_UPDATES, TAB_FORMS, TAB_STORAGE, TAB_PATHS, \
-        TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS = range(16)
+        TAB_HIST, TAB_SETTINGS, TAB_MEMORY, TAB_MODS, TAB_MAKER, TAB_YOURS, TAB_CATS = range(17)
 
     def __init__(self, plugin, parent):
         super().__init__(parent)
@@ -2911,11 +2913,12 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
         self.tabs.addTab(self._build_mods(), tr('Mods'))        # in modspage.py; first in the menu
         self.tabs.addTab(self._build_maker(), tr('FOMOD maker'))
         self.tabs.addTab(self._build_yours(), tr('Tags you set'))
+        self.tabs.addTab(self._build_cats(), tr('Categories'))
         self.tabs.currentChanged.connect(self._tab_changed)
         self.menu = look.Menu(self.tabs, (self.TAB_MODS, self.TAB_FOMODS, self.TAB_ALL, self.TAB_PREFS, self.TAB_CONFIGS, self.TAB_CHECKS, self.TAB_LOAD,
                                           self.TAB_UPDATES),
                               (self.TAB_MEMORY, self.TAB_STORAGE, self.TAB_PATHS, self.TAB_HIST, self.TAB_SETTINGS),
-                              (self.TAB_MODS, self.TAB_FOMODS, self.TAB_UPDATES, self.TAB_YOURS), entry.icon(), (self.TAB_FORMS, self.TAB_MAKER), (self.TAB_YOURS,))
+                              (self.TAB_MODS, self.TAB_FOMODS, self.TAB_UPDATES, self.TAB_YOURS, self.TAB_CATS), entry.icon(), (self.TAB_FORMS, self.TAB_MAKER), (self.TAB_YOURS, self.TAB_CATS))
         self._middle.insertWidget(0, self.menu)
         self._theme = QApplication.instance().styleSheet()
         self.setStyleSheet(look.sheet(look.accent()))
@@ -4218,6 +4221,8 @@ class PatchWatchDialog(fomodpage.FomodsPage, modspage.ModsPage, unavailpage.Unav
             self._fill_maker()
         elif i == self.TAB_YOURS:
             self._fill_yours()
+        elif i == self.TAB_CATS:
+            self._fill_cats()
         elif i == self.TAB_PATHS:
             self._fill_paths()
         elif i == self.TAB_MODS:                        # MO2's list may have changed
